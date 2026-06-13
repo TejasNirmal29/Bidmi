@@ -1,0 +1,54 @@
+import { baseApi } from "@redux/api/baseApi";
+import { unwrapResponse } from "@redux/api/helpers";
+import { updateUser, logout } from "./slice";
+
+export const authApi = baseApi.injectEndpoints({
+  endpoints: (builder) => ({
+    getMe: builder.query({
+      query: () => ({ url: "/auth/me", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: ["User"],
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data) dispatch(updateUser(data));
+        } catch {
+          // Profile fetch failures are handled by the consuming component.
+        }
+      },
+    }),
+
+    logout: builder.mutation({
+      query: () => ({ url: "/auth/logout", method: "POST", body: {} }),
+      transformResponse: unwrapResponse,
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } finally {
+          dispatch(logout());
+          dispatch(baseApi.util.resetApiState());
+        }
+      },
+    }),
+
+    logoutAllDevices: builder.mutation({
+      query: () => ({ url: "/auth/logout-all", method: "POST", body: {} }),
+      transformResponse: unwrapResponse,
+      async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } finally {
+          dispatch(logout());
+          dispatch(baseApi.util.resetApiState());
+        }
+      },
+    }),
+  }),
+});
+
+export const {
+  useGetMeQuery,
+  useLazyGetMeQuery,
+  useLogoutMutation,
+  useLogoutAllDevicesMutation,
+} = authApi;

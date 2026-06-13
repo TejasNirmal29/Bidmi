@@ -1,0 +1,5 @@
+{
+  "watch": ["src"],
+  "ext": "mts,ts",
+  "exec": "cross-env NODE_ENV=development node --import=tsx src/index.mts"
+}

@@ -1,0 +1,49 @@
+import { createApi } from "@reduxjs/toolkit/query/react";
+import https from "@services/https";
+
+const axiosBaseQuery =
+  ({ baseUrl } = { baseUrl: "" }) =>
+  async (args) => {
+    try {
+      const request = typeof args === "string" ? { url: args } : args;
+      const { url, method = "GET", data, body, params, headers } = request;
+
+      const result = await https({
+        url: baseUrl + url,
+        method,
+        data: data ?? body,
+        params,
+        headers,
+      });
+      return { data: result };
+    } catch (err) {
+      if (import.meta.env.MODE !== "production") {
+        console.error("[baseApi]", err);
+      }
+
+      // RTK-Query expects an explicit structure for errors.
+      // Mapping it directly to your parsed signature handles cross-compatibility cleanly.
+      return {
+        error: {
+          status: err?.status ?? "CUSTOM_ERROR",
+          data: err || { messages: ["Something went wrong!"] },
+        },
+      };
+    }
+  };
+
+export const baseApi = createApi({
+  reducerPath: "api",
+  baseQuery: axiosBaseQuery(),
+  tagTypes: [
+    "User",
+    "Vendors",
+    "Rfqs",
+    "Rfq",
+    "Quotations",
+    "AuditLogs",
+    "PurchaseOrders",
+    "VendorInvitations",
+  ],
+  endpoints: () => ({}),
+});

@@ -1,0 +1,28 @@
+{
+  "extends": "@tsconfig/node23/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "ignoreDeprecations": "6.0",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "paths": {
+      "@/*": ["./*"],
+      "@configs/*": ["configs/*"],
+      "@constants/*": ["constants/*"],
+      "@intl/*": ["intl/*"],
+      "@jobs/*": ["jobs/*"],
+      "@lib/*": ["lib/*"],
+      "@middlewares/*": ["middlewares/*"],
+      "@models/*": ["models/*"],
+      "@modules/*": ["modules/*"],
+      "@scripts/*": ["scripts/*"],
+      "@tests/*": ["tests/*"],
+      "@types/*": ["types/*"],
+      "@utils/*": ["utils/*"],
+      "@validators/*": ["validators/*"],
+      "@prisma/*": ["../prisma/generated/prisma/*"]
+    }
+  },
+  "exclude": ["node_modules"],
+  "include": ["src/**/*", "prisma.config.ts"]
+}

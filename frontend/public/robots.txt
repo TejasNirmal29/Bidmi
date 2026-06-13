@@ -1,0 +1,25 @@
+# IGI SupportMI robots.txt file
+# Allow all search engines to crawl public content
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /private
+Disallow: /*.json
+Disallow: /api/
+Disallow: /auth/
+
+# Delay between requests (in seconds)
+Crawl-delay: 1
+
+# Sitemaps
+Sitemap: https://igi.iravya.ai/sitemap.xml
+
+# Specific bot rules
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 0

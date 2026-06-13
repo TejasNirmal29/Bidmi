@@ -1,0 +1,19 @@
+# Environment files — NEVER commit real values
+.env
+.env.local
+.env.production
+.env.staging
+.env.*.local
+
+# Node
+node_modules/
+dist/
+build/
+
+# Uploads (local dev only)
+data/uploads/
+
+# OS noise
+.DS_Store
+Thumbs.db
+SEO_GUIDE.md

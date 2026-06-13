@@ -1,0 +1,11 @@
+/node_modules
+/logs
+/src/public
+/generated/prisma
+/.env
+/.env.local
+/.env.development
+/.env.test
+/.env.production
+/dist
+/build
