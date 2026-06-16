@@ -114,7 +114,6 @@ jobs:
         with:
           context: .
           file: ./frontend/Dockerfile
-          dockerignore: ./frontend/.dockerignore
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:${{ steps.meta.outputs.version }}

@@ -1,0 +1,58 @@
+# Repo-root build context for frontend Docker image (see frontend/Dockerfile)
+
+# Other app areas — not needed for frontend build
+backend
+infra
+
+# Version control & CI
+.git
+.github
+.gitignore
+.gitattributes
+
+# Node
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build output (rebuilt inside the image)
+dist
+build
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Tooling cache
+.cache
+.parcel-cache
+.vite
+.turbo
+
+# Dev tooling
+.vscode
+.idea
+*.code-workspace
+
+# Testing
+coverage
+playwright-report
+test-results
+**/*.test.tsx
+**/*.spec.tsx
+**/__tests__
+
+# Storybook
+storybook-static
+.storybook/cache
+
+# Docs / misc
+*.md
+docs
+.husky
+
+# OS artifacts
+.DS_Store
+Thumbs.db
