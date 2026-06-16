@@ -296,6 +296,54 @@ function buyerPackageAttachments(uploadedById: string) {
   ];
 }
 
+/** Backfill required buyer-package attachments (idempotent — safe on re-seed). */
+async function ensureBuyerPackageAttachments(
+  rfqCode: string,
+  uploadedById: string,
+) {
+  const rfq = await prisma.rfq.findUnique({
+    where: { rfqCode },
+    select: {
+      id: true,
+      attachments: { select: { documentType: true } },
+      documentRequirements: {
+        select: { audience: true, documentType: true, isRequired: true },
+      },
+    },
+  });
+  if (!rfq) return;
+
+  const requiredTypes = rfq.documentRequirements
+    .filter(
+      (req) =>
+        req.audience === DocumentRequirementAudience.BUYER_PACKAGE &&
+        req.isRequired,
+    )
+    .map((req) => req.documentType);
+
+  const attachedTypes = new Set(rfq.attachments.map((a) => a.documentType));
+  const missingTypes = requiredTypes.filter((type) => !attachedTypes.has(type));
+  if (!missingTypes.length) return;
+
+  const templates = buyerPackageAttachments(uploadedById);
+  const toCreate = missingTypes.map((documentType) => {
+    const template = templates.find((t) => t.documentType === documentType);
+    if (template) return { ...template, rfqId: rfq.id };
+    const slug = documentType.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    return {
+      rfqId: rfq.id,
+      documentType,
+      displayName: `seed-${slug}.pdf`,
+      fileUrl: "/uploads/rfq/seed/placeholder.pdf",
+      mimeType: "application/pdf",
+      fileSizeBytes: 1024,
+      uploadedById,
+    };
+  });
+
+  await prisma.rfqAttachment.createMany({ data: toCreate });
+}
+
 async function seedEntityCounters(year: number, rfqCount: number) {
   const counters = [
     { entityType: "RFQ", lastValue: rfqCount },
@@ -442,12 +490,11 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
     update: {},
     create: {
       rfqCode: "RFQ-2026-0003",
-      title: "Draft RFQ — Publish Guard Demo",
+      title: "Draft RFQ — Office Supplies",
       category: "Office Supplies",
       requestingDept: "Admin",
       currency: "INR",
-      description:
-        "Draft RFQ missing required buyer attachments — use to test publish validation.",
+      description: "Draft RFQ with buyer package documents — ready to publish.",
       submissionDeadline: deadline,
       expectedDelivery: delivery,
       status: RfqStatus.DRAFT,
@@ -466,6 +513,7 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
           },
         ],
       },
+      attachments: { create: buyerPackageAttachments(adminUserId) },
       documentRequirements: {
         create: standardReqs.filter(
           (req) => req.audience === DocumentRequirementAudience.BUYER_PACKAGE,
@@ -486,7 +534,11 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
 
   console.log("  OK  RFQ-2026-0001 — OPEN (standard vendor docs)");
   console.log("  OK  RFQ-2026-0002 — OPEN (two-envelope / technical bid)");
-  console.log("  OK  RFQ-2026-0003 — DRAFT (missing buyer attachments)");
+  console.log("  OK  RFQ-2026-0003 — DRAFT (buyer package complete — publishable)");
+
+  for (const rfqCode of ["RFQ-2026-0001", "RFQ-2026-0002", "RFQ-2026-0003"]) {
+    await ensureBuyerPackageAttachments(rfqCode, adminUserId);
+  }
 }
 
 function printLoginSummary() {
@@ -499,7 +551,7 @@ function printLoginSummary() {
   console.log("────────────────────────────────────────────────────────");
   console.log("  Vendors: Racca Infotech, Iravya, Decorspace, TCS, Tata, Ri Interior");
   console.log("  Sample RFQs: RFQ-2026-0001 (open), RFQ-2026-0002 (technical),");
-  console.log("               RFQ-2026-0003 (draft — publish will fail until BOQ uploaded)");
+  console.log("               RFQ-2026-0003 (draft — publishable)");
   console.log("────────────────────────────────────────────────────────\n");
 }
 
