@@ -28,6 +28,8 @@ env:
   DEPLOY_DIR: /opt/bidmi
   FRONTEND_PORT: "3004"
   BACKEND_PORT: "8004"
+  APP_DOMAIN: bidmi.iravya.ai
+  CERTBOT_EMAIL: admin@iravya.ai
 
 permissions:
   contents: read
@@ -285,11 +287,20 @@ jobs:
           script: |
             SUDO=""
             if sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
+            DEPLOY_USER="$(whoami)"
 
             ${SUDO} mkdir -p /opt/bidmi/nginx/sites-available /opt/bidmi/nginx/snippets /opt/bidmi/scripts
             ${SUDO} mkdir -p /mnt/racca-data/bidmi/{database,uploads,backups}
             ${SUDO} mkdir -p /mnt/racca-data/bidmi/backups/{database,uploads}
             ${SUDO} mkdir -p /mnt/racca-data/bidmi/uploads/{rfq,quotation,vendor,po,negotiation,_tmp}
+
+            # Ensure deploy user can overwrite files via SCP on redeploy
+            ${SUDO} chown -R "${DEPLOY_USER}:${DEPLOY_USER}" /opt/bidmi
+            ${SUDO} chmod u+rwx /opt/bidmi
+            if [ -f /opt/bidmi/.env.production ]; then
+              ${SUDO} chown "${DEPLOY_USER}:${DEPLOY_USER}" /opt/bidmi/.env.production
+              ${SUDO} chmod 644 /opt/bidmi/.env.production
+            fi
 
             # Postgres 16 Alpine uid 70 — only adjust database dir when not yet initialized
             if [ ! -f /mnt/racca-data/bidmi/database/PG_VERSION ]; then
@@ -317,7 +328,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh"
+          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh"
           target: "/opt/bidmi"
           strip_components: 1
 
@@ -335,12 +346,14 @@ jobs:
           FIRST_DEPLOY: ${{ github.event.inputs.first_deploy || 'false' }}
           FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
           BACKEND_PORT: ${{ env.BACKEND_PORT }}
+          APP_DOMAIN: ${{ env.APP_DOMAIN }}
+          CERTBOT_EMAIL: ${{ env.CERTBOT_EMAIL }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          envs: GHCR_PAT,GHCR_USERNAME,OWNER,VERSION,FIRST_DEPLOY,FRONTEND_PORT,BACKEND_PORT
+          envs: GHCR_PAT,GHCR_USERNAME,OWNER,VERSION,FIRST_DEPLOY,FRONTEND_PORT,BACKEND_PORT,APP_DOMAIN,CERTBOT_EMAIL
           script: |
             set -euo pipefail
             cd /opt/bidmi
@@ -499,18 +512,53 @@ jobs:
             if [ -f nginx/upstreams-bidmi.conf ]; then
               SUDO=""
               if sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
-              ${SUDO} cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf 2>/dev/null || true
-              if [ -f nginx/sites-available/bidmi.conf ]; then
-                ${SUDO} cp nginx/sites-available/bidmi.conf /etc/nginx/sites-available/bidmi.conf 2>/dev/null || true
-                ${SUDO} ln -sfn /etc/nginx/sites-available/bidmi.conf /etc/nginx/sites-enabled/bidmi.conf 2>/dev/null || true
+              DOMAIN="${APP_DOMAIN:-bidmi.iravya.ai}"
+              CERT_EMAIL="${CERTBOT_EMAIL:-admin@iravya.ai}"
+              CERT_DIR="/etc/letsencrypt/live/${DOMAIN}"
+
+              ${SUDO} mkdir -p /var/www/certbot /etc/nginx/snippets
+              ${SUDO} cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf
+              ${SUDO} cp nginx/snippets/security-headers.conf /etc/nginx/snippets/security-headers.conf
+
+              if [ -f "${CERT_DIR}/fullchain.pem" ]; then
+                echo "TLS certificate found — installing full HTTPS site config"
+                ${SUDO} cp nginx/sites-available/bidmi.conf /etc/nginx/sites-available/bidmi.conf
+              else
+                echo "No TLS certificate yet — using HTTP bootstrap for certbot"
+                ${SUDO} cp nginx/sites-available/bidmi-http.bootstrap.conf /etc/nginx/sites-available/bidmi.conf
               fi
-              ${SUDO} nginx -t && ${SUDO} systemctl reload nginx 2>/dev/null || echo "Host nginx reload skipped (configure TLS manually on first deploy)"
+
+              ${SUDO} ln -sfn /etc/nginx/sites-available/bidmi.conf /etc/nginx/sites-enabled/bidmi.conf
+              ${SUDO} rm -f /etc/nginx/sites-enabled/default
+
+              if ${SUDO} nginx -t; then
+                ${SUDO} systemctl reload nginx
+              else
+                echo "WARN: nginx -t failed — check rate-limit zones in /etc/nginx/nginx.conf"
+              fi
+
+              if [ ! -f "${CERT_DIR}/fullchain.pem" ] && command -v certbot >/dev/null 2>&1; then
+                echo "Requesting Let's Encrypt certificate for ${DOMAIN}..."
+                ${SUDO} certbot certonly --webroot -w /var/www/certbot \
+                  -d "${DOMAIN}" \
+                  --non-interactive --agree-tos \
+                  --email "${CERT_EMAIL}" \
+                  --keep-until-expiring || echo "WARN: certbot failed — ensure DNS points to this server"
+
+                if [ -f "${CERT_DIR}/fullchain.pem" ]; then
+                  echo "Certificate obtained — switching to HTTPS site config"
+                  ${SUDO} cp nginx/sites-available/bidmi.conf /etc/nginx/sites-available/bidmi.conf
+                  ${SUDO} nginx -t && ${SUDO} systemctl reload nginx
+                fi
+              elif [ ! -f "${CERT_DIR}/fullchain.pem" ]; then
+                echo "WARN: certbot not installed — run: sudo certbot --nginx -d ${DOMAIN}"
+              fi
             fi
 
             echo "Bidmi v${VERSION} deployed successfully"
             echo "  Backend:  http://127.0.0.1:${BACKEND_PORT}"
             echo "  Frontend: http://127.0.0.1:${FRONTEND_PORT}"
-            echo "  Public:   https://bidmi.iravya.ai"
+            echo "  Public:   https://${APP_DOMAIN:-bidmi.iravya.ai}"
 
             ${DOCKER} image prune -f
 
