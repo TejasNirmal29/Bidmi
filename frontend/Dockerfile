@@ -9,10 +9,13 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-COPY package*.json ./
+# Install deps first (layer cache)
+COPY frontend/package*.json ./
 RUN npm ci --no-audit --no-fund
 
-COPY . .
+# App source + shared contracts (Vite alias: ../shared/contracts)
+COPY frontend/ ./
+COPY shared/ /shared/
 
 # VITE_BASE_URL is the only build-time env var the frontend needs.
 # It is injected by GitHub Actions as a --build-arg.
