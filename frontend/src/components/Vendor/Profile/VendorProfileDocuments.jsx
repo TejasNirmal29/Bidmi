@@ -66,12 +66,19 @@ export default function VendorProfileDocuments({
   };
 
   return (
-    <Card id="section-documents" title="Vendor Documents" style={{ borderRadius: 12 }}>
+    <Card
+      id="section-documents"
+      className="vendor-profile-section"
+      title="Vendor Documents"
+      style={{ borderRadius: 12 }}
+    >
       <Text type="secondary" style={{ display: "block", marginBottom: 16 }}>
         Upload compliance documents. Drag and drop or click to upload each type.
       </Text>
 
       <List
+        className="vendor-profile-doc-row"
+        itemLayout="vertical"
         dataSource={VENDOR_DOCUMENT_TYPES}
         renderItem={(docType) => {
           const existing = docsByType.get(docType);

@@ -25,6 +25,10 @@ function sanitizeVendorScalarUpdate(
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined) continue;
     if (value === null && NON_NULLABLE_VENDOR_FIELDS.has(key)) continue;
+    // Masked bank field: empty string must not wipe an existing account number.
+    if (key === "bankAccountNumber" && typeof value === "string" && !value.trim()) {
+      continue;
+    }
     data[key] = value;
   }
   return data;
@@ -255,6 +259,10 @@ export const vendorRepository = {
       const primaryContact = contacts?.find(
         (c) => c.role === "PRIMARY" || c.isPrimary,
       );
+      const syncedPrimaryPhone =
+        primaryContact?.phone?.trim() ||
+        scalarFields.primaryPhone?.trim() ||
+        undefined;
 
       return tx.vendor.update({
         where: { id },
@@ -272,10 +280,14 @@ export const vendorRepository = {
                 country: headOffice.country,
               }
             : {}),
-          ...(primaryContact
+          ...(primaryContact || syncedPrimaryPhone
             ? {
-                primaryContactName: primaryContact.name,
-                primaryPhone: primaryContact.phone ?? undefined,
+                ...(primaryContact
+                  ? { primaryContactName: primaryContact.name }
+                  : {}),
+                ...(syncedPrimaryPhone
+                  ? { primaryPhone: syncedPrimaryPhone }
+                  : {}),
               }
             : {}),
         },

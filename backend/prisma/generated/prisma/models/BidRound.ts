@@ -47,6 +47,7 @@ export type BidRoundMinAggregateOutputType = {
   awardedAt: Date | null
   reopenReason: string | null
   reopenedByUserId: string | null
+  isBafoRound: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -64,6 +65,7 @@ export type BidRoundMaxAggregateOutputType = {
   awardedAt: Date | null
   reopenReason: string | null
   reopenedByUserId: string | null
+  isBafoRound: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -81,6 +83,7 @@ export type BidRoundCountAggregateOutputType = {
   awardedAt: number
   reopenReason: number
   reopenedByUserId: number
+  isBafoRound: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -108,6 +111,7 @@ export type BidRoundMinAggregateInputType = {
   awardedAt?: true
   reopenReason?: true
   reopenedByUserId?: true
+  isBafoRound?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -125,6 +129,7 @@ export type BidRoundMaxAggregateInputType = {
   awardedAt?: true
   reopenReason?: true
   reopenedByUserId?: true
+  isBafoRound?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -142,6 +147,7 @@ export type BidRoundCountAggregateInputType = {
   awardedAt?: true
   reopenReason?: true
   reopenedByUserId?: true
+  isBafoRound?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -246,6 +252,7 @@ export type BidRoundGroupByOutputType = {
   awardedAt: Date | null
   reopenReason: string | null
   reopenedByUserId: string | null
+  isBafoRound: boolean
   createdAt: Date
   updatedAt: Date
   _count: BidRoundCountAggregateOutputType | null
@@ -286,6 +293,7 @@ export type BidRoundWhereInput = {
   awardedAt?: Prisma.DateTimeNullableFilter<"BidRound"> | Date | string | null
   reopenReason?: Prisma.StringNullableFilter<"BidRound"> | string | null
   reopenedByUserId?: Prisma.StringNullableFilter<"BidRound"> | string | null
+  isBafoRound?: Prisma.BoolFilter<"BidRound"> | boolean
   createdAt?: Prisma.DateTimeFilter<"BidRound"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BidRound"> | Date | string
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
@@ -304,6 +312,7 @@ export type BidRoundOrderByWithRelationInput = {
   awardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   reopenReason?: Prisma.SortOrderInput | Prisma.SortOrder
   reopenedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  isBafoRound?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   rfq?: Prisma.RfqOrderByWithRelationInput
@@ -326,6 +335,7 @@ export type BidRoundWhereUniqueInput = Prisma.AtLeast<{
   awardedAt?: Prisma.DateTimeNullableFilter<"BidRound"> | Date | string | null
   reopenReason?: Prisma.StringNullableFilter<"BidRound"> | string | null
   reopenedByUserId?: Prisma.StringNullableFilter<"BidRound"> | string | null
+  isBafoRound?: Prisma.BoolFilter<"BidRound"> | boolean
   createdAt?: Prisma.DateTimeFilter<"BidRound"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BidRound"> | Date | string
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
@@ -344,6 +354,7 @@ export type BidRoundOrderByWithAggregationInput = {
   awardedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   reopenReason?: Prisma.SortOrderInput | Prisma.SortOrder
   reopenedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  isBafoRound?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.BidRoundCountOrderByAggregateInput
@@ -369,6 +380,7 @@ export type BidRoundScalarWhereWithAggregatesInput = {
   awardedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BidRound"> | Date | string | null
   reopenReason?: Prisma.StringNullableWithAggregatesFilter<"BidRound"> | string | null
   reopenedByUserId?: Prisma.StringNullableWithAggregatesFilter<"BidRound"> | string | null
+  isBafoRound?: Prisma.BoolWithAggregatesFilter<"BidRound"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"BidRound"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"BidRound"> | Date | string
 }
@@ -385,6 +397,7 @@ export type BidRoundCreateInput = {
   awardedAt?: Date | string | null
   reopenReason?: string | null
   reopenedByUserId?: string | null
+  isBafoRound?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   rfq: Prisma.RfqCreateNestedOneWithoutBidRoundsInput
@@ -403,6 +416,7 @@ export type BidRoundUncheckedCreateInput = {
   awardedAt?: Date | string | null
   reopenReason?: string | null
   reopenedByUserId?: string | null
+  isBafoRound?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -419,6 +433,7 @@ export type BidRoundUpdateInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   rfq?: Prisma.RfqUpdateOneRequiredWithoutBidRoundsNestedInput
@@ -437,6 +452,7 @@ export type BidRoundUncheckedUpdateInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -454,6 +470,7 @@ export type BidRoundCreateManyInput = {
   awardedAt?: Date | string | null
   reopenReason?: string | null
   reopenedByUserId?: string | null
+  isBafoRound?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -470,6 +487,7 @@ export type BidRoundUpdateManyMutationInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -487,6 +505,7 @@ export type BidRoundUncheckedUpdateManyInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -519,6 +538,7 @@ export type BidRoundCountOrderByAggregateInput = {
   awardedAt?: Prisma.SortOrder
   reopenReason?: Prisma.SortOrder
   reopenedByUserId?: Prisma.SortOrder
+  isBafoRound?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -540,6 +560,7 @@ export type BidRoundMaxOrderByAggregateInput = {
   awardedAt?: Prisma.SortOrder
   reopenReason?: Prisma.SortOrder
   reopenedByUserId?: Prisma.SortOrder
+  isBafoRound?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -557,6 +578,7 @@ export type BidRoundMinOrderByAggregateInput = {
   awardedAt?: Prisma.SortOrder
   reopenReason?: Prisma.SortOrder
   reopenedByUserId?: Prisma.SortOrder
+  isBafoRound?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -623,6 +645,7 @@ export type BidRoundCreateWithoutRfqInput = {
   awardedAt?: Date | string | null
   reopenReason?: string | null
   reopenedByUserId?: string | null
+  isBafoRound?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -639,6 +662,7 @@ export type BidRoundUncheckedCreateWithoutRfqInput = {
   awardedAt?: Date | string | null
   reopenReason?: string | null
   reopenedByUserId?: string | null
+  isBafoRound?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -685,6 +709,7 @@ export type BidRoundScalarWhereInput = {
   awardedAt?: Prisma.DateTimeNullableFilter<"BidRound"> | Date | string | null
   reopenReason?: Prisma.StringNullableFilter<"BidRound"> | string | null
   reopenedByUserId?: Prisma.StringNullableFilter<"BidRound"> | string | null
+  isBafoRound?: Prisma.BoolFilter<"BidRound"> | boolean
   createdAt?: Prisma.DateTimeFilter<"BidRound"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BidRound"> | Date | string
 }
@@ -701,6 +726,7 @@ export type BidRoundCreateManyRfqInput = {
   awardedAt?: Date | string | null
   reopenReason?: string | null
   reopenedByUserId?: string | null
+  isBafoRound?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -717,6 +743,7 @@ export type BidRoundUpdateWithoutRfqInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -733,6 +760,7 @@ export type BidRoundUncheckedUpdateWithoutRfqInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -749,6 +777,7 @@ export type BidRoundUncheckedUpdateManyWithoutRfqInput = {
   awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   reopenReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reopenedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isBafoRound?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -768,6 +797,7 @@ export type BidRoundSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   awardedAt?: boolean
   reopenReason?: boolean
   reopenedByUserId?: boolean
+  isBafoRound?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
@@ -786,6 +816,7 @@ export type BidRoundSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   awardedAt?: boolean
   reopenReason?: boolean
   reopenedByUserId?: boolean
+  isBafoRound?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
@@ -804,6 +835,7 @@ export type BidRoundSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   awardedAt?: boolean
   reopenReason?: boolean
   reopenedByUserId?: boolean
+  isBafoRound?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
@@ -822,11 +854,12 @@ export type BidRoundSelectScalar = {
   awardedAt?: boolean
   reopenReason?: boolean
   reopenedByUserId?: boolean
+  isBafoRound?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BidRoundOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "roundNumber" | "status" | "submissionDeadline" | "openedAt" | "closedAt" | "evaluationCompletedAt" | "awardedVendorId" | "awardedAt" | "reopenReason" | "reopenedByUserId" | "createdAt" | "updatedAt", ExtArgs["result"]["bidRound"]>
+export type BidRoundOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "roundNumber" | "status" | "submissionDeadline" | "openedAt" | "closedAt" | "evaluationCompletedAt" | "awardedVendorId" | "awardedAt" | "reopenReason" | "reopenedByUserId" | "isBafoRound" | "createdAt" | "updatedAt", ExtArgs["result"]["bidRound"]>
 export type BidRoundInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
 }
@@ -855,6 +888,7 @@ export type $BidRoundPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     awardedAt: Date | null
     reopenReason: string | null
     reopenedByUserId: string | null
+    isBafoRound: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["bidRound"]>
@@ -1293,6 +1327,7 @@ export interface BidRoundFieldRefs {
   readonly awardedAt: Prisma.FieldRef<"BidRound", 'DateTime'>
   readonly reopenReason: Prisma.FieldRef<"BidRound", 'String'>
   readonly reopenedByUserId: Prisma.FieldRef<"BidRound", 'String'>
+  readonly isBafoRound: Prisma.FieldRef<"BidRound", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"BidRound", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"BidRound", 'DateTime'>
 }

@@ -1,6 +1,14 @@
 import { prisma } from "@/lib/prisma.mts";
 
 export const platformConfigRepository = {
+  async ensureRow() {
+    await prisma.platformConfig.upsert({
+      where: { id: 1 },
+      update: {},
+      create: { id: 1 },
+    });
+  },
+
   async get() {
     return prisma.platformConfig.findUnique({
       where: { id: 1 },

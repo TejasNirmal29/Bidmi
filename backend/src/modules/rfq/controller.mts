@@ -4,6 +4,8 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import HttpResponse from "@/utils/response.mts";
 import { rfqService } from "./service.mts";
+import { buildAllBidsExport, buildRfqDetailExport } from "./export.mts";
+import { sendExcelAttachment } from "@/utils/exportFormat.mts";
 
 function actor(req: Request): JWTPayload {
   if (!req.user) throw new AppError("Unauthorized", 401);
@@ -62,6 +64,11 @@ export const rfqController = {
     const data = await rfqService.listBidRounds(id, actor(req));
     HttpResponse.ok(res, data, "Bid rounds fetched successfully");
   }),
+  compareBidRounds: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await rfqService.compareBidRounds(id, actor(req));
+    HttpResponse.ok(res, data, "Bid round comparison fetched successfully");
+  }),
   completeRfq: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await rfqService.completeRfq(id, actor(req), req.ip);
@@ -114,5 +121,17 @@ export const rfqController = {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await rfqService.getDocumentRequirements(id, actor(req));
     HttpResponse.ok(res, data, "Document requirements fetched successfully");
+  }),
+  exportAllRfqs: asyncHandler(async (req, res) => {
+    const buffer = await buildAllBidsExport(actor(req));
+    const stamp = new Date().toISOString().slice(0, 10);
+    sendExcelAttachment(res, buffer, `bidmi-all-bids-${stamp}.xlsx`);
+  }),
+
+  exportRfq: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const buffer = await buildRfqDetailExport(id, actor(req));
+    const stamp = new Date().toISOString().slice(0, 10);
+    sendExcelAttachment(res, buffer, `bidmi-rfq-${id.slice(0, 8)}-${stamp}.xlsx`);
   }),
 };

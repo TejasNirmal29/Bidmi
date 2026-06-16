@@ -18,6 +18,7 @@ export default function QuotationDocuments({
   onCommercialDocsChange,
   onFileRemove,
   onUploadComplete,
+  onReplaceComplete,
 }) {
   const docConfig = useMemo(
     () => resolveVendorDocumentConfig(rfq),
@@ -139,6 +140,7 @@ export default function QuotationDocuments({
             entity="quotation"
             onFileRemove={onFileRemove}
             onUploadComplete={onUploadComplete}
+            onReplaceComplete={onReplaceComplete}
           />
         </div>
       ))}

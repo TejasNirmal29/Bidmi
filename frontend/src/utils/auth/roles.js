@@ -35,8 +35,8 @@ export function isBuyerAdmin(user) {
   return getBuyerPermission(user) === "PROCUREMENT_ADMIN";
 }
 
-export function isBuyerViewer(user) {
-  return getBuyerPermission(user) === "VIEWER";
+export function isBuyerStaff(user) {
+  return getBuyerPermission(user) === "PROCUREMENT_STAFF";
 }
 
 export function canAdminRfqActions(user) {
@@ -44,13 +44,11 @@ export function canAdminRfqActions(user) {
 }
 
 export function canCreateRfq(user) {
-  const permission = getBuyerPermission(user);
-  return permission && permission !== "VIEWER";
+  return isBuyerAdmin(user) || isBuyerStaff(user);
 }
 
 export function canManageRfqLifecycle(user) {
-  const permission = getBuyerPermission(user);
-  return permission === "PROCUREMENT_ADMIN" || permission === "PROCUREMENT_STAFF";
+  return canCreateRfq(user);
 }
 
 export function canManageVendors(user) {
@@ -77,17 +75,13 @@ export function canAccessAuditLogs(user) {
 export function filterBuyerNavItems(items = [], user) {
   const permission = getBuyerPermission(user);
 
-  return items.filter((item) => {
-    if (permission === "VIEWER") {
-      return ["all-bids", "vendors", "reports", "settings"].includes(item.key);
-    }
+  if (permission === "PROCUREMENT_STAFF") {
+    return items.filter(
+      (item) => !["teamManagement", "audit-logs"].includes(item.key),
+    );
+  }
 
-    if (permission === "PROCUREMENT_STAFF") {
-      return !["teamManagement", "audit-logs"].includes(item.key);
-    }
-
-    return true;
-  });
+  return items;
 }
 
 export function getSelectedNavKey(pathname, navItems = []) {

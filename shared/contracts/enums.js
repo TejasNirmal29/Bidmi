@@ -8,7 +8,6 @@ export const UserRole = {
 export const BuyerPermission = {
   PROCUREMENT_ADMIN: "PROCUREMENT_ADMIN",
   PROCUREMENT_STAFF: "PROCUREMENT_STAFF",
-  VIEWER: "VIEWER",
 };
 
 export const RfqStatus = {

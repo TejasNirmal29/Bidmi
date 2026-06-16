@@ -45,6 +45,8 @@ export const CREATE_RFQ_FIELDS = [
   "isMultiRoundNegotiation",
   "negotiationMaxRounds",
   "requireTechnicalBid",
+  "technicalScoreWeight",
+  "commercialScoreWeight",
   "invitedVendorIds",
   "timerDurationValue",
   "timerDurationUnit",
@@ -96,3 +98,17 @@ export const DOCUMENT_REQUIREMENT_FIELDS = [
   "isTechnical",
   "sortOrder",
 ];
+
+/** RFQ statuses where a vendor may submit buyer-requested price revisions. */
+export const PRICE_REVISION_RFQ_STATUSES = [
+  "EVALUATION",
+  "NEGOTIATION",
+  "FINAL_EVALUATION",
+  "AWARD_RECOMMENDATION",
+  "RE_EVALUATION",
+  "CLOSED",
+];
+
+export function isPriceRevisionRfqStatus(status) {
+  return PRICE_REVISION_RFQ_STATUSES.includes(String(status ?? ""));
+}

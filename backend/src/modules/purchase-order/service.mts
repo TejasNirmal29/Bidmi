@@ -13,7 +13,10 @@ import {
 import { generatePoCode } from "@/modules/shared/lib/code-generators.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { userRepository } from "@/modules/shared/repositories/user.repository.mts";
+import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
+import { syncBidRoundForRfqStatus } from "@/modules/rfq/bid-round-analytics.mts";
+import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
 import { purchaseOrderRepository } from "./repository.mts";
 import type {
@@ -35,12 +38,20 @@ class PurchaseOrderService {
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (rfq.status !== "AWARDED") {
       throw new AppError(
-        "Purchase orders can only be generated for AWARDED RFQs",
+        `Purchase orders can only be generated for AWARDED RFQs (current status: ${rfq.status}). Award the vendor first, then generate the PO.`,
         400,
       );
     }
     if (!rfq.awardedVendorId)
       throw new AppError("RFQ has no awarded vendor", 400);
+
+    const existingPos = await purchaseOrderRepository.findByRfq(rfqId);
+    if (existingPos.length > 0) {
+      throw new AppError(
+        "A purchase order already exists for this RFQ. Issue or cancel the existing PO before generating another.",
+        409,
+      );
+    }
 
     // Build PO line items from the awarded vendor's submitted quotation
     const awardedQuotation = rfq.quotations.find(
@@ -92,8 +103,20 @@ class PurchaseOrderService {
       lineItems,
     });
 
-    // Close RFQ
-    await rfqRepository.close(rfqId);
+    assertRfqTransition(rfq.status, "CONTRACTING", "generate purchase order");
+
+    // Move RFQ to contracting phase (PO workflow)
+    await prisma.rfq.update({
+      where: { id: rfqId },
+      data: { status: "CONTRACTING" },
+    });
+
+    await syncBidRoundForRfqStatus(
+      rfqId,
+      rfq.currentBidRound ?? 1,
+      "CONTRACTING",
+      { awardedVendorId: rfq.awardedVendorId ?? undefined },
+    );
 
     activityFire(rfqId, `Purchase Order ${poCode} generated`, actor.name);
     auditFire({

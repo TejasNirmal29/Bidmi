@@ -19,8 +19,10 @@ import { checksumForUploadUrl } from "@/utils/fileChecksum.mts";
 import { vendorCanAccessRfq, sanitizeQuotationForBuyer } from "@/modules/shared/lib/rfq-visibility.mts";
 import { quotationRepository } from "./repository.mts";
 import {
-  assertRfqAcceptingQuotations,
   assertQuotationFinalizePayload,
+  assertRfqAcceptingQuotations,
+  assertRfqPriceRevisionSubmission,
+  isPriceRevisionRfqStatus,
 } from "./quotation-guards.mts";
 import {
   resolveIsTechnicalForDocumentType,
@@ -53,8 +55,16 @@ async function notifyBuyersOfQuotation(
 function assertQuotationEditable(
   rfqStatus: string,
   quotationStatus: string,
+  priceRevisionMode = false,
 ): void {
-  if (rfqStatus !== "OPEN") {
+  if (priceRevisionMode) {
+    if (!isPriceRevisionRfqStatus(rfqStatus)) {
+      throw new AppError(
+        "Quotation documents cannot be changed in the current RFQ status",
+        400,
+      );
+    }
+  } else if (rfqStatus !== "OPEN") {
     throw new AppError(
       "Documents can only be changed while the RFQ is OPEN",
       400,
@@ -63,6 +73,23 @@ function assertQuotationEditable(
   if (!["DRAFT", "SUBMITTED", "REVISED"].includes(quotationStatus)) {
     throw new AppError("Quotation is not editable", 400);
   }
+}
+
+async function resolveQuotationSubmissionAccess(
+  rfqId: string,
+  vendorId: string,
+  rfq: { status: string; submissionDeadline: Date | null; biddingTimer?: unknown },
+): Promise<"open" | "price_revision"> {
+  const pending = await priceRevisionRepository.findPendingForVendor(
+    rfqId,
+    vendorId,
+  );
+  if (pending) {
+    assertRfqPriceRevisionSubmission(rfq);
+    return "price_revision";
+  }
+  assertRfqAcceptingQuotations(rfq as Parameters<typeof assertRfqAcceptingQuotations>[0]);
+  return "open";
 }
 
 function enrichQuotationLines(
@@ -121,7 +148,12 @@ class QuotationService {
 
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    assertRfqAcceptingQuotations(rfq);
+
+    const submissionAccess = await resolveQuotationSubmissionAccess(
+      rfqId,
+      vendorId,
+      rfq,
+    );
 
     const isInvited = vendorCanAccessRfq(rfq, vendorId);
     if (!isInvited)
@@ -142,6 +174,23 @@ class QuotationService {
       vendorId,
       bidRoundNumber,
     );
+
+    if (submissionAccess === "price_revision") {
+      if (!existing) {
+        throw new AppError(
+          "No submitted quotation found to revise for this price revision request",
+          400,
+        );
+      }
+      // DRAFT is allowed when the vendor saved in-progress pricing during a
+      // price-revision window (e.g. autosave or a prior partial submit attempt).
+      if (!["SUBMITTED", "REVISED", "DRAFT"].includes(existing.status)) {
+        throw new AppError(
+          "Your quotation must be submitted before revising pricing",
+          400,
+        );
+      }
+    }
 
     if (!dto.asDraft) {
       assertQuotationFinalizePayload(
@@ -214,9 +263,7 @@ class QuotationService {
         const pendingRevision =
           await priceRevisionRepository.findPendingForVendor(rfqId, vendorId);
         if (pendingRevision) {
-          void priceRevisionRepository
-            .markCompleted(pendingRevision.id)
-            .catch(() => null);
+          await priceRevisionRepository.markCompleted(pendingRevision.id);
         }
 
         void notifyBuyersOfQuotation(
@@ -226,7 +273,11 @@ class QuotationService {
           false,
         );
 
-        if (rfq.status === "EVALUATION") {
+        if (
+          ["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(
+            rfq.status,
+          )
+        ) {
           void bidRankingService.recalculateSilently(rfqId, actor);
         }
       } else {
@@ -236,7 +287,11 @@ class QuotationService {
       return quotation;
     }
 
-    if (!rfq.allowQuotationRevisions && existing.status !== "DRAFT") {
+    if (
+      submissionAccess !== "price_revision" &&
+      !rfq.allowQuotationRevisions &&
+      existing.status !== "DRAFT"
+    ) {
       throw new AppError("This RFQ does not allow quotation revisions", 400);
     }
     if (existing.status === "WITHDRAWN") {
@@ -270,14 +325,16 @@ class QuotationService {
       const pendingRevision =
         await priceRevisionRepository.findPendingForVendor(rfqId, vendorId);
       if (pendingRevision) {
-        void priceRevisionRepository
-          .markCompleted(pendingRevision.id)
-          .catch(() => null);
+        await priceRevisionRepository.markCompleted(pendingRevision.id);
       }
 
       void notifyBuyersOfQuotation(rfqId, rfq.rfqCode, actor.name, true);
 
-      if (rfq.status === "EVALUATION") {
+      if (
+        ["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(
+          rfq.status,
+        )
+      ) {
         void bidRankingService.recalculateSilently(rfqId, actor);
       }
     } else {
@@ -382,14 +439,22 @@ class QuotationService {
     assertVendor(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    assertRfqAcceptingQuotations(rfq);
+    const submissionAccess = await resolveQuotationSubmissionAccess(
+      rfqId,
+      actor.vendorId!,
+      rfq,
+    );
 
     const q = await this.ensureQuotationDraft(
       rfqId,
       actor.vendorId!,
       rfq.currentBidRound ?? 1,
     );
-    assertQuotationEditable(rfq.status, q.status);
+    assertQuotationEditable(
+      rfq.status,
+      q.status,
+      submissionAccess === "price_revision",
+    );
 
     assertVendorDocumentTypeAllowed(
       dto.documentType,
@@ -499,8 +564,16 @@ class QuotationService {
 
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    assertRfqAcceptingQuotations(rfq);
-    assertQuotationEditable(rfq.status, doc.quotation.status);
+    const submissionAccess = await resolveQuotationSubmissionAccess(
+      rfqId,
+      actor.vendorId!,
+      rfq,
+    );
+    assertQuotationEditable(
+      rfq.status,
+      doc.quotation.status,
+      submissionAccess === "price_revision",
+    );
 
     const checksum = await checksumForUploadUrl(dto.fileUrl);
 

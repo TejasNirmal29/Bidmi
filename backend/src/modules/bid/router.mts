@@ -12,6 +12,7 @@ import optionsRoutes from "@/modules/options/routes.mts";
 import vendorDocumentRoutes from "@/modules/vendor-documents/routes.mts";
 import notificationRoutes from "@/modules/notification/routes.mts";
 import reportsRoutes from "@/modules/reports/routes.mts";
+import approvalRoutes from "@/modules/approvals/routes.mts";
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use(vendorDocumentRoutes);
 router.use(auditRoutes);
 router.use(notificationRoutes);
 router.use(reportsRoutes);
+router.use(approvalRoutes);
 
 export default router;

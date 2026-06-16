@@ -1,9 +1,12 @@
 import { Request, Response } from "express";
 import { authService } from "./service.mts";
 import { authRepository } from "./repository.mts";
+import { buildBuyerTeamExport } from "@/modules/platform-export.mts";
+import { sendExcelAttachment } from "@/utils/exportFormat.mts";
 import HttpResponse from "@/utils/response.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
+import type { JWTPayload } from "@/modules/auth/interface.mts";
 import asyncHandler from "@/lib/asyncHandler.mts";
 
 function getMeta(req: Request) {
@@ -158,6 +161,13 @@ class AuthController {
   buyerTeam = asyncHandler(async (req: Request, res: Response) => {
     const team = await authService.listBuyerTeam();
     HttpResponse.ok(res, team, "Buyer team fetched");
+  });
+
+  exportBuyerTeam = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const buffer = await buildBuyerTeamExport(user as JWTPayload);
+    const stamp = new Date().toISOString().slice(0, 10);
+    sendExcelAttachment(res, buffer, `bidmi-buyer-team-${stamp}.xlsx`);
   });
 
   createBuyerTeamMember = asyncHandler(async (req: Request, res: Response) => {

@@ -10,6 +10,7 @@ import {
   Form,
   Input,
   InputNumber,
+  Modal,
   Select,
   Space,
   Table,
@@ -27,6 +28,7 @@ import { VENDOR_ROUTES } from "@constants/vendor";
 import {
   useAddQuotationDocumentMutation,
   useDeleteQuotationDocumentMutation,
+  useReplaceQuotationDocumentMutation,
   useAskClarificationMutation,
   useGetRfqQuery,
   useListVendorDocumentsQuery,
@@ -35,6 +37,7 @@ import {
 } from "@redux/features/bid/bidApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import { formatDate, formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { RFQ_STATUS_META } from "@contracts/rfq.js";
 import { buildRfqDocumentSections, normalizeDocument, resolveVendorDocumentConfig } from "@utils/documents";
 import {
   buildSubmitQuotationPayload,
@@ -52,8 +55,10 @@ import {
   mergeQuotationDocumentState,
   syncQuotationDocuments,
 } from "@utils/vendor/quotationDocuments";
+import { resolveVendorQuotationAccess } from "@utils/vendor/quotationAccess";
 
 const { Text } = Typography;
+const { TextArea } = Input;
 
 function quotationStatusColor(status) {
   if (status === "DRAFT") return "gold";
@@ -118,7 +123,10 @@ export default function VendorBidDetail() {
     useAskClarificationMutation();
   const [addQuotationDocument] = useAddQuotationDocumentMutation();
   const [deleteQuotationDocument] = useDeleteQuotationDocumentMutation();
+  const [replaceQuotationDocument] = useReplaceQuotationDocumentMutation();
   const [clarificationText, setClarificationText] = useState("");
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [withdrawForm] = Form.useForm();
 
   const { data: vendorProfileDocs } = useListVendorDocumentsQuery(vendorId, {
     skip: skipQuery || !vendorId,
@@ -126,15 +134,38 @@ export default function VendorBidDetail() {
 
   const ownQuotation = useMemo(() => {
     const quotes = rfq?.quotations ?? [];
-    return quotes[0] ?? null;
+    const round = rfq?.currentBidRound ?? 1;
+    return (
+      quotes.find((q) => (q.bidRoundNumber ?? 1) === round) ??
+      quotes[0] ??
+      null
+    );
   }, [rfq]);
 
-  const canSubmit =
-    rfq?.status === "OPEN" &&
-    (!ownQuotation ||
-      ownQuotation.status === "DRAFT" ||
-      (rfq.allowQuotationRevisions &&
-        ["SUBMITTED", "REVISED"].includes(ownQuotation.status)));
+  const pendingPriceRevision = useMemo(
+    () =>
+      (rfq?.priceRevisions ?? []).find(
+        (row) => row.vendorId === vendorId && row.status === "PENDING",
+      ),
+    [rfq?.priceRevisions, vendorId],
+  );
+
+  const { canSubmit, isPriceRevisionMode, revisionBlocked } = useMemo(
+    () =>
+      resolveVendorQuotationAccess(rfq, ownQuotation, pendingPriceRevision),
+    [rfq, ownQuotation, pendingPriceRevision],
+  );
+
+  const autoReviseTabRef = useRef(false);
+  useEffect(() => {
+    if (!pendingPriceRevision || autoReviseTabRef.current) return;
+    if (activeTab === "quotation") {
+      autoReviseTabRef.current = true;
+      return;
+    }
+    autoReviseTabRef.current = true;
+    handleTabChange("quotation");
+  }, [pendingPriceRevision, activeTab]);
 
   const docConfig = useMemo(
     () => resolveVendorDocumentConfig(rfq),
@@ -192,7 +223,15 @@ export default function VendorBidDetail() {
       technicalComplianceNote:
         ownQuotation?.technicalComplianceNote ?? undefined,
     });
-  }, [rfq?.id, ownQuotation?.id, ownQuotation?.updatedAt, form]);
+  }, [rfq?.id, ownQuotation?.id, form]);
+
+  // Sync linked documents after upload/delete refetch — never reset pricing form.
+  React.useEffect(() => {
+    if (!rfq?.id) return;
+    setCommercialDocs((prev) =>
+      mergeQuotationDocumentState(prev, ownQuotation?.documents ?? []),
+    );
+  }, [rfq?.id, ownQuotation?.documents]);
 
   const linkQuotationDocument = useCallback(
     async ({ type, name, fileUrl, mimeType, size }) => {
@@ -206,12 +245,16 @@ export default function VendorBidDetail() {
           fileSizeBytes: size || undefined,
           isTechnical: /technical/i.test(type),
         }).unwrap();
-        void refetch();
         return created;
       } catch (err) {
         if (err?.status === 409) {
           const refreshed = await refetch();
-          const docs = refreshed.data?.quotations?.[0]?.documents ?? [];
+          const round = rfq?.currentBidRound ?? 1;
+          const quote =
+            refreshed.data?.quotations?.find(
+              (q) => (q.bidRoundNumber ?? 1) === round,
+            ) ?? refreshed.data?.quotations?.[0];
+          const docs = quote?.documents ?? [];
           const existing = docs.find(
             (doc) => doc.fileUrl === fileUrl && doc.documentType === type,
           );
@@ -224,7 +267,30 @@ export default function VendorBidDetail() {
         throw err;
       }
     },
-    [addQuotationDocument, id, refetch, notify],
+    [addQuotationDocument, id, refetch, notify, rfq?.currentBidRound],
+  );
+
+  const replaceLinkedQuotationDocument = useCallback(
+    async ({ type, name, fileUrl, mimeType, size, docId }) => {
+      try {
+        const replaced = await replaceQuotationDocument({
+          rfqId: id,
+          docId,
+          displayName: name,
+          fileUrl,
+          mimeType,
+          fileSizeBytes: size || undefined,
+        }).unwrap();
+        return replaced;
+      } catch (err) {
+        notify("error", {
+          message: "Could not replace document",
+          description: Helpers.errorHandler(err?.data ?? err),
+        });
+        throw err;
+      }
+    },
+    [replaceQuotationDocument, id, notify],
   );
 
   const persistQuotationDocuments = useCallback(
@@ -241,7 +307,7 @@ export default function VendorBidDetail() {
 
   const saveDraft = useCallback(
     async ({ silent = false } = {}) => {
-      if (!canSubmit || isSavingRef.current) return false;
+      if (!canSubmit || isSavingRef.current || isPriceRevisionMode) return false;
       isSavingRef.current = true;
       setSaveStatus("saving");
       try {
@@ -274,18 +340,18 @@ export default function VendorBidDetail() {
         isSavingRef.current = false;
       }
     },
-    [canSubmit, form, lineItems, id, submitQuotation, notify, refetch, persistQuotationDocuments],
+    [canSubmit, isPriceRevisionMode, form, lineItems, id, submitQuotation, notify, refetch, persistQuotationDocuments],
   );
 
   useEffect(() => {
-    if (!canSubmit || !isDirty) return undefined;
+    if (!canSubmit || !isDirty || isPriceRevisionMode) return undefined;
     autoSaveTimerRef.current = setInterval(() => {
       saveDraft({ silent: true });
     }, 45000);
     return () => {
       if (autoSaveTimerRef.current) clearInterval(autoSaveTimerRef.current);
     };
-  }, [canSubmit, isDirty, saveDraft]);
+  }, [canSubmit, isDirty, isPriceRevisionMode, saveDraft]);
 
   useEffect(() => {
     if (!isDirty) return undefined;
@@ -325,32 +391,47 @@ export default function VendorBidDetail() {
 
       setSaveStatus("saving");
 
-      // 1) Create/update draft quotation (pricing JSON only)
-      const draftPayload = buildSubmitQuotationPayload(lineItems, {
-        ...values,
-        asDraft: true,
-      });
-      await submitQuotation({ rfqId: id, ...draftPayload }).unwrap();
-      let refreshed = await refetch();
-      let quote = refreshed.data?.quotations?.[0];
+      if (isPriceRevisionMode) {
+        // Price revision must finalize in one step — an intermediate draft save
+        // downgrades status to DRAFT and blocks the final submit on the backend.
+        await persistQuotationDocuments(ownQuotation?.documents ?? []);
+        const revisionPayload = buildSubmitQuotationPayload(lineItems, {
+          ...values,
+          asDraft: false,
+        });
+        await submitQuotation({ rfqId: id, ...revisionPayload }).unwrap();
+      } else {
+        // 1) Create/update draft quotation (pricing JSON only)
+        const draftPayload = buildSubmitQuotationPayload(lineItems, {
+          ...values,
+          asDraft: true,
+        });
+        await submitQuotation({ rfqId: id, ...draftPayload }).unwrap();
+        let refreshed = await refetch();
+        let quote = refreshed.data?.quotations?.[0];
 
-      // 2) Register uploaded document URLs against the quotation
-      await persistQuotationDocuments(quote?.documents ?? []);
-      refreshed = await refetch();
-      quote = refreshed.data?.quotations?.[0];
+        // 2) Register uploaded document URLs against the quotation
+        await persistQuotationDocuments(quote?.documents ?? []);
+        refreshed = await refetch();
+        quote = refreshed.data?.quotations?.[0];
 
-      // 3) Finalize submission — status flips only after documents are linked
-      const finalPayload = buildSubmitQuotationPayload(lineItems, {
-        ...values,
-        asDraft: false,
-      });
-      await submitQuotation({ rfqId: id, ...finalPayload }).unwrap();
+        // 3) Finalize submission — status flips only after documents are linked
+        const finalPayload = buildSubmitQuotationPayload(lineItems, {
+          ...values,
+          asDraft: false,
+        });
+        await submitQuotation({ rfqId: id, ...finalPayload }).unwrap();
+      }
 
       setSaveStatus("saved");
       setLastSavedAt(new Date());
       setIsDirty(false);
       notify("success", {
-        message: ownQuotation ? "Quotation revised" : "Quotation submitted",
+        message: isPriceRevisionMode
+          ? "Revised pricing submitted"
+          : ownQuotation
+            ? "Quotation revised"
+            : "Quotation submitted",
       });
       refetch();
     } catch (err) {
@@ -372,9 +453,8 @@ export default function VendorBidDetail() {
         rfqId: id,
         docId: file.serverId,
       }).unwrap();
-      refetch();
     },
-    [deleteQuotationDocument, id, ownQuotation?.status, refetch],
+    [deleteQuotationDocument, id, ownQuotation?.status],
   );
 
   const markDirty = useCallback(() => {
@@ -411,10 +491,12 @@ export default function VendorBidDetail() {
     return null;
   }, [saveStatus, lastSavedAt]);
 
-  const handleWithdraw = async () => {
+  const handleWithdraw = async ({ reason }) => {
     try {
-      await withdrawQuotation({ rfqId: id }).unwrap();
+      await withdrawQuotation({ rfqId: id, reason: reason.trim() }).unwrap();
       notify("success", { message: "Quotation withdrawn" });
+      setWithdrawOpen(false);
+      withdrawForm.resetFields();
       refetch();
     } catch (err) {
       notify("error", {
@@ -544,7 +626,7 @@ export default function VendorBidDetail() {
             )}
             <Space wrap>
               {canWithdraw && (
-                <Button danger loading={withdrawing} onClick={handleWithdraw}>
+                <Button danger onClick={() => setWithdrawOpen(true)}>
                   Withdraw Quotation
                 </Button>
               )}
@@ -566,6 +648,49 @@ export default function VendorBidDetail() {
                   <li key={msg}>{msg}</li>
                 ))}
               </ul>
+            }
+          />
+        )}
+        {pendingPriceRevision && revisionBlocked && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Price revision closed"
+            description={`This RFQ is now ${
+              RFQ_STATUS_META[rfq?.status]?.label ?? rfq?.status ?? "updated"
+            }. You can no longer submit revised pricing here. Contact the buyer if a new revision is needed.`}
+          />
+        )}
+        {pendingPriceRevision && canSubmit && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Price revision requested"
+            description={
+              <>
+                The buyer has requested a revised commercial offer
+                {pendingPriceRevision.reasonText
+                  ? `: ${pendingPriceRevision.reasonText}`
+                  : "."}
+                {pendingPriceRevision.respondBy
+                  ? ` Respond by ${formatDateTime(pendingPriceRevision.respondBy)}.`
+                  : ""}{" "}
+                Update your line pricing and commercial terms below, then click{" "}
+                <Text strong>Submit revised pricing</Text>.
+              </>
+            }
+            action={
+              activeTab !== "quotation" ? (
+                <Button
+                  size="small"
+                  type="primary"
+                  onClick={() => handleTabChange("quotation")}
+                >
+                  Open quotation
+                </Button>
+              ) : null
             }
           />
         )}
@@ -695,13 +820,16 @@ export default function VendorBidDetail() {
             {
               key: "quotation",
               label: "Quotation",
-              children: !canSubmit && !ownQuotation ? (
+              children:
+                !canSubmit && !ownQuotation && !pendingPriceRevision ? (
                 <EmptyState description="Quotation submission is not available for this RFQ status." />
               ) : (
                 <VendorQuoteSubmission
                   rfq={rfq}
                   ownQuotation={ownQuotation}
                   canSubmit={canSubmit}
+                  isPriceRevisionMode={isPriceRevisionMode}
+                  pendingPriceRevision={pendingPriceRevision}
                   lineItems={lineItems}
                   onLineItemsChange={handleLineItemsChange}
                   form={form}
@@ -718,6 +846,7 @@ export default function VendorBidDetail() {
                   onFormChange={() => markDirty()}
                   onFileRemove={handleFileRemove}
                   onUploadComplete={linkQuotationDocument}
+                  onReplaceComplete={replaceLinkedQuotationDocument}
                 />
               ),
             },
@@ -786,6 +915,37 @@ export default function VendorBidDetail() {
             },
           ]}
         />
+
+        <Modal
+          title="Withdraw Quotation"
+          open={withdrawOpen}
+          onCancel={() => {
+            setWithdrawOpen(false);
+            withdrawForm.resetFields();
+          }}
+          onOk={() => withdrawForm.submit()}
+          confirmLoading={withdrawing}
+          okText="Withdraw"
+          okButtonProps={{ danger: true }}
+        >
+          <Form form={withdrawForm} layout="vertical" onFinish={handleWithdraw}>
+            <Form.Item
+              name="reason"
+              label="Reason for withdrawal"
+              rules={[
+                { required: true, message: "Please provide a reason" },
+                { min: 1, max: 500, message: "Reason must be 1–500 characters" },
+              ]}
+            >
+              <TextArea
+                rows={3}
+                placeholder="Why are you withdrawing this quotation?"
+                maxLength={500}
+                showCount
+              />
+            </Form.Item>
+          </Form>
+        </Modal>
       </PageShell>
     </AppLayout>
   );

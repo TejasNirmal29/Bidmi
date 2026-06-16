@@ -96,7 +96,13 @@ export async function assertUploadFileAccess(
     }
 
     if (vendorDoc) {
-      return;
+      if (user.actorType === "BUYER") {
+        const vendor = await prisma.vendor.findUnique({
+          where: { id: vendorDoc.vendorId },
+          select: { id: true },
+        });
+        if (vendor) return;
+      }
     }
 
     throw new AppError("Forbidden: file access denied", 403);

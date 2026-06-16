@@ -125,6 +125,7 @@ router.patch(
   authController.updateMfaPolicy,
 );
 
+router.get("/buyer-team/export", authenticate, requireAdmin, authController.exportBuyerTeam);
 router.get("/buyer-team", authenticate, requireAdmin, authController.buyerTeam);
 router.post(
   "/buyer-team",

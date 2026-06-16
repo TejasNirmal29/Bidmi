@@ -44,35 +44,26 @@ const prisma = new PrismaClient({
 const DEV_PASSWORDS = {
   admin: getSeedValue("SEED_ADMIN_PASSWORD", "Admin@1234"),
   staff: getSeedValue("SEED_STAFF_PASSWORD", "Staff@1234"),
-  viewer: getSeedValue("SEED_VIEWER_PASSWORD", "Viewer@1234"),
   vendor: getSeedValue("SEED_VENDOR_PASSWORD", "Vendor@1234"),
 } as const;
 
 // ─── Buyer Users ──────────────────────────────────────────────────────────────
 const buyerUsers = [
   {
-    email: getSeedValue("SEED_ADMIN_EMAIL", "admin@bidmi.local"),
-    name: "Kavitha Rao",
+    email: getSeedValue("SEED_ADMIN_EMAIL", "admin@iravya.ai"),
+    name: "Bidmi Admin",
     password: DEV_PASSWORDS.admin,
     phone: "+91-98200-00001",
     buyerPermission: BuyerPermission.PROCUREMENT_ADMIN,
     jobTitle: "Procurement Manager",
   },
   {
-    email: getSeedValue("SEED_STAFF_EMAIL", "staff@bidmi.local"),
-    name: "Arjun Nair",
+    email: getSeedValue("SEED_STAFF_EMAIL", "staff@iravya.ai"),
+    name: "Bidmi Staff",
     password: DEV_PASSWORDS.staff,
     phone: "+91-98200-00002",
     buyerPermission: BuyerPermission.PROCUREMENT_STAFF,
-    jobTitle: "Procurement Analyst",
-  },
-  {
-    email: getSeedValue("SEED_VIEWER_EMAIL", "viewer@bidmi.local"),
-    name: "Priya Menon",
-    password: DEV_PASSWORDS.viewer,
-    phone: null,
-    buyerPermission: BuyerPermission.VIEWER,
-    jobTitle: "Finance Controller",
+    jobTitle: "Procurement Officer",
   },
 ];
 
@@ -100,87 +91,117 @@ type VendorSeed = {
 const vendorSeeds: VendorSeed[] = [
   {
     vendorCode: "VEN-0001",
-    tradingName: "TechSoft Solutions",
-    legalName: "TechSoft Solutions Pvt Ltd",
-    gstNumber: "27AABCT1111A1Z1",
-    panNumber: "AABCT1111A",
-    supplyCategory: "IT Hardware",
-    primaryEmail: "contact@techsoft.in",
-    primaryContactName: "Ravi Mehta",
+    tradingName: "Racca Infotech",
+    legalName: "Racca Infotech Pvt Ltd",
+    gstNumber: "27AABCR1111A1Z1",
+    panNumber: "AABCR1111A",
+    supplyCategory: "IT Services",
+    primaryEmail: "contact@raccainfotech.com",
+    primaryContactName: "Racca Admin",
     primaryPhone: "+91-98200-10001",
     city: "Mumbai",
     state: "Maharashtra",
-    rating: 4.7,
-    certifications: ["ISO 9001", "CE"],
-    establishedYear: 2009,
-    employeeCount: 320,
+    rating: 4.8,
+    certifications: ["ISO 9001", "ISO 27001"],
+    establishedYear: 2010,
+    employeeCount: 450,
     annualTurnoverBand: "₹10 Cr – ₹50 Cr",
     status: VendorStatus.ACTIVE,
   },
   {
     vendorCode: "VEN-0002",
-    tradingName: "Infra Systems Ltd",
-    legalName: "Infra Systems Limited",
+    tradingName: "Iravya",
+    legalName: "Iravya Technologies Pvt Ltd",
     gstNumber: "27AABCI2222B1Z2",
     panNumber: "AABCI2222B",
     supplyCategory: "IT Services",
-    primaryEmail: "contact@infrasys.in",
-    primaryContactName: "Amit Desai",
+    primaryEmail: "contact@iravya.ai",
+    primaryContactName: "Iravya Admin",
     primaryPhone: "+91-98200-10002",
-    city: "Pune",
+    city: "Mumbai",
     state: "Maharashtra",
-    rating: 4.5,
-    certifications: ["ISO 27001"],
-    establishedYear: 2011,
-    employeeCount: 180,
+    rating: 4.9,
+    certifications: ["ISO 9001"],
+    establishedYear: 2015,
+    employeeCount: 120,
     annualTurnoverBand: "₹1 Cr – ₹10 Cr",
     status: VendorStatus.ACTIVE,
   },
   {
     vendorCode: "VEN-0003",
-    tradingName: "BrightTech Pvt Ltd",
-    gstNumber: "29AABCB3333C1Z3",
-    panNumber: "AABCB3333C",
-    supplyCategory: "IT Hardware",
-    primaryEmail: "info@brighttech.in",
-    primaryContactName: "Sonal Patil",
+    tradingName: "Decorspace",
+    legalName: "Decorspace Interiors Pvt Ltd",
+    gstNumber: "29AABCD3333C1Z3",
+    panNumber: "AABCD3333C",
+    supplyCategory: "Interior Design",
+    primaryEmail: "contact@decorspace.in",
+    primaryContactName: "Decorspace Admin",
     primaryPhone: "+91-98200-10003",
     city: "Bengaluru",
     state: "Karnataka",
-    rating: 4.2,
-    certifications: ["CE"],
-    establishedYear: 2014,
-    employeeCount: 95,
+    rating: 4.5,
+    certifications: ["ISO 9001"],
+    establishedYear: 2012,
+    employeeCount: 85,
     annualTurnoverBand: "₹1 Cr – ₹10 Cr",
     status: VendorStatus.ACTIVE,
   },
   {
     vendorCode: "VEN-0004",
-    tradingName: "CoreEdge Technologies",
-    gstNumber: "36AABCC4444D1Z4",
-    panNumber: "AABCC4444D",
-    supplyCategory: "IT Hardware",
-    primaryEmail: "sales@coreedge.in",
-    primaryContactName: "Nikhil Jain",
+    tradingName: "TCS",
+    legalName: "Tata Consultancy Services Limited",
+    gstNumber: "27AABCT4444D1Z4",
+    panNumber: "AABCT4444D",
+    supplyCategory: "IT Services",
+    primaryEmail: "vendor@tcs.com",
+    primaryContactName: "TCS Vendor Desk",
     primaryPhone: "+91-98200-10004",
-    city: "Hyderabad",
-    state: "Telangana",
-    rating: 4.4,
-    certifications: ["ISO 9001", "BIS"],
-    establishedYear: 2012,
-    employeeCount: 210,
-    annualTurnoverBand: "₹10 Cr – ₹50 Cr",
+    city: "Mumbai",
+    state: "Maharashtra",
+    rating: 4.7,
+    certifications: ["ISO 27001", "CMMI"],
+    establishedYear: 1968,
+    employeeCount: 600000,
+    annualTurnoverBand: "₹50 Cr+",
     status: VendorStatus.ACTIVE,
   },
   {
     vendorCode: "VEN-0005",
-    tradingName: "SwiftSupply Co",
-    supplyCategory: "Office Supplies",
-    primaryEmail: "hello@swiftsupply.in",
-    primaryContactName: "Pooja Shah",
-    city: "Ahmedabad",
-    state: "Gujarat",
-    status: VendorStatus.PENDING,
+    tradingName: "Tata",
+    legalName: "Tata Group",
+    gstNumber: "27AABCT5555E1Z5",
+    panNumber: "AABCT5555E",
+    supplyCategory: "Manufacturing",
+    primaryEmail: "contact@tata.com",
+    primaryContactName: "Tata Procurement",
+    primaryPhone: "+91-98200-10005",
+    city: "Mumbai",
+    state: "Maharashtra",
+    rating: 4.6,
+    certifications: ["ISO 9001", "BIS"],
+    establishedYear: 1868,
+    employeeCount: 1000000,
+    annualTurnoverBand: "₹50 Cr+",
+    status: VendorStatus.ACTIVE,
+  },
+  {
+    vendorCode: "VEN-0006",
+    tradingName: "Ri Interior",
+    legalName: "Ri Interior Solutions Pvt Ltd",
+    gstNumber: "36AABCR6666F1Z6",
+    panNumber: "AABCR6666F",
+    supplyCategory: "Interior Design",
+    primaryEmail: "contact@riinterior.in",
+    primaryContactName: "Ri Interior Admin",
+    primaryPhone: "+91-98200-10006",
+    city: "Hyderabad",
+    state: "Telangana",
+    rating: 4.4,
+    certifications: ["ISO 9001"],
+    establishedYear: 2016,
+    employeeCount: 60,
+    annualTurnoverBand: "₹1 Cr – ₹10 Cr",
+    status: VendorStatus.ACTIVE,
   },
 ];
 
@@ -195,31 +216,45 @@ type VendorUserSeed = {
 
 const vendorUserSeeds: VendorUserSeed[] = [
   {
-    email: getSeedValue("SEED_VENDOR1_EMAIL", "ravi.mehta@techsoft.in"),
-    name: "Ravi Mehta",
-    jobTitle: "Sales Director",
+    email: getSeedValue("SEED_VENDOR1_EMAIL", "racca@iravya.ai"),
+    name: "Racca Vendor Admin",
+    jobTitle: "Account Manager",
     vendorCode: "VEN-0001",
     isAdmin: true,
   },
   {
-    email: getSeedValue("SEED_VENDOR2_EMAIL", "amit.desai@infrasys.in"),
-    name: "Amit Desai",
-    jobTitle: "Account Manager",
+    email: getSeedValue("SEED_VENDOR2_EMAIL", "iravya-vendor@iravya.ai"),
+    name: "Iravya Vendor Admin",
+    jobTitle: "Sales Lead",
     vendorCode: "VEN-0002",
     isAdmin: true,
   },
   {
-    email: getSeedValue("SEED_VENDOR3_EMAIL", "sonal.patil@brighttech.in"),
-    name: "Sonal Patil",
-    jobTitle: "BD Executive",
+    email: getSeedValue("SEED_VENDOR3_EMAIL", "decorspace@iravya.ai"),
+    name: "Decorspace Vendor Admin",
+    jobTitle: "BD Manager",
     vendorCode: "VEN-0003",
     isAdmin: true,
   },
   {
-    email: getSeedValue("SEED_VENDOR4_EMAIL", "nikhil.jain@coreedge.in"),
-    name: "Nikhil Jain",
-    jobTitle: "VP Sales",
+    email: getSeedValue("SEED_VENDOR4_EMAIL", "tcs@iravya.ai"),
+    name: "TCS Vendor Admin",
+    jobTitle: "Partner Manager",
     vendorCode: "VEN-0004",
+    isAdmin: true,
+  },
+  {
+    email: getSeedValue("SEED_VENDOR5_EMAIL", "tata@iravya.ai"),
+    name: "Tata Vendor Admin",
+    jobTitle: "Procurement Lead",
+    vendorCode: "VEN-0005",
+    isAdmin: true,
+  },
+  {
+    email: getSeedValue("SEED_VENDOR6_EMAIL", "riinterior@iravya.ai"),
+    name: "Ri Interior Vendor Admin",
+    jobTitle: "Sales Director",
+    vendorCode: "VEN-0006",
     isAdmin: true,
   },
 ];
@@ -297,7 +332,7 @@ async function seedEntityCounters(year: number, rfqCount: number) {
 async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
   console.log("\nSeeding sample RFQs (document requirements)...");
 
-  const invitedVendorIds = vendorIds.slice(0, 3);
+  const invitedVendorIds = vendorIds.slice(0, 6);
   const deadline = daysFromNow(14);
   const delivery = daysFromNow(45);
   const now = new Date();
@@ -456,28 +491,81 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
 
 function printLoginSummary() {
   console.log("\n────────────────────────────────────────────────────────");
-  console.log("  Dev login credentials");
+  console.log("  Bidmi seed login credentials");
   console.log("────────────────────────────────────────────────────────");
   console.log("  Buyer (Admin)   ", buyerUsers[0].email, " / ", DEV_PASSWORDS.admin);
   console.log("  Buyer (Staff)   ", buyerUsers[1].email, " / ", DEV_PASSWORDS.staff);
-  console.log("  Buyer (Viewer)  ", buyerUsers[2].email, " / ", DEV_PASSWORDS.viewer);
   console.log("  Vendor (any)    ", vendorUserSeeds[0].email, " / ", DEV_PASSWORDS.vendor);
   console.log("────────────────────────────────────────────────────────");
+  console.log("  Vendors: Racca Infotech, Iravya, Decorspace, TCS, Tata, Ri Interior");
   console.log("  Sample RFQs: RFQ-2026-0001 (open), RFQ-2026-0002 (technical),");
   console.log("               RFQ-2026-0003 (draft — publish will fail until BOQ uploaded)");
   console.log("────────────────────────────────────────────────────────\n");
 }
 
+async function resetSeedData() {
+  console.log("Resetting demo procurement data...");
+
+  await prisma.negotiationMessage.deleteMany();
+  await prisma.negotiation.deleteMany();
+  await prisma.clarification.deleteMany();
+  await prisma.priceRevision.deleteMany();
+  await prisma.quotationDocument.deleteMany();
+  await prisma.quotationLine.deleteMany();
+  await prisma.quotationSnapshot.deleteMany();
+  await prisma.quotation.deleteMany();
+  await prisma.bidRanking.deleteMany();
+  await prisma.biddingTimer.deleteMany();
+  await prisma.purchaseOrderDocument.deleteMany();
+  await prisma.purchaseOrderLine.deleteMany();
+  await prisma.purchaseOrder.deleteMany();
+  await prisma.rfqActivityEvent.deleteMany();
+  await prisma.rfqAttachment.deleteMany();
+  await prisma.rfqDocumentRequirement.deleteMany();
+  await prisma.rfqLineItem.deleteMany();
+  await prisma.rfqVendor.deleteMany();
+  await prisma.bidRound.deleteMany();
+  await prisma.rfq.deleteMany();
+  await prisma.notification.deleteMany();
+  await prisma.auditLog.deleteMany();
+  await prisma.vendorDocument.deleteMany();
+  await prisma.vendorAddress.deleteMany();
+  await prisma.vendorContact.deleteMany();
+  await prisma.vendorMember.deleteMany();
+  await prisma.userSession.deleteMany({
+    where: { user: { role: UserRole.VENDOR } },
+  });
+  await prisma.user.deleteMany({ where: { role: UserRole.VENDOR } });
+  await prisma.vendor.deleteMany();
+
+  await prisma.user.updateMany({
+    where: { buyerPermission: BuyerPermission.VIEWER },
+    data: {
+      buyerPermission: BuyerPermission.PROCUREMENT_STAFF,
+      isActive: false,
+    },
+  });
+
+  console.log("  OK  Cleared vendors, RFQs, and legacy viewer accounts");
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   const nodeEnv = process.env.NODE_ENV ?? "development";
-  if (nodeEnv === "production") {
+  if (
+    nodeEnv === "production" &&
+    process.env.ALLOW_PRODUCTION_SEED !== "true"
+  ) {
     throw new Error(
-      "Refusing to seed production database. Use migrate deploy only.",
+      "Refusing to seed production database. Set ALLOW_PRODUCTION_SEED=true to proceed.",
     );
   }
 
   console.log("🌱  Seeding database...\n");
+
+  if (process.env.SEED_RESET === "true") {
+    await resetSeedData();
+  }
 
   // ── 1. Buyer Users ──────────────────────────────────────────────────────────
   console.log("Seeding Buyer Users...");
@@ -603,10 +691,11 @@ async function main() {
     where: { id: 1 },
     update: {
       quotationCodePrefix: "QUO",
+      companyName: "Iravya Enterprises Ltd",
     },
     create: {
       id: 1,
-      companyName: "Meridian Enterprises Ltd",
+      companyName: "Iravya Enterprises Ltd",
       defaultCurrency: "INR",
       defaultGstPercent: 18,
       rfqCodePrefix: "RFQ",
@@ -626,7 +715,14 @@ async function main() {
   console.log("  OK  RFQ/QUO/PO/VEN counters initialized");
 
   // ── 6. Sample RFQs with document requirements ─────────────────────────────
-  const activeVendorIds = ["VEN-0001", "VEN-0002", "VEN-0003"]
+  const activeVendorIds = [
+    "VEN-0001",
+    "VEN-0002",
+    "VEN-0003",
+    "VEN-0004",
+    "VEN-0005",
+    "VEN-0006",
+  ]
     .map((code) => vendorMap[code]?.id)
     .filter(Boolean) as string[];
 

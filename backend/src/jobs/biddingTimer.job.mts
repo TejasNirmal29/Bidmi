@@ -73,6 +73,19 @@ export async function processExpiredBiddingTimers(): Promise<number> {
             where: { id: timer.rfqId },
             data: { status: "CLOSED", commercialUnsealedAt: now },
           });
+          const currentRound = await tx.rfq.findUnique({
+            where: { id: timer.rfqId },
+            select: { currentBidRound: true },
+          });
+          if (currentRound) {
+            await tx.bidRound.updateMany({
+              where: {
+                rfqId: timer.rfqId,
+                roundNumber: currentRound.currentBidRound,
+              },
+              data: { status: "SUBMISSION_CLOSED", closedAt: now },
+            });
+          }
           await tx.rfqActivityEvent.create({
             data: {
               rfqId: timer.rfqId,

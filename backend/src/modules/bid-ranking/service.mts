@@ -67,6 +67,7 @@ class BidRankingService {
       requireTechnicalBid: Boolean(rfq.requireTechnicalBid),
       technicalWeight: rfq.technicalScoreWeight ?? 40,
       commercialWeight: rfq.commercialScoreWeight ?? 60,
+      commercialComparisonMode: rfq.commercialComparisonMode ?? "GRAND_TOTAL",
       awardedVendorId: rfq.awardedVendorId,
     });
 
@@ -91,7 +92,7 @@ class BidRankingService {
     return bidRankingRepository.findByRfq(rfqId, round);
   }
 
-  async computeRankings(rfqId: string, actor: JWTPayload) {
+  async computeRankings(rfqId: string, actor: JWTPayload, ip?: string) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
@@ -108,6 +109,7 @@ class BidRankingService {
       rfqId,
       description: `${rfq.rfqCode} vendor rankings computed`,
       changePayload: { count: rows.length },
+      ipAddress: ip,
     });
 
     return sortByRankPosition(rows);
@@ -117,6 +119,7 @@ class BidRankingService {
     rfqId: string,
     dto: SaveBidRankingsDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -148,6 +151,7 @@ class BidRankingService {
       performedByUserId: actor.sub,
       rfqId,
       description: `${rfq.rfqCode} rankings manually saved`,
+      ipAddress: ip,
     });
 
     return sortByRankPosition(rows);
@@ -185,6 +189,7 @@ class BidRankingService {
       rankingsPublishedAt: rfq.rankingsPublishedAt,
       technicalScoreWeight: rfq.technicalScoreWeight ?? 40,
       commercialScoreWeight: rfq.commercialScoreWeight ?? 60,
+      commercialComparisonMode: rfq.commercialComparisonMode ?? "GRAND_TOTAL",
       awardedVendorId: rfq.awardedVendorId,
       awardedAmount: rfq.awardedAmount,
       awardNotes: rfq.awardNotes,
@@ -261,6 +266,7 @@ class BidRankingService {
     vendorId: string,
     dto: UpdateVendorScoresDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -291,6 +297,7 @@ class BidRankingService {
       vendorId,
       description: `Scores updated for vendor ${vendorId}`,
       changePayload: dto,
+      ipAddress: ip,
     });
     return sortByRankPosition(rows);
   }
@@ -300,6 +307,7 @@ class BidRankingService {
     vendorId: string,
     dto: RejectVendorDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -336,6 +344,7 @@ class BidRankingService {
       rfqId,
       vendorId,
       description: dto.reason,
+      ipAddress: ip,
     });
     activityFire(rfqId, "Vendor rejected during evaluation", actor.name, dto.reason);
     return sortByRankPosition(rows);
@@ -346,6 +355,7 @@ class BidRankingService {
     vendorId: string,
     dto: DisqualifyVendorDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -385,6 +395,7 @@ class BidRankingService {
       rfqId,
       vendorId,
       description: dto.reason,
+      ipAddress: ip,
     });
     activityFire(
       rfqId,
@@ -400,6 +411,7 @@ class BidRankingService {
     vendorId: string,
     dto: OverrideRankDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -425,6 +437,7 @@ class BidRankingService {
       vendorId,
       description: dto.overrideReason,
       changePayload: dto,
+      ipAddress: ip,
     });
     return sortByRankPosition(rows);
   }
@@ -433,6 +446,7 @@ class BidRankingService {
     rfqId: string,
     dto: ApproveRankingsDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -466,6 +480,7 @@ class BidRankingService {
       performedByUserId: actor.sub,
       rfqId,
       description: dto.notes ?? "Final rankings approved",
+      ipAddress: ip,
     });
     activityFire(rfqId, "Rankings approved", actor.name, dto.notes);
 
@@ -476,6 +491,7 @@ class BidRankingService {
     rfqId: string,
     dto: PublishRankingsDtoType,
     actor: JWTPayload,
+    ip?: string,
   ) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
@@ -518,6 +534,7 @@ class BidRankingService {
       performedByUserId: actor.sub,
       rfqId,
       description: "Rankings published to vendors",
+      ipAddress: ip,
     });
     activityFire(rfqId, "Rankings published to vendors", actor.name);
 

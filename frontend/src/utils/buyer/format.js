@@ -98,6 +98,10 @@ export function buildCreateRfqPayload(
       ? form.negotiationMaxRounds
       : undefined,
     requireTechnicalBid: form.requireTechnicalBid,
+    technicalScoreWeight: form.technicalScoreWeight ?? 40,
+    commercialScoreWeight: form.commercialScoreWeight ?? 60,
+    maxBidRounds: form.maxBidRounds ?? undefined,
+    commercialComparisonMode: form.commercialComparisonMode ?? "GRAND_TOTAL",
     rfqType: form.rfqType ?? "PRIVATE",
     vendorSelectionMode: form.vendorSelectionMode ?? "SPECIFIC",
     invitedVendorIds,

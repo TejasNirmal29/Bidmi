@@ -9,6 +9,7 @@ import {
   Input,
   InputNumber,
   Modal,
+  Segmented,
   Space,
   Table,
   Tag,
@@ -32,9 +33,11 @@ import {
   useOverrideVendorRankMutation,
   usePublishRankingsMutation,
   useRejectVendorMutation,
+  useUpdateRfqMutation,
   useUpdateVendorScoresMutation,
 } from "@redux/features/bid/bidApi";
 import { formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { canAwardRfq } from "@utils/rfq/lifecycle";
 import {
   EvaluationStatusTag,
   RankMedalTag,
@@ -80,6 +83,12 @@ export default function EvaluationResults({
     useDisqualifyVendorMutation();
   const [overrideRank, { isLoading: overriding }] =
     useOverrideVendorRankMutation();
+  const [updateRfq, { isLoading: updatingComparison }] = useUpdateRfqMutation();
+
+  const comparisonMode =
+    data?.commercialComparisonMode ??
+    rfq?.commercialComparisonMode ??
+    "GRAND_TOTAL";
 
   const rankings = data?.rankings ?? [];
   const topRanked = useMemo(
@@ -107,7 +116,14 @@ export default function EvaluationResults({
     }
   };
 
-  const isEvaluation = rfq?.status === "EVALUATION";
+  const isEvaluation = [
+    "EVALUATION",
+    "NEGOTIATION",
+    "AWARD_RECOMMENDATION",
+    "RE_EVALUATION",
+    "FINAL_EVALUATION",
+  ].includes(rfq?.status);
+  const canAward = canAwardRfq(rfq?.status);
   const isAwarded = rfq?.status === "AWARDED";
 
   if (!quotationsUnsealed) {
@@ -131,11 +147,34 @@ export default function EvaluationResults({
             </Title>
             <Text type="secondary">
               Weighted scoring: {data?.technicalScoreWeight ?? 40}% technical ·{" "}
-              {data?.commercialScoreWeight ?? 60}% commercial
+              {data?.commercialScoreWeight ?? 60}% commercial ·{" "}
+              {comparisonMode === "LANDED_COST"
+                ? "Landed cost (ex-GST)"
+                : "Grand total"}
             </Text>
           </div>
           {canManage && isEvaluation && (
-            <Space wrap>
+            <Space wrap orientation="vertical" align="end">
+              <Segmented
+                size="small"
+                value={comparisonMode}
+                disabled={updatingComparison || computing}
+                options={[
+                  { label: "Grand total", value: "GRAND_TOTAL" },
+                  { label: "Landed cost", value: "LANDED_COST" },
+                ]}
+                onChange={async (value) => {
+                  const ok = await runAction("Update comparison basis", async () => {
+                    await updateRfq({
+                      id: rfqId,
+                      commercialComparisonMode: value,
+                    }).unwrap();
+                    await computeRankings(rfqId).unwrap();
+                  });
+                  if (!ok) refetch();
+                }}
+              />
+              <Space wrap>
               <Button
                 icon={<CalculatorOutlined />}
                 loading={computing}
@@ -178,6 +217,7 @@ export default function EvaluationResults({
                   </Button>
                 </>
               )}
+              </Space>
             </Space>
           )}
         </Flex>
@@ -334,10 +374,10 @@ export default function EvaluationResults({
         />
       </Card>
 
-      {(isEvaluation || isAwarded) && canAdmin && (
+      {(canAward || isAwarded) && canAdmin && (
         <Card title="Award management" style={{ borderRadius: 12 }}>
           <Space wrap>
-            {isEvaluation && topRanked && (
+            {canAward && topRanked && (
               <Button
                 type="primary"
                 icon={<CrownOutlined />}
@@ -346,7 +386,7 @@ export default function EvaluationResults({
                 Award {topRanked.rankLabel ?? "Rank 1"}
               </Button>
             )}
-            {isEvaluation && (
+            {canAward && (
               <Button onClick={() => onAwardOther?.()}>Award other vendor</Button>
             )}
             {isAwarded && rfq?.awardedVendor && (

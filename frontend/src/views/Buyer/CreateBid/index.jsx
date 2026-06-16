@@ -122,6 +122,10 @@ export default function CreateBid() {
     isMultiRoundNegotiation: false,
     negotiationMaxRounds: 3,
     requireTechnicalBid: false,
+    technicalScoreWeight: 40,
+    commercialScoreWeight: 60,
+    maxBidRounds: 3,
+    commercialComparisonMode: "GRAND_TOTAL",
     timerDurationValue: 7,
     timerDurationUnit: "DAYS",
   });
@@ -827,6 +831,75 @@ export default function CreateBid() {
             </Form.Item>
           </Col>
         )}
+        <Col xs={24} md={12}>
+          <Form.Item
+            label="Technical score weight (%)"
+            tooltip="Must sum to 100 with commercial weight"
+          >
+            <InputNumber
+              min={0}
+              max={100}
+              style={{ width: "100%" }}
+              value={form.technicalScoreWeight}
+              onChange={(v) => {
+                const tech = v ?? 40;
+                setForm((prev) => ({
+                  ...prev,
+                  technicalScoreWeight: tech,
+                  commercialScoreWeight: 100 - tech,
+                }));
+              }}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12}>
+          <Form.Item label="Commercial score weight (%)">
+            <InputNumber
+              min={0}
+              max={100}
+              style={{ width: "100%" }}
+              value={form.commercialScoreWeight}
+              onChange={(v) => {
+                const comm = v ?? 60;
+                setForm((prev) => ({
+                  ...prev,
+                  commercialScoreWeight: comm,
+                  technicalScoreWeight: 100 - comm,
+                }));
+              }}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12}>
+          <Form.Item
+            label="Max bid rounds"
+            tooltip="Cap on how many bidding rounds can be opened (including reopen)"
+          >
+            <InputNumber
+              min={1}
+              max={10}
+              style={{ width: "100%" }}
+              value={form.maxBidRounds}
+              onChange={(v) => setField("maxBidRounds", v ?? 3)}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={12}>
+          <Form.Item
+            label="Commercial comparison"
+            tooltip="How vendor quotes are ranked commercially during evaluation"
+          >
+            <Select
+              style={{ width: "100%" }}
+              value={form.commercialComparisonMode}
+              onChange={(v) => setField("commercialComparisonMode", v)}
+              options={[
+                { value: "GRAND_TOTAL", label: "Grand total (incl. GST)" },
+                { value: "LANDED_COST", label: "Landed cost (ex-GST + freight)" },
+              ]}
+            />
+          </Form.Item>
+        </Col>
         <Col xs={24} md={12}>
           <Form.Item label="Bidding timer">
             <Space.Compact style={{ width: "100%" }}>

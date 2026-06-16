@@ -1,6 +1,6 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { Flex, Typography, Button, Grid } from "antd";
+import { Link, useNavigate } from "react-router-dom";
+import { Breadcrumb, Flex, Typography, Button, Grid } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 
 const { Title, Text } = Typography;
@@ -10,10 +10,16 @@ export default function PageShell({
   title,
   subtitle,
   backPath,
+  breadcrumbs = [],
   children,
 }) {
   const navigate = useNavigate();
   const screens = useBreakpoint();
+
+  const breadcrumbItems = breadcrumbs.map((item, index) => ({
+    key: item.key ?? item.path ?? item.label ?? index,
+    title: item.path ? <Link to={item.path}>{item.label}</Link> : item.label,
+  }));
 
   return (
     <Flex
@@ -27,9 +33,12 @@ export default function PageShell({
         style={{
           background: "#ffffff",
           padding: screens.md ? "24px 40px" : "16px 20px",
-          borderBottom: "1px solid #d1dbdb", // Matches your .app-header border
+          borderBottom: "1px solid var(--border-subtle)",
         }}
       >
+        {breadcrumbItems.length > 0 && (
+          <Breadcrumb items={breadcrumbItems} style={{ marginBottom: 8 }} />
+        )}
         <Flex align="center" gap={16}>
           {/* --- Back Button --- */}
           {backPath && (
@@ -85,6 +94,8 @@ export default function PageShell({
           width: "100%",
           maxWidth: "var(--max-width)",
           margin: "0 auto",
+          minWidth: 0,
+          overflowX: "hidden",
         }}
       >
         {children}

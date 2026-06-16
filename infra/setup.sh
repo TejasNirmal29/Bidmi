@@ -87,7 +87,12 @@ ok "Directories ready: $APP_DIR, $DATA_ROOT (database→70:70, uploads→1001:10
 
 step 8 "Installing Bidmi nginx upstreams (if present)"
 if [ -f "$APP_DIR/nginx/upstreams-bidmi.conf" ]; then
+  mkdir -p /etc/nginx/conf.d
   cp "$APP_DIR/nginx/upstreams-bidmi.conf" /etc/nginx/conf.d/upstreams-bidmi.conf
+  if ! grep -qF 'include /etc/nginx/conf.d/*.conf;' /etc/nginx/nginx.conf; then
+    sed -i '/include \/etc\/nginx\/sites-enabled/i \    include /etc/nginx/conf.d/*.conf;' /etc/nginx/nginx.conf
+    ok "Added conf.d include to nginx.conf"
+  fi
   ok "Upstreams installed"
 else
   warn "Copy upstreams-bidmi.conf to $APP_DIR/nginx/ after first deploy"

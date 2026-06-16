@@ -15,7 +15,6 @@ import {
 import {
   CheckOutlined,
   CloseOutlined,
-  EllipsisOutlined,
   MessageOutlined,
   SendOutlined,
   StopOutlined,
@@ -83,6 +82,35 @@ function getInitials(name) {
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
 
+function isOptimisticMessage(message) {
+  return String(message?.id ?? "").startsWith("pending-");
+}
+
+function messagesEquivalent(left, right) {
+  if (!left || !right) return false;
+  if (left.id && right.id && left.id === right.id) return true;
+  return (
+    String(left.messageText ?? "").trim() ===
+      String(right.messageText ?? "").trim() &&
+    String(left.authorUserId ?? "") === String(right.authorUserId ?? "") &&
+    String(left.authorType ?? "").toUpperCase() ===
+      String(right.authorType ?? "").toUpperCase()
+  );
+}
+
+function prunePendingForThread(serverMessages = [], pendingMessages = []) {
+  if (!pendingMessages.length) return pendingMessages;
+
+  return pendingMessages.filter((pending) => {
+    if (isOptimisticMessage(pending)) {
+      return !serverMessages.some((server) =>
+        messagesEquivalent(server, pending),
+      );
+    }
+    return !serverMessages.some((server) => server.id === pending.id);
+  });
+}
+
 function groupMessagesWithDividers(messages) {
   const items = [];
   let lastDay = null;
@@ -143,34 +171,14 @@ export default function NegotiationThreads({
   }, [mappedThreads, selectedId]);
 
   useEffect(() => {
-    if (!isConnected) return undefined;
-    mappedThreads.forEach((thread) => {
-      if (thread.rfqId && thread.id) {
-        joinNegotiationRoom(thread.rfqId, thread.id);
-      }
-    });
-    return () => {
-      mappedThreads.forEach((thread) => {
-        if (thread.rfqId && thread.id) {
-          leaveNegotiationRoom(thread.rfqId, thread.id);
-        }
-      });
-    };
-  }, [mappedThreads, isConnected, joinNegotiationRoom, leaveNegotiationRoom]);
-
-  useEffect(() => {
     setPendingByThread((prev) => {
       if (!Object.keys(prev).length) return prev;
       const next = { ...prev };
       for (const thread of mappedThreads) {
-        const serverIds = new Set(
-          getThreadMessages(thread).map((message) => message.id),
-        );
+        const serverMessages = getThreadMessages(thread);
         const pending = next[thread.id];
         if (!pending?.length) continue;
-        const filtered = pending.filter(
-          (message) => !message.id || !serverIds.has(message.id),
-        );
+        const filtered = prunePendingForThread(serverMessages, pending);
         if (filtered.length) next[thread.id] = filtered;
         else delete next[thread.id];
       }
@@ -185,6 +193,22 @@ export default function NegotiationThreads({
       null,
     [mappedThreads, selectedId],
   );
+
+  useEffect(() => {
+    if (!isConnected || !activeThread?.rfqId || !activeThread?.id) {
+      return undefined;
+    }
+    joinNegotiationRoom(activeThread.rfqId, activeThread.id);
+    return () => {
+      leaveNegotiationRoom(activeThread.rfqId, activeThread.id);
+    };
+  }, [
+    activeThread?.rfqId,
+    activeThread?.id,
+    isConnected,
+    joinNegotiationRoom,
+    leaveNegotiationRoom,
+  ]);
 
   const activeMessages = useMemo(() => {
     if (!activeThread) return [];
@@ -221,9 +245,29 @@ export default function NegotiationThreads({
       const normalized = normalizeSocketMessage(payload?.message);
       if (!payload?.negotiationId || !normalized) return;
 
+      // Own messages arrive via optimistic UI + refetch; skip to avoid duplicates.
+      if (
+        normalized.authorUserId &&
+        currentUserId &&
+        normalized.authorUserId === currentUserId
+      ) {
+        return;
+      }
+
       setPendingByThread((prev) => {
+        const serverMessages = getThreadMessages(
+          mappedThreads.find((thread) => thread.id === payload.negotiationId) ??
+            {},
+        );
         const existing = prev[payload.negotiationId] ?? [];
-        if (existing.some((entry) => entry.id === normalized.id)) return prev;
+        if (
+          serverMessages.some((message) =>
+            messagesEquivalent(message, normalized),
+          ) ||
+          existing.some((entry) => messagesEquivalent(entry, normalized))
+        ) {
+          return prev;
+        }
         return {
           ...prev,
           [payload.negotiationId]: [...existing, normalized],
@@ -245,7 +289,7 @@ export default function NegotiationThreads({
     return () => {
       socket.off(SOCKET_EVENTS.NEGOTIATION_MESSAGE, onMessage);
     };
-  }, [selectedId, currentUserId]);
+  }, [selectedId, currentUserId, mappedThreads]);
 
   const emitTyping = useDebouncedCallback((isTyping) => {
     const socket = getSocketInstance();
@@ -355,6 +399,28 @@ export default function NegotiationThreads({
           },
         ]
       : [];
+
+  const handleResolveOutcome = ({ key }) => {
+    if (!activeThread || !onCloseThread) return;
+    onCloseThread({
+      rfqId: activeThread.rfqId,
+      negotiationId: activeThread.id,
+      outcome: key,
+    });
+  };
+
+  const resolveMenu = {
+    items: closeMenuItems,
+    onClick: handleResolveOutcome,
+  };
+
+  const resolveDropdownProps = {
+    menu: resolveMenu,
+    trigger: ["click"],
+    placement: "bottomRight",
+    getPopupContainer: () => document.body,
+    disabled: closing || closeMenuItems.length === 0,
+  };
 
   if (loading) {
     return (
@@ -488,18 +554,8 @@ export default function NegotiationThreads({
 
               <div className="negotiation-inbox__head-actions">
                 <StatusBadge status={activeThread.status} />
-                {closeMenuItems.length > 0 && (
-                  <Dropdown
-                    menu={{
-                      items: closeMenuItems,
-                      onClick: ({ key }) =>
-                        onCloseThread?.({
-                          rfqId: activeThread.rfqId,
-                          negotiationId: activeThread.id,
-                          outcome: key,
-                        }),
-                    }}
-                  >
+                {closeMenuItems.length > 0 ? (
+                  <Dropdown {...resolveDropdownProps}>
                     <Button
                       type="primary"
                       icon={<CheckOutlined />}
@@ -512,8 +568,7 @@ export default function NegotiationThreads({
                       Resolve
                     </Button>
                   </Dropdown>
-                )}
-                <Button type="text" icon={<EllipsisOutlined />} aria-label="More actions" />
+                ) : null}
               </div>
             </header>
 

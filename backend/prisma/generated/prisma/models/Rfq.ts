@@ -32,6 +32,7 @@ export type RfqAvgAggregateOutputType = {
   technicalScoreWeight: number | null
   commercialScoreWeight: number | null
   currentBidRound: number | null
+  maxBidRounds: number | null
 }
 
 export type RfqSumAggregateOutputType = {
@@ -40,6 +41,7 @@ export type RfqSumAggregateOutputType = {
   technicalScoreWeight: number | null
   commercialScoreWeight: number | null
   currentBidRound: number | null
+  maxBidRounds: number | null
 }
 
 export type RfqMinAggregateOutputType = {
@@ -76,6 +78,8 @@ export type RfqMinAggregateOutputType = {
   technicalScoreWeight: number | null
   commercialScoreWeight: number | null
   currentBidRound: number | null
+  maxBidRounds: number | null
+  commercialComparisonMode: string | null
   createdById: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -115,6 +119,8 @@ export type RfqMaxAggregateOutputType = {
   technicalScoreWeight: number | null
   commercialScoreWeight: number | null
   currentBidRound: number | null
+  maxBidRounds: number | null
+  commercialComparisonMode: string | null
   createdById: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -154,6 +160,8 @@ export type RfqCountAggregateOutputType = {
   technicalScoreWeight: number
   commercialScoreWeight: number
   currentBidRound: number
+  maxBidRounds: number
+  commercialComparisonMode: number
   createdById: number
   createdAt: number
   updatedAt: number
@@ -167,6 +175,7 @@ export type RfqAvgAggregateInputType = {
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
+  maxBidRounds?: true
 }
 
 export type RfqSumAggregateInputType = {
@@ -175,6 +184,7 @@ export type RfqSumAggregateInputType = {
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
+  maxBidRounds?: true
 }
 
 export type RfqMinAggregateInputType = {
@@ -211,6 +221,8 @@ export type RfqMinAggregateInputType = {
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
+  maxBidRounds?: true
+  commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
   updatedAt?: true
@@ -250,6 +262,8 @@ export type RfqMaxAggregateInputType = {
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
+  maxBidRounds?: true
+  commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
   updatedAt?: true
@@ -289,6 +303,8 @@ export type RfqCountAggregateInputType = {
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
+  maxBidRounds?: true
+  commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
   updatedAt?: true
@@ -415,6 +431,8 @@ export type RfqGroupByOutputType = {
   technicalScoreWeight: number
   commercialScoreWeight: number
   currentBidRound: number
+  maxBidRounds: number | null
+  commercialComparisonMode: string
   createdById: string
   createdAt: Date
   updatedAt: Date
@@ -477,6 +495,8 @@ export type RfqWhereInput = {
   technicalScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntFilter<"Rfq"> | number
+  maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -533,6 +553,8 @@ export type RfqOrderByWithRelationInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrderInput | Prisma.SortOrder
+  commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -592,6 +614,8 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   technicalScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntFilter<"Rfq"> | number
+  maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -648,6 +672,8 @@ export type RfqOrderByWithAggregationInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrderInput | Prisma.SortOrder
+  commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -695,6 +721,8 @@ export type RfqScalarWhereWithAggregatesInput = {
   technicalScoreWeight?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
   commercialScoreWeight?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
+  maxBidRounds?: Prisma.IntNullableWithAggregatesFilter<"Rfq"> | number | null
+  commercialComparisonMode?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   createdById?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Rfq"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Rfq"> | Date | string
@@ -732,6 +760,8 @@ export type RfqCreateInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -787,6 +817,8 @@ export type RfqUncheckedCreateInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -838,6 +870,8 @@ export type RfqUpdateInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -893,6 +927,8 @@ export type RfqUncheckedUpdateInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -946,6 +982,8 @@ export type RfqCreateManyInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -983,6 +1021,8 @@ export type RfqUpdateManyMutationInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1021,6 +1061,8 @@ export type RfqUncheckedUpdateManyInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1070,6 +1112,8 @@ export type RfqCountOrderByAggregateInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrder
+  commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -1081,6 +1125,7 @@ export type RfqAvgOrderByAggregateInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrder
 }
 
 export type RfqMaxOrderByAggregateInput = {
@@ -1117,6 +1162,8 @@ export type RfqMaxOrderByAggregateInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrder
+  commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -1156,6 +1203,8 @@ export type RfqMinOrderByAggregateInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrder
+  commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -1167,6 +1216,7 @@ export type RfqSumOrderByAggregateInput = {
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
+  maxBidRounds?: Prisma.SortOrder
 }
 
 export type RfqScalarRelationFilter = {
@@ -1547,6 +1597,8 @@ export type RfqCreateWithoutCreatedByInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
@@ -1601,6 +1653,8 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   lineItems?: Prisma.RfqLineItemUncheckedCreateNestedManyWithoutRfqInput
@@ -1661,6 +1715,8 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -1714,6 +1770,8 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1796,6 +1854,8 @@ export type RfqScalarWhereInput = {
   technicalScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntFilter<"Rfq"> | number
+  maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -1849,6 +1909,8 @@ export type RfqCreateWithoutAwardedVendorInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -1902,6 +1964,8 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1979,6 +2043,8 @@ export type RfqCreateWithoutLineItemsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -2033,6 +2099,8 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2099,6 +2167,8 @@ export type RfqUpdateWithoutLineItemsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -2153,6 +2223,8 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2203,6 +2275,8 @@ export type RfqCreateWithoutAttachmentsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -2257,6 +2331,8 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2323,6 +2399,8 @@ export type RfqUpdateWithoutAttachmentsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -2377,6 +2455,8 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2427,6 +2507,8 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -2481,6 +2563,8 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2547,6 +2631,8 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -2601,6 +2687,8 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2651,6 +2739,8 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -2705,6 +2795,8 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2771,6 +2863,8 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -2825,6 +2919,8 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2875,6 +2971,8 @@ export type RfqCreateWithoutBidRoundsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -2929,6 +3027,8 @@ export type RfqUncheckedCreateWithoutBidRoundsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2995,6 +3095,8 @@ export type RfqUpdateWithoutBidRoundsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -3049,6 +3151,8 @@ export type RfqUncheckedUpdateWithoutBidRoundsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3099,6 +3203,8 @@ export type RfqCreateWithoutQuotationsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -3153,6 +3259,8 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3219,6 +3327,8 @@ export type RfqUpdateWithoutQuotationsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -3273,6 +3383,8 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3323,6 +3435,8 @@ export type RfqCreateWithoutNegotiationsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -3377,6 +3491,8 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3443,6 +3559,8 @@ export type RfqUpdateWithoutNegotiationsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -3497,6 +3615,8 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3547,6 +3667,8 @@ export type RfqCreateWithoutClarificationsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -3601,6 +3723,8 @@ export type RfqUncheckedCreateWithoutClarificationsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3667,6 +3791,8 @@ export type RfqUpdateWithoutClarificationsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -3721,6 +3847,8 @@ export type RfqUncheckedUpdateWithoutClarificationsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3771,6 +3899,8 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -3825,6 +3955,8 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3891,6 +4023,8 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -3945,6 +4079,8 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3995,6 +4131,8 @@ export type RfqCreateWithoutBidRankingsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -4049,6 +4187,8 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4115,6 +4255,8 @@ export type RfqUpdateWithoutBidRankingsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -4169,6 +4311,8 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4219,6 +4363,8 @@ export type RfqCreateWithoutBiddingTimerInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -4273,6 +4419,8 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4339,6 +4487,8 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -4393,6 +4543,8 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4443,6 +4595,8 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -4497,6 +4651,8 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4563,6 +4719,8 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -4617,6 +4775,8 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4667,6 +4827,8 @@ export type RfqCreateWithoutAuditLogsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -4721,6 +4883,8 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4787,6 +4951,8 @@ export type RfqUpdateWithoutAuditLogsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -4841,6 +5007,8 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4891,6 +5059,8 @@ export type RfqCreateWithoutActivityFeedInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
@@ -4945,6 +5115,8 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5011,6 +5183,8 @@ export type RfqUpdateWithoutActivityFeedInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -5065,6 +5239,8 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5117,6 +5293,8 @@ export type RfqCreateManyCreatedByInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -5154,6 +5332,8 @@ export type RfqCreateManyRankingsApprovedByInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5191,6 +5371,8 @@ export type RfqUpdateWithoutCreatedByInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
@@ -5245,6 +5427,8 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   lineItems?: Prisma.RfqLineItemUncheckedUpdateManyWithoutRfqNestedInput
@@ -5297,6 +5481,8 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -5333,6 +5519,8 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -5386,6 +5574,8 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5438,6 +5628,8 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5476,6 +5668,8 @@ export type RfqCreateManyAwardedVendorInput = {
   technicalScoreWeight?: number
   commercialScoreWeight?: number
   currentBidRound?: number
+  maxBidRounds?: number | null
+  commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5513,6 +5707,8 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
@@ -5566,6 +5762,8 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5618,6 +5816,8 @@ export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
+  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5796,6 +5996,8 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   technicalScoreWeight?: boolean
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
+  maxBidRounds?: boolean
+  commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -5853,6 +6055,8 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   technicalScoreWeight?: boolean
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
+  maxBidRounds?: boolean
+  commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -5895,6 +6099,8 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   technicalScoreWeight?: boolean
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
+  maxBidRounds?: boolean
+  commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -5937,12 +6143,14 @@ export type RfqSelectScalar = {
   technicalScoreWeight?: boolean
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
+  maxBidRounds?: boolean
+  commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "allowClarifications" | "isBlindBidding" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "technicalScoreWeight" | "commercialScoreWeight" | "currentBidRound" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
+export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "allowClarifications" | "isBlindBidding" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "technicalScoreWeight" | "commercialScoreWeight" | "currentBidRound" | "maxBidRounds" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
 export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
@@ -6036,6 +6244,14 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
      * Active bidding round (1 = initial). Incremented on Reopen Bidding.
      */
     currentBidRound: number
+    /**
+     * Cap on how many bid rounds (including round 1). NULL = unlimited.
+     */
+    maxBidRounds: number | null
+    /**
+     * GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
+     */
+    commercialComparisonMode: string
     createdById: string
     createdAt: Date
     updatedAt: Date
@@ -6512,6 +6728,8 @@ export interface RfqFieldRefs {
   readonly technicalScoreWeight: Prisma.FieldRef<"Rfq", 'Int'>
   readonly commercialScoreWeight: Prisma.FieldRef<"Rfq", 'Int'>
   readonly currentBidRound: Prisma.FieldRef<"Rfq", 'Int'>
+  readonly maxBidRounds: Prisma.FieldRef<"Rfq", 'Int'>
+  readonly commercialComparisonMode: Prisma.FieldRef<"Rfq", 'String'>
   readonly createdById: Prisma.FieldRef<"Rfq", 'String'>
   readonly createdAt: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Rfq", 'DateTime'>

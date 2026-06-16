@@ -13,7 +13,7 @@ import {
   Typography,
   message,
 } from "antd";
-import { PlusOutlined, MailOutlined } from "@ant-design/icons";
+import { PlusOutlined, MailOutlined, DownloadOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import Modal from "@components/common/Modal";
@@ -37,6 +37,8 @@ import {
   canShowSendInvite,
   getSendInviteLabel,
 } from "@utils/onboarding.jsx";
+import { downloadBuyerTeamExport } from "@utils/downloadExport";
+import useExcelExport from "@hooks/useExcelExport";
 
 const { Text } = Typography;
 
@@ -57,6 +59,10 @@ export default function BuyerTeamManagementPage() {
     useUpdateBuyerTeamPermissionMutation();
   const [sendResetLink, { isLoading: resetting }] =
     useSendBuyerTeamPasswordResetMutation();
+  const { exporting, runExport } = useExcelExport(downloadBuyerTeamExport, {
+    successMessage: "Team roster exported",
+    successDescription: "Excel file includes roles, activity, and contact details.",
+  });
 
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
@@ -74,7 +80,6 @@ export default function BuyerTeamManagementPage() {
         setRoleOptions([
           { value: "PROCUREMENT_ADMIN", label: "Admin" },
           { value: "PROCUREMENT_STAFF", label: "Procurement Officer" },
-          { value: "VIEWER", label: "Viewer" },
         ]);
       });
   }, [canManage]);
@@ -212,7 +217,14 @@ export default function BuyerTeamManagementPage() {
         backPath={BUYER_ROUTES.home}
       >
         <Flex vertical gap={16}>
-          <Flex justify="flex-end">
+          <Flex justify="flex-end" gap={8} wrap="wrap">
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={() => runExport()}
+            >
+              Export Excel
+            </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}

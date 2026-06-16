@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Affix,
   Alert,
   Anchor,
   Button,
@@ -8,6 +7,7 @@ import {
   Col,
   Flex,
   Form,
+  Grid,
   Input,
   InputNumber,
   Row,
@@ -41,9 +41,29 @@ import {
 import { VENDOR_ROUTES } from "@constants/vendor";
 
 const { TextArea } = Input;
+const { useBreakpoint } = Grid;
 
 function profileToFormValues(profile) {
   if (!profile) return {};
+  const contacts =
+    profile.contacts?.length > 0
+      ? profile.contacts.map((contact) => ({ ...contact }))
+      : [
+          {
+            role: "PRIMARY",
+            name: profile.primaryContactName ?? "",
+            phone: profile.primaryPhone ?? "",
+            isPrimary: true,
+          },
+        ];
+  const primaryContactIndex = contacts.findIndex(
+    (contact) => contact.role === "PRIMARY" || contact.isPrimary,
+  );
+  const primaryPhone =
+    profile.primaryPhone?.trim() ||
+    contacts[primaryContactIndex >= 0 ? primaryContactIndex : 0]?.phone ||
+    "";
+
   return {
     tradingName: profile.tradingName,
     legalName: profile.legalName,
@@ -55,7 +75,7 @@ function profileToFormValues(profile) {
     annualTurnoverBand: profile.annualTurnoverBand,
     website: profile.website,
     corporateEmail: profile.corporateEmail,
-    primaryPhone: profile.primaryPhone,
+    primaryPhone,
     gstNumber: profile.gstNumber,
     panNumber: profile.panNumber,
     cinNumber: profile.cinNumber,
@@ -78,15 +98,46 @@ function profileToFormValues(profile) {
       profile.addresses?.length > 0
         ? profile.addresses
         : [{ type: "HEAD_OFFICE", country: "IN", isPrimary: true }],
-    contacts:
-      profile.contacts?.length > 0
-        ? profile.contacts
-        : [{ role: "PRIMARY", name: profile.primaryContactName ?? "", isPrimary: true }],
+    contacts,
   };
+}
+
+function formValuesToProfilePayload(values, profile) {
+  const payload = { ...values };
+
+  if (!payload.bankAccountNumber?.trim() && profile?.bankAccountNumberMasked) {
+    delete payload.bankAccountNumber;
+  }
+
+  if (Array.isArray(payload.contacts) && payload.contacts.length > 0) {
+    const primaryIndex = payload.contacts.findIndex(
+      (contact) => contact.role === "PRIMARY" || contact.isPrimary,
+    );
+    const index = primaryIndex >= 0 ? primaryIndex : 0;
+    const syncedPhone =
+      payload.primaryPhone?.trim() || payload.contacts[index]?.phone?.trim();
+
+    if (syncedPhone) {
+      payload.primaryPhone = syncedPhone;
+      payload.contacts = payload.contacts.map((contact, contactIndex) =>
+        contactIndex === index
+          ? {
+              ...contact,
+              phone: syncedPhone,
+              role: contact.role ?? "PRIMARY",
+              isPrimary: true,
+            }
+          : contact,
+      );
+    }
+  }
+
+  return payload;
 }
 
 export default function VendorProfilePage() {
   const { skipQuery } = useVendorAuth();
+  const screens = useBreakpoint();
   const [form] = Form.useForm();
   const [deletingDocId, setDeletingDocId] = useState(null);
   const { upload, uploading: logoUploading } = useUpload("vendor");
@@ -139,7 +190,7 @@ export default function VendorProfilePage() {
   const handleSave = async () => {
     try {
       const values = await form.validateFields();
-      await updateProfile(values).unwrap();
+      await updateProfile(formValuesToProfilePayload(values, profile)).unwrap();
       if (draftKey) localStorage.removeItem(draftKey);
       message.success("Profile saved");
       refetch();
@@ -209,19 +260,23 @@ export default function VendorProfilePage() {
         subtitle="Manage your organization details, compliance, and capabilities"
         backPath={VENDOR_ROUTES.home}
       >
-        <ProfileHeader
-          profile={profile}
-          logoUploading={logoUploading}
-          onLogoUpload={(file) => uploadImage(file, "logoUrl")}
-          onBannerUpload={(file) => uploadImage(file, "bannerUrl")}
-          onRemoveLogo={handleRemoveLogo}
-        />
+        <div className="vendor-profile-page">
+          <ProfileHeader
+            profile={profile}
+            logoUploading={logoUploading}
+            onLogoUpload={(file) => uploadImage(file, "logoUrl")}
+            onBannerUpload={(file) => uploadImage(file, "bannerUrl")}
+            onRemoveLogo={handleRemoveLogo}
+          />
 
-        <Row gutter={24}>
-          <Col xs={24} lg={6}>
-            <Affix offsetTop={88}>
+          <div className="vendor-profile-layout">
+            <aside className="vendor-profile-sidebar">
               <Card size="small" style={{ borderRadius: 12, marginBottom: 16 }}>
-                <Anchor items={anchorItems} affix={false} />
+                <Anchor
+                  items={anchorItems}
+                  affix={false}
+                  targetOffset={screens.md ? 80 : 72}
+                />
               </Card>
               {hasUnsavedDraft ? (
                 <Alert
@@ -233,16 +288,15 @@ export default function VendorProfilePage() {
                 />
               ) : null}
               <ProfileCompletion profileCompletion={profile.profileCompletion} />
-            </Affix>
-          </Col>
+            </aside>
 
-          <Col xs={24} lg={18}>
-            <Form form={form} layout="vertical" requiredMark="optional">
-              <Card
-                id="section-company"
-                title="Company Details"
-                style={{ borderRadius: 12, marginBottom: 16 }}
-              >
+            <div className="vendor-profile-main">
+              <Form form={form} layout="vertical" requiredMark="optional">
+                <Card
+                  id="section-company"
+                  className="vendor-profile-section"
+                  title="Company Details"
+                >
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
                     <Form.Item
@@ -320,8 +374,8 @@ export default function VendorProfilePage() {
 
               <Card
                 id="section-registration"
+                className="vendor-profile-section"
                 title="Registration & Compliance"
-                style={{ borderRadius: 12, marginBottom: 16 }}
               >
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
@@ -387,8 +441,8 @@ export default function VendorProfilePage() {
 
               <Card
                 id="section-locations"
+                className="vendor-profile-section"
                 title="Locations"
-                style={{ borderRadius: 12, marginBottom: 16 }}
               >
                 <Form.List name="addresses">
                   {(fields, { add, remove }) => (
@@ -473,8 +527,8 @@ export default function VendorProfilePage() {
 
               <Card
                 id="section-contacts"
+                className="vendor-profile-section"
                 title="Contact Persons"
-                style={{ borderRadius: 12, marginBottom: 16 }}
               >
                 <Form.List name="contacts">
                   {(fields, { add, remove }) => (
@@ -544,8 +598,8 @@ export default function VendorProfilePage() {
 
               <Card
                 id="section-banking"
+                className="vendor-profile-section"
                 title="Banking Information"
-                style={{ borderRadius: 12, marginBottom: 16 }}
               >
                 {profile.bankAccountNumberMasked && !form.getFieldValue("bankAccountNumber") ? (
                   <p style={{ color: "#64748b", marginBottom: 16 }}>
@@ -600,33 +654,6 @@ export default function VendorProfilePage() {
                 </Row>
               </Card>
 
-              <Card
-                id="section-capabilities"
-                title="Business Capabilities"
-                style={{ borderRadius: 12, marginBottom: 16 }}
-              >
-                <Form.Item name="productCategories" label="Product categories">
-                  <Select mode="tags" placeholder="Add categories" tokenSeparators={[","]} />
-                </Form.Item>
-                <Form.Item name="servicesOffered" label="Services">
-                  <Select mode="tags" placeholder="Add services" tokenSeparators={[","]} />
-                </Form.Item>
-                <Form.Item name="brands" label="Brands represented">
-                  <Select mode="tags" placeholder="Add brands" tokenSeparators={[","]} />
-                </Form.Item>
-                <Form.Item name="deliveryRegions" label="Delivery regions">
-                  <Select mode="tags" placeholder="States or regions you serve" tokenSeparators={[","]} />
-                </Form.Item>
-                <Form.Item name="manufacturingCapabilities" label="Manufacturing capabilities">
-                  <TextArea rows={3} />
-                </Form.Item>
-                <Form.Item name="certifications" label="Certifications">
-                  <Select mode="tags" placeholder="ISO 9001, ISO 27001…" tokenSeparators={[","]} />
-                </Form.Item>
-              </Card>
-            </Form>
-
-            <div style={{ marginBottom: 80 }}>
               <VendorProfileDocuments
                 vendorId={profile.id}
                 documents={profile.documents}
@@ -648,34 +675,51 @@ export default function VendorProfilePage() {
                   }
                 }}
               />
-            </div>
-          </Col>
-        </Row>
 
-        <Affix offsetBottom={0}>
-          <div
-            style={{
-              background: "rgba(255,255,255,0.95)",
-              borderTop: "1px solid #eef0f3",
-              padding: "12px 24px",
-              backdropFilter: "blur(8px)",
-            }}
-          >
-            <Flex justify="flex-end" gap={12}>
-              <Button onClick={() => form.setFieldsValue(profileToFormValues(profile))}>
-                Reset
-              </Button>
-              <Button
-                type="primary"
-                icon={<SaveOutlined />}
-                loading={saving}
-                onClick={handleSave}
+              <Card
+                id="section-capabilities"
+                className="vendor-profile-section"
+                title="Business Capabilities"
               >
-                Save profile
-              </Button>
-            </Flex>
+                <Form.Item name="productCategories" label="Product categories">
+                  <Select mode="tags" placeholder="Add categories" tokenSeparators={[","]} />
+                </Form.Item>
+                <Form.Item name="servicesOffered" label="Services">
+                  <Select mode="tags" placeholder="Add services" tokenSeparators={[","]} />
+                </Form.Item>
+                <Form.Item name="brands" label="Brands represented">
+                  <Select mode="tags" placeholder="Add brands" tokenSeparators={[","]} />
+                </Form.Item>
+                <Form.Item name="deliveryRegions" label="Delivery regions">
+                  <Select mode="tags" placeholder="States or regions you serve" tokenSeparators={[","]} />
+                </Form.Item>
+                <Form.Item name="manufacturingCapabilities" label="Manufacturing capabilities">
+                  <TextArea rows={3} />
+                </Form.Item>
+                <Form.Item name="certifications" label="Certifications">
+                  <Select mode="tags" placeholder="ISO 9001, ISO 27001…" tokenSeparators={[","]} />
+                </Form.Item>
+              </Card>
+            </Form>
+            </div>
           </div>
-        </Affix>
+        </div>
+
+        <div className="vendor-profile-savebar">
+          <div className="vendor-profile-savebar-inner">
+            <Button onClick={() => form.setFieldsValue(profileToFormValues(profile))}>
+              Reset
+            </Button>
+            <Button
+              type="primary"
+              icon={<SaveOutlined />}
+              loading={saving}
+              onClick={handleSave}
+            >
+              Save profile
+            </Button>
+          </div>
+        </div>
       </PageShell>
     </AppLayout>
   );

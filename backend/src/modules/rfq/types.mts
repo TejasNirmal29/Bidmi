@@ -18,6 +18,10 @@ export interface CreateRfqPayload {
   isMultiRoundNegotiation: boolean;
   negotiationMaxRounds?: number;
   requireTechnicalBid: boolean;
+  technicalScoreWeight?: number;
+  commercialScoreWeight?: number;
+  maxBidRounds?: number;
+  commercialComparisonMode?: string;
   rfqType: "PUBLIC" | "PRIVATE";
   vendorSelectionMode: "OPEN" | "SPECIFIC" | "CATEGORY" | "SEALED";
   invitedVendorIds: string[];
@@ -72,6 +76,8 @@ export interface UpdateRfqPayload {
   isMultiRoundNegotiation?: boolean;
   negotiationMaxRounds?: number | null;
   requireTechnicalBid?: boolean;
+  maxBidRounds?: number | null;
+  commercialComparisonMode?: string;
 }
 
 export interface AwardRfqPayload {
@@ -83,6 +89,7 @@ export interface AwardRfqPayload {
 export interface ReopenBiddingPayload {
   durationValue: number;
   durationUnit: "HOURS" | "DAYS";
+  isBafoRound?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

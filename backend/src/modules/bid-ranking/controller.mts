@@ -17,13 +17,18 @@ export const bidRankingController = {
       rfqId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Bid rankings saved successfully");
   }),
 
   computeRankings: asyncHandler(async (req, res) => {
     const { rfqId } = (req.parsedParams ?? req.params) as { rfqId: string };
-    const data = await bidRankingService.computeRankings(rfqId, actor(req));
+    const data = await bidRankingService.computeRankings(
+      rfqId,
+      actor(req),
+      req.ip,
+    );
     HttpResponse.ok(res, data, "Bid rankings computed from quotations");
   }),
 
@@ -52,6 +57,7 @@ export const bidRankingController = {
       vendorId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Vendor scores updated and rankings recalculated");
   }),
@@ -66,6 +72,7 @@ export const bidRankingController = {
       vendorId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Vendor rejected and rankings recalculated");
   }),
@@ -80,6 +87,7 @@ export const bidRankingController = {
       vendorId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Vendor disqualified and rankings recalculated");
   }),
@@ -94,6 +102,7 @@ export const bidRankingController = {
       vendorId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Ranking override applied and recalculated");
   }),
@@ -104,6 +113,7 @@ export const bidRankingController = {
       rfqId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Rankings approved successfully");
   }),
@@ -114,6 +124,7 @@ export const bidRankingController = {
       rfqId,
       req.body,
       actor(req),
+      req.ip,
     );
     HttpResponse.ok(res, data, "Rankings published to vendors");
   }),

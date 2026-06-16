@@ -50,8 +50,17 @@ function buildVendorInvitationWhere(
     { status: { not: RfqStatus.DRAFT } },
   ];
 
-  if (filter === "open" || filter === "pending") {
+  if (filter === "open") {
     andClauses.push({ status: { in: VENDOR_BIDDING_STATUSES } });
+  } else if (filter === "pending") {
+    andClauses.push(
+      { status: { in: VENDOR_BIDDING_STATUSES } },
+      {
+        quotations: {
+          none: submittedQuotationWhere,
+        },
+      },
+    );
   } else if (filter === "past") {
     andClauses.push({ status: { in: VENDOR_PAST_STATUSES } });
   } else if (filter === "quoted") {
@@ -560,13 +569,16 @@ export const rfqRepository = {
     return prisma.rfq.findMany({
       where: {
         awardedVendorId: vendorId,
-        status: { in: ["AWARDED", "CLOSED"] },
+        status: {
+          in: ["AWARDED", "CONTRACTING", "COMPLETED"],
+        },
       },
       select: {
         id: true,
         rfqCode: true,
         title: true,
         status: true,
+        currency: true,
         awardedAt: true,
         awardedAmount: true,
         purchaseOrders: {
@@ -635,6 +647,7 @@ export const rfqRepository = {
           submissionDeadline: payload.submissionDeadline,
           reopenReason: payload.reason,
           reopenedByUserId: payload.reopenedByUserId,
+          isBafoRound: payload.isBafoRound ?? false,
         },
       });
 
@@ -728,25 +741,6 @@ export const rfqRepository = {
     const skip = (page - 1) * limit;
     const where = buildVendorInvitationWhere(vendorId, filter, search);
     const select = vendorInvitationSelect(vendorId);
-
-    if (filter === "pending") {
-      const rows = await prisma.rfq.findMany({
-        where,
-        select,
-        orderBy: { createdAt: "desc" },
-      });
-      const mapped = rows
-        .map((row) => mapVendorInvitationRow(row, vendorId))
-        .filter((row) => !row.hasSubmitted);
-      const total = mapped.length;
-      return {
-        data: mapped.slice(skip, skip + limit),
-        total,
-        page,
-        limit,
-        totalPages: Math.max(1, Math.ceil(total / limit)),
-      };
-    }
 
     const [rows, total] = await Promise.all([
       prisma.rfq.findMany({

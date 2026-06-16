@@ -267,6 +267,7 @@ export default function DocumentUploads({
   singleFilePerType = false,
   preventDuplicates = false,
   onUploadComplete,
+  onReplaceComplete,
   label = "Documents",
   entity = "rfq",
   onFileRemove,
@@ -346,10 +347,97 @@ export default function DocumentUploads({
             singleFilePerType,
           });
           if (conflict?.reason === "replace") {
-            setUploadErrors((prev) => ({
-              ...prev,
-              [type]: `Remove the existing file before uploading a replacement.`,
-            }));
+            if (!onReplaceComplete) {
+              setUploadErrors((prev) => ({
+                ...prev,
+                [type]: `Remove the existing file before uploading a replacement.`,
+              }));
+              return;
+            }
+
+            const existingFile = getEntry(valueRef.current, type).files?.find(
+              (file) =>
+                file.fileUrl && file.serverId && !file.error && !file.uploading,
+            );
+            if (!existingFile?.serverId) {
+              setUploadErrors((prev) => ({
+                ...prev,
+                [type]: `Remove the existing file before uploading a replacement.`,
+              }));
+              return;
+            }
+
+            const replaceFile = validFiles[0];
+            if (!replaceFile) return;
+
+            updateEntry(
+              type,
+              getEntry(valueRef.current, type).files.map((file) =>
+                file.serverId === existingFile.serverId
+                  ? { ...file, uploading: true, progress: 0, error: undefined }
+                  : file,
+              ),
+            );
+
+            try {
+              const result = await upload([replaceFile]);
+              const fileUrl = result.urls?.[0];
+              if (!fileUrl) throw new Error("Upload failed");
+
+              const linked = await onReplaceComplete({
+                type,
+                name: replaceFile.name,
+                fileUrl,
+                mimeType: replaceFile.type,
+                size: replaceFile.size,
+                docId: existingFile.serverId,
+              });
+
+              onChange((prev = []) =>
+                prev.map((doc) => {
+                  if (doc.type !== type) return doc;
+                  return {
+                    ...doc,
+                    files: (doc.files ?? []).map((file) =>
+                      file.serverId === existingFile.serverId
+                        ? {
+                            serverId: linked?.id ?? existingFile.serverId,
+                            name: replaceFile.name,
+                            size: replaceFile.size,
+                            mimeType: replaceFile.type,
+                            fileUrl,
+                            uploading: false,
+                            progress: 100,
+                            error: linked?.id ? undefined : "Could not replace document",
+                          }
+                        : file,
+                    ),
+                  };
+                }),
+              );
+            } catch (err) {
+              onChange((prev = []) =>
+                prev.map((doc) => {
+                  if (doc.type !== type) return doc;
+                  return {
+                    ...doc,
+                    files: (doc.files ?? []).map((file) =>
+                      file.serverId === existingFile.serverId
+                        ? {
+                            ...file,
+                            uploading: false,
+                            error: err?.messages?.[0] ?? "Replace failed",
+                          }
+                        : file,
+                    ),
+                  };
+                }),
+              );
+              setUploadErrors((prev) => ({
+                ...prev,
+                [type]: err?.messages?.[0] ?? "Replace failed",
+              }));
+            }
             return;
           }
           if (conflict?.reason === "duplicate") {
@@ -477,7 +565,7 @@ export default function DocumentUploads({
         }));
       }
     },
-    [upload, onChange, updateEntry, valueRef, onUploadComplete, preventDuplicates, singleFilePerType],
+    [upload, onChange, updateEntry, valueRef, onUploadComplete, onReplaceComplete, preventDuplicates, singleFilePerType],
   );
 
   const removeFile = useCallback(
@@ -675,14 +763,18 @@ export default function DocumentUploads({
                         width: 6,
                         height: 6,
                         borderRadius: "50%",
-                        background: isMissing ? T.danger : T.success,
+                        background: T.danger,
                         display: "inline-block",
                         flexShrink: 0,
                       }}
+                      title="Required"
                     />
                   )}
                   <span style={{ fontWeight: 600, fontSize: 13, color: T.ink }}>
                     {type}
+                    {isRequired ? (
+                      <span style={{ color: T.danger, marginLeft: 2 }}>*</span>
+                    ) : null}
                   </span>
                   {isRequired && (
                     <span

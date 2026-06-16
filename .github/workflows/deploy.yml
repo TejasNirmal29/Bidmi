@@ -468,6 +468,17 @@ jobs:
             if ! check_port_free "${FRONTEND_PORT}"; then exit 1; fi
             if ! check_port_free "${BACKEND_PORT}"; then exit 1; fi
 
+            echo "Starting database..."
+            ${DOCKER} compose --env-file .env.production up -d database uploads_init
+            sleep 10
+
+            echo "Running database migrations..."
+            if ! ${DOCKER} compose --env-file .env.production --profile migrate run --rm migrate; then
+              echo "Migrations failed"
+              ${DOCKER} compose --env-file .env.production logs --tail 50 database
+              exit 1
+            fi
+
             ${DOCKER} compose --env-file .env.production up -d --no-build
             sleep 15
 
@@ -485,13 +496,7 @@ jobs:
               ${DOCKER} compose --env-file .env.production exec -T backup sh /run-backup.sh || true
             fi
 
-            echo "Running database migrations..."
-            if ! ${DOCKER} compose --env-file .env.production --profile migrate run --rm migrate; then
-              echo "Migrations failed"
-              ${DOCKER} compose --env-file .env.production logs --tail 50 backend
-              exit 1
-            fi
-
+            echo "Verifying backend health..."
             poll_health() {
               local label="$1" url="$2" max="$3" interval="$4"
               local i=1
@@ -535,9 +540,21 @@ jobs:
               CERT_EMAIL="${CERTBOT_EMAIL:-admin@iravya.ai}"
               CERT_DIR="/etc/letsencrypt/live/${DOMAIN}"
 
-              ${SUDO} mkdir -p /var/www/certbot /etc/nginx/snippets
+              ${SUDO} mkdir -p /var/www/certbot /etc/nginx/snippets /etc/nginx/conf.d
               ${SUDO} cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf
               ${SUDO} cp nginx/snippets/security-headers.conf /etc/nginx/snippets/security-headers.conf
+              if [ -f nginx/snippets/rate-limit-zones.conf ]; then
+                ${SUDO} cp nginx/snippets/rate-limit-zones.conf /etc/nginx/snippets/rate-limit-zones.conf
+                if ! ${SUDO} grep -qF 'rate-limit-zones.conf' /etc/nginx/nginx.conf; then
+                  echo "Adding rate-limit zones include to nginx.conf"
+                  ${SUDO} sed -i '/http {/a \    include /etc/nginx/snippets/rate-limit-zones.conf;' /etc/nginx/nginx.conf
+                fi
+              fi
+
+              if ! ${SUDO} grep -qF 'include /etc/nginx/conf.d/*.conf;' /etc/nginx/nginx.conf; then
+                echo "Adding conf.d include to nginx.conf (required for bidmi upstreams)"
+                ${SUDO} sed -i '/include \/etc\/nginx\/sites-enabled/i \    include /etc/nginx/conf.d/*.conf;' /etc/nginx/nginx.conf
+              fi
 
               if [ -f "${CERT_DIR}/fullchain.pem" ]; then
                 echo "TLS certificate found — installing full HTTPS site config"

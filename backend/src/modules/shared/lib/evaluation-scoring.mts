@@ -1,4 +1,4 @@
-import { minLineWarrantyMonths } from "./quotation-math.mts";
+import { minLineWarrantyMonths, computeComparableCommercialAmount } from "./quotation-math.mts";
 
 export const VENDOR_EVALUATION_STATUS = {
   UNDER_EVALUATION: "UNDER_EVALUATION",
@@ -24,10 +24,11 @@ export type EvaluationQuotation = {
   vendorId: string;
   status: string;
   grandTotal: unknown;
+  subtotalAmount?: unknown;
   deliveryLeadDays?: number | null;
   warrantyMonths?: number | null;
   isTechnicallyCompliant?: boolean | null;
-  lines?: Array<{ warrantyMonths?: number | null }>;
+  lines?: Array<{ warrantyMonths?: number | null; freightAmount?: unknown }>;
 };
 
 export type ExistingEvaluationRow = {
@@ -93,18 +94,19 @@ export function computeTechnicalScore(
 
 export function computeCommercialScoreMap(
   quotations: EvaluationQuotation[],
+  comparisonMode: string = "GRAND_TOTAL",
 ): Map<string, number> {
   const submitted = quotations.filter((q) =>
     SUBMITTED_STATUSES.has(String(q.status ?? "")),
   );
   const prices = submitted
-    .map((q) => Number(q.grandTotal))
+    .map((q) => computeComparableCommercialAmount(q, comparisonMode))
     .filter((price) => price > 0);
   const minPrice = prices.length ? Math.min(...prices) : 0;
   const map = new Map<string, number>();
 
   for (const quote of submitted) {
-    const price = Number(quote.grandTotal) || 0;
+    const price = computeComparableCommercialAmount(quote, comparisonMode);
     if (!minPrice || price <= 0) {
       map.set(quote.vendorId, 0);
       continue;
@@ -134,6 +136,7 @@ export function buildEvaluatedRankings(input: {
   requireTechnicalBid?: boolean;
   technicalWeight?: number;
   commercialWeight?: number;
+  commercialComparisonMode?: string;
   awardedVendorId?: string | null;
 }): EvaluatedRankingEntry[] {
   const {
@@ -142,11 +145,15 @@ export function buildEvaluatedRankings(input: {
     requireTechnicalBid = false,
     technicalWeight = 40,
     commercialWeight = 60,
+    commercialComparisonMode = "GRAND_TOTAL",
     awardedVendorId,
   } = input;
 
   const existingByVendor = new Map(existing.map((row) => [row.vendorId, row]));
-  const commercialScores = computeCommercialScoreMap(quotations);
+  const commercialScores = computeCommercialScoreMap(
+    quotations,
+    commercialComparisonMode,
+  );
   const submitted = quotations.filter((q) =>
     SUBMITTED_STATUSES.has(String(q.status ?? "")),
   );
@@ -160,7 +167,10 @@ export function buildEvaluatedRankings(input: {
         vendorId: quote.vendorId,
         rankLabel: "-",
         rankPosition: 0,
-        quotedAmount: Number(quote.grandTotal) || 0,
+        quotedAmount: computeComparableCommercialAmount(
+          quote,
+          commercialComparisonMode,
+        ),
         deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
         warrantyMonths: minWarrantyFromQuotation(quote),
         evaluationNotes: prev?.evaluationNotes ?? undefined,
@@ -179,7 +189,10 @@ export function buildEvaluatedRankings(input: {
         vendorId: quote.vendorId,
         rankLabel: "-",
         rankPosition: 0,
-        quotedAmount: Number(quote.grandTotal) || 0,
+        quotedAmount: computeComparableCommercialAmount(
+          quote,
+          commercialComparisonMode,
+        ),
         deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
         warrantyMonths: minWarrantyFromQuotation(quote),
         evaluationNotes: prev?.evaluationNotes ?? undefined,
@@ -221,7 +234,10 @@ export function buildEvaluatedRankings(input: {
       vendorId: quote.vendorId,
       rankLabel: "—",
       rankPosition: 0,
-      quotedAmount: Number(quote.grandTotal) || 0,
+        quotedAmount: computeComparableCommercialAmount(
+          quote,
+          commercialComparisonMode,
+        ),
       deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
       warrantyMonths: minWarrantyFromQuotation(quote),
       evaluationNotes: prev?.evaluationNotes ?? undefined,

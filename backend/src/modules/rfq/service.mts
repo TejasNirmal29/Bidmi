@@ -32,11 +32,16 @@ import { RFQ_DETAIL_SELECT } from "@/modules/shared/prisma/selects.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { bidRoundRepository } from "./bid-round.repository.mts";
+import {
+  buildRoundComparison,
+  syncBidRoundForRfqStatus,
+} from "./bid-round-analytics.mts";
 import { rfqRepository } from "./repository.mts";
 import {
   canReopenBidding,
   canReopenRfq,
 } from "@/modules/shared/lib/rfq-workflow.mts";
+import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
 import {
   buildDocumentChecklist,
@@ -203,6 +208,48 @@ class RfqService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
+
+    const evaluationStatuses = [
+      "EVALUATION",
+      "NEGOTIATION",
+      "AWARD_RECOMMENDATION",
+      "RE_EVALUATION",
+      "FINAL_EVALUATION",
+    ] as const;
+    const dtoKeys = Object.keys(dto).filter(
+      (k) => dto[k as keyof UpdateRfqDtoType] !== undefined,
+    );
+    const isComparisonModeOnly =
+      dtoKeys.length === 1 && dtoKeys[0] === "commercialComparisonMode";
+
+    if (
+      isComparisonModeOnly &&
+      evaluationStatuses.includes(
+        rfq.status as (typeof evaluationStatuses)[number],
+      )
+    ) {
+      if (rfq.rankingsPublishedAt) {
+        throw new AppError(
+          "Commercial comparison mode cannot be changed after rankings are published",
+          400,
+        );
+      }
+      const updated = await rfqRepository.update(id, {
+        commercialComparisonMode: dto.commercialComparisonMode,
+      });
+      auditFire({
+        entityType: "Rfq",
+        entityId: id,
+        action: "Rfq.EvaluationSettingsUpdated",
+        performedByUserId: actor.sub,
+        rfqId: id,
+        description: `${rfq.rfqCode} comparison mode → ${dto.commercialComparisonMode}`,
+        ipAddress: ip,
+      });
+      emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_UPDATED);
+      return updated;
+    }
+
     if (rfq.status !== "DRAFT") {
       throw new AppError("RFQ can only be edited in DRAFT status", 400);
     }
@@ -237,6 +284,7 @@ class RfqService {
     if (rfq.status !== "DRAFT") {
       throw new AppError("Only DRAFT RFQs can be published", 400);
     }
+    assertRfqTransition(rfq.status, "PUBLISHED", "publish");
     if (!rfq.lineItems.length) {
       throw new AppError("Add at least one line item before publishing", 400);
     }
@@ -302,6 +350,7 @@ class RfqService {
     if (rfq.status !== "PUBLISHED") {
       throw new AppError("Only PUBLISHED RFQs can be opened for bidding", 400);
     }
+    assertRfqTransition(rfq.status, "OPEN", "open bidding");
 
     const updated = await rfqRepository.open(id);
 
@@ -348,6 +397,13 @@ class RfqService {
     }
 
     const nextRound = (rfq.currentBidRound ?? 1) + 1;
+    if (rfq.maxBidRounds && nextRound > rfq.maxBidRounds) {
+      throw new AppError(
+        `Maximum bid rounds (${rfq.maxBidRounds}) reached for this RFQ`,
+        400,
+      );
+    }
+
     await rfqRepository.startNewBidRound(id, {
       durationValue: dto.durationValue,
       durationUnit: dto.durationUnit,
@@ -355,6 +411,7 @@ class RfqService {
       reason: dto.reason,
       reopenedByUserId: actor.sub,
       submissionDeadline: dto.submissionDeadline,
+      isBafoRound: dto.isBafoRound ?? false,
     });
 
     const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
@@ -435,6 +492,13 @@ class RfqService {
     return rfqRepository.listBidRounds(id);
   }
 
+  async compareBidRounds(id: string, actor: JWTPayload) {
+    assertBuyer(actor);
+    const rfq = await rfqRepository.findById(id);
+    if (!rfq) throw new AppError("RFQ not found", 404);
+    return buildRoundComparison(id);
+  }
+
   async completeRfq(id: string, actor: JWTPayload, ip?: string) {
     assertBuyerCanAward(actor);
     const rfq = await rfqRepository.findById(id);
@@ -442,6 +506,7 @@ class RfqService {
     if (!["AWARDED", "CONTRACTING"].includes(rfq.status)) {
       throw new AppError("Only awarded or contracting RFQs can be completed", 400);
     }
+    assertRfqTransition(rfq.status, "COMPLETED", "complete");
 
     const updated = await prisma.rfq.update({
       where: { id },
@@ -468,9 +533,15 @@ class RfqService {
     if (rfq.status !== "OPEN") {
       throw new AppError("Only OPEN RFQs can be closed", 400);
     }
+    assertRfqTransition(rfq.status, "CLOSED", "close bidding");
 
     const updated = await rfqRepository.close(id);
     await rfqRepository.closeTimer(id);
+    await syncBidRoundForRfqStatus(
+      id,
+      rfq.currentBidRound ?? 1,
+      "CLOSED",
+    );
 
     const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
     if (vendorIds.length) {
@@ -510,11 +581,18 @@ class RfqService {
         400,
       );
     }
+    assertRfqTransition(rfq.status, "EVALUATION", "move to evaluation");
 
     await Promise.all([
       rfqRepository.moveToEvaluation(id),
       rfqRepository.closeTimer(id),
     ]);
+
+    await syncBidRoundForRfqStatus(
+      id,
+      rfq.currentBidRound ?? 1,
+      "EVALUATION",
+    );
 
     await bidRankingService.recalculateSilently(id, actor);
 
@@ -549,9 +627,13 @@ class RfqService {
     assertBuyerCanAward(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!["EVALUATION", "AWARD_RECOMMENDATION", "RE_EVALUATION"].includes(rfq.status)) {
-      throw new AppError("RFQ must be in evaluation to be awarded", 400);
+    if (!["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(rfq.status)) {
+      throw new AppError(
+        `RFQ must be in evaluation to be awarded (current status: ${rfq.status})`,
+        400,
+      );
     }
+    assertRfqTransition(rfq.status, "AWARDED", "award");
 
     const isInvited = rfq.invitedVendors.some(
       (iv) => iv.vendorId === dto.vendorId,
@@ -592,6 +674,18 @@ class RfqService {
     });
 
     await bidRankingService.markAwardOutcomes(id, dto.vendorId);
+
+    await prisma.priceRevision.updateMany({
+      where: { rfqId: id, status: "PENDING" },
+      data: { status: "EXPIRED", respondedAt: new Date() },
+    });
+
+    await syncBidRoundForRfqStatus(
+      id,
+      rfq.currentBidRound ?? 1,
+      "AWARDED",
+      { awardedVendorId: dto.vendorId },
+    );
 
     activityFire(
       id,
@@ -655,6 +749,7 @@ class RfqService {
     if (rfq.status === "CLOSED" || rfq.status === "CANCELLED") {
       throw new AppError("RFQ is already closed or cancelled", 400);
     }
+    assertRfqTransition(rfq.status, "CANCELLED", "cancel");
 
     const updated = await rfqRepository.cancel(id);
 

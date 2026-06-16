@@ -10,7 +10,7 @@ import {
   Badge,
   Typography,
 } from "antd";
-import { PlusCircleOutlined, MessageOutlined } from "@ant-design/icons";
+import { PlusCircleOutlined, MessageOutlined, DownloadOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -30,6 +30,8 @@ import {
 import { useListRfqsQuery, useListAllNegotiationsQuery } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { formatDate } from "@utils/buyer/format";
+import { downloadAllBidsExport } from "@utils/downloadExport";
+import useExcelExport from "@hooks/useExcelExport";
 
 const { Text } = Typography;
 
@@ -52,6 +54,13 @@ export default function AllBids() {
     setSearch(value);
     setPage(1);
   }, []);
+
+  const { exporting, runExport: runExportAll } = useExcelExport(downloadAllBidsExport, {
+    successMessage: "All bids exported",
+    successDescription: "Multi-sheet Excel file with RFQ summaries and pricing.",
+  });
+
+  const handleExportAll = () => runExportAll();
 
   const tabStatusIn = useMemo(() => {
     if (statusFilter) return undefined;
@@ -189,7 +198,15 @@ export default function AllBids() {
               options={RFQ_CATEGORIES.map((c) => ({ value: c, label: c }))}
             />
           </Space>
-          {canCreateRfq && (
+          <Space>
+            <Button
+              icon={<DownloadOutlined />}
+              loading={exporting}
+              onClick={handleExportAll}
+            >
+              Export All Bids
+            </Button>
+            {canCreateRfq && (
             <Button
               type="primary"
               icon={BUYER_CREATE_BID?.icon ?? <PlusCircleOutlined />}
@@ -197,7 +214,8 @@ export default function AllBids() {
             >
               {BUYER_CREATE_BID?.label ?? "Create Bid"}
             </Button>
-          )}
+            )}
+          </Space>
         </Flex>
 
         <Tabs

@@ -439,6 +439,10 @@ model Rfq {
   commercialScoreWeight  Int @default(60)
   /// Active bidding round (1 = initial). Incremented on Reopen Bidding.
   currentBidRound        Int @default(1)
+  /// Cap on how many bid rounds (including round 1). NULL = unlimited.
+  maxBidRounds           Int?
+  /// GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
+  commercialComparisonMode String @default("GRAND_TOTAL")
 
   createdById String
   createdAt   DateTime @default(now())
@@ -548,6 +552,7 @@ model BidRound {
   awardedAt             DateTime?
   reopenReason          String?
   reopenedByUserId      String?
+  isBafoRound           Boolean        @default(false)
   createdAt             DateTime       @default(now())
   updatedAt             DateTime       @updatedAt
 

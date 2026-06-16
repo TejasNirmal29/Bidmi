@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import dayjs from "dayjs";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   Alert,
@@ -18,12 +19,16 @@ import {
   Tabs,
   Tag,
   Typography,
+  DatePicker,
 } from "antd";
+import { DownloadOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
 import RfqLifecycleSteps from "@components/Buyer/RfqLifecycleSteps";
+import BidRoundHistory from "@components/Buyer/BidRoundHistory";
+import RoundComparison from "@components/Buyer/RoundComparison";
 import EvaluationResults from "@components/Buyer/EvaluationResults";
 import NegotiationThreads from "@components/common/NegotiationThreads";
 import { useNotifier } from "@components/NotificationProvider";
@@ -38,10 +43,14 @@ import {
   useGetBidRankingsQuery,
   useGetRfqQuery,
   useIssuePurchaseOrderMutation,
+  useMarkPurchaseOrderDeliveredMutation,
   useCloseNegotiationMutation,
   useListNegotiationsQuery,
+  useListBidRoundsQuery,
+  useCompareBidRoundsQuery,
   useListRfqAuditLogsQuery,
   useOpenNegotiationMutation,
+  useRequestPriceRevisionMutation,
   useOpenRfqMutation,
   usePublishRfqMutation,
   useReopenBiddingMutation,
@@ -52,6 +61,8 @@ import {
   useSendNegotiationMessageMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import useExcelExport from "@hooks/useExcelExport";
+import { downloadRfqDetailExport } from "@utils/downloadExport";
 import {
   formatCurrency,
   formatDate,
@@ -72,8 +83,16 @@ import {
   mapSavedRankingsToRows,
   sortRankingRows,
 } from "@utils/buyer/ranking";
-import Helpers from "@helpers/common";
 import useEntityRoom from "@hooks/useEntityRoom";
+import Helpers from "@helpers/common";
+import {
+  filterQuotationsByRound,
+  getCurrentRound,
+  showEvaluationTab,
+  showNegotiationsTab,
+  canAwardRfq,
+  canReopenBidding,
+} from "@utils/rfq/lifecycle";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -84,6 +103,14 @@ export default function BidDetail() {
   const [searchParams, setSearchParams] = useSearchParams();
   const notify = useNotifier();
   const { skipQuery, canManageLifecycle, canAdminRfqActions } = useBuyerAuth();
+  const { exporting: exportingRfq, runExport: runRfqExport } = useExcelExport(
+    () => downloadRfqDetailExport(id),
+    {
+      successMessage: "Bid export downloaded",
+      successDescription:
+        "Excel workbook includes overview, pricing, rankings, negotiations, and audit data.",
+    },
+  );
   useEntityRoom(id, !skipQuery && Boolean(id));
   const [awardOpen, setAwardOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -91,6 +118,8 @@ export default function BidDetail() {
   const [reopenRfqOpen, setReopenRfqOpen] = useState(false);
   const [negotiationOpen, setNegotiationOpen] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(null);
+  const [priceRevisionOpen, setPriceRevisionOpen] = useState(false);
+  const [quoteRoundFilter, setQuoteRoundFilter] = useState(null);
   const [rankingRows, setRankingRows] = useState([]);
   const [awardForm] = Form.useForm();
   const [cancelForm] = Form.useForm();
@@ -98,6 +127,7 @@ export default function BidDetail() {
   const [reopenRfqForm] = Form.useForm();
   const [negotiationForm] = Form.useForm();
   const [answerForm] = Form.useForm();
+  const [priceRevisionForm] = Form.useForm();
 
   const {
     data: rfq,
@@ -117,6 +147,8 @@ export default function BidDetail() {
   const [generatePo, { isLoading: generatingPo }] =
     useGeneratePurchaseOrderMutation();
   const [issuePo, { isLoading: issuingPo }] = useIssuePurchaseOrderMutation();
+  const [markPoDelivered, { isLoading: markingDelivered }] =
+    useMarkPurchaseOrderDeliveredMutation();
   const [answerClarification, { isLoading: answering }] =
     useAnswerClarificationMutation();
   const [reopenBidding, { isLoading: reopening }] = useReopenBiddingMutation();
@@ -133,20 +165,11 @@ export default function BidDetail() {
     useSendNegotiationMessageMutation();
   const [closeNegotiation, { isLoading: closingNegotiation }] =
     useCloseNegotiationMutation();
+  const [requestPriceRevision, { isLoading: requestingRevision }] =
+    useRequestPriceRevisionMutation();
 
-  const showEvaluationTools = ["EVALUATION", "AWARDED"].includes(rfq?.status);
-  const showNegotiations =
-    rfq?.status === "EVALUATION" || rfq?.status === "AWARDED";
-
-  const { data: rankingsData, refetch: refetchRankings } = useGetBidRankingsQuery(
-    id,
-    { skip: skipQuery || !id || !showEvaluationTools },
-  );
-
-  const { data: negotiationsData, refetch: refetchNegotiations } =
-    useListNegotiationsQuery(id, {
-      skip: skipQuery || !id || !showNegotiations,
-    });
+  const showEvaluationTools = showEvaluationTab(rfq?.status);
+  const showNegotiations = showNegotiationsTab(rfq?.status);
 
   const tabKeys = useMemo(() => {
     const keys = [
@@ -173,6 +196,79 @@ export default function BidDetail() {
       : tabKeys.has(tabParam)
         ? tabParam
         : "overview";
+
+  const needsBidRounds =
+    activeTab === "quotations" ||
+    activeTab === "evaluation" ||
+    activeTab === "overview";
+
+  const { data: bidRounds = [], isLoading: bidRoundsLoading } =
+    useListBidRoundsQuery(id, {
+      skip: skipQuery || !id || !needsBidRounds,
+    });
+
+  const { data: roundComparison, isLoading: roundCompareLoading } =
+    useCompareBidRoundsQuery(id, {
+      skip:
+        skipQuery ||
+        !id ||
+        !needsBidRounds ||
+        (bidRounds?.length ?? 0) < 2,
+    });
+
+  useEffect(() => {
+    if (rfq?.currentBidRound != null) {
+      setQuoteRoundFilter(rfq.currentBidRound);
+    }
+  }, [rfq?.currentBidRound]);
+
+  const filteredQuotations = useMemo(() => {
+    const round = quoteRoundFilter ?? getCurrentRound(rfq);
+    return filterQuotationsByRound(rfq?.quotations ?? [], round);
+  }, [rfq?.quotations, quoteRoundFilter, rfq?.currentBidRound]);
+
+  const hasPurchaseOrder = (rfq?.purchaseOrders ?? []).length > 0;
+  const draftPurchaseOrder = (rfq?.purchaseOrders ?? []).find(
+    (po) => po.status === "DRAFT",
+  );
+  const canAwardVendor = canAdminRfqActions && canAwardRfq(rfq?.status);
+  const canReopenBiddingRound =
+    canAdminRfqActions && canReopenBidding(rfq?.status);
+  const canGeneratePo =
+    canAdminRfqActions &&
+    rfq?.status === "AWARDED" &&
+    !hasPurchaseOrder &&
+    Boolean(rfq?.awardedVendorId);
+  const canIssuePo = canAdminRfqActions && Boolean(draftPurchaseOrder);
+
+  const roundFilterOptions = useMemo(() => {
+    const rounds = new Set([
+      ...(bidRounds ?? []).map((r) => r.roundNumber),
+      getCurrentRound(rfq),
+    ]);
+    return [...rounds]
+      .sort((a, b) => a - b)
+      .map((n) => ({ value: n, label: `Round ${n}` }));
+  }, [bidRounds, rfq?.currentBidRound]);
+
+  const { data: rankingsData, refetch: refetchRankings } = useGetBidRankingsQuery(
+    id,
+    {
+      skip:
+        skipQuery ||
+        !id ||
+        (!showEvaluationTools &&
+          activeTab !== "evaluation" &&
+          !["AWARD_RECOMMENDATION", "FINAL_EVALUATION", "NEGOTIATION"].includes(
+            rfq?.status,
+          )),
+    },
+  );
+
+  const { data: negotiationsData, refetch: refetchNegotiations } =
+    useListNegotiationsQuery(id, {
+      skip: skipQuery || !id || activeTab !== "negotiations",
+    });
 
   const handleTabChange = (key) => {
     if (key === "overview") {
@@ -231,7 +327,7 @@ export default function BidDetail() {
 
   const { data: auditData, isLoading: auditLoading } = useListRfqAuditLogsQuery(
     { rfqId: id },
-    { skip: skipQuery || !id },
+    { skip: skipQuery || !id || activeTab !== "audit" },
   );
 
   const runAction = async (label, action) => {
@@ -249,15 +345,109 @@ export default function BidDetail() {
     }
   };
 
+  const workflowGuidance = useMemo(() => {
+    if (!rfq || !canAdminRfqActions) return null;
+
+    if (canAwardVendor) {
+      const l1Hint = l1Ranking?.vendorName
+        ? ` ${l1Ranking.vendorName} is ranked L1.`
+        : "";
+      return {
+        type: "info",
+        title: "Next step: Award vendor",
+        description:
+          rfq.status === "AWARD_RECOMMENDATION"
+            ? `Rankings are approved.${l1Hint} Formally award the vendor before generating a purchase order.`
+            : `Complete evaluation and award a vendor.${l1Hint} PO generation is only available after status becomes Awarded.`,
+      };
+    }
+
+    if (canGeneratePo) {
+      return {
+        type: "success",
+        title: "Next step: Generate purchase order",
+        description: `${
+          rfq.awardedVendor?.tradingName ?? "The selected vendor"
+        } has been awarded. Generate a PO to create the draft and move into contracting.`,
+      };
+    }
+
+    if (canIssuePo && draftPurchaseOrder) {
+      return {
+        type: "warning",
+        title: "Next step: Issue purchase order",
+        description: `Draft PO ${draftPurchaseOrder.poCode} is ready. Issue it to notify the vendor.`,
+      };
+    }
+
+    if (rfq.status === "CONTRACTING" && hasPurchaseOrder && !draftPurchaseOrder) {
+      return {
+        type: "info",
+        title: "Contracting in progress",
+        description:
+          "The purchase order has been issued. Track acknowledgement and delivery on the Purchase Orders tab.",
+      };
+    }
+
+    return null;
+  }, [
+    rfq,
+    canAdminRfqActions,
+    canAwardVendor,
+    canGeneratePo,
+    canIssuePo,
+    draftPurchaseOrder,
+    hasPurchaseOrder,
+    l1Ranking?.vendorName,
+  ]);
+
+  const handleGeneratePo = async () => {
+    if (rfq?.status !== "AWARDED") {
+      notify("warning", {
+        message: "Award required before PO",
+        description:
+          "Generate PO is only available when the RFQ status is Awarded. Use Award L1 or Award other vendor first.",
+      });
+      return;
+    }
+    if (!rfq?.awardedVendorId) {
+      notify("warning", {
+        message: "No awarded vendor",
+        description: "Award a vendor before generating a purchase order.",
+      });
+      return;
+    }
+    if (hasPurchaseOrder) {
+      notify("info", {
+        message: "Purchase order already exists",
+        description: "Open the Purchase Orders tab to issue or review the existing PO.",
+      });
+      return;
+    }
+
+    await runAction("Generate PO", () =>
+      generatePo({
+        rfqId: id,
+        paymentTerms: rfq.paymentTerms,
+      }).unwrap(),
+    );
+  };
+
+  const handleIssueDraftPo = async () => {
+    if (!draftPurchaseOrder) return;
+    await runAction("Issue PO", () => issuePo(draftPurchaseOrder.id).unwrap());
+  };
+
   const vendorOptions =
     rfq?.invitedVendors?.map((entry) => ({
       value: entry.vendorId ?? entry.vendor?.id,
       label: entry.vendor?.tradingName ?? entry.vendorId,
     })) ?? [];
 
-  const lifecycleActions = canManageLifecycle ? (
-    <Space wrap>
-      {rfq?.status === "DRAFT" && (
+  const lifecycleActions =
+    canManageLifecycle || canAdminRfqActions ? (
+    <Space wrap size={[8, 8]}>
+      {canManageLifecycle && rfq?.status === "DRAFT" && (
         <Button
           type="primary"
           loading={publishing}
@@ -266,7 +456,7 @@ export default function BidDetail() {
           Publish
         </Button>
       )}
-      {rfq?.status === "PUBLISHED" && (
+      {canManageLifecycle && rfq?.status === "PUBLISHED" && (
         <Button
           type="primary"
           loading={opening}
@@ -275,7 +465,7 @@ export default function BidDetail() {
           Open Bidding
         </Button>
       )}
-      {rfq?.status === "CLOSED" && (
+      {canManageLifecycle && rfq?.status === "CLOSED" && (
         <Button
           type="primary"
           loading={evaluating || computingRankings}
@@ -296,19 +486,39 @@ export default function BidDetail() {
           Move to Evaluation
         </Button>
       )}
-      {rfq?.status === "OPEN" && (
-        <Button
-          loading={closing}
-          onClick={() =>
-            runAction("Close bidding", () => closeRfq(id).unwrap())
-          }
-        >
-          Close & Unseal
-        </Button>
+      {canManageLifecycle && rfq?.status === "OPEN" && (
+        <>
+          <Button
+            loading={closing}
+            onClick={() =>
+              runAction("Close bidding", () => closeRfq(id).unwrap())
+            }
+          >
+            Close & Unseal
+          </Button>
+          <Button
+            type="primary"
+            loading={evaluating || computingRankings}
+            onClick={async () => {
+              const ok = await runAction("Move to evaluation", () =>
+                evaluateRfq(id).unwrap(),
+              );
+              if (ok) {
+                try {
+                  await computeRankings(id).unwrap();
+                  refetchRankings();
+                } catch {
+                  // No submitted quotes yet
+                }
+              }
+            }}
+          >
+            Move to Evaluation
+          </Button>
+        </>
       )}
-      {["EVALUATION", "CLOSED", "AWARD_RECOMMENDATION", "FINAL_EVALUATION"].includes(
-        rfq?.status,
-      ) && (
+
+      {canAwardVendor && (
         <>
           <Button
             type="primary"
@@ -322,13 +532,27 @@ export default function BidDetail() {
             Award L1
           </Button>
           <Button onClick={() => setAwardOpen(true)}>Award other vendor</Button>
-          <Button onClick={() => setReopenOpen(true)}>Reopen Bidding</Button>
         </>
       )}
+
+      {canReopenBiddingRound && (
+        <Button onClick={() => setReopenOpen(true)}>Reopen Bidding</Button>
+      )}
+
+      {canGeneratePo && (
+        <Button type="primary" loading={generatingPo} onClick={handleGeneratePo}>
+          Generate PO
+        </Button>
+      )}
+
+      {canIssuePo && (
+        <Button type="primary" loading={issuingPo} onClick={handleIssueDraftPo}>
+          Issue PO
+        </Button>
+      )}
+
       {["AWARDED", "CONTRACTING"].includes(rfq?.status) && canAdminRfqActions && (
         <>
-          <Button onClick={() => setReopenRfqOpen(true)}>Reopen RFQ</Button>
-          <Button onClick={() => setReopenOpen(true)}>Reopen Bidding</Button>
           <Button
             loading={completing}
             onClick={() =>
@@ -337,25 +561,13 @@ export default function BidDetail() {
           >
             Mark Completed
           </Button>
+          <Button onClick={() => setReopenRfqOpen(true)}>Reopen RFQ</Button>
         </>
       )}
-      {rfq?.status === "AWARDED" && (
-        <Button
-          type="primary"
-          loading={generatingPo}
-          onClick={() =>
-            runAction("Generate PO", () =>
-              generatePo({
-                rfqId: id,
-                paymentTerms: rfq.paymentTerms,
-              }).unwrap(),
-            )
-          }
-        >
-          Generate PO
-        </Button>
-      )}
-      {!["CLOSED", "CANCELLED", "AWARDED"].includes(rfq?.status) &&
+
+      {!["CLOSED", "CANCELLED", "AWARDED", "CONTRACTING", "COMPLETED"].includes(
+        rfq?.status,
+      ) &&
         canAdminRfqActions && (
           <Button danger onClick={() => setCancelOpen(true)}>
             Cancel RFQ
@@ -397,8 +609,30 @@ export default function BidDetail() {
           <Descriptions.Item label="Description" span={2}>
             {rfq.description || "—"}
           </Descriptions.Item>
+          <Descriptions.Item label="Bid round">
+            Round {getCurrentRound(rfq)}
+            {(bidRounds?.length ?? 0) > 1
+              ? ` of ${bidRounds.length}`
+              : ""}
+          </Descriptions.Item>
+          <Descriptions.Item label="Score weights">
+            {rfq.technicalScoreWeight ?? 40}% technical ·{" "}
+            {rfq.commercialScoreWeight ?? 60}% commercial
+          </Descriptions.Item>
         </Descriptions>
       </Card>
+
+      <BidRoundHistory
+        rfq={rfq}
+        rounds={bidRounds}
+        loading={bidRoundsLoading}
+      />
+
+      <RoundComparison
+        data={roundComparison}
+        loading={roundCompareLoading}
+        currency={rfq?.currency ?? "INR"}
+      />
 
       <Card title="Line Items" style={{ borderRadius: 12 }}>
         <Table
@@ -466,10 +700,21 @@ export default function BidDetail() {
           description="Quote amounts are hidden until the RFQ is closed. You will see all submissions simultaneously after the deadline."
         />
       )}
+      {roundFilterOptions.length > 1 ? (
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
+          <Text type="secondary">Showing quotations for selected bid round</Text>
+          <Select
+            style={{ minWidth: 140 }}
+            value={quoteRoundFilter ?? getCurrentRound(rfq)}
+            options={roundFilterOptions}
+            onChange={setQuoteRoundFilter}
+          />
+        </Flex>
+      ) : null}
       <Table
         rowKey="id"
         size="small"
-        dataSource={rfq?.quotations ?? []}
+        dataSource={filteredQuotations}
         locale={{ emptyText: <EmptyState description="No quotations yet" /> }}
         expandable={{
           expandedRowRender: (quote) => {
@@ -592,6 +837,11 @@ export default function BidDetail() {
         columns={[
           { title: "Code", dataIndex: "quotationCode" },
           {
+            title: "Round",
+            dataIndex: "bidRoundNumber",
+            render: (v) => `R${v ?? 1}`,
+          },
+          {
             title: "Vendor",
             render: (_, row) => row.vendor?.tradingName ?? row.vendorId,
           },
@@ -642,11 +892,36 @@ export default function BidDetail() {
 
   const purchaseOrdersTab = (
     <Card style={{ borderRadius: 12 }}>
+      {canGeneratePo ? (
+        <Alert
+          type="success"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="Ready to generate purchase order"
+          description="The vendor has been formally awarded. Generate a PO to create line items from their submitted quotation."
+          action={
+            <Button type="primary" loading={generatingPo} onClick={handleGeneratePo}>
+              Generate PO
+            </Button>
+          }
+        />
+      ) : null}
       <Table
         rowKey="id"
         size="small"
         dataSource={rfq?.purchaseOrders ?? []}
-        locale={{ emptyText: <EmptyState description="No purchase orders" /> }}
+        locale={{
+          emptyText: (
+            <EmptyState
+              description={
+                rfq?.status === "AWARD_RECOMMENDATION" ||
+                canAwardRfq(rfq?.status)
+                  ? "Award a vendor first — purchase orders are created after formal award."
+                  : "No purchase orders yet"
+              }
+            />
+          ),
+        }}
         columns={[
           { title: "PO Code", dataIndex: "poCode" },
           {
@@ -666,18 +941,35 @@ export default function BidDetail() {
           },
           {
             title: "Action",
-            render: (_, row) =>
-              canManageLifecycle && row.status === "DRAFT" ? (
-                <Button
-                  size="small"
-                  loading={issuingPo}
-                  onClick={() =>
-                    runAction("Issue PO", () => issuePo(row.id).unwrap())
-                  }
-                >
-                  Issue
-                </Button>
-              ) : null,
+            render: (_, row) => (
+              <Space size={4}>
+                {canAdminRfqActions && row.status === "DRAFT" ? (
+                  <Button
+                    size="small"
+                    type="primary"
+                    loading={issuingPo}
+                    onClick={() =>
+                      runAction("Issue PO", () => issuePo(row.id).unwrap())
+                    }
+                  >
+                    Issue
+                  </Button>
+                ) : null}
+                {canManageLifecycle && row.status === "ACKNOWLEDGED" ? (
+                  <Button
+                    size="small"
+                    loading={markingDelivered}
+                    onClick={() =>
+                      runAction("Mark delivered", () =>
+                        markPoDelivered({ id: row.id }).unwrap(),
+                      )
+                    }
+                  >
+                    Mark delivered
+                  </Button>
+                ) : null}
+              </Space>
+            ),
           },
         ]}
       />
@@ -746,7 +1038,7 @@ export default function BidDetail() {
 
   const negotiationsTab = (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-      {rfq?.status === "EVALUATION" && (
+      {showNegotiationsTab(rfq?.status) && (
         <Flex justify="space-between" wrap="wrap" gap={12}>
           <Alert
             type="info"
@@ -755,9 +1047,16 @@ export default function BidDetail() {
             description="Each thread is private. When you accept terms, rankings are recalculated from latest quotes. Use Evaluation Results tab to award."
             style={{ flex: 1 }}
           />
-          <Button type="primary" onClick={() => setNegotiationOpen(true)}>
-            Open negotiation
-          </Button>
+          <Space wrap>
+            {rfq?.status === "EVALUATION" && canManageLifecycle && (
+              <Button onClick={() => setPriceRevisionOpen(true)}>
+                Request price revision
+              </Button>
+            )}
+            <Button type="primary" onClick={() => setNegotiationOpen(true)}>
+              Open negotiation
+            </Button>
+          </Space>
         </Flex>
       )}
       <NegotiationThreads
@@ -813,6 +1112,10 @@ export default function BidDetail() {
         title={rfq?.title ?? "Bid Detail"}
         subtitle={rfq ? `${rfq.rfqCode} · ${rfq.category}` : "Loading..."}
         backPath={BUYER_ROUTES.allBids}
+        breadcrumbs={[
+          { label: "All Bids", path: BUYER_ROUTES.allBids },
+          { label: rfq?.rfqCode ?? "Detail" },
+        ]}
       >
         {isLoading ? (
           <Flex justify="center" style={{ padding: 64 }}>
@@ -834,7 +1137,18 @@ export default function BidDetail() {
               style={{ marginBottom: 16 }}
             >
               {rfq && <StatusBadge status={rfq.status} />}
-              {lifecycleActions}
+              <Space wrap>
+                {rfq && (
+                  <Button
+                    icon={<DownloadOutlined />}
+                    loading={exportingRfq}
+                    onClick={() => runRfqExport()}
+                  >
+                    Export Excel
+                  </Button>
+                )}
+                {lifecycleActions}
+              </Space>
             </Flex>
 
             {rfq && (
@@ -842,6 +1156,16 @@ export default function BidDetail() {
                 <RfqLifecycleSteps status={rfq.status} />
               </Card>
             )}
+
+            {workflowGuidance ? (
+              <Alert
+                type={workflowGuidance.type}
+                showIcon
+                style={{ marginBottom: 16 }}
+                title={workflowGuidance.title}
+                description={workflowGuidance.description}
+              />
+            ) : null}
 
             <Tabs
               activeKey={activeTab}
@@ -1043,7 +1367,10 @@ export default function BidDetail() {
             <Form.Item
               name="answerText"
               label="Answer"
-              rules={[{ required: true, message: "Answer is required" }]}
+              rules={[
+                { required: true, message: "Answer is required" },
+                { min: 5, message: "Answer must be at least 5 characters" },
+              ]}
             >
               <TextArea rows={4} />
             </Form.Item>
@@ -1069,12 +1396,20 @@ export default function BidDetail() {
             showIcon
             style={{ marginBottom: 16 }}
             title="New bidding round"
-            description="Starts a new bid round. Vendors must submit fresh quotations; prior rounds are read-only."
+            description={
+              rfq?.maxBidRounds
+                ? `Starts a new bid round (max ${rfq.maxBidRounds} rounds). Vendors must submit fresh quotations; prior rounds are read-only.`
+                : "Starts a new bid round. Vendors must submit fresh quotations; prior rounds are read-only."
+            }
           />
           <Form
             form={reopenForm}
             layout="vertical"
-            initialValues={{ durationValue: 3, durationUnit: "DAYS" }}
+            initialValues={{
+              durationValue: 3,
+              durationUnit: "DAYS",
+              isBafoRound: false,
+            }}
             onFinish={async (values) => {
               const ok = await runAction("Reopen bidding", () =>
                 reopenBidding({ id, ...values }).unwrap(),
@@ -1112,6 +1447,13 @@ export default function BidDetail() {
                 ]}
               />
             </Form.Item>
+            <Form.Item
+              name="isBafoRound"
+              valuePropName="checked"
+              tooltip="Best and Final Offer — marks this round for final vendor pricing"
+            >
+              <Checkbox>This is a BAFO (best & final offer) round</Checkbox>
+            </Form.Item>
           </Form>
         </Modal>
 
@@ -1146,7 +1488,10 @@ export default function BidDetail() {
             <Form.Item
               name="reason"
               label="Reason"
-              rules={[{ required: true, message: "Reason is required" }]}
+              rules={[
+                { required: true, message: "Reason is required" },
+                { min: 5, message: "Reason must be at least 5 characters" },
+              ]}
             >
               <TextArea rows={4} placeholder="Wrong score, wrong vendor, compliance issue…" />
             </Form.Item>
@@ -1213,6 +1558,62 @@ export default function BidDetail() {
             )}
             <Form.Item name="openingMessage" label="Opening message">
               <TextArea rows={3} />
+            </Form.Item>
+          </Form>
+        </Modal>
+
+        <Modal
+          title="Request Price Revision"
+          open={priceRevisionOpen}
+          onCancel={() => setPriceRevisionOpen(false)}
+          onOk={() => priceRevisionForm.submit()}
+          confirmLoading={requestingRevision}
+        >
+          <Form
+            form={priceRevisionForm}
+            layout="vertical"
+            onFinish={async (values) => {
+              const ok = await runAction("Request revision", () =>
+                requestPriceRevision({
+                  rfqId: id,
+                  vendorId: values.vendorId,
+                  reasonText: values.reasonText,
+                  respondBy: values.respondBy?.toISOString?.(),
+                  internalNote: values.internalNote,
+                }).unwrap(),
+              );
+              if (ok) {
+                setPriceRevisionOpen(false);
+                priceRevisionForm.resetFields();
+              }
+            }}
+          >
+            <Form.Item
+              name="vendorId"
+              label="Vendor"
+              rules={[{ required: true, message: "Select a vendor" }]}
+            >
+              <Select
+                options={vendorOptions}
+                placeholder="Select vendor"
+                showSearch
+                optionFilterProp="label"
+              />
+            </Form.Item>
+            <Form.Item name="reasonText" label="Reason for vendor">
+              <TextArea rows={2} placeholder="Please revise your commercial offer…" />
+            </Form.Item>
+            <Form.Item name="respondBy" label="Respond by">
+              <DatePicker
+                showTime
+                style={{ width: "100%" }}
+                disabledDate={(current) =>
+                  current && current < dayjs().startOf("day")
+                }
+              />
+            </Form.Item>
+            <Form.Item name="internalNote" label="Internal note">
+              <TextArea rows={2} />
             </Form.Item>
           </Form>
         </Modal>

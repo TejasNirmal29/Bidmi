@@ -18,6 +18,9 @@ function assertVendorDocumentAccess(
   }
 
   assertBuyer(actor);
+  if (actor.buyerPermission === "VIEWER") {
+    throw new AppError("Forbidden: viewers cannot manage vendor documents", 403);
+  }
 }
 
 class VendorDocumentService {

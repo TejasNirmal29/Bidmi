@@ -93,6 +93,42 @@ export const QUOTATION_SELECT = {
       capturedAt: true,
     },
     orderBy: { version: "desc" as const },
+    take: 3,
+  },
+} as const;
+
+/** Quotation shape embedded in RFQ detail — omits snapshot history for payload size. */
+export const QUOTATION_IN_RFQ_SELECT = {
+  id: true,
+  quotationCode: true,
+  rfqId: true,
+  vendorId: true,
+  bidRoundNumber: true,
+  version: true,
+  status: true,
+  subtotalAmount: true,
+  totalGstAmount: true,
+  grandTotal: true,
+  warrantyMonths: true,
+  supportMonths: true,
+  paymentTerms: true,
+  deliveryLeadDays: true,
+  quoteValidUntil: true,
+  commercialRemarks: true,
+  isTechnicallyCompliant: true,
+  technicalComplianceNote: true,
+  submittedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  vendor: { select: VENDOR_SUMMARY_SELECT },
+  lines: {
+    select: QUOTATION_LINE_SELECT,
+    orderBy: { rfqLineItem: { sortPosition: "asc" as const } },
+  },
+  documents: {
+    where: { replacedById: null },
+    select: QUOTATION_DOCUMENT_SELECT,
+    orderBy: { uploadedAt: "desc" as const },
   },
 } as const;
 
@@ -200,6 +236,8 @@ export const RFQ_DETAIL_SELECT = {
   rankingsPublishedAt: true,
   technicalScoreWeight: true,
   commercialScoreWeight: true,
+  maxBidRounds: true,
+  commercialComparisonMode: true,
   currentBidRound: true,
   createdById: true,
   createdAt: true,
@@ -241,7 +279,7 @@ export const RFQ_DETAIL_SELECT = {
     },
   },
   quotations: {
-    select: QUOTATION_SELECT,
+    select: QUOTATION_IN_RFQ_SELECT,
   },
   negotiations: {
     select: NEGOTIATION_THREAD_SELECT,
@@ -253,6 +291,7 @@ export const RFQ_DETAIL_SELECT = {
       questionText: true,
       status: true,
       answerText: true,
+      answeredAt: true,
       isVisibleToAllVendors: true,
       askedAt: true,
       vendor: { select: VENDOR_SUMMARY_SELECT },
@@ -309,17 +348,6 @@ export const RFQ_DETAIL_SELECT = {
         orderBy: { uploadedAt: "desc" as const },
       },
     },
-  },
-  auditLogs: {
-    select: {
-      id: true,
-      action: true,
-      description: true,
-      occurredAt: true,
-      performedBy: { select: { id: true, name: true } },
-    },
-    orderBy: { occurredAt: "desc" as const },
-    take: 50,
   },
   activityFeed: {
     select: {

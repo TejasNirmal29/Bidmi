@@ -24,6 +24,21 @@ import {
 const router = Router();
 
 router.get("/rfqs", authenticate, requireBuyer, validateRfqListQuery, rfqController.listRfqs);
+router.get(
+  "/rfqs/export",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  rfqController.exportAllRfqs,
+);
+router.get(
+  "/rfqs/:id/export",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  validateIdParam,
+  rfqController.exportRfq,
+);
 router.post("/rfqs", authenticate, requireBuyer, validateCreateRfq, rfqController.createRfq);
 router.get("/rfqs/:id", authenticate, validateIdParam, rfqController.getRfq);
 router.get(
@@ -38,6 +53,13 @@ router.post("/rfqs/:id/open", authenticate, requireBuyer, requirePermission("PRO
 router.post("/rfqs/:id/reopen", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, validateReopenBidding, rfqController.reopenBidding);
 router.post("/rfqs/:id/reopen-rfq", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, validateReopenRfq, rfqController.reopenRfq);
 router.get("/rfqs/:id/bid-rounds", authenticate, requireBuyer, validateIdParam, rfqController.listBidRounds);
+router.get(
+  "/rfqs/:id/bid-rounds/compare",
+  authenticate,
+  requireBuyer,
+  validateIdParam,
+  rfqController.compareBidRounds,
+);
 router.post("/rfqs/:id/complete", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, rfqController.completeRfq);
 router.post("/rfqs/:id/close", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.closeBidding);
 router.post("/rfqs/:id/evaluate", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.moveToEvaluation);

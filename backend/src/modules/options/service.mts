@@ -62,7 +62,6 @@ class OptionsService {
       buyerRoles: [
         { value: "PROCUREMENT_ADMIN", label: "Admin" },
         { value: "PROCUREMENT_STAFF", label: "Procurement Officer" },
-        { value: "VIEWER", label: "Viewer" },
       ],
     };
   }

@@ -2955,6 +2955,8 @@ export const RfqScalarFieldEnum = {
   technicalScoreWeight: 'technicalScoreWeight',
   commercialScoreWeight: 'commercialScoreWeight',
   currentBidRound: 'currentBidRound',
+  maxBidRounds: 'maxBidRounds',
+  commercialComparisonMode: 'commercialComparisonMode',
   createdById: 'createdById',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -3029,6 +3031,7 @@ export const BidRoundScalarFieldEnum = {
   awardedAt: 'awardedAt',
   reopenReason: 'reopenReason',
   reopenedByUserId: 'reopenedByUserId',
+  isBafoRound: 'isBafoRound',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

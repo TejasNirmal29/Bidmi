@@ -13,6 +13,14 @@ import {
 const router = Router();
 
 router.get(
+  "/audit-logs/export",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateAuditLogQuery,
+  auditLogController.export,
+);
+router.get(
   "/audit-logs",
   authenticate,
   requireBuyer,

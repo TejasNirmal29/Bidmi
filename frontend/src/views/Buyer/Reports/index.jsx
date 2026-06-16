@@ -17,6 +17,8 @@ import { useGetBuyerReportQuery } from "@redux/features/reports/reportsApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { formatCurrency, formatDateTime } from "@utils/buyer/format";
 import { exportSectionToCsv } from "@utils/reports/export";
+import { downloadBuyerReportExport } from "@utils/downloadExport";
+import useExcelExport from "@hooks/useExcelExport";
 
 const { Text } = Typography;
 
@@ -32,6 +34,15 @@ export default function BuyerReports() {
   const { data, isLoading, error, refetch, isFetching } = useGetBuyerReportQuery(
     params,
     { skip: skipQuery },
+  );
+
+  const { exporting, runExport: runExcelExport } = useExcelExport(
+    () => downloadBuyerReportExport(params),
+    {
+      successMessage: "Procurement report exported",
+      successDescription:
+        "Multi-sheet Excel workbook with KPIs, vendor scorecard, savings, aging, and team metrics.",
+    },
   );
 
   const executive = data?.executive;
@@ -504,7 +515,7 @@ export default function BuyerReports() {
     },
   ];
 
-  const handleExport = () => {
+  const handleExportCsv = () => {
     exportSectionToCsv("procurement-executive-summary", [
       {
         metric: "Total RFQs",
@@ -535,9 +546,9 @@ export default function BuyerReports() {
           range={range}
           onRangeChange={setRange}
           onRefresh={refetch}
-          loading={isFetching}
-          onExportCsv={handleExport}
-          onExportExcel={handleExport}
+          loading={isFetching || exporting}
+          onExportCsv={handleExportCsv}
+          onExportExcel={() => runExcelExport()}
         />
 
         {error ? (

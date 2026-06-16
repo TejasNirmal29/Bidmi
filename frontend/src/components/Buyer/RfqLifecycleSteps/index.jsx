@@ -13,13 +13,35 @@ const LIFECYCLE_STEPS = [
     title: "Evaluation",
     description: "Rank, negotiate, decide",
   },
-  { key: "AWARDED", title: "Awarded", description: "PO & documents" },
+  {
+    key: "AWARD_RECOMMENDATION",
+    title: "Award Rec.",
+    description: "Rankings approved",
+  },
+  { key: "AWARDED", title: "Awarded", description: "Winner selected" },
+  { key: "CONTRACTING", title: "Contracting", description: "PO generated & issued" },
+  { key: "COMPLETED", title: "Completed", description: "Procurement closed" },
 ];
 
+/** Map any RFQ status to the nearest lifecycle step index. */
 function statusToStepIndex(status) {
   if (!status || status === "CANCELLED") return -1;
-  const idx = LIFECYCLE_STEPS.findIndex((step) => step.key === status);
-  if (idx >= 0) return idx;
+
+  const direct = LIFECYCLE_STEPS.findIndex((step) => step.key === status);
+  if (direct >= 0) return direct;
+
+  const aliases = {
+    CLARIFICATION: "OPEN",
+    NEGOTIATION: "EVALUATION",
+    FINAL_EVALUATION: "EVALUATION",
+    RE_EVALUATION: "EVALUATION",
+  };
+
+  const mapped = aliases[status];
+  if (mapped) {
+    return LIFECYCLE_STEPS.findIndex((step) => step.key === mapped);
+  }
+
   return 0;
 }
 

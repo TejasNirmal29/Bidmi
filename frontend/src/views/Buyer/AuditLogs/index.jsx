@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { Card, DatePicker, Input, Space, Typography } from "antd";
+import { Card, DatePicker, Input, Space, Typography, Button } from "antd";
+import { DownloadOutlined } from "@ant-design/icons";
 import useDebouncedValue from "@hooks/useDebouncedValue";
 import DebouncedSearch from "@components/common/DebouncedSearch";
 import AppLayout from "@layouts/index";
@@ -13,6 +14,8 @@ import { canAccessAuditLogs } from "@utils/auth/roles";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
 import { Navigate } from "react-router-dom";
 import { formatDateTime } from "@utils/buyer/format";
+import { downloadAuditLogsExport } from "@utils/downloadExport";
+import useExcelExport from "@hooks/useExcelExport";
 
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -42,6 +45,21 @@ export default function AuditLogs() {
       toDate: dateRange?.[1]?.format("YYYY-MM-DD"),
     },
     { skip: skipQuery },
+  );
+
+  const exportParams = {
+    action: action?.trim() || undefined,
+    rfqId: searchRfqId || undefined,
+    fromDate: dateRange?.[0]?.format("YYYY-MM-DD"),
+    toDate: dateRange?.[1]?.format("YYYY-MM-DD"),
+  };
+
+  const { exporting, runExport } = useExcelExport(
+    () => downloadAuditLogsExport(exportParams),
+    {
+      successMessage: "Audit logs exported",
+      successDescription: "Excel file includes filtered audit trail entries.",
+    },
   );
 
   const rows = data?.data ?? [];
@@ -134,6 +152,13 @@ export default function AuditLogs() {
               setPage(1);
             }}
           />
+          <Button
+            icon={<DownloadOutlined />}
+            loading={exporting}
+            onClick={() => runExport()}
+          >
+            Export Excel
+          </Button>
         </Space>
 
         <Card style={{ borderRadius: 12 }}>

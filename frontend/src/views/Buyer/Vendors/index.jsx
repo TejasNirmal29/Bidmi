@@ -14,7 +14,7 @@ import {
   Space,
   Typography,
 } from "antd";
-import { MailOutlined, PlusOutlined } from "@ant-design/icons";
+import { MailOutlined, PlusOutlined, DownloadOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -35,6 +35,8 @@ import {
   getSendInviteLabel,
   isVendorActive,
 } from "@utils/onboarding.jsx";
+import { downloadVendorsExport } from "@utils/downloadExport";
+import useExcelExport from "@hooks/useExcelExport";
 
 const { Text, Title } = Typography;
 
@@ -67,6 +69,10 @@ export default function BuyerVendors() {
   const [createVendor, { isLoading: creating }] = useCreateVendorMutation();
   const [sendLoginInvite, { isLoading: inviting }] =
     useSendVendorLoginInviteMutation();
+  const { exporting, runExport } = useExcelExport(downloadVendorsExport, {
+    successMessage: "Vendor directory exported",
+    successDescription: "Excel file includes contact, status, and PO metrics.",
+  });
 
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
@@ -284,11 +290,20 @@ export default function BuyerVendors() {
               ))}
             </Space>
 
-            {canManageVendors && (
-              <Button type="primary" icon={<PlusOutlined />} onClick={handleOpen}>
-                Add Vendor
+            <Space wrap>
+              <Button
+                icon={<DownloadOutlined />}
+                loading={exporting}
+                onClick={() => runExport()}
+              >
+                Export Excel
               </Button>
-            )}
+              {canManageVendors && (
+                <Button type="primary" icon={<PlusOutlined />} onClick={handleOpen}>
+                  Add Vendor
+                </Button>
+              )}
+            </Space>
           </Flex>
 
           <Card style={{ borderRadius: 16 }}>

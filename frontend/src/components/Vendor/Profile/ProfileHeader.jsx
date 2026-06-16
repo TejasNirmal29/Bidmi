@@ -36,6 +36,7 @@ export default function ProfileHeader({
         background: "#fff",
         border: "1px solid #eef0f3",
         marginBottom: 24,
+        maxWidth: "100%",
       }}
     >
       <div
@@ -137,7 +138,7 @@ export default function ProfileHeader({
               }}
             />
           </Badge>
-          <div style={{ paddingBottom: 4 }}>
+          <div style={{ paddingBottom: 4, minWidth: 0, flex: 1 }}>
             <Title level={3} style={{ margin: 0 }}>
               {profile?.tradingName ?? "Your company"}
             </Title>
@@ -156,7 +157,7 @@ export default function ProfileHeader({
           </div>
         </Flex>
 
-        <div style={{ minWidth: 220, paddingBottom: 4 }}>
+        <div style={{ minWidth: 220, maxWidth: "100%", paddingBottom: 4 }}>
           <Flex justify="space-between" align="center">
             <Text strong>Profile completion</Text>
             <Text type="secondary">{completion}%</Text>

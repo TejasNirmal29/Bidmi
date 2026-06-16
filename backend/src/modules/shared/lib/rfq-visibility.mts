@@ -38,6 +38,13 @@ export type RfqVisibilityShape = {
 
   negotiations?: Array<{ vendorId: string }>;
 
+  priceRevisions?: Array<{
+    vendorId: string;
+    status?: string;
+    reasonText?: string | null;
+    respondBy?: Date | string | null;
+  }>;
+
   bidRankings?: unknown[];
 
   auditLogs?: unknown[];
@@ -502,6 +509,10 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
     clarifications: ownClarifications,
 
     negotiations: ownNegotiations,
+
+    priceRevisions: (rfq.priceRevisions ?? []).filter(
+      (pr) => pr.vendorId === vendorId,
+    ),
 
     bidRankings: [],
 

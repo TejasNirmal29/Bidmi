@@ -48,7 +48,6 @@ const AppHeader = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isMobile = !screens.md;
-  const headerHeight = isMobile ? 56 : 64;
 
   const navRole =
     getNavRoleFromUser(storeUser) ??
@@ -242,7 +241,7 @@ const AppHeader = () => {
       </Drawer>
 
       {/* Top Spacer */}
-      <div style={{ height: headerHeight }} />
+      <div style={{ height: "var(--header-height)" }} aria-hidden="true" />
     </>
   );
 };

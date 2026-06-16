@@ -10,6 +10,7 @@ export const VENDOR_ROUTES = {
   home: "/vendor/home",
   allBids: "/vendor/all-bids",
   negotiations: "/vendor/negotiations",
+  awarded: "/vendor/awarded",
   purchaseOrders: "/vendor/purchase-orders",
   purchaseOrderDetail: (id) => `/vendor/purchase-orders/${id}`,
   bidDetail: (id) => `/vendor/bids/${id}`,

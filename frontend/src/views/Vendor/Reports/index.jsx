@@ -16,6 +16,8 @@ import { useGetVendorReportQuery } from "@redux/features/reports/reportsApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import { formatCurrency, formatDateTime } from "@utils/buyer/format";
 import { exportSectionToCsv } from "@utils/reports/export";
+import { downloadVendorReportExport } from "@utils/downloadExport";
+import useExcelExport from "@hooks/useExcelExport";
 
 export default function VendorReports() {
   const { skipQuery } = useVendorAuth();
@@ -25,6 +27,15 @@ export default function VendorReports() {
   const { data, isLoading, error, refetch, isFetching } = useGetVendorReportQuery(
     params,
     { skip: skipQuery },
+  );
+
+  const { exporting, runExport: runExcelExport } = useExcelExport(
+    () => downloadVendorReportExport(params),
+    {
+      successMessage: "Vendor analytics exported",
+      successDescription:
+        "Excel workbook includes KPIs, award history, and ranking history.",
+    },
   );
 
   const kpis = data?.executive?.kpis ?? {};
@@ -214,7 +225,7 @@ export default function VendorReports() {
     },
   ];
 
-  const handleExport = () => {
+  const handleExportCsv = () => {
     exportSectionToCsv("vendor-analytics-summary", [
       { metric: "RFQs Invited", value: kpis.rfqsInvited },
       { metric: "Win Rate %", value: kpis.winRate },
@@ -236,9 +247,9 @@ export default function VendorReports() {
           range={range}
           onRangeChange={setRange}
           onRefresh={refetch}
-          loading={isFetching}
-          onExportCsv={handleExport}
-          onExportExcel={handleExport}
+          loading={isFetching || exporting}
+          onExportCsv={handleExportCsv}
+          onExportExcel={() => runExcelExport()}
         />
 
         {error ? (

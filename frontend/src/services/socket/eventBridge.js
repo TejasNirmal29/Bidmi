@@ -1,25 +1,53 @@
 import { baseApi } from "@redux/api/baseApi";
 import { SOCKET_EVENTS } from "@contracts/socket";
 
-const RFQ_TAGS = ["Rfqs", "Rfq", "Quotations", "VendorInvitations"];
-const NEGOTIATION_TAGS = ["Negotiations"];
+const RFQ_LIST_TAGS = [{ type: "Rfqs", id: "LIST" }];
+const NEGOTIATION_TAGS = [
+  { type: "Negotiations", id: "BUYER_LIST" },
+  { type: "Negotiations", id: "VENDOR_LIST" },
+];
 const NOTIFICATION_TAGS = [
   { type: "Notifications", id: "LIST" },
   { type: "Notifications", id: "COUNT" },
 ];
 
+const INVALIDATE_DEBOUNCE_MS = 400;
+
 export function registerSocketEventBridge(socket, store, handlers = {}) {
   if (!socket) return () => {};
 
   const dispatch = store.dispatch;
+  let rfqInvalidateTimer = null;
+  const pendingRfqIds = new Set();
+  let negotiationInvalidateTimer = null;
 
-  const invalidateRfq = (rfqId) => {
-    if (!rfqId) return;
-    dispatch(baseApi.util.invalidateTags([{ type: "Rfq", id: rfqId }, ...RFQ_TAGS]));
+  const flushRfqInvalidations = () => {
+    rfqInvalidateTimer = null;
+    const tags = [...pendingRfqIds].map((id) => ({ type: "Rfq", id }));
+    pendingRfqIds.clear();
+    if (!tags.length) return;
+    dispatch(
+      baseApi.util.invalidateTags([...tags, ...RFQ_LIST_TAGS, { type: "Quotations", id: "LIST" }]),
+    );
   };
 
-  const invalidateNegotiations = () => {
-    dispatch(baseApi.util.invalidateTags(NEGOTIATION_TAGS));
+  const scheduleRfqInvalidation = (rfqId) => {
+    if (!rfqId) return;
+    pendingRfqIds.add(rfqId);
+    if (rfqInvalidateTimer) clearTimeout(rfqInvalidateTimer);
+    rfqInvalidateTimer = setTimeout(flushRfqInvalidations, INVALIDATE_DEBOUNCE_MS);
+  };
+
+  const invalidateNegotiations = (rfqId) => {
+    if (negotiationInvalidateTimer) clearTimeout(negotiationInvalidateTimer);
+    negotiationInvalidateTimer = setTimeout(() => {
+      negotiationInvalidateTimer = null;
+      const tags = [...NEGOTIATION_TAGS];
+      if (rfqId) {
+        tags.push({ type: "Rfq", id: `${rfqId}-negotiations` });
+      }
+      dispatch(baseApi.util.invalidateTags(tags));
+    }, INVALIDATE_DEBOUNCE_MS);
   };
 
   const onNotificationNew = (payload) => {
@@ -43,18 +71,17 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
 
   const onRfqEvent = (payload) => {
     handlers.onRfqEvent?.(payload);
-    invalidateRfq(payload?.rfqId);
+    scheduleRfqInvalidation(payload?.rfqId);
   };
 
   const onClarificationEvent = (payload) => {
     handlers.onClarificationEvent?.(payload);
-    invalidateRfq(payload?.rfqId);
+    scheduleRfqInvalidation(payload?.rfqId);
   };
 
   const onNegotiationMessage = (payload) => {
     handlers.onNegotiationMessage?.(payload);
-    invalidateNegotiations();
-    invalidateRfq(payload?.rfqId);
+    invalidateNegotiations(payload?.rfqId);
   };
 
   const onNegotiationTyping = (payload) => {
@@ -85,6 +112,8 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
   socket.on(SOCKET_EVENTS.NEGOTIATION_READ, onNegotiationRead);
 
   return () => {
+    if (rfqInvalidateTimer) clearTimeout(rfqInvalidateTimer);
+    if (negotiationInvalidateTimer) clearTimeout(negotiationInvalidateTimer);
     socket.off(SOCKET_EVENTS.NOTIFICATION_NEW, onNotificationNew);
     socket.off(SOCKET_EVENTS.NOTIFICATION_UPDATED, onNotificationUpdated);
     socket.off(SOCKET_EVENTS.NOTIFICATION_DELETED, onNotificationDeleted);

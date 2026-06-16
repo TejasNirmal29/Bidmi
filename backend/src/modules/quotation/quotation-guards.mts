@@ -15,6 +15,19 @@ type RfqForQuotationGuard = {
   } | null;
 };
 
+export const PRICE_REVISION_RFQ_STATUSES = [
+  "EVALUATION",
+  "NEGOTIATION",
+  "FINAL_EVALUATION",
+  "AWARD_RECOMMENDATION",
+  "RE_EVALUATION",
+  "CLOSED",
+] as const;
+
+export function isPriceRevisionRfqStatus(status: string): boolean {
+  return (PRICE_REVISION_RFQ_STATUSES as readonly string[]).includes(status);
+}
+
 export function assertRfqAcceptingQuotations(rfq: RfqForQuotationGuard): void {
   if (rfq.status !== "OPEN") {
     throw new AppError(
@@ -33,6 +46,16 @@ export function assertRfqAcceptingQuotations(rfq: RfqForQuotationGuard): void {
     isBiddingTimerExpired(rfq.biddingTimer, now)
   ) {
     throw new AppError("The bidding timer for this RFQ has expired", 400);
+  }
+}
+
+/** Buyer-requested price revision — vendor may revise commercial pricing after bidding closed. */
+export function assertRfqPriceRevisionSubmission(rfq: { status: string }): void {
+  if (!isPriceRevisionRfqStatus(rfq.status)) {
+    throw new AppError(
+      `Revised pricing can only be submitted while the RFQ is under evaluation (current status: ${rfq.status}). If the buyer has already awarded this RFQ, the revision request is no longer valid.`,
+      400,
+    );
   }
 }
 

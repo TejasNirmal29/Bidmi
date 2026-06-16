@@ -37,6 +37,23 @@ export const bidRoundRepository = {
     });
   },
 
+  async updateRoundStatus(
+    rfqId: string,
+    roundNumber: number,
+    data: {
+      status: BidRoundStatus;
+      closedAt?: Date;
+      evaluationCompletedAt?: Date;
+      awardedVendorId?: string | null;
+      awardedAt?: Date | null;
+    },
+  ) {
+    return prisma.bidRound.updateMany({
+      where: { rfqId, roundNumber },
+      data,
+    });
+  },
+
   async archiveRound(
     rfqId: string,
     roundNumber: number,
@@ -66,6 +83,7 @@ export const bidRoundRepository = {
     submissionDeadline?: Date | null;
     reopenReason?: string;
     reopenedByUserId?: string;
+    isBafoRound?: boolean;
   }) {
     return prisma.bidRound.create({
       data: {
@@ -75,6 +93,7 @@ export const bidRoundRepository = {
         submissionDeadline: data.submissionDeadline,
         reopenReason: data.reopenReason,
         reopenedByUserId: data.reopenedByUserId,
+        isBafoRound: data.isBafoRound ?? false,
       },
     });
   },

@@ -71,7 +71,7 @@ class PriceRevisionService {
     notifyFire(vendorUserIds, {
       title: "Price Revision Requested",
       bodyText: `The buyer has requested a revised price for ${rfq.rfqCode}`,
-      actionUrl: `/vendor/bids/${rfqId}`,
+      actionUrl: `/vendor/bids/${rfqId}?tab=quotation`,
     });
 
     return revision;

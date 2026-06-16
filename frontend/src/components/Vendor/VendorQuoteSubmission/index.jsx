@@ -84,7 +84,7 @@ function LinePricingCard({
 
       <Row gutter={[12, 12]}>
         <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="Unit price" required style={{ marginBottom: 0 }}>
+          <Form.Item label="Unit price" required={!readOnly} style={{ marginBottom: 0 }}>
             {readOnly ? (
               <Text>{formatCurrency(line.unitPrice, currency)}</Text>
             ) : (
@@ -143,7 +143,11 @@ function LinePricingCard({
           </Form.Item>
         </Col>
         <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="Warranty (months)" required style={{ marginBottom: 0 }}>
+          <Form.Item
+            label="Warranty (months)"
+            required={!readOnly}
+            style={{ marginBottom: 0 }}
+          >
             {readOnly ? (
               <Text>{formatWarrantyMonths(line.warrantyMonths)}</Text>
             ) : (
@@ -219,6 +223,8 @@ export default function VendorQuoteSubmission({
   rfq,
   ownQuotation,
   canSubmit,
+  isPriceRevisionMode = false,
+  pendingPriceRevision = null,
   lineItems,
   onLineItemsChange,
   form,
@@ -233,6 +239,7 @@ export default function VendorQuoteSubmission({
   onFormChange,
   onFileRemove,
   onUploadComplete,
+  onReplaceComplete,
 }) {
   const readOnly = !canSubmit;
   const currency = rfq?.currency ?? "INR";
@@ -396,13 +403,16 @@ export default function VendorQuoteSubmission({
             size="large"
             loading={submitting}
             disabled={!canSubmitQuote}
-            onClick={onSubmit}
+            onClick={isPriceRevisionMode ? onSubmitRevision : onSubmit}
           >
-            Submit quotation
+            {isPriceRevisionMode
+              ? "Submit revised pricing"
+              : "Submit quotation"}
           </Button>
           {ownQuotation &&
             ["SUBMITTED", "REVISED"].includes(ownQuotation.status) &&
-            rfq?.allowQuotationRevisions && (
+            rfq?.allowQuotationRevisions &&
+            !isPriceRevisionMode && (
               <Button
                 block
                 loading={submitting}
@@ -412,9 +422,11 @@ export default function VendorQuoteSubmission({
                 Submit revision
               </Button>
             )}
-          <Button block loading={submitting} onClick={onSaveDraft}>
-            Save draft
-          </Button>
+          {!isPriceRevisionMode && (
+            <Button block loading={submitting} onClick={onSaveDraft}>
+              Save draft
+            </Button>
+          )}
           {lastSavedAt && (
             <Text type="secondary" style={{ fontSize: 12, textAlign: "center" }}>
               Last saved {lastSavedAt}
@@ -429,6 +441,24 @@ export default function VendorQuoteSubmission({
     <Row gutter={[24, 24]} align="top">
       <Col xs={24} xl={16}>
         <Space direction="vertical" size={24} style={{ width: "100%" }}>
+          {isPriceRevisionMode && (
+            <Alert
+              type="info"
+              showIcon
+              title="Revise your commercial offer"
+              description={
+                <>
+                  Adjust unit prices, discounts, freight, or commercial terms as
+                  requested
+                  {pendingPriceRevision?.reasonText
+                    ? `: ${pendingPriceRevision.reasonText}`
+                    : ""}
+                  . Your technical submission stays unchanged unless you also
+                  replace documents below.
+                </>
+              }
+            />
+          )}
           <Card
             title="Line pricing"
             style={{ borderRadius: 12 }}
@@ -455,6 +485,7 @@ export default function VendorQuoteSubmission({
                   <Form.Item
                     name="deliveryLeadDays"
                     label="Delivery lead (days)"
+                    required={!readOnly}
                     rules={[{ required: !readOnly, message: "Required" }]}
                   >
                     <InputNumber min={1} style={{ width: "100%" }} />
@@ -469,6 +500,7 @@ export default function VendorQuoteSubmission({
                   <Form.Item
                     name="paymentTerms"
                     label="Payment terms"
+                    required={!readOnly}
                     rules={[{ required: !readOnly, message: "Required" }]}
                   >
                     <Select options={PAYMENT_TERMS.map((v) => ({ value: v, label: v }))} />
@@ -485,6 +517,7 @@ export default function VendorQuoteSubmission({
                       <Form.Item
                         name="isTechnicallyCompliant"
                         valuePropName="checked"
+                        required={!readOnly}
                         rules={[
                           {
                             validator: (_, checked) =>
@@ -515,7 +548,18 @@ export default function VendorQuoteSubmission({
           </Card>
 
           <Card
-            title="Quotation documents"
+            title={
+              docConfig.requiredTypes.length > 0 ? (
+                <span>
+                  Quotation documents{" "}
+                  <Text type="danger" style={{ fontSize: 12, fontWeight: 400 }}>
+                    * required types marked below
+                  </Text>
+                </span>
+              ) : (
+                "Quotation documents"
+              )
+            }
             style={{ borderRadius: 12 }}
             styles={{ header: { borderBottom: "1px solid #f0f0f0" } }}
           >
@@ -526,6 +570,7 @@ export default function VendorQuoteSubmission({
               onCommercialDocsChange={onCommercialDocsChange}
               onFileRemove={onFileRemove}
               onUploadComplete={onUploadComplete}
+              onReplaceComplete={onReplaceComplete}
             />
           </Card>
         </Space>

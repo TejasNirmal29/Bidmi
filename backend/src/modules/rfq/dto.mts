@@ -79,6 +79,12 @@ export const CreateRfqDto = z
     isMultiRoundNegotiation: z.boolean().default(false),
     negotiationMaxRounds: z.number().int().min(1).max(10).optional(),
     requireTechnicalBid: z.boolean().default(false),
+    technicalScoreWeight: z.number().int().min(0).max(100).default(40),
+    commercialScoreWeight: z.number().int().min(0).max(100).default(60),
+    maxBidRounds: z.number().int().min(1).max(10).optional(),
+    commercialComparisonMode: z
+      .enum(["GRAND_TOTAL", "LANDED_COST"])
+      .default("GRAND_TOTAL"),
 
     rfqType: z.enum(["PUBLIC", "PRIVATE"]).default("PRIVATE"),
     vendorSelectionMode: z
@@ -158,6 +164,13 @@ export const CreateRfqDto = z
       message: "Invite at least one vendor for private RFQs",
       path: ["invitedVendorIds"],
     },
+  )
+  .refine(
+    (d) => d.technicalScoreWeight + d.commercialScoreWeight === 100,
+    {
+      message: "Technical and commercial score weights must sum to 100",
+      path: ["commercialScoreWeight"],
+    },
   );
 export type CreateRfqDtoType = z.infer<typeof CreateRfqDto>;
 
@@ -178,6 +191,8 @@ export const UpdateRfqDto = z
     isMultiRoundNegotiation: z.boolean().optional(),
     negotiationMaxRounds: z.number().int().min(1).max(10).nullable().optional(),
     requireTechnicalBid: z.boolean().optional(),
+    commercialComparisonMode: z.enum(["GRAND_TOTAL", "LANDED_COST"]).optional(),
+    maxBidRounds: z.number().int().min(1).max(10).nullable().optional(),
   })
   .refine((d) => Object.values(d).some((v) => v !== undefined), {
     message: "At least one field must be provided",
@@ -235,6 +250,7 @@ export const ReopenBiddingDto = z.object({
   }),
   reason: z.string().min(5).max(1000).trim().optional(),
   submissionDeadline: isoDate("Submission deadline").optional(),
+  isBafoRound: z.boolean().default(false),
 });
 export type ReopenBiddingDtoType = z.infer<typeof ReopenBiddingDto>;
 

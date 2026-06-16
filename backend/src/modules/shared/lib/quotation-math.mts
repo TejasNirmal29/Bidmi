@@ -52,3 +52,25 @@ export function computeLineTotals(lines: LineInput[]): {
     grand: Math.round(subtotal + totalGst + totalFreight),
   };
 }
+
+export type CommercialComparisonMode = "GRAND_TOTAL" | "LANDED_COST";
+
+/** Amount used for L1 / commercial comparison (incl. or ex-GST landed). */
+export function computeComparableCommercialAmount(
+  quote: {
+    grandTotal?: unknown;
+    subtotalAmount?: unknown;
+    lines?: Array<{ freightAmount?: unknown }>;
+  },
+  mode: CommercialComparisonMode | string = "GRAND_TOTAL",
+): number {
+  if (mode === "LANDED_COST") {
+    const sub = Number(quote.subtotalAmount) || 0;
+    const freight = (quote.lines ?? []).reduce(
+      (sum, line) => sum + (Number(line.freightAmount) || 0),
+      0,
+    );
+    return Math.round(sub + freight);
+  }
+  return Number(quote.grandTotal) || 0;
+}

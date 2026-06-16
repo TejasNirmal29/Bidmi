@@ -32,6 +32,19 @@ export const negotiationRepository = {
     return prisma.negotiation.count({ where: { rfqId, vendorId } });
   },
 
+  async findOpenByRfqAndVendor(rfqId: string, vendorId: string) {
+    return prisma.negotiation.findFirst({
+      where: { rfqId, vendorId, status: "OPEN" },
+      select: { id: true, roundNumber: true },
+    });
+  },
+
+  async countOpenByRfq(rfqId: string) {
+    return prisma.negotiation.count({
+      where: { rfqId, status: "OPEN" },
+    });
+  },
+
   async findByRfq(rfqId: string) {
     return prisma.negotiation.findMany({
       where: { rfqId },

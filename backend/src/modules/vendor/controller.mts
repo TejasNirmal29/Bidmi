@@ -2,7 +2,9 @@ import type { Request, Response } from "express";
 import asyncHandler from "@/lib/asyncHandler.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
+import { buildVendorsExport } from "@/modules/platform-export.mts";
 import HttpResponse from "@/utils/response.mts";
+import { sendExcelAttachment } from "@/utils/exportFormat.mts";
 import { vendorService } from "./service.mts";
 
 function actor(req: Request): JWTPayload {
@@ -46,13 +48,19 @@ export const vendorDirectoryController = {
   }),
 
   create: asyncHandler(async (req, res) => {
-    const data = await vendorService.create(req.body, actor(req));
+    const data = await vendorService.create(req.body, actor(req), req.ip);
     HttpResponse.created(res, data, "Vendor created successfully");
   }),
 
   sendLoginInvite: asyncHandler(async (req, res) => {
     const vendorId = req.params.id as string;
-    const data = await vendorService.sendLoginInvite(vendorId, actor(req));
+    const data = await vendorService.sendLoginInvite(vendorId, actor(req), req.ip);
     HttpResponse.ok(res, data, "Login invite sent successfully");
+  }),
+
+  export: asyncHandler(async (req, res) => {
+    const buffer = await buildVendorsExport(actor(req));
+    const stamp = new Date().toISOString().slice(0, 10);
+    sendExcelAttachment(res, buffer, `bidmi-vendors-${stamp}.xlsx`);
   }),
 };

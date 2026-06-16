@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import AppLayout from "@layouts/index";
 import { HomePageShell } from "@layouts/HomePageShell";
 import { NAV_CONFIG } from "@components/NavigationConfig";
+import ApprovalInbox from "@components/Buyer/ApprovalInbox";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { filterBuyerNavItems } from "@utils/auth/roles";
 
@@ -23,6 +24,7 @@ export default function PortalHome({ role }) {
 
   return (
     <AppLayout>
+      {role === "buyer" ? <ApprovalInbox /> : null}
       <HomePageShell items={items} />
     </AppLayout>
   );

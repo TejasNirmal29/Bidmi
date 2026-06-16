@@ -26,13 +26,35 @@ export function mapNegotiationThreads(threads = []) {
 
 export function mergeThreadMessages(serverMessages = [], pendingMessages = []) {
   const byId = new Map();
-  for (const message of serverMessages) {
+  const serverList = Array.isArray(serverMessages) ? serverMessages : [];
+
+  for (const message of serverList) {
     if (message?.id) byId.set(message.id, message);
   }
+
   for (const message of pendingMessages) {
-    const key = message?.id ?? `${message?.sentAt}-${message?.messageText}`;
+    if (
+      serverList.some((server) => {
+        if (server?.id && message?.id && server.id === message.id) return true;
+        return (
+          String(server?.messageText ?? "").trim() ===
+            String(message?.messageText ?? "").trim() &&
+          String(server?.authorUserId ?? "") ===
+            String(message?.authorUserId ?? "") &&
+          String(server?.authorType ?? "").toUpperCase() ===
+            String(message?.authorType ?? "").toUpperCase()
+        );
+      })
+    ) {
+      continue;
+    }
+
+    const key =
+      message?.id ??
+      `${message?.authorUserId ?? ""}-${message?.sentAt}-${message?.messageText}`;
     if (!byId.has(key)) byId.set(key, message);
   }
+
   return [...byId.values()].sort(
     (left, right) =>
       new Date(left?.sentAt ?? 0).getTime() -

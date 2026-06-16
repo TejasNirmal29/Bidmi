@@ -15,6 +15,16 @@ export const RECOMMENDED_VENDOR_DOCUMENT_TYPES = [
   "Product Catalog",
 ] as const;
 
+const PROFILE_SECTION_LABELS = {
+  company: "Company Details",
+  registration: "Registration & Compliance",
+  locations: "Locations",
+  contacts: "Contact Persons",
+  banking: "Banking Information",
+  documents: "Vendor Documents",
+  capabilities: "Business Capabilities",
+} as const;
+
 type ProfileLike = {
   logoUrl?: string | null;
   tradingName?: string | null;
@@ -41,7 +51,19 @@ type ProfileLike = {
   servicesOffered?: string[];
   deliveryRegions?: string[];
   addresses?: Array<{ addressLine1?: string | null; city?: string | null }>;
+  contacts?: Array<{
+    role?: string | null;
+    isPrimary?: boolean | null;
+    phone?: string | null;
+  }>;
   documents?: Array<{ documentType?: string | null }>;
+};
+
+type ProfileCheck = {
+  sectionKey: keyof typeof PROFILE_SECTION_LABELS;
+  key: string;
+  label: string;
+  done: boolean;
 };
 
 export function maskBankAccount(account?: string | null): string | null {
@@ -77,49 +99,68 @@ function hasDoc(
   );
 }
 
+function hasPrimaryPhone(profile: ProfileLike): boolean {
+  if (profile.primaryPhone?.trim()) return true;
+  return Boolean(
+    profile.contacts?.some(
+      (c) =>
+        (c.role === "PRIMARY" || c.isPrimary) && c.phone?.trim(),
+    ),
+  );
+}
+
 export function computeProfileCompletion(profile: ProfileLike) {
-  const checks: Array<{ key: string; label: string; done: boolean }> = [
+  const checks: ProfileCheck[] = [
     {
+      sectionKey: "company",
       key: "logo",
       label: "Company logo",
       done: Boolean(profile.logoUrl),
     },
     {
+      sectionKey: "company",
       key: "companyName",
       label: "Company name",
       done: Boolean(profile.tradingName?.trim()),
     },
     {
+      sectionKey: "company",
       key: "legalName",
       label: "Legal entity name",
       done: Boolean(profile.legalName?.trim()),
     },
     {
+      sectionKey: "company",
       key: "description",
       label: "Company description",
       done: Boolean(profile.description?.trim()),
     },
     {
+      sectionKey: "company",
       key: "businessType",
       label: "Business type",
       done: Boolean(profile.businessType?.trim()),
     },
     {
+      sectionKey: "company",
       key: "industry",
       label: "Industry / category",
       done: Boolean(profile.supplyCategory?.trim()),
     },
     {
+      sectionKey: "registration",
       key: "gst",
       label: "GST number",
       done: Boolean(profile.gstNumber?.trim()),
     },
     {
+      sectionKey: "registration",
       key: "pan",
       label: "PAN number",
       done: Boolean(profile.panNumber?.trim()),
     },
     {
+      sectionKey: "locations",
       key: "address",
       label: "Head office address",
       done: Boolean(
@@ -129,11 +170,13 @@ export function computeProfileCompletion(profile: ProfileLike) {
       ),
     },
     {
+      sectionKey: "contacts",
       key: "phone",
       label: "Primary contact number",
-      done: Boolean(profile.primaryPhone?.trim()),
+      done: hasPrimaryPhone(profile),
     },
     {
+      sectionKey: "banking",
       key: "bank",
       label: "Bank account details",
       done: Boolean(
@@ -143,6 +186,7 @@ export function computeProfileCompletion(profile: ProfileLike) {
       ),
     },
     {
+      sectionKey: "capabilities",
       key: "capabilities",
       label: "Product categories or services",
       done: Boolean(
@@ -154,6 +198,7 @@ export function computeProfileCompletion(profile: ProfileLike) {
 
   for (const docType of REQUIRED_VENDOR_DOCUMENT_TYPES) {
     checks.push({
+      sectionKey: "documents",
       key: `doc:${docType}`,
       label: docType,
       done: hasDoc(profile.documents, docType),
@@ -163,7 +208,19 @@ export function computeProfileCompletion(profile: ProfileLike) {
   const completed = checks.filter((c) => c.done).length;
   const total = checks.length;
   const percentage = total ? Math.round((completed / total) * 100) : 0;
-  const missing = checks.filter((c) => !c.done).map((c) => c.label);
+  const missingChecks = checks.filter((c) => !c.done);
+  const missing = missingChecks.map(
+    (c) => `${PROFILE_SECTION_LABELS[c.sectionKey]} — ${c.label}`,
+  );
+  const missingBySection = Object.entries(PROFILE_SECTION_LABELS)
+    .map(([sectionKey, sectionLabel]) => ({
+      sectionKey,
+      sectionLabel,
+      items: missingChecks
+        .filter((c) => c.sectionKey === sectionKey)
+        .map((c) => c.label),
+    }))
+    .filter((section) => section.items.length > 0);
   const recommendedMissing = RECOMMENDED_VENDOR_DOCUMENT_TYPES.filter(
     (t) => !hasDoc(profile.documents, t),
   );
@@ -173,6 +230,7 @@ export function computeProfileCompletion(profile: ProfileLike) {
     completed,
     total,
     missing,
+    missingBySection,
     recommendedMissing,
     recommendedActions: [
       ...missing.slice(0, 5).map((m) => `Complete ${m}`),

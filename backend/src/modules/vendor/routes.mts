@@ -44,6 +44,12 @@ router.get(
   vendorDashboardController.getAwardStatus,
 );
 router.get(
+  "/vendors/export",
+  authenticate,
+  requireBuyer,
+  vendorDirectoryController.export,
+);
+router.get(
   "/vendors",
   authenticate,
   requireBuyer,

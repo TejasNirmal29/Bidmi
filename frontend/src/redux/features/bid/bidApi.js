@@ -225,6 +225,20 @@ export const bidApi = baseApi.injectEndpoints({
       ],
     }),
 
+    markPurchaseOrderDelivered: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/purchase-orders/${id}/deliver`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+        { type: "Rfq", id: "LIST" },
+      ],
+    }),
+
     // ── Audit logs ────────────────────────────────────────────────────────────
     listAuditLogs: builder.query({
       query: (params = {}) => ({
@@ -257,6 +271,12 @@ export const bidApi = baseApi.injectEndpoints({
       }),
       transformResponse: unwrapResponse,
       providesTags: [{ type: "VendorInvitations", id: "LIST" }],
+    }),
+
+    getVendorAwardStatus: builder.query({
+      query: () => ({ url: "/bid/vendor/award-status", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "VendorAwards", id: "LIST" }],
     }),
 
     listVendorQuotations: builder.query({
@@ -356,6 +376,29 @@ export const bidApi = baseApi.injectEndpoints({
       providesTags: (_result, _err, rfqId) => [
         { type: "Rfq", id: `${rfqId}-rounds` },
       ],
+    }),
+
+    compareBidRounds: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/bid-rounds/compare`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: `${rfqId}-round-compare` },
+      ],
+    }),
+
+    getApprovalSummary: builder.query({
+      query: () => ({ url: "/bid/approvals/summary", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Approvals", id: "SUMMARY" }],
+    }),
+
+    getPendingApprovals: builder.query({
+      query: () => ({ url: "/bid/approvals/pending", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Approvals", id: "LIST" }],
     }),
 
     getBidRankings: builder.query({
@@ -569,6 +612,16 @@ export const bidApi = baseApi.injectEndpoints({
       ],
     }),
 
+    requestPriceRevision: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/price-revisions`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [{ type: "Rfq", id: rfqId }],
+    }),
+
     askClarification: builder.mutation({
       query: ({ rfqId, ...body }) => ({
         url: `/bid/rfqs/${rfqId}/clarifications`,
@@ -607,6 +660,19 @@ export const bidApi = baseApi.injectEndpoints({
       query: ({ rfqId, docId }) => ({
         url: `/bid/rfqs/${rfqId}/quotations/documents/${docId}`,
         method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Quotations", id: "LIST" },
+      ],
+    }),
+
+    replaceQuotationDocument: builder.mutation({
+      query: ({ rfqId, docId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/quotations/documents/${docId}/replace`,
+        method: "PUT",
+        body,
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _err, { rfqId }) => [
@@ -695,9 +761,11 @@ export const {
   useGeneratePurchaseOrderMutation,
   useIssuePurchaseOrderMutation,
   useAcknowledgePurchaseOrderMutation,
+  useMarkPurchaseOrderDeliveredMutation,
   useListAuditLogsQuery,
   useListRfqAuditLogsQuery,
   useListVendorInvitationsQuery,
+  useGetVendorAwardStatusQuery,
   useListVendorQuotationsQuery,
   useListVendorPurchaseOrdersQuery,
   useSubmitQuotationMutation,
@@ -706,6 +774,9 @@ export const {
   useReopenRfqForReevaluationMutation,
   useCompleteRfqMutation,
   useListBidRoundsQuery,
+  useCompareBidRoundsQuery,
+  useGetApprovalSummaryQuery,
+  useGetPendingApprovalsQuery,
   useGetBidRankingsQuery,
   useSaveBidRankingsMutation,
   useComputeBidRankingsMutation,
@@ -724,10 +795,12 @@ export const {
   useOpenNegotiationMutation,
   useSendNegotiationMessageMutation,
   useCloseNegotiationMutation,
+  useRequestPriceRevisionMutation,
   useAskClarificationMutation,
   useListVendorDocumentsQuery,
   useAddQuotationDocumentMutation,
   useDeleteQuotationDocumentMutation,
+  useReplaceQuotationDocumentMutation,
   useGetDocumentRequirementsQuery,
   useListNotificationsQuery,
   useLazyListNotificationsQuery,

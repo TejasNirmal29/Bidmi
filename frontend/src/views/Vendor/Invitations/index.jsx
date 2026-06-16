@@ -115,9 +115,21 @@ export default function VendorInvitations() {
         title: "Your Quote",
         key: "quote",
         render: (_, record) => {
+          if (record.quotationStatus === "REVISED") {
+            return record.quotationGrandTotal != null
+              ? `Revised · ${formatCurrency(record.quotationGrandTotal, record.currency ?? "INR")}`
+              : "Revised";
+          }
           if (record.quotationStatus === "DRAFT") {
+            const revisionInProgress = [
+              "EVALUATION",
+              "NEGOTIATION",
+              "FINAL_EVALUATION",
+            ].includes(record.status);
             return (
-              <Tag color="gold">Draft saved</Tag>
+              <Tag color={revisionInProgress ? "orange" : "gold"}>
+                {revisionInProgress ? "Revision in progress" : "Draft saved"}
+              </Tag>
             );
           }
           if (record.hasSubmitted) {

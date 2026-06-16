@@ -3,6 +3,7 @@ import {
   authenticate,
   requireBuyer,
   requireVendor,
+  requirePermission,
 } from "@/middlewares/authMiddleware.mts";
 import {
   optionalUploadMiddleware,
@@ -42,6 +43,7 @@ router.post(
   "/rfqs/:rfqId/negotiations",
   authenticate,
   requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateRfqIdParam,
   validateOpenNegotiation,
   negotiationController.openNegotiation,
@@ -59,6 +61,7 @@ router.post(
   "/rfqs/:rfqId/negotiations/:id/close",
   authenticate,
   requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateRfqAndIdParam,
   validateCloseNegotiation,
   negotiationController.closeNegotiation,

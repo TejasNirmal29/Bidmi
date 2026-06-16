@@ -1,6 +1,10 @@
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
-import { assertBuyer, assertVendor } from "@/modules/shared/lib/guards.mts";
+import {
+  assertBuyer,
+  assertVendor,
+  assertBuyerCanWrite,
+} from "@/modules/shared/lib/guards.mts";
 import {
   auditFire,
   notifyFire,
@@ -10,6 +14,8 @@ import { negotiationMessageRealtimeFire } from "@/modules/shared/lib/realtime-ev
 import { userRepository } from "@/modules/shared/repositories/user.repository.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
+import { syncBidRoundForRfqStatus } from "@/modules/rfq/bid-round-analytics.mts";
+import { prisma } from "@/lib/prisma.mts";
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
 import { negotiationRepository } from "./repository.mts";
 import type {
@@ -26,11 +32,12 @@ class NegotiationService {
     ip?: string,
   ) {
     assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (rfq.status !== "EVALUATION") {
+    if (!["EVALUATION", "AWARD_RECOMMENDATION", "RE_EVALUATION"].includes(rfq.status)) {
       throw new AppError(
-        "Negotiations can only be opened during EVALUATION",
+        "Negotiations can only be opened during evaluation phases",
         400,
       );
     }
@@ -52,16 +59,16 @@ class NegotiationService {
         );
       }
     } else if (!rfq.isMultiRoundNegotiation) {
-      const existing = await negotiationRepository.findByRfqAndVendor(
+      const openThread = await negotiationRepository.findOpenByRfqAndVendor(
         rfqId,
         dto.vendorId,
-        1,
       );
-      if (existing)
+      if (openThread) {
         throw new AppError(
-          "Multi-round negotiation is not enabled for this RFQ",
+          "An open negotiation already exists for this vendor. Close it before starting another round.",
           400,
         );
+      }
     }
 
     const roundCheck = await negotiationRepository.findByRfqAndVendor(
@@ -85,6 +92,18 @@ class NegotiationService {
     });
 
     const full = await negotiationRepository.findById(negotiation.id);
+
+    if (rfq.status !== "NEGOTIATION") {
+      await prisma.rfq.update({
+        where: { id: rfqId },
+        data: { status: "NEGOTIATION" },
+      });
+      await syncBidRoundForRfqStatus(
+        rfqId,
+        rfq.currentBidRound ?? 1,
+        "NEGOTIATION",
+      );
+    }
 
     activityFire(
       rfqId,
@@ -231,6 +250,7 @@ class NegotiationService {
     ip?: string,
   ) {
     assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const negotiation = await negotiationRepository.findById(negotiationId);
     if (!negotiation) throw new AppError("Negotiation not found", 404);
     if (negotiation.rfqId !== rfqId)
@@ -280,6 +300,22 @@ class NegotiationService {
       description: `Negotiation ${dto.outcome.toLowerCase()} by ${actor.name}`,
       ipAddress: ip,
     });
+
+    const openCount = await negotiationRepository.countOpenByRfq(rfqId);
+    if (openCount === 0 && rfq.status === "NEGOTIATION") {
+      const nextStatus = rfq.rankingsApprovedAt
+        ? "AWARD_RECOMMENDATION"
+        : "EVALUATION";
+      await prisma.rfq.update({
+        where: { id: rfqId },
+        data: { status: nextStatus },
+      });
+      await syncBidRoundForRfqStatus(
+        rfqId,
+        rfq.currentBidRound ?? 1,
+        nextStatus,
+      );
+    }
 
     return updated;
   }

@@ -11,6 +11,23 @@ import { validateReportQuery } from "./validation.mts";
 const router = Router();
 
 router.get(
+  "/reports/buyer/export",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  validateReportQuery,
+  reportsController.exportBuyerReport,
+);
+
+router.get(
+  "/reports/vendor/export",
+  authenticate,
+  requireVendor,
+  validateReportQuery,
+  reportsController.exportVendorReport,
+);
+
+router.get(
   "/reports/buyer",
   authenticate,
   requireBuyer,

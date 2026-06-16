@@ -5,7 +5,7 @@ import { authRepository } from "@/modules/auth/repository.mts";
 import PasswordService from "@/lib/brcypt.mts";
 import MailService from "@/utils/mailer.mts";
 import JWTService from "@/lib/jwt.mts";
-import { assertBuyer, assertVendor } from "@/modules/shared/lib/guards.mts";
+import { assertBuyer, assertVendor, assertBuyerCanWrite } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { AUDIT } from "@/constants/main.mts";
@@ -218,11 +218,9 @@ class VendorService {
     };
   }
 
-  async create(dto: CreateVendorDtoType, actor: JWTPayload) {
+  async create(dto: CreateVendorDtoType, actor: JWTPayload, ip?: string) {
     assertBuyer(actor);
-    if (actor.buyerPermission === "VIEWER") {
-      throw new AppError("Forbidden", 403);
-    }
+    assertBuyerCanWrite(actor);
 
     const existingVendor = await vendorRepository.findByEmail(dto.email);
     if (existingVendor) {
@@ -242,15 +240,14 @@ class VendorService {
       performedByUserId: actor.sub,
       vendorId: vendor.id,
       description: `Vendor profile created: ${vendor.tradingName}`,
+      ipAddress: ip,
     });
     return mapVendorRow(vendor);
   }
 
-  async sendLoginInvite(vendorId: string, actor: JWTPayload) {
+  async sendLoginInvite(vendorId: string, actor: JWTPayload, ip?: string) {
     assertBuyer(actor);
-    if (actor.buyerPermission === "VIEWER") {
-      throw new AppError("Forbidden", 403);
-    }
+    assertBuyerCanWrite(actor);
 
     const vendor = await vendorRepository.findById(vendorId);
     if (!vendor) throw new AppError("Vendor not found", 404);

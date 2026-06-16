@@ -9,10 +9,12 @@ import { globalRateLimiter } from "@/middlewares/rate-limit.middleware.mts";
 import { globalErrorHandler } from "@/middlewares/error.middleware.mts";
 import { getDbStatus, shutdownDb } from "@/lib/prisma.mts";
 import { startBiddingTimerJob } from "@/jobs/biddingTimer.job.mts";
+import { startPriceRevisionExpiryJob } from "@/jobs/priceRevisionExpiry.job.mts";
 import { initRealtimeServer } from "@/modules/realtime/index.mts";
 import { validateProductionEnv } from "@/lib/env.mts";
 import { authenticateFileAccess } from "@/middlewares/authMiddleware.mts";
 import { createAuthenticatedUploadHandler } from "@/modules/upload/upload-access.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 
 const env = process.env.NODE_ENV ?? "development";
 const isRuntimeSecureEnv = env !== "development";
@@ -148,11 +150,17 @@ app.use(globalErrorHandler);
 // Server start
 // ─────────────────────────────────────────────────────────────────────────────
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, async () => {
   console.log(`[server] Listening on http://localhost:${PORT}`);
   console.log(`[server] Environment: ${env}`);
+  try {
+    await platformConfigRepository.ensureRow();
+  } catch (err) {
+    console.error("[server] PlatformConfig bootstrap failed:", err);
+  }
   initRealtimeServer(server, corsOrigin);
   startBiddingTimerJob();
+  startPriceRevisionExpiryJob();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
