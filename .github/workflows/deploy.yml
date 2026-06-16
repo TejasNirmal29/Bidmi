@@ -43,16 +43,21 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
 
       - name: Setup Node
-        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
           node-version: "22"
-          cache: "npm"
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/package-lock.json
+
+      - name: Restore npm cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        continue-on-error: true
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'backend/package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
 
       - name: Frontend — install & build
         working-directory: ./frontend
@@ -86,17 +91,17 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
 
       - name: Normalise owner to lowercase
         id: owner
         run: echo "value=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f7ce87c1d6bead3e36075b2ce75da1f6cc28aaca # v3.9.0
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
 
       - name: Log in to GHCR
-        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4.2.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
@@ -104,7 +109,7 @@ jobs:
 
       - name: Extract image metadata
         id: meta
-        uses: docker/metadata-action@369eb591f429131d6889c46b94e711f089e6ca96 # v5.6.1
+        uses: docker/metadata-action@80c7e94dd9b9319bd5eb7a0e0fe9291e23a2a2e9 # v6.1.0
         with:
           images: ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}
           tags: |
@@ -112,7 +117,7 @@ jobs:
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build & push — frontend
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           context: .
           file: ./frontend/Dockerfile
@@ -126,7 +131,7 @@ jobs:
             VITE_BASE_URL=${{ vars.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
 
       - name: Build & push — backend
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           context: ./backend
           file: ./backend/Dockerfile
@@ -146,7 +151,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
 
       - name: Write .env.production
         run: |
@@ -347,7 +352,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh"
+          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/configure-nginx.sh"
           target: "/opt/bidmi"
           strip_components: 1
 
@@ -394,7 +399,7 @@ jobs:
               '
 
             chmod 600 .env.production 2>/dev/null || true
-            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh 2>/dev/null || true
+            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh scripts/configure-nginx.sh 2>/dev/null || true
 
             REGISTRY="ghcr.io"
             BACKEND_IMG="${REGISTRY}/${OWNER}/bidmi-backend"
@@ -533,62 +538,11 @@ jobs:
               exit 1
             fi
 
-            if [ -f nginx/upstreams-bidmi.conf ]; then
-              SUDO=""
-              if sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
-              DOMAIN="${APP_DOMAIN:-bidmi.iravya.ai}"
-              CERT_EMAIL="${CERTBOT_EMAIL:-admin@iravya.ai}"
-              CERT_DIR="/etc/letsencrypt/live/${DOMAIN}"
-
-              ${SUDO} mkdir -p /var/www/certbot /etc/nginx/snippets /etc/nginx/conf.d
-              ${SUDO} cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf
-              ${SUDO} cp nginx/snippets/security-headers.conf /etc/nginx/snippets/security-headers.conf
-              if [ -f nginx/snippets/rate-limit-zones.conf ]; then
-                ${SUDO} cp nginx/snippets/rate-limit-zones.conf /etc/nginx/snippets/rate-limit-zones.conf
-                if ! ${SUDO} grep -qF 'rate-limit-zones.conf' /etc/nginx/nginx.conf; then
-                  echo "Adding rate-limit zones include to nginx.conf"
-                  ${SUDO} sed -i '/http {/a \    include /etc/nginx/snippets/rate-limit-zones.conf;' /etc/nginx/nginx.conf
-                fi
-              fi
-
-              if ! ${SUDO} grep -qF 'include /etc/nginx/conf.d/*.conf;' /etc/nginx/nginx.conf; then
-                echo "Adding conf.d include to nginx.conf (required for bidmi upstreams)"
-                ${SUDO} sed -i '/include \/etc\/nginx\/sites-enabled/i \    include /etc/nginx/conf.d/*.conf;' /etc/nginx/nginx.conf
-              fi
-
-              if [ -f "${CERT_DIR}/fullchain.pem" ]; then
-                echo "TLS certificate found — installing full HTTPS site config"
-                ${SUDO} cp nginx/sites-available/bidmi.conf /etc/nginx/sites-available/bidmi.conf
-              else
-                echo "No TLS certificate yet — using HTTP bootstrap for certbot"
-                ${SUDO} cp nginx/sites-available/bidmi-http.bootstrap.conf /etc/nginx/sites-available/bidmi.conf
-              fi
-
-              ${SUDO} ln -sfn /etc/nginx/sites-available/bidmi.conf /etc/nginx/sites-enabled/bidmi.conf
-              ${SUDO} rm -f /etc/nginx/sites-enabled/default
-
-              if ${SUDO} nginx -t; then
-                ${SUDO} systemctl reload nginx
-              else
-                echo "WARN: nginx -t failed — check rate-limit zones in /etc/nginx/nginx.conf"
-              fi
-
-              if [ ! -f "${CERT_DIR}/fullchain.pem" ] && command -v certbot >/dev/null 2>&1; then
-                echo "Requesting Let's Encrypt certificate for ${DOMAIN}..."
-                ${SUDO} certbot certonly --webroot -w /var/www/certbot \
-                  -d "${DOMAIN}" \
-                  --non-interactive --agree-tos \
-                  --email "${CERT_EMAIL}" \
-                  --keep-until-expiring || echo "WARN: certbot failed — ensure DNS points to this server"
-
-                if [ -f "${CERT_DIR}/fullchain.pem" ]; then
-                  echo "Certificate obtained — switching to HTTPS site config"
-                  ${SUDO} cp nginx/sites-available/bidmi.conf /etc/nginx/sites-available/bidmi.conf
-                  ${SUDO} nginx -t && ${SUDO} systemctl reload nginx
-                fi
-              elif [ ! -f "${CERT_DIR}/fullchain.pem" ]; then
-                echo "WARN: certbot not installed — run: sudo certbot --nginx -d ${DOMAIN}"
-              fi
+            if [ -f scripts/configure-nginx.sh ] && sudo -n true 2>/dev/null; then
+              sudo -n env APP_DOMAIN="${APP_DOMAIN:-bidmi.iravya.ai}" \
+                CERTBOT_EMAIL="${CERTBOT_EMAIL:-admin@iravya.ai}" \
+                BIDMI_ROOT="/opt/bidmi" \
+                /opt/bidmi/scripts/configure-nginx.sh
             fi
 
             echo "Bidmi v${VERSION} deployed successfully"
