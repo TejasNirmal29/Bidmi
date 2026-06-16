@@ -31,16 +31,17 @@ export class TokenInvalidAuthError extends Error {
 // ─── Config resolution (once at module load) ──────────────────────────────────
 
 function env(key: string, fallback?: string): string {
-  const val = process.env[key] ?? fallback;
+  const val = (process.env[key] ?? fallback)?.trim();
   if (!val) throw new Error(`Environment variable ${key} is not defined.`);
   return val;
 }
 
 function validateExpiry(value: string, key: string): string {
-  if (!/^\d+$/.test(value) && !/^\d+\s*(s|m|h|d|w|y)$/.test(value)) {
-    throw new Error(`${key} value "${value}" is not a valid JWT duration.`);
+  const normalized = value.trim();
+  if (!/^\d+$/.test(normalized) && !/^\d+\s*(s|m|h|d|w|y)$/.test(normalized)) {
+    throw new Error(`${key} value "${normalized}" is not a valid JWT duration.`);
   }
-  return value;
+  return normalized;
 }
 
 const isSecureRuntime =

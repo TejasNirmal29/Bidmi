@@ -151,6 +151,23 @@ jobs:
       - name: Write .env.production
         run: |
           mkdir -p .deploy
+
+          # Collapse whitespace/newlines so dotenv never receives multiline values.
+          sanitize_one_line() {
+            local raw="${1:-}"
+            local fallback="${2:-}"
+            local compact
+            compact="$(printf '%s' "$raw" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            if [ -z "$compact" ]; then
+              printf '%s' "$fallback"
+            else
+              printf '%s' "$compact"
+            fi
+          }
+
+          JWT_EXP="$(sanitize_one_line "${JWT_EXPIRATION:-}" "15m")"
+          JWT_REFRESH_EXP="$(sanitize_one_line "${JWT_REFRESH_EXPIRATION:-}" "7d")"
+
           cat > .deploy/.env.production << ENVEOF
           NODE_ENV=production
           PORT=8000
@@ -167,8 +184,8 @@ jobs:
           JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET"
           JWT_RESET_SECRET="$JWT_RESET_SECRET"
           MFA_ENCRYPTION_KEY="$MFA_ENCRYPTION_KEY"
-          JWT_EXPIRATION="${JWT_EXPIRATION:-15m}"
-          JWT_REFRESH_EXPIRATION="${JWT_REFRESH_EXPIRATION:-7d}"
+          JWT_EXPIRATION=${JWT_EXP}
+          JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXP}
 
           CORS_ORIGIN="$CORS_ORIGIN"
           FRONTEND_URL="$FRONTEND_URL"
@@ -202,6 +219,8 @@ jobs:
           GITHUB_REPOSITORY_OWNER="$OWNER_LOWER"
           ENVEOF
 
+          sed -i 's/^[[:space:]]*//' .deploy/.env.production
+
           chmod 644 .deploy/.env.production
         env:
           APP_VERSION: ${{ needs.build.outputs.version }}
@@ -213,8 +232,8 @@ jobs:
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
           JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
           MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
-          JWT_EXPIRATION: ${{ vars.JWT_EXPIRATION || secrets.JWT_EXPIRATION }}
-          JWT_REFRESH_EXPIRATION: ${{ vars.JWT_REFRESH_EXPIRATION || secrets.JWT_REFRESH_EXPIRATION }}
+          JWT_EXPIRATION: ${{ vars.JWT_EXPIRATION || secrets.JWT_EXPIRATION || '15m' }}
+          JWT_REFRESH_EXPIRATION: ${{ vars.JWT_REFRESH_EXPIRATION || secrets.JWT_REFRESH_EXPIRATION || '7d' }}
           CORS_ORIGIN: ${{ vars.CORS_ORIGIN || secrets.CORS_ORIGIN || 'https://bidmi.iravya.ai' }}
           FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL || 'https://bidmi.iravya.ai' }}
           VENDOR_PORTAL_URL: ${{ vars.VENDOR_PORTAL_URL || secrets.VENDOR_PORTAL_URL || 'https://bidmi.iravya.ai/vendor' }}
