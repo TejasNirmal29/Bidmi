@@ -34,23 +34,23 @@ services:
   uploads_init:
     image: alpine:3.20
     restart: "no"
-    command: >
-      sh -c "
-        mkdir -p /data/uploads/rfq /data/uploads/quotation /data/uploads/vendor
-                 /data/uploads/po /data/uploads/negotiation /data/uploads/_tmp &&
-        OWNER=$$(stat -c '%u' /data/uploads 2>/dev/null || echo '0') &&
-        if [ \"$$OWNER\" != '1001' ]; then
-          echo 'uploads_init: setting ownership to 1001:1001' &&
-          chown -R 1001:1001 /data/uploads;
-        else
-          echo 'uploads_init: ownership already correct, skipping chown';
-        fi
-      "
+    user: "0:0"
     volumes:
       - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/data/uploads
     networks:
       - backend_net
     logging: *default-logging
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p /data/uploads/rfq
+        mkdir -p /data/uploads/quotation
+        mkdir -p /data/uploads/vendor
+        mkdir -p /data/uploads/po
+        mkdir -p /data/uploads/negotiation
+        mkdir -p /data/uploads/_tmp
+        chown -R 1001:1001 /data/uploads 2>/dev/null || true
 
   database:
     image: postgres:16-alpine
