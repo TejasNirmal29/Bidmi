@@ -13,6 +13,12 @@ export function validateLineItem(item) {
   return errors;
 }
 
+import {
+  RfqType,
+  VendorSelectionMode,
+  getModesForRfqType,
+} from "@constants/rfq";
+
 export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
   const errors = [];
 
@@ -32,7 +38,29 @@ export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
     errors.push("Expected delivery must be after the submission deadline");
   }
 
-  if (!invitedVendorIds.length) errors.push("Select at least one vendor");
+  const rfqType = String(form.rfqType ?? RfqType.PRIVATE).toUpperCase();
+  const mode = String(form.vendorSelectionMode ?? VendorSelectionMode.SPECIFIC).toUpperCase();
+  const allowedModes = getModesForRfqType(rfqType).map((m) => m.value);
+
+  if (!allowedModes.includes(mode)) {
+    errors.push("Invalid vendor selection mode for the chosen RFQ type");
+  }
+
+  const requiresVendors = getModesForRfqType(rfqType).find(
+    (m) => m.value === mode,
+  )?.requiresVendorList;
+
+  if (requiresVendors && !invitedVendorIds.length) {
+    errors.push("Select at least one vendor for this RFQ type");
+  }
+
+  if (
+    rfqType === RfqType.PUBLIC &&
+    mode === VendorSelectionMode.OPEN &&
+    invitedVendorIds.length > 0
+  ) {
+    errors.push("Open public RFQs do not use an invite list");
+  }
 
   const namedItems = lineItems.filter((item) => item.name?.trim());
   if (!namedItems.length) errors.push("Add at least one line item");
@@ -42,6 +70,13 @@ export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
       errors.push(`Item ${index + 1}: ${msg}`),
     );
   });
+
+  if (form.isMultiRoundNegotiation) {
+    const rounds = Number(form.negotiationMaxRounds);
+    if (!rounds || rounds < 1 || rounds > 10) {
+      errors.push("Negotiation max rounds must be between 1 and 10");
+    }
+  }
 
   return errors;
 }

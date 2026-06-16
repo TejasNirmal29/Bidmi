@@ -25,7 +25,11 @@ import {
   getNavRoleFromUser,
   getSelectedNavKey,
   getSettingsPathForUser,
+  filterBuyerNavItems,
 } from "@utils/auth/roles";
+import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import useVendorAuth from "@hooks/vendor/useVendorAuth";
+import NotificationBell from "@components/common/NotificationBell";
 const { Header } = Layout;
 const { Text, Title } = Typography;
 const { useBreakpoint } = Grid;
@@ -35,7 +39,9 @@ const BRAND = "#701a40";
 const GOLD = "#f5b041";
 
 const AppHeader = () => {
-  const { user } = useSelector((state) => state.auth);
+  const { accessToken, user: storeUser } = useSelector((state) => state.auth);
+  const { user: buyerUser, skipQuery: skipBuyerQuery } = useBuyerAuth();
+  const { skipQuery: skipVendorQuery } = useVendorAuth();
   const screens = useBreakpoint();
   const navigate = useNavigate();
   const location = useLocation();
@@ -45,16 +51,32 @@ const AppHeader = () => {
   const headerHeight = isMobile ? 56 : 64;
 
   const navRole =
-    getNavRoleFromUser(user) ??
+    getNavRoleFromUser(storeUser) ??
     (location.pathname.startsWith("/buyer") ? "buyer" : "vendor");
+  const user = navRole === "buyer" && !skipBuyerQuery ? buyerUser : storeUser;
   const config = NAV_CONFIG[navRole];
+  const visibleItems =
+    navRole === "buyer"
+      ? filterBuyerNavItems(config?.items ?? [], user)
+      : config?.items ?? [];
   const navItems = [
     { path: config?.homePath || "/" },
-    ...(config?.items ?? []),
+    ...visibleItems,
   ];
   const selectedKey = getSelectedNavKey(location.pathname, navItems);
   const displayRole = config?.label ?? "Portal";
   const displayName = user?.name ?? "User";
+  const onPortalRoute =
+    location.pathname.startsWith("/buyer") ||
+    location.pathname.startsWith("/vendor");
+  const notificationsEnabled =
+    Boolean(accessToken) &&
+    onPortalRoute &&
+    (navRole === "buyer"
+      ? !skipBuyerQuery
+      : navRole === "vendor"
+        ? !skipVendorQuery
+        : false);
 
   const handleLogout = useCallback(() => {
     navigate("/auth/logout");
@@ -103,6 +125,7 @@ const AppHeader = () => {
 
         {/* Right Section */}
         <Flex align="center" gap={isMobile ? 10 : 16}>
+          <NotificationBell enabled={notificationsEnabled} iconColor={BRAND} />
           {screens.md && (
             <Flex vertical align="flex-end" style={{ marginRight: 8 }}>
               <Text
@@ -191,7 +214,7 @@ const AppHeader = () => {
               icon: <HomeOutlined />,
               label: "Dashboard",
             },
-            ...(config?.items?.map((item) => ({
+            ...(visibleItems.map((item) => ({
               key: item.path,
               icon: item.icon,
               label: item.label,

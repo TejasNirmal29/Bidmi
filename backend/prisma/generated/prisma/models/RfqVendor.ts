@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model RfqVendor
- * Which vendors are invited to submit quotations for a given RFQ.
+ * 
  */
 export type RfqVendorModel = runtime.Types.Result.DefaultSelection<Prisma.$RfqVendorPayload>
 
@@ -620,13 +620,7 @@ export type $RfqVendorPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     rfqId: string
     vendorId: string
     invitedAt: Date
-    /**
-     * Timestamp of when the invitation email was dispatched (null = not yet sent)
-     */
     inviteEmailSentAt: Date | null
-    /**
-     * Timestamp of when the vendor first opened/viewed the RFQ
-     */
     firstViewedAt: Date | null
   }, ExtArgs["result"]["rfqVendor"]>
   composites: {}

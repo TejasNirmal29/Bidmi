@@ -1040,31 +1040,13 @@ export type $AuditLogPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    /**
-     * Name of the Prisma model that changed, e.g. "Rfq", "Quotation"
-     */
     entityType: string
-    /**
-     * PK of the affected record
-     */
     entityId: string
-    /**
-     * Human-readable action key, e.g. "Rfq.Published"
-     */
     action: string
     performedByUserId: string | null
-    /**
-     * Optionally link to the RFQ or Vendor for fast filtered queries
-     */
     rfqId: string | null
     vendorId: string | null
-    /**
-     * Short human-readable summary for activity feeds
-     */
     description: string | null
-    /**
-     * Structured before/after diff — keep it concise
-     */
     changePayload: runtime.JsonValue | null
     ipAddress: string | null
     userAgent: string | null

@@ -162,12 +162,16 @@ async function silentRefresh() {
 https.interceptors.request.use(
   (config) => {
     const token = getAccessToken();
+    const headers = { ...config.headers };
     if (token) {
-      config.headers = {
-        ...config.headers,
-        Authorization: `Bearer ${token}`,
-      };
+      headers.Authorization = `Bearer ${token}`;
     }
+    // Let the browser set multipart boundary for file uploads.
+    if (config.data instanceof FormData) {
+      delete headers["Content-Type"];
+      delete headers["content-type"];
+    }
+    config.headers = headers;
     return config;
   },
   (error) => Promise.reject(error),

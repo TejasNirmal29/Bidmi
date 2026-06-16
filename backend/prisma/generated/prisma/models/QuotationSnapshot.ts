@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model QuotationSnapshot
- * Immutable snapshot written once whenever a quotation is submitted or revised.
- * This is your version history — never modified after creation.
+ * 
  */
 export type QuotationSnapshotModel = runtime.Types.Result.DefaultSelection<Prisma.$QuotationSnapshotPayload>
 
@@ -614,9 +613,6 @@ export type $QuotationSnapshotPayload<ExtArgs extends runtime.Types.Extensions.I
     version: number
     status: $Enums.QuotationStatus
     grandTotal: runtime.Decimal
-    /**
-     * Full denormalised JSON of lines + terms at the moment of submission
-     */
     snapshotPayload: runtime.JsonValue
     capturedAt: Date
   }, ExtArgs["result"]["quotationSnapshot"]>

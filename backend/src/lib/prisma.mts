@@ -45,7 +45,10 @@ export const pool = new Pool({
   max: parseInt(process.env.DB_POOL_MAX ?? "10", 10),
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
-  ssl: process.env.DB_SSL === "true" ? { rejectUnauthorized: false } : false,
+  ssl:
+    process.env.DB_SSL === "true"
+      ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false" }
+      : false,
 });
 
 // Surface idle-client errors instead of swallowing them silently.

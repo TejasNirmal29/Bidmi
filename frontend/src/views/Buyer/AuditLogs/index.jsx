@@ -1,13 +1,17 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import { Card, DatePicker, Input, Space, Typography } from "antd";
 import useDebouncedValue from "@hooks/useDebouncedValue";
+import DebouncedSearch from "@components/common/DebouncedSearch";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
-import EmptyState from "@components/Buyer/EmptyState";
+import EmptyState from "@components/common/EmptyState";
 import { BUYER_ROUTES } from "@constants/buyer";
 import { useListAuditLogsQuery } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import { canAccessAuditLogs } from "@utils/auth/roles";
+import { useGetMeQuery } from "@redux/features/auth/authApi";
+import { Navigate } from "react-router-dom";
 import { formatDateTime } from "@utils/buyer/format";
 
 const { Text } = Typography;
@@ -15,12 +19,18 @@ const { RangePicker } = DatePicker;
 
 export default function AuditLogs() {
   const { skipQuery } = useBuyerAuth();
+  const { data: profile } = useGetMeQuery(undefined, { skip: skipQuery });
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
   const [actionInput, setActionInput] = useState("");
   const action = useDebouncedValue(actionInput);
   const [searchRfqId, setSearchRfqId] = useState("");
   const [dateRange, setDateRange] = useState(null);
+
+  const handleDebouncedRfqSearch = useCallback((value) => {
+    setSearchRfqId(value);
+    setPage(1);
+  }, []);
 
   const { data, isLoading, isFetching, error, refetch } = useListAuditLogsQuery(
     {
@@ -85,6 +95,10 @@ export default function AuditLogs() {
     },
   ];
 
+  if (!skipQuery && profile && !canAccessAuditLogs(profile)) {
+    return <Navigate to={BUYER_ROUTES.home} replace />;
+  }
+
   return (
     <AppLayout>
       <PageShell
@@ -94,13 +108,9 @@ export default function AuditLogs() {
        
       >
         <Space wrap style={{ marginBottom: 16 }}>
-          <Input.Search
+          <DebouncedSearch
             placeholder="Filter by RFQ ID..."
-            allowClear
-            onSearch={(value) => {
-              setSearchRfqId(value);
-              setPage(1);
-            }}
+            onDebouncedChange={handleDebouncedRfqSearch}
             style={{ width: 240 }}
           />
           <Input.Search

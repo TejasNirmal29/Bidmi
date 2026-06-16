@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model VendorDocument
- * Company-level compliance and onboarding documents uploaded for a vendor.
+ * 
  */
 export type VendorDocumentModel = runtime.Types.Result.DefaultSelection<Prisma.$VendorDocumentPayload>
 
@@ -42,6 +42,8 @@ export type VendorDocumentMinAggregateOutputType = {
   fileUrl: string | null
   fileSizeBytes: number | null
   mimeType: string | null
+  status: $Enums.VendorDocumentStatus | null
+  verifiedAt: Date | null
   expiresAt: Date | null
   uploadedAt: Date | null
 }
@@ -54,6 +56,8 @@ export type VendorDocumentMaxAggregateOutputType = {
   fileUrl: string | null
   fileSizeBytes: number | null
   mimeType: string | null
+  status: $Enums.VendorDocumentStatus | null
+  verifiedAt: Date | null
   expiresAt: Date | null
   uploadedAt: Date | null
 }
@@ -66,6 +70,8 @@ export type VendorDocumentCountAggregateOutputType = {
   fileUrl: number
   fileSizeBytes: number
   mimeType: number
+  status: number
+  verifiedAt: number
   expiresAt: number
   uploadedAt: number
   _all: number
@@ -88,6 +94,8 @@ export type VendorDocumentMinAggregateInputType = {
   fileUrl?: true
   fileSizeBytes?: true
   mimeType?: true
+  status?: true
+  verifiedAt?: true
   expiresAt?: true
   uploadedAt?: true
 }
@@ -100,6 +108,8 @@ export type VendorDocumentMaxAggregateInputType = {
   fileUrl?: true
   fileSizeBytes?: true
   mimeType?: true
+  status?: true
+  verifiedAt?: true
   expiresAt?: true
   uploadedAt?: true
 }
@@ -112,6 +122,8 @@ export type VendorDocumentCountAggregateInputType = {
   fileUrl?: true
   fileSizeBytes?: true
   mimeType?: true
+  status?: true
+  verifiedAt?: true
   expiresAt?: true
   uploadedAt?: true
   _all?: true
@@ -211,6 +223,8 @@ export type VendorDocumentGroupByOutputType = {
   fileUrl: string
   fileSizeBytes: number | null
   mimeType: string | null
+  status: $Enums.VendorDocumentStatus
+  verifiedAt: Date | null
   expiresAt: Date | null
   uploadedAt: Date
   _count: VendorDocumentCountAggregateOutputType | null
@@ -246,6 +260,8 @@ export type VendorDocumentWhereInput = {
   fileUrl?: Prisma.StringFilter<"VendorDocument"> | string
   fileSizeBytes?: Prisma.IntNullableFilter<"VendorDocument"> | number | null
   mimeType?: Prisma.StringNullableFilter<"VendorDocument"> | string | null
+  status?: Prisma.EnumVendorDocumentStatusFilter<"VendorDocument"> | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.DateTimeNullableFilter<"VendorDocument"> | Date | string | null
   expiresAt?: Prisma.DateTimeNullableFilter<"VendorDocument"> | Date | string | null
   uploadedAt?: Prisma.DateTimeFilter<"VendorDocument"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
@@ -259,6 +275,8 @@ export type VendorDocumentOrderByWithRelationInput = {
   fileUrl?: Prisma.SortOrder
   fileSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   mimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   vendor?: Prisma.VendorOrderByWithRelationInput
@@ -275,6 +293,8 @@ export type VendorDocumentWhereUniqueInput = Prisma.AtLeast<{
   fileUrl?: Prisma.StringFilter<"VendorDocument"> | string
   fileSizeBytes?: Prisma.IntNullableFilter<"VendorDocument"> | number | null
   mimeType?: Prisma.StringNullableFilter<"VendorDocument"> | string | null
+  status?: Prisma.EnumVendorDocumentStatusFilter<"VendorDocument"> | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.DateTimeNullableFilter<"VendorDocument"> | Date | string | null
   expiresAt?: Prisma.DateTimeNullableFilter<"VendorDocument"> | Date | string | null
   uploadedAt?: Prisma.DateTimeFilter<"VendorDocument"> | Date | string
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
@@ -288,6 +308,8 @@ export type VendorDocumentOrderByWithAggregationInput = {
   fileUrl?: Prisma.SortOrder
   fileSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   mimeType?: Prisma.SortOrderInput | Prisma.SortOrder
+  status?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   _count?: Prisma.VendorDocumentCountOrderByAggregateInput
@@ -308,6 +330,8 @@ export type VendorDocumentScalarWhereWithAggregatesInput = {
   fileUrl?: Prisma.StringWithAggregatesFilter<"VendorDocument"> | string
   fileSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"VendorDocument"> | number | null
   mimeType?: Prisma.StringNullableWithAggregatesFilter<"VendorDocument"> | string | null
+  status?: Prisma.EnumVendorDocumentStatusWithAggregatesFilter<"VendorDocument"> | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VendorDocument"> | Date | string | null
   expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"VendorDocument"> | Date | string | null
   uploadedAt?: Prisma.DateTimeWithAggregatesFilter<"VendorDocument"> | Date | string
 }
@@ -319,6 +343,8 @@ export type VendorDocumentCreateInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
+  status?: $Enums.VendorDocumentStatus
+  verifiedAt?: Date | string | null
   expiresAt?: Date | string | null
   uploadedAt?: Date | string
   vendor: Prisma.VendorCreateNestedOneWithoutDocumentsInput
@@ -332,6 +358,8 @@ export type VendorDocumentUncheckedCreateInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
+  status?: $Enums.VendorDocumentStatus
+  verifiedAt?: Date | string | null
   expiresAt?: Date | string | null
   uploadedAt?: Date | string
 }
@@ -343,6 +371,8 @@ export type VendorDocumentUpdateInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   vendor?: Prisma.VendorUpdateOneRequiredWithoutDocumentsNestedInput
@@ -356,6 +386,8 @@ export type VendorDocumentUncheckedUpdateInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -368,6 +400,8 @@ export type VendorDocumentCreateManyInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
+  status?: $Enums.VendorDocumentStatus
+  verifiedAt?: Date | string | null
   expiresAt?: Date | string | null
   uploadedAt?: Date | string
 }
@@ -379,6 +413,8 @@ export type VendorDocumentUpdateManyMutationInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -391,6 +427,8 @@ export type VendorDocumentUncheckedUpdateManyInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -413,6 +451,8 @@ export type VendorDocumentCountOrderByAggregateInput = {
   fileUrl?: Prisma.SortOrder
   fileSizeBytes?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
@@ -429,6 +469,8 @@ export type VendorDocumentMaxOrderByAggregateInput = {
   fileUrl?: Prisma.SortOrder
   fileSizeBytes?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
@@ -441,6 +483,8 @@ export type VendorDocumentMinOrderByAggregateInput = {
   fileUrl?: Prisma.SortOrder
   fileSizeBytes?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
+  status?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
@@ -491,6 +535,10 @@ export type VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput = {
   deleteMany?: Prisma.VendorDocumentScalarWhereInput | Prisma.VendorDocumentScalarWhereInput[]
 }
 
+export type EnumVendorDocumentStatusFieldUpdateOperationsInput = {
+  set?: $Enums.VendorDocumentStatus
+}
+
 export type VendorDocumentCreateWithoutVendorInput = {
   id?: string
   documentType: string
@@ -498,6 +546,8 @@ export type VendorDocumentCreateWithoutVendorInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
+  status?: $Enums.VendorDocumentStatus
+  verifiedAt?: Date | string | null
   expiresAt?: Date | string | null
   uploadedAt?: Date | string
 }
@@ -509,6 +559,8 @@ export type VendorDocumentUncheckedCreateWithoutVendorInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
+  status?: $Enums.VendorDocumentStatus
+  verifiedAt?: Date | string | null
   expiresAt?: Date | string | null
   uploadedAt?: Date | string
 }
@@ -550,6 +602,8 @@ export type VendorDocumentScalarWhereInput = {
   fileUrl?: Prisma.StringFilter<"VendorDocument"> | string
   fileSizeBytes?: Prisma.IntNullableFilter<"VendorDocument"> | number | null
   mimeType?: Prisma.StringNullableFilter<"VendorDocument"> | string | null
+  status?: Prisma.EnumVendorDocumentStatusFilter<"VendorDocument"> | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.DateTimeNullableFilter<"VendorDocument"> | Date | string | null
   expiresAt?: Prisma.DateTimeNullableFilter<"VendorDocument"> | Date | string | null
   uploadedAt?: Prisma.DateTimeFilter<"VendorDocument"> | Date | string
 }
@@ -561,6 +615,8 @@ export type VendorDocumentCreateManyVendorInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
+  status?: $Enums.VendorDocumentStatus
+  verifiedAt?: Date | string | null
   expiresAt?: Date | string | null
   uploadedAt?: Date | string
 }
@@ -572,6 +628,8 @@ export type VendorDocumentUpdateWithoutVendorInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -583,6 +641,8 @@ export type VendorDocumentUncheckedUpdateWithoutVendorInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -594,6 +654,8 @@ export type VendorDocumentUncheckedUpdateManyWithoutVendorInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumVendorDocumentStatusFieldUpdateOperationsInput | $Enums.VendorDocumentStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -608,6 +670,8 @@ export type VendorDocumentSelect<ExtArgs extends runtime.Types.Extensions.Intern
   fileUrl?: boolean
   fileSizeBytes?: boolean
   mimeType?: boolean
+  status?: boolean
+  verifiedAt?: boolean
   expiresAt?: boolean
   uploadedAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -621,6 +685,8 @@ export type VendorDocumentSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   fileUrl?: boolean
   fileSizeBytes?: boolean
   mimeType?: boolean
+  status?: boolean
+  verifiedAt?: boolean
   expiresAt?: boolean
   uploadedAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -634,6 +700,8 @@ export type VendorDocumentSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   fileUrl?: boolean
   fileSizeBytes?: boolean
   mimeType?: boolean
+  status?: boolean
+  verifiedAt?: boolean
   expiresAt?: boolean
   uploadedAt?: boolean
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -647,11 +715,13 @@ export type VendorDocumentSelectScalar = {
   fileUrl?: boolean
   fileSizeBytes?: boolean
   mimeType?: boolean
+  status?: boolean
+  verifiedAt?: boolean
   expiresAt?: boolean
   uploadedAt?: boolean
 }
 
-export type VendorDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "expiresAt" | "uploadedAt", ExtArgs["result"]["vendorDocument"]>
+export type VendorDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "status" | "verifiedAt" | "expiresAt" | "uploadedAt", ExtArgs["result"]["vendorDocument"]>
 export type VendorDocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }
@@ -670,17 +740,13 @@ export type $VendorDocumentPayload<ExtArgs extends runtime.Types.Extensions.Inte
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     vendorId: string
-    /**
-     * e.g. "GST Certificate" | "ISO Certificate" | "PAN Card" | "MSME Certificate"
-     */
     documentType: string
     displayName: string
     fileUrl: string
     fileSizeBytes: number | null
     mimeType: string | null
-    /**
-     * Set for certificates that expire (ISO, MSME, etc.)
-     */
+    status: $Enums.VendorDocumentStatus
+    verifiedAt: Date | null
     expiresAt: Date | null
     uploadedAt: Date
   }, ExtArgs["result"]["vendorDocument"]>
@@ -1114,6 +1180,8 @@ export interface VendorDocumentFieldRefs {
   readonly fileUrl: Prisma.FieldRef<"VendorDocument", 'String'>
   readonly fileSizeBytes: Prisma.FieldRef<"VendorDocument", 'Int'>
   readonly mimeType: Prisma.FieldRef<"VendorDocument", 'String'>
+  readonly status: Prisma.FieldRef<"VendorDocument", 'VendorDocumentStatus'>
+  readonly verifiedAt: Prisma.FieldRef<"VendorDocument", 'DateTime'>
   readonly expiresAt: Prisma.FieldRef<"VendorDocument", 'DateTime'>
   readonly uploadedAt: Prisma.FieldRef<"VendorDocument", 'DateTime'>
 }

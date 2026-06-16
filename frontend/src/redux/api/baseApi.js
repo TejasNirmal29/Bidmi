@@ -37,6 +37,7 @@ export const baseApi = createApi({
   baseQuery: axiosBaseQuery(),
   tagTypes: [
     "User",
+    "BuyerTeam",
     "Vendors",
     "Rfqs",
     "Rfq",
@@ -44,6 +45,10 @@ export const baseApi = createApi({
     "AuditLogs",
     "PurchaseOrders",
     "VendorInvitations",
+    "VendorProfile",
+    "Negotiations",
+    "Notifications",
+    "Reports",
   ],
   endpoints: () => ({}),
 });

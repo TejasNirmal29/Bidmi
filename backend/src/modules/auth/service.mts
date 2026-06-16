@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { VendorStatus } from "@prisma/client";
-import { authRepository } from "./repository.mts";
+import { authRepository, type BuyerRecord } from "./repository.mts";
 import AuditService from "@/utils/audit.service.mts";
 import type {
   BuyerLoginDto,
@@ -20,6 +20,19 @@ import PasswordService from "@/lib/brcypt.mts";
 import MailService from "@/utils/mailer.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { AUDIT } from "@/constants/main.mts";
+import type { UpdateBuyerPermissionDto } from "./dto/buyer-team.dto.mts";
+import type { CreateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
+import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
+import { MfaService } from "./mfa.service.mts";
+import type {
+  MfaDisableDto,
+  MfaPolicyUpdateDto,
+  MfaRegenerateBackupCodesDto,
+  MfaSetupConfirmDto,
+  MfaVerifyDto,
+} from "./dto/mfa.dto.mts";
+import type { ActorType } from "./interface.mts";
 
 function hashToken(raw: string): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
@@ -66,7 +79,206 @@ function buildTokens(
   };
 }
 
+async function sendPasswordResetLink(identity: {
+  id: string;
+  email: string;
+  name: string;
+  type: "BUYER" | "VENDOR";
+}) {
+  const token = JWTService.signPasswordResetToken({
+    userId: identity.id,
+    email: identity.email,
+    actorType: identity.type,
+  });
+
+  const frontendUrl = (
+    process.env.FRONTEND_URL ?? "http://localhost:5173"
+  ).replace(/\/$/, "");
+  const resetUrl = `${frontendUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
+
+  await MailService.sendPasswordResetEmail({
+    to: identity.email,
+    name: identity.name,
+    resetUrl,
+    expiresInMinutes: Math.floor(JWTService.resetTokenExpirySeconds / 60),
+  });
+}
+
+function toBuyerAuthUser(user: BuyerRecord) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    buyerPermission: user.buyerPermission,
+    isSystemAdmin: user.buyerPermission === "PROCUREMENT_ADMIN",
+    jobTitle: user.jobTitle,
+    phone: user.phone,
+    mfaEnabled: user.mfaEnabled,
+  };
+}
+
+async function completeAuthenticatedLogin(
+  userId: string,
+  payload: Omit<JWTPayload, "sessionId">,
+  meta: { ip?: string; ua?: string },
+  description: string,
+  vendorId?: string,
+): Promise<{ tokens: AuthTokens }> {
+  const tokens = await issueAuthTokens(userId, payload, meta);
+  void authRepository.updateLastLogin(userId);
+
+  void AuditService.log({
+    action: AUDIT.USER_LOGIN,
+    entityType: "User",
+    entityId: userId,
+    performedByUserId: userId,
+    vendorId,
+    description,
+    ipAddress: meta.ip,
+    userAgent: meta.ua,
+  });
+
+  return { tokens };
+}
+
+const mfaService = new MfaService(completeAuthenticatedLogin);
+
 class AuthService {
+  async listBuyerTeam(): Promise<
+    Array<{
+      id: string;
+      email: string;
+      name: string;
+      role: string;
+      buyerPermission: string;
+      isActive: boolean;
+      inviteStatus: string;
+      tokenVersion: number;
+      avatarUrl: string | null;
+      jobTitle: string | null;
+      phone: string | null;
+      lastLoginAt: Date | null;
+      createdAt: Date;
+    }>
+  > {
+    const rows = await authRepository.listBuyerTeam();
+    return rows.map((member) => ({
+      ...member,
+      inviteStatus: member.lastLoginAt ? "Active" : "Invited",
+      canSendInvite: !member.lastLoginAt,
+    }));
+  }
+
+  async createBuyerTeamMember(
+    dto: CreateBuyerTeamMemberDto,
+    meta: { ip?: string; ua?: string },
+    performedByUserId: string,
+  ) {
+    const existing = await authRepository.findBuyerByEmail(dto.email);
+    if (existing) {
+      throw new AppError("A buyer with this email already exists", 409);
+    }
+
+    const placeholderHash = await PasswordService.hash(
+      crypto.randomBytes(32).toString("hex"),
+    );
+
+    const member = await authRepository.createBuyerUser({
+      email: dto.email,
+      name: dto.name,
+      passwordHash: placeholderHash,
+      buyerPermission: dto.buyerPermission,
+      jobTitle: dto.department,
+    });
+
+    await sendPasswordResetLink({
+      id: member.id,
+      email: member.email,
+      name: member.name,
+      type: "BUYER",
+    });
+
+    void AuditService.log({
+      action: AUDIT.USER_UPDATED,
+      entityType: "User",
+      entityId: member.id,
+      performedByUserId,
+      description: `Buyer team member invited: ${member.email}`,
+      ipAddress: meta.ip,
+      userAgent: meta.ua,
+    });
+
+    return {
+      ...member,
+      inviteStatus: "Invited",
+      canSendInvite: true,
+    };
+  }
+
+  async updateBuyerTeamPermission(
+    buyerId: string,
+    dto: UpdateBuyerPermissionDto,
+    meta: { ip?: string; ua?: string },
+    performedByUserId: string,
+  ): Promise<void> {
+    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    if (!member) throw new AppError("Buyer team member not found", 404);
+
+    if (member.buyerPermission === dto.buyerPermission) return;
+
+    if (
+      member.buyerPermission === "PROCUREMENT_ADMIN" &&
+      dto.buyerPermission !== "PROCUREMENT_ADMIN"
+    ) {
+      const remainingAdmins =
+        await authRepository.countActiveBuyerAdmins(buyerId);
+      if (remainingAdmins < 1) {
+        throw new AppError("At least one active buyer admin is required", 400);
+      }
+    }
+
+    await authRepository.updateBuyerPermission(buyerId, dto.buyerPermission);
+    await authRepository.incrementTokenVersion(buyerId);
+    await authRepository.deleteAllSessions(buyerId);
+
+    void AuditService.log({
+      action: AUDIT.USER_UPDATED,
+      entityType: "User",
+      entityId: buyerId,
+      performedByUserId,
+      description: `${member.name} permission updated to ${dto.buyerPermission}`,
+      ipAddress: meta.ip,
+      userAgent: meta.ua,
+    });
+  }
+
+  async sendBuyerTeamPasswordResetLink(
+    buyerId: string,
+    meta: { ip?: string; ua?: string },
+    performedByUserId: string,
+  ): Promise<void> {
+    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    if (!member) throw new AppError("Buyer team member not found", 404);
+
+    await sendPasswordResetLink({
+      id: member.id,
+      email: member.email,
+      name: member.name,
+      type: "BUYER",
+    });
+
+    void AuditService.log({
+      action: AUDIT.PASSWORD_RESET_REQUESTED,
+      entityType: "User",
+      entityId: member.id,
+      performedByUserId,
+      description: `Password reset link sent for ${member.email}`,
+      ipAddress: meta.ip,
+      userAgent: meta.ua,
+    });
+  }
+
   async buyerLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
     const user = await authRepository.findBuyerByEmail(dto.email);
     const passwordOk = user
@@ -76,6 +288,36 @@ class AuthService {
     if (!user || !passwordOk)
       throw new AppError("Invalid email or password", 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
+
+    const policy = await platformConfigRepository.getMfaPolicy();
+
+    if (user.mfaEnabled) {
+      return {
+        mfaRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "BUYER",
+          tokenVersion: user.tokenVersion,
+          purpose: "login",
+        }),
+        user: toBuyerAuthUser(user),
+      };
+    }
+
+    if (policy.requireMfaBuyers) {
+      return {
+        mfaSetupRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "BUYER",
+          tokenVersion: user.tokenVersion,
+          purpose: "setup",
+        }),
+        user: toBuyerAuthUser(user),
+      };
+    }
 
     const payload: Omit<JWTPayload, "sessionId"> = {
       sub: user.id,
@@ -92,27 +334,16 @@ class AuthService {
           : null,
     };
 
-    const tokens = await issueAuthTokens(user.id, payload, meta);
-    void authRepository.updateLastLogin(user.id);
-
-    void AuditService.log({
-      action: AUDIT.USER_LOGIN,
-      entityType: "User",
-      entityId: user.id,
-      performedByUserId: user.id,
-      description: `${user.name} logged in`,
-      ipAddress: meta.ip,
-      userAgent: meta.ua,
-    });
+    const { tokens } = await completeAuthenticatedLogin(
+      user.id,
+      payload,
+      meta,
+      `${user.name} logged in`,
+    );
 
     return {
       tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
+      user: toBuyerAuthUser(user),
     };
   }
 
@@ -132,6 +363,52 @@ class AuthService {
     if (vendor.status !== VendorStatus.ACTIVE)
       throw new AppError("Vendor company status inactive", 403);
 
+    const policy = await platformConfigRepository.getMfaPolicy();
+
+    if (user.mfaEnabled) {
+      return {
+        mfaRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "VENDOR",
+          tokenVersion: user.tokenVersion,
+          purpose: "login",
+          vendorId: vendor.id,
+        }),
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          vendorId: vendor.id,
+          mfaEnabled: user.mfaEnabled,
+        },
+      };
+    }
+
+    if (policy.requireMfaVendors) {
+      return {
+        mfaSetupRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "VENDOR",
+          tokenVersion: user.tokenVersion,
+          purpose: "setup",
+          vendorId: vendor.id,
+        }),
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          vendorId: vendor.id,
+          mfaEnabled: false,
+        },
+      };
+    }
+
     const payload: Omit<JWTPayload, "sessionId"> = {
       sub: user.id,
       email: user.email,
@@ -144,19 +421,13 @@ class AuthService {
       superAdminLevel: null,
     };
 
-    const tokens = await issueAuthTokens(user.id, payload, meta);
-    void authRepository.updateLastLogin(user.id);
-
-    void AuditService.log({
-      action: AUDIT.USER_LOGIN,
-      entityType: "User",
-      entityId: user.id,
-      performedByUserId: user.id,
-      vendorId: vendor.id,
-      description: `${user.name} logged in (vendor)`,
-      ipAddress: meta.ip,
-      userAgent: meta.ua,
-    });
+    const { tokens } = await completeAuthenticatedLogin(
+      user.id,
+      payload,
+      meta,
+      `${user.name} logged in (vendor)`,
+      vendor.id,
+    );
 
     return {
       tokens,
@@ -166,6 +437,7 @@ class AuthService {
         name: user.name,
         role: user.role,
         vendorId: vendor.id,
+        mfaEnabled: user.mfaEnabled,
       },
     };
   }
@@ -207,12 +479,7 @@ class AuthService {
 
     return {
       tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-      },
+      user: toBuyerAuthUser(user),
     };
   }
 
@@ -340,23 +607,7 @@ class AuthService {
 
     if (!identity) return;
 
-    const token = JWTService.signPasswordResetToken({
-      userId: identity.id,
-      email: identity.email,
-      actorType: identity.type,
-    });
-
-    const frontendUrl = (
-      process.env.FRONTEND_URL ?? "http://localhost:5173"
-    ).replace(/\/$/, "");
-    const resetUrl = `${frontendUrl}/reset-password?token=${encodeURIComponent(token)}`;
-
-    void MailService.sendPasswordResetEmail({
-      to: identity.email,
-      name: identity.name,
-      resetUrl,
-      expiresInMinutes: Math.floor(JWTService.resetTokenExpirySeconds / 60),
-    });
+    await sendPasswordResetLink(identity);
 
     void AuditService.log({
       action: AUDIT.PASSWORD_RESET_REQUESTED,
@@ -384,6 +635,14 @@ class AuthService {
     await authRepository.updatePassword(decoded.sub, hashed);
     await authRepository.incrementTokenVersion(decoded.sub);
     await authRepository.deleteAllSessions(decoded.sub);
+
+    const role = await authRepository.findUserRoleById(decoded.sub);
+    if (role === "VENDOR") {
+      const vendorId = await authRepository.findVendorIdForUser(decoded.sub);
+      if (vendorId) {
+        await vendorRepository.activate(vendorId);
+      }
+    }
 
     void AuditService.log({
       action: AUDIT.PASSWORD_RESET_COMPLETED,
@@ -473,6 +732,57 @@ class AuthService {
       ipAddress: meta.ip,
       userAgent: meta.ua,
     });
+  }
+
+  async getMfaStatus(userId: string, actorType: ActorType) {
+    return mfaService.getStatus(userId, actorType);
+  }
+
+  async getMfaPolicy() {
+    return mfaService.getPolicy();
+  }
+
+  async updateMfaPolicy(
+    dto: MfaPolicyUpdateDto,
+    performedByUserId: string,
+    meta: { ip?: string; ua?: string },
+  ) {
+    return mfaService.updatePolicy(dto, performedByUserId, meta);
+  }
+
+  async initMfaSetup(
+    opts: { mfaToken?: string; userId?: string; actorType?: ActorType },
+  ) {
+    return mfaService.initSetup(opts);
+  }
+
+  async confirmMfaSetup(
+    dto: MfaSetupConfirmDto,
+    meta: { ip?: string; ua?: string },
+    opts: { userId?: string; actorType?: ActorType },
+  ) {
+    return mfaService.confirmSetup(dto, meta, opts);
+  }
+
+  async verifyMfaLogin(dto: MfaVerifyDto, meta: { ip?: string; ua?: string }) {
+    return mfaService.verifyLogin(dto, meta);
+  }
+
+  async disableMfa(
+    userId: string,
+    actorType: ActorType,
+    dto: MfaDisableDto,
+    meta: { ip?: string; ua?: string },
+  ) {
+    return mfaService.disable(userId, actorType, dto, meta);
+  }
+
+  async regenerateMfaBackupCodes(
+    userId: string,
+    dto: MfaRegenerateBackupCodesDto,
+    meta: { ip?: string; ua?: string },
+  ) {
+    return mfaService.regenerateBackupCodes(userId, dto, meta);
   }
 }
 

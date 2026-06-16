@@ -778,9 +778,6 @@ export type $ClarificationPayload<ExtArgs extends runtime.Types.Extensions.Inter
     status: $Enums.ClarificationStatus
     answerText: string | null
     answeredAt: Date | null
-    /**
-     * If true this Q&A is shown to all invited vendors, not just the asker
-     */
     isVisibleToAllVendors: boolean
     askedAt: Date
   }, ExtArgs["result"]["clarification"]>

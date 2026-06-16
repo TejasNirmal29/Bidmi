@@ -31,6 +31,16 @@ export interface PasswordResetTokenPayload {
   actorType: ActorType;
 }
 
+export interface MfaPendingTokenPayload {
+  sub: string;
+  email: string;
+  actorType: ActorType;
+  type: "mfa_pending";
+  purpose: "login" | "setup";
+  tokenVersion: number;
+  vendorId?: string;
+}
+
 // ─── Auth Response shapes ─────────────────────────────────────────────────────
 
 export interface AuthTokens {

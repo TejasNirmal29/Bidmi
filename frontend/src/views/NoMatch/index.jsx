@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Result, Button, Typography, Space, App } from "antd";
+import { Result, Button, Typography, Space } from "antd";
 import { useNavigate } from "react-router-dom";
 import { HomeOutlined } from "@ant-design/icons";
 
@@ -41,7 +41,7 @@ export default function NoMatch() {
         subTitle="Sorry, the page you visited does not exist."
         extra={
           // 2. Used Ant Design's Space component for clean structural spacing
-          <Space direction="vertical" size="middle" align="center">
+          <Space orientation="vertical" size="middle" align="center">
             <Button
               type="primary"
               size="large"
@@ -56,10 +56,18 @@ export default function NoMatch() {
             >
               Back to Dashboard
             </Button>
-            
+
             <Text type="secondary" style={{ fontSize: "14px" }}>
               Redirecting you home in{" "}
-              <Text strong type="danger" style={{ minWidth: "15px", display: "inline-block", textAlign: "center" }}>
+              <Text
+                strong
+                type="danger"
+                style={{
+                  minWidth: "15px",
+                  display: "inline-block",
+                  textAlign: "center",
+                }}
+              >
                 {countdown}
               </Text>{" "}
               seconds...

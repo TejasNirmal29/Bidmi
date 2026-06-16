@@ -1,5 +1,7 @@
 import dayjs from "dayjs";
 import { RFQ_STATUS } from "@constants/buyer";
+import { VendorSelectionMode } from "@constants/rfq";
+import { buildDocumentRequirementsPayload } from "@utils/documents";
 
 export function formatDate(value, format = "DD MMM YYYY") {
   if (!value) return "—";
@@ -24,7 +26,53 @@ export function getStatusMeta(status) {
   return RFQ_STATUS[status] ?? { label: status ?? "Unknown", color: "default" };
 }
 
-export function buildCreateRfqPayload(form, lineItems, invitedVendorIds) {
+/**
+ * Convert DocumentUploads value format to the attachments array
+ * expected by CreateRfqDto.
+ *
+ * documents format:  [{ type: "BOQ", files: [{ name, size, mimeType, fileUrl }] }]
+ * attachments format: [{ fileUrl, displayName, documentType, mimeType, fileSizeBytes }]
+ */
+function documentsToAttachments(documents = []) {
+  const attachments = [];
+  for (const doc of documents) {
+    for (const file of doc.files || []) {
+      if (!file.fileUrl || file.uploading || file.error) continue;
+      attachments.push({
+        fileUrl: file.fileUrl,
+        displayName: file.name,
+        documentType: doc.type,
+        mimeType: file.mimeType || undefined,
+        fileSizeBytes: file.size || undefined,
+      });
+    }
+  }
+  return attachments.length > 0 ? attachments : undefined;
+}
+
+export function buildCreateRfqPayload(
+  form,
+  lineItems,
+  invitedVendorIds,
+  documents = [],
+  options = {},
+) {
+  const attachments = documentsToAttachments(documents);
+  const {
+    buyerDocTypes = [],
+    buyerRequiredTypes = [],
+    vendorRequirements = [],
+  } = options;
+
+  const documentRequirements =
+    buyerDocTypes.length || vendorRequirements.length
+      ? buildDocumentRequirementsPayload(
+          buyerDocTypes,
+          buyerRequiredTypes,
+          vendorRequirements,
+        )
+      : undefined;
+
   return {
     title: form.title.trim(),
     category: form.category,
@@ -41,9 +89,17 @@ export function buildCreateRfqPayload(form, lineItems, invitedVendorIds) {
       : undefined,
     allowQuotationRevisions: form.allowQuotationRevisions,
     allowClarifications: form.allowClarifications,
-    isBlindBidding: form.isBlindBidding,
+    isBlindBidding:
+      form.vendorSelectionMode === VendorSelectionMode.SEALED
+        ? true
+        : form.isBlindBidding,
     isMultiRoundNegotiation: form.isMultiRoundNegotiation,
+    negotiationMaxRounds: form.isMultiRoundNegotiation
+      ? form.negotiationMaxRounds
+      : undefined,
     requireTechnicalBid: form.requireTechnicalBid,
+    rfqType: form.rfqType ?? "PRIVATE",
+    vendorSelectionMode: form.vendorSelectionMode ?? "SPECIFIC",
     invitedVendorIds,
     timerDurationValue: form.timerDurationValue || undefined,
     timerDurationUnit: form.timerDurationUnit,
@@ -55,5 +111,7 @@ export function buildCreateRfqPayload(form, lineItems, invitedVendorIds) {
       uom: item.uom,
       sortPosition: index,
     })),
+    ...(attachments ? { attachments } : {}),
+    ...(documentRequirements ? { documentRequirements } : {}),
   };
 }

@@ -63,7 +63,22 @@ export type VendorMinAggregateOutputType = {
   bankName: string | null
   bankAccountNumber: string | null
   bankIfscCode: string | null
+  bankAccountHolder: string | null
+  bankBranchName: string | null
+  bankSwiftCode: string | null
   annualTurnoverBand: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
+  verificationStatus: $Enums.VendorVerificationStatus | null
+  verifiedAt: Date | null
+  businessType: string | null
+  cinNumber: string | null
+  msmeNumber: string | null
+  taxRegistrationDetails: string | null
+  otherRegistrations: string | null
+  country: string | null
+  corporateEmail: string | null
+  manufacturingCapabilities: string | null
   rating: runtime.Decimal | null
   cumulativePoValue: runtime.Decimal | null
   totalPoCount: number | null
@@ -95,7 +110,22 @@ export type VendorMaxAggregateOutputType = {
   bankName: string | null
   bankAccountNumber: string | null
   bankIfscCode: string | null
+  bankAccountHolder: string | null
+  bankBranchName: string | null
+  bankSwiftCode: string | null
   annualTurnoverBand: string | null
+  logoUrl: string | null
+  bannerUrl: string | null
+  verificationStatus: $Enums.VendorVerificationStatus | null
+  verifiedAt: Date | null
+  businessType: string | null
+  cinNumber: string | null
+  msmeNumber: string | null
+  taxRegistrationDetails: string | null
+  otherRegistrations: string | null
+  country: string | null
+  corporateEmail: string | null
+  manufacturingCapabilities: string | null
   rating: runtime.Decimal | null
   cumulativePoValue: runtime.Decimal | null
   totalPoCount: number | null
@@ -127,8 +157,27 @@ export type VendorCountAggregateOutputType = {
   bankName: number
   bankAccountNumber: number
   bankIfscCode: number
+  bankAccountHolder: number
+  bankBranchName: number
+  bankSwiftCode: number
   annualTurnoverBand: number
   certifications: number
+  logoUrl: number
+  bannerUrl: number
+  verificationStatus: number
+  verifiedAt: number
+  businessType: number
+  cinNumber: number
+  msmeNumber: number
+  taxRegistrationDetails: number
+  otherRegistrations: number
+  country: number
+  corporateEmail: number
+  productCategories: number
+  servicesOffered: number
+  brands: number
+  manufacturingCapabilities: number
+  deliveryRegions: number
   rating: number
   cumulativePoValue: number
   totalPoCount: number
@@ -178,7 +227,22 @@ export type VendorMinAggregateInputType = {
   bankName?: true
   bankAccountNumber?: true
   bankIfscCode?: true
+  bankAccountHolder?: true
+  bankBranchName?: true
+  bankSwiftCode?: true
   annualTurnoverBand?: true
+  logoUrl?: true
+  bannerUrl?: true
+  verificationStatus?: true
+  verifiedAt?: true
+  businessType?: true
+  cinNumber?: true
+  msmeNumber?: true
+  taxRegistrationDetails?: true
+  otherRegistrations?: true
+  country?: true
+  corporateEmail?: true
+  manufacturingCapabilities?: true
   rating?: true
   cumulativePoValue?: true
   totalPoCount?: true
@@ -210,7 +274,22 @@ export type VendorMaxAggregateInputType = {
   bankName?: true
   bankAccountNumber?: true
   bankIfscCode?: true
+  bankAccountHolder?: true
+  bankBranchName?: true
+  bankSwiftCode?: true
   annualTurnoverBand?: true
+  logoUrl?: true
+  bannerUrl?: true
+  verificationStatus?: true
+  verifiedAt?: true
+  businessType?: true
+  cinNumber?: true
+  msmeNumber?: true
+  taxRegistrationDetails?: true
+  otherRegistrations?: true
+  country?: true
+  corporateEmail?: true
+  manufacturingCapabilities?: true
   rating?: true
   cumulativePoValue?: true
   totalPoCount?: true
@@ -242,8 +321,27 @@ export type VendorCountAggregateInputType = {
   bankName?: true
   bankAccountNumber?: true
   bankIfscCode?: true
+  bankAccountHolder?: true
+  bankBranchName?: true
+  bankSwiftCode?: true
   annualTurnoverBand?: true
   certifications?: true
+  logoUrl?: true
+  bannerUrl?: true
+  verificationStatus?: true
+  verifiedAt?: true
+  businessType?: true
+  cinNumber?: true
+  msmeNumber?: true
+  taxRegistrationDetails?: true
+  otherRegistrations?: true
+  country?: true
+  corporateEmail?: true
+  productCategories?: true
+  servicesOffered?: true
+  brands?: true
+  manufacturingCapabilities?: true
+  deliveryRegions?: true
   rating?: true
   cumulativePoValue?: true
   totalPoCount?: true
@@ -362,8 +460,27 @@ export type VendorGroupByOutputType = {
   bankName: string | null
   bankAccountNumber: string | null
   bankIfscCode: string | null
+  bankAccountHolder: string | null
+  bankBranchName: string | null
+  bankSwiftCode: string | null
   annualTurnoverBand: string | null
   certifications: string[]
+  logoUrl: string | null
+  bannerUrl: string | null
+  verificationStatus: $Enums.VendorVerificationStatus
+  verifiedAt: Date | null
+  businessType: string | null
+  cinNumber: string | null
+  msmeNumber: string | null
+  taxRegistrationDetails: string | null
+  otherRegistrations: string | null
+  country: string | null
+  corporateEmail: string | null
+  productCategories: string[]
+  servicesOffered: string[]
+  brands: string[]
+  manufacturingCapabilities: string | null
+  deliveryRegions: string[]
   rating: runtime.Decimal | null
   cumulativePoValue: runtime.Decimal
   totalPoCount: number
@@ -418,8 +535,27 @@ export type VendorWhereInput = {
   bankName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankAccountNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankIfscCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bankAccountHolder?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bankBranchName?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bankSwiftCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   annualTurnoverBand?: Prisma.StringNullableFilter<"Vendor"> | string | null
   certifications?: Prisma.StringNullableListFilter<"Vendor">
+  logoUrl?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bannerUrl?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFilter<"Vendor"> | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  businessType?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  cinNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  msmeNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  taxRegistrationDetails?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  otherRegistrations?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  corporateEmail?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  productCategories?: Prisma.StringNullableListFilter<"Vendor">
+  servicesOffered?: Prisma.StringNullableListFilter<"Vendor">
+  brands?: Prisma.StringNullableListFilter<"Vendor">
+  manufacturingCapabilities?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  deliveryRegions?: Prisma.StringNullableListFilter<"Vendor">
   rating?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFilter<"Vendor"> | number
@@ -430,12 +566,15 @@ export type VendorWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Vendor"> | Date | string
   members?: Prisma.VendorMemberListRelationFilter
   documents?: Prisma.VendorDocumentListRelationFilter
+  addresses?: Prisma.VendorAddressListRelationFilter
+  contacts?: Prisma.VendorContactListRelationFilter
   rfqInvitations?: Prisma.RfqVendorListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   negotiations?: Prisma.NegotiationListRelationFilter
   clarifications?: Prisma.ClarificationListRelationFilter
   priceRevisions?: Prisma.PriceRevisionListRelationFilter
   awardedRfqs?: Prisma.RfqListRelationFilter
+  bidRankings?: Prisma.BidRankingListRelationFilter
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
 }
@@ -461,8 +600,27 @@ export type VendorOrderByWithRelationInput = {
   bankName?: Prisma.SortOrderInput | Prisma.SortOrder
   bankAccountNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   bankIfscCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankBranchName?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankSwiftCode?: Prisma.SortOrderInput | Prisma.SortOrder
   annualTurnoverBand?: Prisma.SortOrderInput | Prisma.SortOrder
   certifications?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  bannerUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  verificationStatus?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  businessType?: Prisma.SortOrderInput | Prisma.SortOrder
+  cinNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  msmeNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  taxRegistrationDetails?: Prisma.SortOrderInput | Prisma.SortOrder
+  otherRegistrations?: Prisma.SortOrderInput | Prisma.SortOrder
+  country?: Prisma.SortOrderInput | Prisma.SortOrder
+  corporateEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  productCategories?: Prisma.SortOrder
+  servicesOffered?: Prisma.SortOrder
+  brands?: Prisma.SortOrder
+  manufacturingCapabilities?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryRegions?: Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   cumulativePoValue?: Prisma.SortOrder
   totalPoCount?: Prisma.SortOrder
@@ -473,12 +631,15 @@ export type VendorOrderByWithRelationInput = {
   updatedAt?: Prisma.SortOrder
   members?: Prisma.VendorMemberOrderByRelationAggregateInput
   documents?: Prisma.VendorDocumentOrderByRelationAggregateInput
+  addresses?: Prisma.VendorAddressOrderByRelationAggregateInput
+  contacts?: Prisma.VendorContactOrderByRelationAggregateInput
   rfqInvitations?: Prisma.RfqVendorOrderByRelationAggregateInput
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
   negotiations?: Prisma.NegotiationOrderByRelationAggregateInput
   clarifications?: Prisma.ClarificationOrderByRelationAggregateInput
   priceRevisions?: Prisma.PriceRevisionOrderByRelationAggregateInput
   awardedRfqs?: Prisma.RfqOrderByRelationAggregateInput
+  bidRankings?: Prisma.BidRankingOrderByRelationAggregateInput
   purchaseOrders?: Prisma.PurchaseOrderOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
 }
@@ -507,8 +668,27 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   bankName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankAccountNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
   bankIfscCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bankAccountHolder?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bankBranchName?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bankSwiftCode?: Prisma.StringNullableFilter<"Vendor"> | string | null
   annualTurnoverBand?: Prisma.StringNullableFilter<"Vendor"> | string | null
   certifications?: Prisma.StringNullableListFilter<"Vendor">
+  logoUrl?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  bannerUrl?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFilter<"Vendor"> | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.DateTimeNullableFilter<"Vendor"> | Date | string | null
+  businessType?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  cinNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  msmeNumber?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  taxRegistrationDetails?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  otherRegistrations?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  corporateEmail?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  productCategories?: Prisma.StringNullableListFilter<"Vendor">
+  servicesOffered?: Prisma.StringNullableListFilter<"Vendor">
+  brands?: Prisma.StringNullableListFilter<"Vendor">
+  manufacturingCapabilities?: Prisma.StringNullableFilter<"Vendor"> | string | null
+  deliveryRegions?: Prisma.StringNullableListFilter<"Vendor">
   rating?: Prisma.DecimalNullableFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFilter<"Vendor"> | number
@@ -519,12 +699,15 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   updatedAt?: Prisma.DateTimeFilter<"Vendor"> | Date | string
   members?: Prisma.VendorMemberListRelationFilter
   documents?: Prisma.VendorDocumentListRelationFilter
+  addresses?: Prisma.VendorAddressListRelationFilter
+  contacts?: Prisma.VendorContactListRelationFilter
   rfqInvitations?: Prisma.RfqVendorListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   negotiations?: Prisma.NegotiationListRelationFilter
   clarifications?: Prisma.ClarificationListRelationFilter
   priceRevisions?: Prisma.PriceRevisionListRelationFilter
   awardedRfqs?: Prisma.RfqListRelationFilter
+  bidRankings?: Prisma.BidRankingListRelationFilter
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
 }, "id" | "vendorCode" | "gstNumber" | "panNumber" | "primaryEmail">
@@ -550,8 +733,27 @@ export type VendorOrderByWithAggregationInput = {
   bankName?: Prisma.SortOrderInput | Prisma.SortOrder
   bankAccountNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   bankIfscCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankBranchName?: Prisma.SortOrderInput | Prisma.SortOrder
+  bankSwiftCode?: Prisma.SortOrderInput | Prisma.SortOrder
   annualTurnoverBand?: Prisma.SortOrderInput | Prisma.SortOrder
   certifications?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  bannerUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  verificationStatus?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  businessType?: Prisma.SortOrderInput | Prisma.SortOrder
+  cinNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  msmeNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  taxRegistrationDetails?: Prisma.SortOrderInput | Prisma.SortOrder
+  otherRegistrations?: Prisma.SortOrderInput | Prisma.SortOrder
+  country?: Prisma.SortOrderInput | Prisma.SortOrder
+  corporateEmail?: Prisma.SortOrderInput | Prisma.SortOrder
+  productCategories?: Prisma.SortOrder
+  servicesOffered?: Prisma.SortOrder
+  brands?: Prisma.SortOrder
+  manufacturingCapabilities?: Prisma.SortOrderInput | Prisma.SortOrder
+  deliveryRegions?: Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   cumulativePoValue?: Prisma.SortOrder
   totalPoCount?: Prisma.SortOrder
@@ -591,8 +793,27 @@ export type VendorScalarWhereWithAggregatesInput = {
   bankName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   bankAccountNumber?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   bankIfscCode?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  bankAccountHolder?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  bankBranchName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  bankSwiftCode?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   annualTurnoverBand?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   certifications?: Prisma.StringNullableListFilter<"Vendor">
+  logoUrl?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  bannerUrl?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusWithAggregatesFilter<"Vendor"> | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Vendor"> | Date | string | null
+  businessType?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  cinNumber?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  msmeNumber?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  taxRegistrationDetails?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  otherRegistrations?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  country?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  corporateEmail?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  productCategories?: Prisma.StringNullableListFilter<"Vendor">
+  servicesOffered?: Prisma.StringNullableListFilter<"Vendor">
+  brands?: Prisma.StringNullableListFilter<"Vendor">
+  manufacturingCapabilities?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
+  deliveryRegions?: Prisma.StringNullableListFilter<"Vendor">
   rating?: Prisma.DecimalNullableWithAggregatesFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalWithAggregatesFilter<"Vendor"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntWithAggregatesFilter<"Vendor"> | number
@@ -624,8 +845,27 @@ export type VendorCreateInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -636,12 +876,15 @@ export type VendorCreateInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -667,8 +910,27 @@ export type VendorUncheckedCreateInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -679,12 +941,15 @@ export type VendorUncheckedCreateInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -710,8 +975,27 @@ export type VendorUpdateInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -722,12 +1006,15 @@ export type VendorUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -753,8 +1040,27 @@ export type VendorUncheckedUpdateInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -765,12 +1071,15 @@ export type VendorUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -796,8 +1105,27 @@ export type VendorCreateManyInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -829,8 +1157,27 @@ export type VendorUpdateManyMutationInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -862,8 +1209,27 @@ export type VendorUncheckedUpdateManyInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -903,8 +1269,27 @@ export type VendorCountOrderByAggregateInput = {
   bankName?: Prisma.SortOrder
   bankAccountNumber?: Prisma.SortOrder
   bankIfscCode?: Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrder
+  bankBranchName?: Prisma.SortOrder
+  bankSwiftCode?: Prisma.SortOrder
   annualTurnoverBand?: Prisma.SortOrder
   certifications?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
+  bannerUrl?: Prisma.SortOrder
+  verificationStatus?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrder
+  businessType?: Prisma.SortOrder
+  cinNumber?: Prisma.SortOrder
+  msmeNumber?: Prisma.SortOrder
+  taxRegistrationDetails?: Prisma.SortOrder
+  otherRegistrations?: Prisma.SortOrder
+  country?: Prisma.SortOrder
+  corporateEmail?: Prisma.SortOrder
+  productCategories?: Prisma.SortOrder
+  servicesOffered?: Prisma.SortOrder
+  brands?: Prisma.SortOrder
+  manufacturingCapabilities?: Prisma.SortOrder
+  deliveryRegions?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   cumulativePoValue?: Prisma.SortOrder
   totalPoCount?: Prisma.SortOrder
@@ -944,7 +1329,22 @@ export type VendorMaxOrderByAggregateInput = {
   bankName?: Prisma.SortOrder
   bankAccountNumber?: Prisma.SortOrder
   bankIfscCode?: Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrder
+  bankBranchName?: Prisma.SortOrder
+  bankSwiftCode?: Prisma.SortOrder
   annualTurnoverBand?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
+  bannerUrl?: Prisma.SortOrder
+  verificationStatus?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrder
+  businessType?: Prisma.SortOrder
+  cinNumber?: Prisma.SortOrder
+  msmeNumber?: Prisma.SortOrder
+  taxRegistrationDetails?: Prisma.SortOrder
+  otherRegistrations?: Prisma.SortOrder
+  country?: Prisma.SortOrder
+  corporateEmail?: Prisma.SortOrder
+  manufacturingCapabilities?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   cumulativePoValue?: Prisma.SortOrder
   totalPoCount?: Prisma.SortOrder
@@ -976,7 +1376,22 @@ export type VendorMinOrderByAggregateInput = {
   bankName?: Prisma.SortOrder
   bankAccountNumber?: Prisma.SortOrder
   bankIfscCode?: Prisma.SortOrder
+  bankAccountHolder?: Prisma.SortOrder
+  bankBranchName?: Prisma.SortOrder
+  bankSwiftCode?: Prisma.SortOrder
   annualTurnoverBand?: Prisma.SortOrder
+  logoUrl?: Prisma.SortOrder
+  bannerUrl?: Prisma.SortOrder
+  verificationStatus?: Prisma.SortOrder
+  verifiedAt?: Prisma.SortOrder
+  businessType?: Prisma.SortOrder
+  cinNumber?: Prisma.SortOrder
+  msmeNumber?: Prisma.SortOrder
+  taxRegistrationDetails?: Prisma.SortOrder
+  otherRegistrations?: Prisma.SortOrder
+  country?: Prisma.SortOrder
+  corporateEmail?: Prisma.SortOrder
+  manufacturingCapabilities?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   cumulativePoValue?: Prisma.SortOrder
   totalPoCount?: Prisma.SortOrder
@@ -1009,7 +1424,47 @@ export type VendorCreatecertificationsInput = {
   set: string[]
 }
 
+export type VendorCreateproductCategoriesInput = {
+  set: string[]
+}
+
+export type VendorCreateservicesOfferedInput = {
+  set: string[]
+}
+
+export type VendorCreatebrandsInput = {
+  set: string[]
+}
+
+export type VendorCreatedeliveryRegionsInput = {
+  set: string[]
+}
+
 export type VendorUpdatecertificationsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type EnumVendorVerificationStatusFieldUpdateOperationsInput = {
+  set?: $Enums.VendorVerificationStatus
+}
+
+export type VendorUpdateproductCategoriesInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type VendorUpdateservicesOfferedInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type VendorUpdatebrandsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type VendorUpdatedeliveryRegionsInput = {
   set?: string[]
   push?: string | string[]
 }
@@ -1068,6 +1523,34 @@ export type VendorUpdateOneRequiredWithoutDocumentsNestedInput = {
   upsert?: Prisma.VendorUpsertWithoutDocumentsInput
   connect?: Prisma.VendorWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutDocumentsInput, Prisma.VendorUpdateWithoutDocumentsInput>, Prisma.VendorUncheckedUpdateWithoutDocumentsInput>
+}
+
+export type VendorCreateNestedOneWithoutAddressesInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutAddressesInput, Prisma.VendorUncheckedCreateWithoutAddressesInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutAddressesInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneRequiredWithoutAddressesNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutAddressesInput, Prisma.VendorUncheckedCreateWithoutAddressesInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutAddressesInput
+  upsert?: Prisma.VendorUpsertWithoutAddressesInput
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutAddressesInput, Prisma.VendorUpdateWithoutAddressesInput>, Prisma.VendorUncheckedUpdateWithoutAddressesInput>
+}
+
+export type VendorCreateNestedOneWithoutContactsInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutContactsInput, Prisma.VendorUncheckedCreateWithoutContactsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutContactsInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneRequiredWithoutContactsNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutContactsInput, Prisma.VendorUncheckedCreateWithoutContactsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutContactsInput
+  upsert?: Prisma.VendorUpsertWithoutContactsInput
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutContactsInput, Prisma.VendorUpdateWithoutContactsInput>, Prisma.VendorUncheckedUpdateWithoutContactsInput>
 }
 
 export type VendorCreateNestedOneWithoutAwardedRfqsInput = {
@@ -1156,6 +1639,20 @@ export type VendorUpdateOneRequiredWithoutPriceRevisionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutPriceRevisionsInput, Prisma.VendorUpdateWithoutPriceRevisionsInput>, Prisma.VendorUncheckedUpdateWithoutPriceRevisionsInput>
 }
 
+export type VendorCreateNestedOneWithoutBidRankingsInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutBidRankingsInput, Prisma.VendorUncheckedCreateWithoutBidRankingsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutBidRankingsInput
+  connect?: Prisma.VendorWhereUniqueInput
+}
+
+export type VendorUpdateOneRequiredWithoutBidRankingsNestedInput = {
+  create?: Prisma.XOR<Prisma.VendorCreateWithoutBidRankingsInput, Prisma.VendorUncheckedCreateWithoutBidRankingsInput>
+  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutBidRankingsInput
+  upsert?: Prisma.VendorUpsertWithoutBidRankingsInput
+  connect?: Prisma.VendorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutBidRankingsInput, Prisma.VendorUpdateWithoutBidRankingsInput>, Prisma.VendorUncheckedUpdateWithoutBidRankingsInput>
+}
+
 export type VendorCreateNestedOneWithoutPurchaseOrdersInput = {
   create?: Prisma.XOR<Prisma.VendorCreateWithoutPurchaseOrdersInput, Prisma.VendorUncheckedCreateWithoutPurchaseOrdersInput>
   connectOrCreate?: Prisma.VendorCreateOrConnectWithoutPurchaseOrdersInput
@@ -1207,8 +1704,27 @@ export type VendorCreateWithoutMembersInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1218,12 +1734,15 @@ export type VendorCreateWithoutMembersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -1249,8 +1768,27 @@ export type VendorUncheckedCreateWithoutMembersInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1260,12 +1798,15 @@ export type VendorUncheckedCreateWithoutMembersInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -1307,8 +1848,27 @@ export type VendorUpdateWithoutMembersInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1318,12 +1878,15 @@ export type VendorUpdateWithoutMembersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -1349,8 +1912,27 @@ export type VendorUncheckedUpdateWithoutMembersInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1360,12 +1942,15 @@ export type VendorUncheckedUpdateWithoutMembersInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -1391,8 +1976,27 @@ export type VendorCreateWithoutDocumentsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1402,12 +2006,15 @@ export type VendorCreateWithoutDocumentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -1433,8 +2040,27 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1444,12 +2070,15 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -1491,8 +2120,27 @@ export type VendorUpdateWithoutDocumentsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1502,12 +2150,15 @@ export type VendorUpdateWithoutDocumentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -1533,8 +2184,27 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1544,12 +2214,559 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutAddressesInput = {
+  id?: string
+  vendorCode: string
+  tradingName: string
+  legalName?: string | null
+  gstNumber?: string | null
+  panNumber?: string | null
+  supplyCategory: string
+  website?: string | null
+  description?: string | null
+  primaryContactName?: string | null
+  primaryEmail: string
+  primaryPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
+  annualTurnoverBand?: string | null
+  certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
+  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: number
+  status?: $Enums.VendorStatus
+  establishedYear?: number | null
+  employeeCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
+  rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
+  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
+  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
+  awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutAddressesInput = {
+  id?: string
+  vendorCode: string
+  tradingName: string
+  legalName?: string | null
+  gstNumber?: string | null
+  panNumber?: string | null
+  supplyCategory: string
+  website?: string | null
+  description?: string | null
+  primaryContactName?: string | null
+  primaryEmail: string
+  primaryPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
+  annualTurnoverBand?: string | null
+  certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
+  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: number
+  status?: $Enums.VendorStatus
+  establishedYear?: number | null
+  employeeCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
+  rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
+  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
+  awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutAddressesInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutAddressesInput, Prisma.VendorUncheckedCreateWithoutAddressesInput>
+}
+
+export type VendorUpsertWithoutAddressesInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutAddressesInput, Prisma.VendorUncheckedUpdateWithoutAddressesInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutAddressesInput, Prisma.VendorUncheckedCreateWithoutAddressesInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutAddressesInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutAddressesInput, Prisma.VendorUncheckedUpdateWithoutAddressesInput>
+}
+
+export type VendorUpdateWithoutAddressesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
+  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
+  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
+  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
+  rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
+  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
+  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
+  awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutAddressesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
+  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
+  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
+  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
+  rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
+  awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutContactsInput = {
+  id?: string
+  vendorCode: string
+  tradingName: string
+  legalName?: string | null
+  gstNumber?: string | null
+  panNumber?: string | null
+  supplyCategory: string
+  website?: string | null
+  description?: string | null
+  primaryContactName?: string | null
+  primaryEmail: string
+  primaryPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
+  annualTurnoverBand?: string | null
+  certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
+  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: number
+  status?: $Enums.VendorStatus
+  establishedYear?: number | null
+  employeeCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
+  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
+  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
+  awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutContactsInput = {
+  id?: string
+  vendorCode: string
+  tradingName: string
+  legalName?: string | null
+  gstNumber?: string | null
+  panNumber?: string | null
+  supplyCategory: string
+  website?: string | null
+  description?: string | null
+  primaryContactName?: string | null
+  primaryEmail: string
+  primaryPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
+  annualTurnoverBand?: string | null
+  certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
+  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: number
+  status?: $Enums.VendorStatus
+  establishedYear?: number | null
+  employeeCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
+  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
+  awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutContactsInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutContactsInput, Prisma.VendorUncheckedCreateWithoutContactsInput>
+}
+
+export type VendorUpsertWithoutContactsInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutContactsInput, Prisma.VendorUncheckedUpdateWithoutContactsInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutContactsInput, Prisma.VendorUncheckedCreateWithoutContactsInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutContactsInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutContactsInput, Prisma.VendorUncheckedUpdateWithoutContactsInput>
+}
+
+export type VendorUpdateWithoutContactsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
+  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
+  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
+  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
+  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
+  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
+  awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutContactsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
+  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
+  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
+  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
+  awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -1575,8 +2792,27 @@ export type VendorCreateWithoutAwardedRfqsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1587,11 +2823,14 @@ export type VendorCreateWithoutAwardedRfqsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -1617,8 +2856,27 @@ export type VendorUncheckedCreateWithoutAwardedRfqsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1629,11 +2887,14 @@ export type VendorUncheckedCreateWithoutAwardedRfqsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -1675,8 +2936,27 @@ export type VendorUpdateWithoutAwardedRfqsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1687,11 +2967,14 @@ export type VendorUpdateWithoutAwardedRfqsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -1717,8 +3000,27 @@ export type VendorUncheckedUpdateWithoutAwardedRfqsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1729,11 +3031,14 @@ export type VendorUncheckedUpdateWithoutAwardedRfqsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -1759,8 +3064,27 @@ export type VendorCreateWithoutRfqInvitationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1771,11 +3095,14 @@ export type VendorCreateWithoutRfqInvitationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -1801,8 +3128,27 @@ export type VendorUncheckedCreateWithoutRfqInvitationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1813,11 +3159,14 @@ export type VendorUncheckedCreateWithoutRfqInvitationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -1859,8 +3208,27 @@ export type VendorUpdateWithoutRfqInvitationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1871,11 +3239,14 @@ export type VendorUpdateWithoutRfqInvitationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -1901,8 +3272,27 @@ export type VendorUncheckedUpdateWithoutRfqInvitationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1913,11 +3303,14 @@ export type VendorUncheckedUpdateWithoutRfqInvitationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -1943,8 +3336,27 @@ export type VendorCreateWithoutQuotationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1955,11 +3367,14 @@ export type VendorCreateWithoutQuotationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -1985,8 +3400,27 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -1997,11 +3431,14 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -2043,8 +3480,27 @@ export type VendorUpdateWithoutQuotationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2055,11 +3511,14 @@ export type VendorUpdateWithoutQuotationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -2085,8 +3544,27 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2097,11 +3575,14 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -2127,8 +3608,27 @@ export type VendorCreateWithoutNegotiationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2139,11 +3639,14 @@ export type VendorCreateWithoutNegotiationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -2169,8 +3672,27 @@ export type VendorUncheckedCreateWithoutNegotiationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2181,11 +3703,14 @@ export type VendorUncheckedCreateWithoutNegotiationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -2227,8 +3752,27 @@ export type VendorUpdateWithoutNegotiationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2239,11 +3783,14 @@ export type VendorUpdateWithoutNegotiationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -2269,8 +3816,27 @@ export type VendorUncheckedUpdateWithoutNegotiationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2281,11 +3847,14 @@ export type VendorUncheckedUpdateWithoutNegotiationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -2311,8 +3880,27 @@ export type VendorCreateWithoutClarificationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2323,11 +3911,14 @@ export type VendorCreateWithoutClarificationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -2353,8 +3944,27 @@ export type VendorUncheckedCreateWithoutClarificationsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2365,11 +3975,14 @@ export type VendorUncheckedCreateWithoutClarificationsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -2411,8 +4024,27 @@ export type VendorUpdateWithoutClarificationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2423,11 +4055,14 @@ export type VendorUpdateWithoutClarificationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -2453,8 +4088,27 @@ export type VendorUncheckedUpdateWithoutClarificationsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2465,11 +4119,14 @@ export type VendorUncheckedUpdateWithoutClarificationsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
@@ -2495,8 +4152,27 @@ export type VendorCreateWithoutPriceRevisionsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2507,11 +4183,14 @@ export type VendorCreateWithoutPriceRevisionsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
@@ -2537,8 +4216,27 @@ export type VendorUncheckedCreateWithoutPriceRevisionsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2549,11 +4247,14 @@ export type VendorUncheckedCreateWithoutPriceRevisionsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
@@ -2595,8 +4296,27 @@ export type VendorUpdateWithoutPriceRevisionsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2607,11 +4327,14 @@ export type VendorUpdateWithoutPriceRevisionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
@@ -2637,8 +4360,27 @@ export type VendorUncheckedUpdateWithoutPriceRevisionsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2649,10 +4391,285 @@ export type VendorUncheckedUpdateWithoutPriceRevisionsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
+  awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorCreateWithoutBidRankingsInput = {
+  id?: string
+  vendorCode: string
+  tradingName: string
+  legalName?: string | null
+  gstNumber?: string | null
+  panNumber?: string | null
+  supplyCategory: string
+  website?: string | null
+  description?: string | null
+  primaryContactName?: string | null
+  primaryEmail: string
+  primaryPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
+  annualTurnoverBand?: string | null
+  certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
+  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: number
+  status?: $Enums.VendorStatus
+  establishedYear?: number | null
+  employeeCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
+  rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
+  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
+  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
+  awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
+}
+
+export type VendorUncheckedCreateWithoutBidRankingsInput = {
+  id?: string
+  vendorCode: string
+  tradingName: string
+  legalName?: string | null
+  gstNumber?: string | null
+  panNumber?: string | null
+  supplyCategory: string
+  website?: string | null
+  description?: string | null
+  primaryContactName?: string | null
+  primaryEmail: string
+  primaryPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pincode?: string | null
+  bankName?: string | null
+  bankAccountNumber?: string | null
+  bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
+  annualTurnoverBand?: string | null
+  certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
+  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: number
+  status?: $Enums.VendorStatus
+  establishedYear?: number | null
+  employeeCount?: number | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
+  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
+  rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
+  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
+  awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
+}
+
+export type VendorCreateOrConnectWithoutBidRankingsInput = {
+  where: Prisma.VendorWhereUniqueInput
+  create: Prisma.XOR<Prisma.VendorCreateWithoutBidRankingsInput, Prisma.VendorUncheckedCreateWithoutBidRankingsInput>
+}
+
+export type VendorUpsertWithoutBidRankingsInput = {
+  update: Prisma.XOR<Prisma.VendorUpdateWithoutBidRankingsInput, Prisma.VendorUncheckedUpdateWithoutBidRankingsInput>
+  create: Prisma.XOR<Prisma.VendorCreateWithoutBidRankingsInput, Prisma.VendorUncheckedCreateWithoutBidRankingsInput>
+  where?: Prisma.VendorWhereInput
+}
+
+export type VendorUpdateToOneWithWhereWithoutBidRankingsInput = {
+  where?: Prisma.VendorWhereInput
+  data: Prisma.XOR<Prisma.VendorUpdateWithoutBidRankingsInput, Prisma.VendorUncheckedUpdateWithoutBidRankingsInput>
+}
+
+export type VendorUpdateWithoutBidRankingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
+  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
+  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
+  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
+  rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
+  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
+  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
+  awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
+}
+
+export type VendorUncheckedUpdateWithoutBidRankingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
+  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
+  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
+  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
+  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
+  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
+  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
+  rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
+  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
@@ -2679,8 +4696,27 @@ export type VendorCreateWithoutPurchaseOrdersInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2691,12 +4727,15 @@ export type VendorCreateWithoutPurchaseOrdersInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
 }
 
@@ -2721,8 +4760,27 @@ export type VendorUncheckedCreateWithoutPurchaseOrdersInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2733,12 +4791,15 @@ export type VendorUncheckedCreateWithoutPurchaseOrdersInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
 }
 
@@ -2779,8 +4840,27 @@ export type VendorUpdateWithoutPurchaseOrdersInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2791,12 +4871,15 @@ export type VendorUpdateWithoutPurchaseOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
 }
 
@@ -2821,8 +4904,27 @@ export type VendorUncheckedUpdateWithoutPurchaseOrdersInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2833,12 +4935,15 @@ export type VendorUncheckedUpdateWithoutPurchaseOrdersInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
 }
 
@@ -2863,8 +4968,27 @@ export type VendorCreateWithoutAuditLogsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2875,12 +4999,15 @@ export type VendorCreateWithoutAuditLogsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
 }
 
@@ -2905,8 +5032,27 @@ export type VendorUncheckedCreateWithoutAuditLogsInput = {
   bankName?: string | null
   bankAccountNumber?: string | null
   bankIfscCode?: string | null
+  bankAccountHolder?: string | null
+  bankBranchName?: string | null
+  bankSwiftCode?: string | null
   annualTurnoverBand?: string | null
   certifications?: Prisma.VendorCreatecertificationsInput | string[]
+  logoUrl?: string | null
+  bannerUrl?: string | null
+  verificationStatus?: $Enums.VendorVerificationStatus
+  verifiedAt?: Date | string | null
+  businessType?: string | null
+  cinNumber?: string | null
+  msmeNumber?: string | null
+  taxRegistrationDetails?: string | null
+  otherRegistrations?: string | null
+  country?: string | null
+  corporateEmail?: string | null
+  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
+  brands?: Prisma.VendorCreatebrandsInput | string[]
+  manufacturingCapabilities?: string | null
+  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
   rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: number
@@ -2917,12 +5063,15 @@ export type VendorUncheckedCreateWithoutAuditLogsInput = {
   updatedAt?: Date | string
   members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
   documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
+  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
+  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
   clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
 }
 
@@ -2963,8 +5112,27 @@ export type VendorUpdateWithoutAuditLogsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -2975,12 +5143,15 @@ export type VendorUpdateWithoutAuditLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
 }
 
@@ -3005,8 +5176,27 @@ export type VendorUncheckedUpdateWithoutAuditLogsInput = {
   bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   certifications?: Prisma.VendorUpdatecertificationsInput | string[]
+  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
+  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
+  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
+  brands?: Prisma.VendorUpdatebrandsInput | string[]
+  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
   rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
@@ -3017,12 +5207,15 @@ export type VendorUncheckedUpdateWithoutAuditLogsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
   documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
+  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
+  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
 }
 
@@ -3034,12 +5227,15 @@ export type VendorUncheckedUpdateWithoutAuditLogsInput = {
 export type VendorCountOutputType = {
   members: number
   documents: number
+  addresses: number
+  contacts: number
   rfqInvitations: number
   quotations: number
   negotiations: number
   clarifications: number
   priceRevisions: number
   awardedRfqs: number
+  bidRankings: number
   purchaseOrders: number
   auditLogs: number
 }
@@ -3047,12 +5243,15 @@ export type VendorCountOutputType = {
 export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   members?: boolean | VendorCountOutputTypeCountMembersArgs
   documents?: boolean | VendorCountOutputTypeCountDocumentsArgs
+  addresses?: boolean | VendorCountOutputTypeCountAddressesArgs
+  contacts?: boolean | VendorCountOutputTypeCountContactsArgs
   rfqInvitations?: boolean | VendorCountOutputTypeCountRfqInvitationsArgs
   quotations?: boolean | VendorCountOutputTypeCountQuotationsArgs
   negotiations?: boolean | VendorCountOutputTypeCountNegotiationsArgs
   clarifications?: boolean | VendorCountOutputTypeCountClarificationsArgs
   priceRevisions?: boolean | VendorCountOutputTypeCountPriceRevisionsArgs
   awardedRfqs?: boolean | VendorCountOutputTypeCountAwardedRfqsArgs
+  bidRankings?: boolean | VendorCountOutputTypeCountBidRankingsArgs
   purchaseOrders?: boolean | VendorCountOutputTypeCountPurchaseOrdersArgs
   auditLogs?: boolean | VendorCountOutputTypeCountAuditLogsArgs
 }
@@ -3079,6 +5278,20 @@ export type VendorCountOutputTypeCountMembersArgs<ExtArgs extends runtime.Types.
  */
 export type VendorCountOutputTypeCountDocumentsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.VendorDocumentWhereInput
+}
+
+/**
+ * VendorCountOutputType without action
+ */
+export type VendorCountOutputTypeCountAddressesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VendorAddressWhereInput
+}
+
+/**
+ * VendorCountOutputType without action
+ */
+export type VendorCountOutputTypeCountContactsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VendorContactWhereInput
 }
 
 /**
@@ -3126,6 +5339,13 @@ export type VendorCountOutputTypeCountAwardedRfqsArgs<ExtArgs extends runtime.Ty
 /**
  * VendorCountOutputType without action
  */
+export type VendorCountOutputTypeCountBidRankingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BidRankingWhereInput
+}
+
+/**
+ * VendorCountOutputType without action
+ */
 export type VendorCountOutputTypeCountPurchaseOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PurchaseOrderWhereInput
 }
@@ -3159,8 +5379,27 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   bankName?: boolean
   bankAccountNumber?: boolean
   bankIfscCode?: boolean
+  bankAccountHolder?: boolean
+  bankBranchName?: boolean
+  bankSwiftCode?: boolean
   annualTurnoverBand?: boolean
   certifications?: boolean
+  logoUrl?: boolean
+  bannerUrl?: boolean
+  verificationStatus?: boolean
+  verifiedAt?: boolean
+  businessType?: boolean
+  cinNumber?: boolean
+  msmeNumber?: boolean
+  taxRegistrationDetails?: boolean
+  otherRegistrations?: boolean
+  country?: boolean
+  corporateEmail?: boolean
+  productCategories?: boolean
+  servicesOffered?: boolean
+  brands?: boolean
+  manufacturingCapabilities?: boolean
+  deliveryRegions?: boolean
   rating?: boolean
   cumulativePoValue?: boolean
   totalPoCount?: boolean
@@ -3171,12 +5410,15 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   updatedAt?: boolean
   members?: boolean | Prisma.Vendor$membersArgs<ExtArgs>
   documents?: boolean | Prisma.Vendor$documentsArgs<ExtArgs>
+  addresses?: boolean | Prisma.Vendor$addressesArgs<ExtArgs>
+  contacts?: boolean | Prisma.Vendor$contactsArgs<ExtArgs>
   rfqInvitations?: boolean | Prisma.Vendor$rfqInvitationsArgs<ExtArgs>
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   negotiations?: boolean | Prisma.Vendor$negotiationsArgs<ExtArgs>
   clarifications?: boolean | Prisma.Vendor$clarificationsArgs<ExtArgs>
   priceRevisions?: boolean | Prisma.Vendor$priceRevisionsArgs<ExtArgs>
   awardedRfqs?: boolean | Prisma.Vendor$awardedRfqsArgs<ExtArgs>
+  bidRankings?: boolean | Prisma.Vendor$bidRankingsArgs<ExtArgs>
   purchaseOrders?: boolean | Prisma.Vendor$purchaseOrdersArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Vendor$auditLogsArgs<ExtArgs>
   _count?: boolean | Prisma.VendorCountOutputTypeDefaultArgs<ExtArgs>
@@ -3203,8 +5445,27 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   bankName?: boolean
   bankAccountNumber?: boolean
   bankIfscCode?: boolean
+  bankAccountHolder?: boolean
+  bankBranchName?: boolean
+  bankSwiftCode?: boolean
   annualTurnoverBand?: boolean
   certifications?: boolean
+  logoUrl?: boolean
+  bannerUrl?: boolean
+  verificationStatus?: boolean
+  verifiedAt?: boolean
+  businessType?: boolean
+  cinNumber?: boolean
+  msmeNumber?: boolean
+  taxRegistrationDetails?: boolean
+  otherRegistrations?: boolean
+  country?: boolean
+  corporateEmail?: boolean
+  productCategories?: boolean
+  servicesOffered?: boolean
+  brands?: boolean
+  manufacturingCapabilities?: boolean
+  deliveryRegions?: boolean
   rating?: boolean
   cumulativePoValue?: boolean
   totalPoCount?: boolean
@@ -3236,8 +5497,27 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   bankName?: boolean
   bankAccountNumber?: boolean
   bankIfscCode?: boolean
+  bankAccountHolder?: boolean
+  bankBranchName?: boolean
+  bankSwiftCode?: boolean
   annualTurnoverBand?: boolean
   certifications?: boolean
+  logoUrl?: boolean
+  bannerUrl?: boolean
+  verificationStatus?: boolean
+  verifiedAt?: boolean
+  businessType?: boolean
+  cinNumber?: boolean
+  msmeNumber?: boolean
+  taxRegistrationDetails?: boolean
+  otherRegistrations?: boolean
+  country?: boolean
+  corporateEmail?: boolean
+  productCategories?: boolean
+  servicesOffered?: boolean
+  brands?: boolean
+  manufacturingCapabilities?: boolean
+  deliveryRegions?: boolean
   rating?: boolean
   cumulativePoValue?: boolean
   totalPoCount?: boolean
@@ -3269,8 +5549,27 @@ export type VendorSelectScalar = {
   bankName?: boolean
   bankAccountNumber?: boolean
   bankIfscCode?: boolean
+  bankAccountHolder?: boolean
+  bankBranchName?: boolean
+  bankSwiftCode?: boolean
   annualTurnoverBand?: boolean
   certifications?: boolean
+  logoUrl?: boolean
+  bannerUrl?: boolean
+  verificationStatus?: boolean
+  verifiedAt?: boolean
+  businessType?: boolean
+  cinNumber?: boolean
+  msmeNumber?: boolean
+  taxRegistrationDetails?: boolean
+  otherRegistrations?: boolean
+  country?: boolean
+  corporateEmail?: boolean
+  productCategories?: boolean
+  servicesOffered?: boolean
+  brands?: boolean
+  manufacturingCapabilities?: boolean
+  deliveryRegions?: boolean
   rating?: boolean
   cumulativePoValue?: boolean
   totalPoCount?: boolean
@@ -3281,16 +5580,19 @@ export type VendorSelectScalar = {
   updatedAt?: boolean
 }
 
-export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorCode" | "tradingName" | "legalName" | "gstNumber" | "panNumber" | "supplyCategory" | "website" | "description" | "primaryContactName" | "primaryEmail" | "primaryPhone" | "addressLine1" | "addressLine2" | "city" | "state" | "pincode" | "bankName" | "bankAccountNumber" | "bankIfscCode" | "annualTurnoverBand" | "certifications" | "rating" | "cumulativePoValue" | "totalPoCount" | "status" | "establishedYear" | "employeeCount" | "createdAt" | "updatedAt", ExtArgs["result"]["vendor"]>
+export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorCode" | "tradingName" | "legalName" | "gstNumber" | "panNumber" | "supplyCategory" | "website" | "description" | "primaryContactName" | "primaryEmail" | "primaryPhone" | "addressLine1" | "addressLine2" | "city" | "state" | "pincode" | "bankName" | "bankAccountNumber" | "bankIfscCode" | "bankAccountHolder" | "bankBranchName" | "bankSwiftCode" | "annualTurnoverBand" | "certifications" | "logoUrl" | "bannerUrl" | "verificationStatus" | "verifiedAt" | "businessType" | "cinNumber" | "msmeNumber" | "taxRegistrationDetails" | "otherRegistrations" | "country" | "corporateEmail" | "productCategories" | "servicesOffered" | "brands" | "manufacturingCapabilities" | "deliveryRegions" | "rating" | "cumulativePoValue" | "totalPoCount" | "status" | "establishedYear" | "employeeCount" | "createdAt" | "updatedAt", ExtArgs["result"]["vendor"]>
 export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   members?: boolean | Prisma.Vendor$membersArgs<ExtArgs>
   documents?: boolean | Prisma.Vendor$documentsArgs<ExtArgs>
+  addresses?: boolean | Prisma.Vendor$addressesArgs<ExtArgs>
+  contacts?: boolean | Prisma.Vendor$contactsArgs<ExtArgs>
   rfqInvitations?: boolean | Prisma.Vendor$rfqInvitationsArgs<ExtArgs>
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   negotiations?: boolean | Prisma.Vendor$negotiationsArgs<ExtArgs>
   clarifications?: boolean | Prisma.Vendor$clarificationsArgs<ExtArgs>
   priceRevisions?: boolean | Prisma.Vendor$priceRevisionsArgs<ExtArgs>
   awardedRfqs?: boolean | Prisma.Vendor$awardedRfqsArgs<ExtArgs>
+  bidRankings?: boolean | Prisma.Vendor$bidRankingsArgs<ExtArgs>
   purchaseOrders?: boolean | Prisma.Vendor$purchaseOrdersArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Vendor$auditLogsArgs<ExtArgs>
   _count?: boolean | Prisma.VendorCountOutputTypeDefaultArgs<ExtArgs>
@@ -3303,20 +5605,20 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
   objects: {
     members: Prisma.$VendorMemberPayload<ExtArgs>[]
     documents: Prisma.$VendorDocumentPayload<ExtArgs>[]
+    addresses: Prisma.$VendorAddressPayload<ExtArgs>[]
+    contacts: Prisma.$VendorContactPayload<ExtArgs>[]
     rfqInvitations: Prisma.$RfqVendorPayload<ExtArgs>[]
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
     negotiations: Prisma.$NegotiationPayload<ExtArgs>[]
     clarifications: Prisma.$ClarificationPayload<ExtArgs>[]
     priceRevisions: Prisma.$PriceRevisionPayload<ExtArgs>[]
     awardedRfqs: Prisma.$RfqPayload<ExtArgs>[]
+    bidRankings: Prisma.$BidRankingPayload<ExtArgs>[]
     purchaseOrders: Prisma.$PurchaseOrderPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    /**
-     * Human-readable display code set by app layer, e.g. "VEN-0042"
-     */
     vendorCode: string
     tradingName: string
     legalName: string | null
@@ -3336,19 +5638,29 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     bankName: string | null
     bankAccountNumber: string | null
     bankIfscCode: string | null
+    bankAccountHolder: string | null
+    bankBranchName: string | null
+    bankSwiftCode: string | null
     annualTurnoverBand: string | null
     certifications: string[]
-    /**
-     * Average rating given by procurement team (0.0 – 5.0)
-     */
+    logoUrl: string | null
+    bannerUrl: string | null
+    verificationStatus: $Enums.VendorVerificationStatus
+    verifiedAt: Date | null
+    businessType: string | null
+    cinNumber: string | null
+    msmeNumber: string | null
+    taxRegistrationDetails: string | null
+    otherRegistrations: string | null
+    country: string | null
+    corporateEmail: string | null
+    productCategories: string[]
+    servicesOffered: string[]
+    brands: string[]
+    manufacturingCapabilities: string | null
+    deliveryRegions: string[]
     rating: runtime.Decimal | null
-    /**
-     * Sum of all issued Purchase Order netPayable values for this vendor
-     */
     cumulativePoValue: runtime.Decimal
-    /**
-     * Count of Purchase Orders issued to this vendor
-     */
     totalPoCount: number
     status: $Enums.VendorStatus
     establishedYear: number | null
@@ -3751,12 +6063,15 @@ export interface Prisma__VendorClient<T, Null = never, ExtArgs extends runtime.T
   readonly [Symbol.toStringTag]: "PrismaPromise"
   members<T extends Prisma.Vendor$membersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$membersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorMemberPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   documents<T extends Prisma.Vendor$documentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$documentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  addresses<T extends Prisma.Vendor$addressesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$addressesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorAddressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  contacts<T extends Prisma.Vendor$contactsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$contactsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorContactPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rfqInvitations<T extends Prisma.Vendor$rfqInvitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$rfqInvitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.Vendor$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   negotiations<T extends Prisma.Vendor$negotiationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$negotiationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   clarifications<T extends Prisma.Vendor$clarificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$clarificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClarificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceRevisions<T extends Prisma.Vendor$priceRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$priceRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   awardedRfqs<T extends Prisma.Vendor$awardedRfqsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$awardedRfqsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  bidRankings<T extends Prisma.Vendor$bidRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$bidRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BidRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   purchaseOrders<T extends Prisma.Vendor$purchaseOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$purchaseOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.Vendor$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
@@ -3808,8 +6123,27 @@ export interface VendorFieldRefs {
   readonly bankName: Prisma.FieldRef<"Vendor", 'String'>
   readonly bankAccountNumber: Prisma.FieldRef<"Vendor", 'String'>
   readonly bankIfscCode: Prisma.FieldRef<"Vendor", 'String'>
+  readonly bankAccountHolder: Prisma.FieldRef<"Vendor", 'String'>
+  readonly bankBranchName: Prisma.FieldRef<"Vendor", 'String'>
+  readonly bankSwiftCode: Prisma.FieldRef<"Vendor", 'String'>
   readonly annualTurnoverBand: Prisma.FieldRef<"Vendor", 'String'>
   readonly certifications: Prisma.FieldRef<"Vendor", 'String[]'>
+  readonly logoUrl: Prisma.FieldRef<"Vendor", 'String'>
+  readonly bannerUrl: Prisma.FieldRef<"Vendor", 'String'>
+  readonly verificationStatus: Prisma.FieldRef<"Vendor", 'VendorVerificationStatus'>
+  readonly verifiedAt: Prisma.FieldRef<"Vendor", 'DateTime'>
+  readonly businessType: Prisma.FieldRef<"Vendor", 'String'>
+  readonly cinNumber: Prisma.FieldRef<"Vendor", 'String'>
+  readonly msmeNumber: Prisma.FieldRef<"Vendor", 'String'>
+  readonly taxRegistrationDetails: Prisma.FieldRef<"Vendor", 'String'>
+  readonly otherRegistrations: Prisma.FieldRef<"Vendor", 'String'>
+  readonly country: Prisma.FieldRef<"Vendor", 'String'>
+  readonly corporateEmail: Prisma.FieldRef<"Vendor", 'String'>
+  readonly productCategories: Prisma.FieldRef<"Vendor", 'String[]'>
+  readonly servicesOffered: Prisma.FieldRef<"Vendor", 'String[]'>
+  readonly brands: Prisma.FieldRef<"Vendor", 'String[]'>
+  readonly manufacturingCapabilities: Prisma.FieldRef<"Vendor", 'String'>
+  readonly deliveryRegions: Prisma.FieldRef<"Vendor", 'String[]'>
   readonly rating: Prisma.FieldRef<"Vendor", 'Decimal'>
   readonly cumulativePoValue: Prisma.FieldRef<"Vendor", 'Decimal'>
   readonly totalPoCount: Prisma.FieldRef<"Vendor", 'Int'>
@@ -4259,6 +6593,54 @@ export type Vendor$documentsArgs<ExtArgs extends runtime.Types.Extensions.Intern
 }
 
 /**
+ * Vendor.addresses
+ */
+export type Vendor$addressesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VendorAddress
+   */
+  select?: Prisma.VendorAddressSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VendorAddress
+   */
+  omit?: Prisma.VendorAddressOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VendorAddressInclude<ExtArgs> | null
+  where?: Prisma.VendorAddressWhereInput
+  orderBy?: Prisma.VendorAddressOrderByWithRelationInput | Prisma.VendorAddressOrderByWithRelationInput[]
+  cursor?: Prisma.VendorAddressWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VendorAddressScalarFieldEnum | Prisma.VendorAddressScalarFieldEnum[]
+}
+
+/**
+ * Vendor.contacts
+ */
+export type Vendor$contactsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VendorContact
+   */
+  select?: Prisma.VendorContactSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VendorContact
+   */
+  omit?: Prisma.VendorContactOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VendorContactInclude<ExtArgs> | null
+  where?: Prisma.VendorContactWhereInput
+  orderBy?: Prisma.VendorContactOrderByWithRelationInput | Prisma.VendorContactOrderByWithRelationInput[]
+  cursor?: Prisma.VendorContactWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VendorContactScalarFieldEnum | Prisma.VendorContactScalarFieldEnum[]
+}
+
+/**
  * Vendor.rfqInvitations
  */
 export type Vendor$rfqInvitationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4400,6 +6782,30 @@ export type Vendor$awardedRfqsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.RfqScalarFieldEnum | Prisma.RfqScalarFieldEnum[]
+}
+
+/**
+ * Vendor.bidRankings
+ */
+export type Vendor$bidRankingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BidRanking
+   */
+  select?: Prisma.BidRankingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BidRanking
+   */
+  omit?: Prisma.BidRankingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BidRankingInclude<ExtArgs> | null
+  where?: Prisma.BidRankingWhereInput
+  orderBy?: Prisma.BidRankingOrderByWithRelationInput | Prisma.BidRankingOrderByWithRelationInput[]
+  cursor?: Prisma.BidRankingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BidRankingScalarFieldEnum | Prisma.BidRankingScalarFieldEnum[]
 }
 
 /**

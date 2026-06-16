@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model QuotationDocument
- * Files attached to a quotation by the vendor (compliance docs, datasheets, etc.)
+ * 
  */
 export type QuotationDocumentModel = runtime.Types.Result.DefaultSelection<Prisma.$QuotationDocumentPayload>
 
@@ -28,10 +28,12 @@ export type AggregateQuotationDocument = {
 
 export type QuotationDocumentAvgAggregateOutputType = {
   fileSizeBytes: number | null
+  version: number | null
 }
 
 export type QuotationDocumentSumAggregateOutputType = {
   fileSizeBytes: number | null
+  version: number | null
 }
 
 export type QuotationDocumentMinAggregateOutputType = {
@@ -43,6 +45,10 @@ export type QuotationDocumentMinAggregateOutputType = {
   fileSizeBytes: number | null
   mimeType: string | null
   isTechnical: boolean | null
+  uploadedByUserId: string | null
+  version: number | null
+  replacedById: string | null
+  checksum: string | null
   uploadedAt: Date | null
 }
 
@@ -55,6 +61,10 @@ export type QuotationDocumentMaxAggregateOutputType = {
   fileSizeBytes: number | null
   mimeType: string | null
   isTechnical: boolean | null
+  uploadedByUserId: string | null
+  version: number | null
+  replacedById: string | null
+  checksum: string | null
   uploadedAt: Date | null
 }
 
@@ -67,6 +77,10 @@ export type QuotationDocumentCountAggregateOutputType = {
   fileSizeBytes: number
   mimeType: number
   isTechnical: number
+  uploadedByUserId: number
+  version: number
+  replacedById: number
+  checksum: number
   uploadedAt: number
   _all: number
 }
@@ -74,10 +88,12 @@ export type QuotationDocumentCountAggregateOutputType = {
 
 export type QuotationDocumentAvgAggregateInputType = {
   fileSizeBytes?: true
+  version?: true
 }
 
 export type QuotationDocumentSumAggregateInputType = {
   fileSizeBytes?: true
+  version?: true
 }
 
 export type QuotationDocumentMinAggregateInputType = {
@@ -89,6 +105,10 @@ export type QuotationDocumentMinAggregateInputType = {
   fileSizeBytes?: true
   mimeType?: true
   isTechnical?: true
+  uploadedByUserId?: true
+  version?: true
+  replacedById?: true
+  checksum?: true
   uploadedAt?: true
 }
 
@@ -101,6 +121,10 @@ export type QuotationDocumentMaxAggregateInputType = {
   fileSizeBytes?: true
   mimeType?: true
   isTechnical?: true
+  uploadedByUserId?: true
+  version?: true
+  replacedById?: true
+  checksum?: true
   uploadedAt?: true
 }
 
@@ -113,6 +137,10 @@ export type QuotationDocumentCountAggregateInputType = {
   fileSizeBytes?: true
   mimeType?: true
   isTechnical?: true
+  uploadedByUserId?: true
+  version?: true
+  replacedById?: true
+  checksum?: true
   uploadedAt?: true
   _all?: true
 }
@@ -212,6 +240,10 @@ export type QuotationDocumentGroupByOutputType = {
   fileSizeBytes: number | null
   mimeType: string | null
   isTechnical: boolean
+  uploadedByUserId: string | null
+  version: number
+  replacedById: string | null
+  checksum: string | null
   uploadedAt: Date
   _count: QuotationDocumentCountAggregateOutputType | null
   _avg: QuotationDocumentAvgAggregateOutputType | null
@@ -247,6 +279,10 @@ export type QuotationDocumentWhereInput = {
   fileSizeBytes?: Prisma.IntNullableFilter<"QuotationDocument"> | number | null
   mimeType?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   isTechnical?: Prisma.BoolFilter<"QuotationDocument"> | boolean
+  uploadedByUserId?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  version?: Prisma.IntFilter<"QuotationDocument"> | number
+  replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
   quotation?: Prisma.XOR<Prisma.QuotationScalarRelationFilter, Prisma.QuotationWhereInput>
 }
@@ -260,6 +296,10 @@ export type QuotationDocumentOrderByWithRelationInput = {
   fileSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   mimeType?: Prisma.SortOrderInput | Prisma.SortOrder
   isTechnical?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  version?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrderInput | Prisma.SortOrder
+  checksum?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   quotation?: Prisma.QuotationOrderByWithRelationInput
 }
@@ -276,6 +316,10 @@ export type QuotationDocumentWhereUniqueInput = Prisma.AtLeast<{
   fileSizeBytes?: Prisma.IntNullableFilter<"QuotationDocument"> | number | null
   mimeType?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   isTechnical?: Prisma.BoolFilter<"QuotationDocument"> | boolean
+  uploadedByUserId?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  version?: Prisma.IntFilter<"QuotationDocument"> | number
+  replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
   quotation?: Prisma.XOR<Prisma.QuotationScalarRelationFilter, Prisma.QuotationWhereInput>
 }, "id">
@@ -289,6 +333,10 @@ export type QuotationDocumentOrderByWithAggregationInput = {
   fileSizeBytes?: Prisma.SortOrderInput | Prisma.SortOrder
   mimeType?: Prisma.SortOrderInput | Prisma.SortOrder
   isTechnical?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
+  version?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrderInput | Prisma.SortOrder
+  checksum?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   _count?: Prisma.QuotationDocumentCountOrderByAggregateInput
   _avg?: Prisma.QuotationDocumentAvgOrderByAggregateInput
@@ -309,6 +357,10 @@ export type QuotationDocumentScalarWhereWithAggregatesInput = {
   fileSizeBytes?: Prisma.IntNullableWithAggregatesFilter<"QuotationDocument"> | number | null
   mimeType?: Prisma.StringNullableWithAggregatesFilter<"QuotationDocument"> | string | null
   isTechnical?: Prisma.BoolWithAggregatesFilter<"QuotationDocument"> | boolean
+  uploadedByUserId?: Prisma.StringNullableWithAggregatesFilter<"QuotationDocument"> | string | null
+  version?: Prisma.IntWithAggregatesFilter<"QuotationDocument"> | number
+  replacedById?: Prisma.StringNullableWithAggregatesFilter<"QuotationDocument"> | string | null
+  checksum?: Prisma.StringNullableWithAggregatesFilter<"QuotationDocument"> | string | null
   uploadedAt?: Prisma.DateTimeWithAggregatesFilter<"QuotationDocument"> | Date | string
 }
 
@@ -320,6 +372,10 @@ export type QuotationDocumentCreateInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
+  uploadedByUserId?: string | null
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
   uploadedAt?: Date | string
   quotation: Prisma.QuotationCreateNestedOneWithoutDocumentsInput
 }
@@ -333,6 +389,10 @@ export type QuotationDocumentUncheckedCreateInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
+  uploadedByUserId?: string | null
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
   uploadedAt?: Date | string
 }
 
@@ -344,6 +404,10 @@ export type QuotationDocumentUpdateInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quotation?: Prisma.QuotationUpdateOneRequiredWithoutDocumentsNestedInput
 }
@@ -357,6 +421,10 @@ export type QuotationDocumentUncheckedUpdateInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -369,6 +437,10 @@ export type QuotationDocumentCreateManyInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
+  uploadedByUserId?: string | null
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
   uploadedAt?: Date | string
 }
 
@@ -380,6 +452,10 @@ export type QuotationDocumentUpdateManyMutationInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -392,6 +468,10 @@ export type QuotationDocumentUncheckedUpdateManyInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -414,11 +494,16 @@ export type QuotationDocumentCountOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   isTechnical?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
+  version?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrder
+  checksum?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
 
 export type QuotationDocumentAvgOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
+  version?: Prisma.SortOrder
 }
 
 export type QuotationDocumentMaxOrderByAggregateInput = {
@@ -430,6 +515,10 @@ export type QuotationDocumentMaxOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   isTechnical?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
+  version?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrder
+  checksum?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
 
@@ -442,11 +531,16 @@ export type QuotationDocumentMinOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
   mimeType?: Prisma.SortOrder
   isTechnical?: Prisma.SortOrder
+  uploadedByUserId?: Prisma.SortOrder
+  version?: Prisma.SortOrder
+  replacedById?: Prisma.SortOrder
+  checksum?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
 }
 
 export type QuotationDocumentSumOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
+  version?: Prisma.SortOrder
 }
 
 export type QuotationDocumentCreateNestedManyWithoutQuotationInput = {
@@ -499,6 +593,10 @@ export type QuotationDocumentCreateWithoutQuotationInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
+  uploadedByUserId?: string | null
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
   uploadedAt?: Date | string
 }
 
@@ -510,6 +608,10 @@ export type QuotationDocumentUncheckedCreateWithoutQuotationInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
+  uploadedByUserId?: string | null
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
   uploadedAt?: Date | string
 }
 
@@ -551,6 +653,10 @@ export type QuotationDocumentScalarWhereInput = {
   fileSizeBytes?: Prisma.IntNullableFilter<"QuotationDocument"> | number | null
   mimeType?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   isTechnical?: Prisma.BoolFilter<"QuotationDocument"> | boolean
+  uploadedByUserId?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  version?: Prisma.IntFilter<"QuotationDocument"> | number
+  replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
 }
 
@@ -562,6 +668,10 @@ export type QuotationDocumentCreateManyQuotationInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
+  uploadedByUserId?: string | null
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
   uploadedAt?: Date | string
 }
 
@@ -573,6 +683,10 @@ export type QuotationDocumentUpdateWithoutQuotationInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -584,6 +698,10 @@ export type QuotationDocumentUncheckedUpdateWithoutQuotationInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -595,6 +713,10 @@ export type QuotationDocumentUncheckedUpdateManyWithoutQuotationInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -609,6 +731,10 @@ export type QuotationDocumentSelect<ExtArgs extends runtime.Types.Extensions.Int
   fileSizeBytes?: boolean
   mimeType?: boolean
   isTechnical?: boolean
+  uploadedByUserId?: boolean
+  version?: boolean
+  replacedById?: boolean
+  checksum?: boolean
   uploadedAt?: boolean
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotationDocument"]>
@@ -622,6 +748,10 @@ export type QuotationDocumentSelectCreateManyAndReturn<ExtArgs extends runtime.T
   fileSizeBytes?: boolean
   mimeType?: boolean
   isTechnical?: boolean
+  uploadedByUserId?: boolean
+  version?: boolean
+  replacedById?: boolean
+  checksum?: boolean
   uploadedAt?: boolean
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotationDocument"]>
@@ -635,6 +765,10 @@ export type QuotationDocumentSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   fileSizeBytes?: boolean
   mimeType?: boolean
   isTechnical?: boolean
+  uploadedByUserId?: boolean
+  version?: boolean
+  replacedById?: boolean
+  checksum?: boolean
   uploadedAt?: boolean
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotationDocument"]>
@@ -648,10 +782,14 @@ export type QuotationDocumentSelectScalar = {
   fileSizeBytes?: boolean
   mimeType?: boolean
   isTechnical?: boolean
+  uploadedByUserId?: boolean
+  version?: boolean
+  replacedById?: boolean
+  checksum?: boolean
   uploadedAt?: boolean
 }
 
-export type QuotationDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quotationId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "isTechnical" | "uploadedAt", ExtArgs["result"]["quotationDocument"]>
+export type QuotationDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quotationId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "isTechnical" | "uploadedByUserId" | "version" | "replacedById" | "checksum" | "uploadedAt", ExtArgs["result"]["quotationDocument"]>
 export type QuotationDocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }
@@ -670,18 +808,16 @@ export type $QuotationDocumentPayload<ExtArgs extends runtime.Types.Extensions.I
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     quotationId: string
-    /**
-     * e.g. "Company Registration" | "GST Certificate" | "Technical Datasheet" | "Compliance Matrix"
-     */
     documentType: string
     displayName: string
     fileUrl: string
     fileSizeBytes: number | null
     mimeType: string | null
-    /**
-     * false = commercial document, true = technical document
-     */
     isTechnical: boolean
+    uploadedByUserId: string | null
+    version: number
+    replacedById: string | null
+    checksum: string | null
     uploadedAt: Date
   }, ExtArgs["result"]["quotationDocument"]>
   composites: {}
@@ -1115,6 +1251,10 @@ export interface QuotationDocumentFieldRefs {
   readonly fileSizeBytes: Prisma.FieldRef<"QuotationDocument", 'Int'>
   readonly mimeType: Prisma.FieldRef<"QuotationDocument", 'String'>
   readonly isTechnical: Prisma.FieldRef<"QuotationDocument", 'Boolean'>
+  readonly uploadedByUserId: Prisma.FieldRef<"QuotationDocument", 'String'>
+  readonly version: Prisma.FieldRef<"QuotationDocument", 'Int'>
+  readonly replacedById: Prisma.FieldRef<"QuotationDocument", 'String'>
+  readonly checksum: Prisma.FieldRef<"QuotationDocument", 'String'>
   readonly uploadedAt: Prisma.FieldRef<"QuotationDocument", 'DateTime'>
 }
     

@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model RfqLineItem
- * One goods or services line within an RFQ that vendors must price.
+ * 
  */
 export type RfqLineItemModel = runtime.Types.Result.DefaultSelection<Prisma.$RfqLineItemPayload>
 
@@ -879,20 +879,11 @@ export type $RfqLineItemPayload<ExtArgs extends runtime.Types.Extensions.Interna
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     rfqId: string
-    /**
-     * Short internal code, e.g. "LINE-01". Set by app.
-     */
     lineCode: string
     name: string
     description: string | null
     quantity: runtime.Decimal
-    /**
-     * Unit of measure: "Nos" | "Sets" | "Kg" | "Ltr" | "Licences" | "Months" etc.
-     */
     uom: string
-    /**
-     * Controls display order in the UI and PDF
-     */
     sortPosition: number
   }, ExtArgs["result"]["rfqLineItem"]>
   composites: {}

@@ -1,0 +1,189 @@
+import path from "path";
+import fs from "fs";
+import type { Response, NextFunction } from "express";
+import { prisma } from "@/lib/prisma.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
+import { vendorCanAccessRfq } from "@/modules/shared/lib/rfq-visibility.mts";
+import { rfqRepository } from "@/modules/rfq/repository.mts";
+import { UPLOAD_BASE_DIR } from "@/middlewares/upload.mts";
+
+function normalizeUploadUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("/uploads/")) return trimmed;
+  return `/uploads/${trimmed.replace(/^\/+/, "")}`;
+}
+
+function uploaderPrefix(userId: string): string {
+  return `u-${userId.slice(0, 8)}-`;
+}
+
+export function isUploaderOwnedPath(fileUrl: string, userId: string): boolean {
+  const fileName = path.basename(fileUrl);
+  return fileName.startsWith(uploaderPrefix(userId));
+}
+
+/**
+ * Returns true when the authenticated user may read the given upload URL.
+ */
+export async function assertUploadFileAccess(
+  fileUrl: string,
+  user: AuthRequest["user"],
+): Promise<void> {
+  const url = normalizeUploadUrl(fileUrl);
+
+  if (url.includes("..")) {
+    throw new AppError("Invalid file path", 400);
+  }
+
+  if (isUploaderOwnedPath(url, user.sub)) {
+    return;
+  }
+
+  const [rfqAttachment, quotationDoc, vendorDoc, poDoc, negotiationMsg] =
+    await Promise.all([
+      prisma.rfqAttachment.findFirst({
+        where: { fileUrl: url },
+        select: { rfqId: true },
+      }),
+      prisma.quotationDocument.findFirst({
+        where: { fileUrl: url },
+        select: {
+          quotation: { select: { rfqId: true, vendorId: true } },
+        },
+      }),
+      prisma.vendorDocument.findFirst({
+        where: { fileUrl: url },
+        select: { vendorId: true },
+      }),
+      prisma.purchaseOrderDocument.findFirst({
+        where: { fileUrl: url },
+        select: {
+          purchaseOrder: { select: { rfqId: true, vendorId: true } },
+        },
+      }),
+      prisma.negotiationMessage.findFirst({
+        where: { attachmentUrl: url },
+        select: {
+          negotiation: { select: { rfqId: true, vendorId: true } },
+        },
+      }),
+    ]);
+
+  if (user.actorType === "BUYER") {
+    if (user.buyerPermission === "VIEWER") {
+      // Viewers may read files linked to RFQs they can view (same as buyer read).
+    }
+
+    if (rfqAttachment) {
+      const rfq = await rfqRepository.findById(rfqAttachment.rfqId);
+      if (rfq) return;
+    }
+
+    if (quotationDoc?.quotation) {
+      const rfq = await rfqRepository.findById(quotationDoc.quotation.rfqId);
+      if (rfq) return;
+    }
+
+    if (poDoc?.purchaseOrder) {
+      const rfq = await rfqRepository.findById(poDoc.purchaseOrder.rfqId);
+      if (rfq) return;
+    }
+
+    if (negotiationMsg?.negotiation) {
+      const rfq = await rfqRepository.findById(negotiationMsg.negotiation.rfqId);
+      if (rfq) return;
+    }
+
+    if (vendorDoc) {
+      return;
+    }
+
+    throw new AppError("Forbidden: file access denied", 403);
+  }
+
+  if (user.actorType === "VENDOR" && user.vendorId) {
+    if (vendorDoc && vendorDoc.vendorId === user.vendorId) return;
+
+    const rfqIds = [
+      rfqAttachment?.rfqId,
+      quotationDoc?.quotation?.rfqId,
+      poDoc?.purchaseOrder?.rfqId,
+      negotiationMsg?.negotiation?.rfqId,
+    ].filter(Boolean) as string[];
+
+    for (const rfqId of rfqIds) {
+      const rfq = await rfqRepository.findById(rfqId);
+      if (rfq && vendorCanAccessRfq(rfq, user.vendorId)) return;
+    }
+
+    if (
+      quotationDoc?.quotation?.vendorId === user.vendorId ||
+      poDoc?.purchaseOrder?.vendorId === user.vendorId ||
+      negotiationMsg?.negotiation?.vendorId === user.vendorId
+    ) {
+      return;
+    }
+
+    throw new AppError("Forbidden: file access denied", 403);
+  }
+
+  throw new AppError("Forbidden: file access denied", 403);
+}
+
+export function assertUploadEntityForUser(
+  entity: string,
+  user: AuthRequest["user"],
+): void {
+  const buyerEntities = new Set(["rfq", "po", "negotiation"]);
+  const vendorEntities = new Set(["quotation", "vendor", "negotiation"]);
+
+  if (user.actorType === "BUYER") {
+    if (!buyerEntities.has(entity)) {
+      throw new AppError(
+        `Buyers cannot upload to entity type "${entity}".`,
+        403,
+      );
+    }
+    return;
+  }
+
+  if (user.actorType === "VENDOR") {
+    if (!vendorEntities.has(entity)) {
+      throw new AppError(
+        `Vendors cannot upload to entity type "${entity}".`,
+        403,
+      );
+    }
+    return;
+  }
+
+  throw new AppError("Forbidden", 403);
+}
+
+export function createAuthenticatedUploadHandler() {
+  return async (req: AuthRequest, res: Response, next: NextFunction) => {
+    try {
+      const fileUrl = req.path.startsWith("/uploads/")
+        ? req.path
+        : `/uploads${req.path.startsWith("/") ? req.path : `/${req.path}`}`;
+      await assertUploadFileAccess(fileUrl, req.user);
+
+      const relative = fileUrl.replace(/^\/uploads\//, "");
+      const absolutePath = path.resolve(UPLOAD_BASE_DIR, relative);
+
+      if (!absolutePath.startsWith(path.resolve(UPLOAD_BASE_DIR))) {
+        throw new AppError("Invalid file path", 400);
+      }
+
+      if (!fs.existsSync(absolutePath)) {
+        throw new AppError("File not found", 404);
+      }
+
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      res.sendFile(absolutePath);
+    } catch (err) {
+      next(err);
+    }
+  };
+}

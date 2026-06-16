@@ -7,10 +7,18 @@ interface PasswordResetMailOptions {
   expiresInMinutes: number;
 }
 
+interface RfqInvitationMailOptions {
+  to: string;
+  vendorName: string;
+  rfqCode: string;
+  rfqTitle: string;
+  portalUrl: string;
+}
+
 function createTransporter(): Transporter {
   return nodemailer.createTransport({
-    host: process.env.SMTP_HOST ?? "smtp.mailtrap.io",
-    port: Number(process.env.SMTP_PORT ?? 587),
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT),
     secure: process.env.SMTP_SECURE === "true",
     auth: {
       user: process.env.SMTP_USER,
@@ -25,12 +33,12 @@ class MailService {
   static async sendPasswordResetEmail(
     opts: PasswordResetMailOptions,
   ): Promise<void> {
-    const from = `"${process.env.MAIL_FROM_NAME ?? "ProcureFlow"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@procureflow.com"}>`;
+    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@bidmi.com"}>`;
 
     await MailService.transporter.sendMail({
       from,
       to: opts.to,
-      subject: "Reset your ProcureFlow password",
+      subject: "Reset your Bidmi password",
       html: `
         <div style="font-family: sans-serif; max-width: 520px;">
           <h2>Password Reset Request</h2>
@@ -46,10 +54,31 @@ class MailService {
             This link will expire in <strong>${opts.expiresInMinutes} minutes</strong>.<br>
             If you didn't request a password reset, you can safely ignore this email.
           </p>
-          <hr style="margin: 24px 0; border: none; border-top: 1px solid #eee;" />
-          <p style="color:#999;font-size:12px;">
-            If the button doesn't work, copy and paste this URL into your browser:<br>
-            <a href="${opts.resetUrl}">${opts.resetUrl}</a>
+        </div>
+      `,
+    });
+  }
+
+  static async sendRfqInvitationEmail(
+    opts: RfqInvitationMailOptions,
+  ): Promise<void> {
+    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@bidmi.com"}>`;
+
+    await MailService.transporter.sendMail({
+      from,
+      to: opts.to,
+      subject: `RFQ Invitation: ${opts.rfqCode}`,
+      html: `
+        <div style="font-family: sans-serif; max-width: 520px;">
+          <h2>New RFQ Invitation</h2>
+          <p>Hi ${opts.vendorName},</p>
+          <p>You have been invited to submit a quotation for:</p>
+          <p><strong>${opts.rfqCode}</strong> — ${opts.rfqTitle}</p>
+          <p style="margin: 24px 0;">
+            <a href="${opts.portalUrl}"
+               style="background:#701a40;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
+              View RFQ
+            </a>
           </p>
         </div>
       `,

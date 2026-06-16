@@ -10,11 +10,11 @@ function Navigation() {
 
   return (
     <Routes>
-      {routes.map((Page, key) => {
+      {routes.map((Page) => {
         if (Page.protected) {
           return (
             <Route
-              key={key}
+              key={Page.path}
               path={Page.path}
               element={
                 <ProtectedRoute
@@ -30,7 +30,7 @@ function Navigation() {
           );
         }
         return (
-          <Route key={key} path={Page.path} element={<Page.component />} />
+          <Route key={Page.path} path={Page.path} element={<Page.component />} />
         );
       })}
       <Route path="*" element={<NoMatch />} />

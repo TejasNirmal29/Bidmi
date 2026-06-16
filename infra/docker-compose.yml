@@ -1,0 +1,231 @@
+name: bidmi
+
+# ── Persistent storage (host secondary disk) ─────────────────────────────────
+# All durable data MUST live under DATA_ROOT on the 2TB volume:
+#   /mnt/racca-data/bidmi/database  → Postgres PGDATA
+#   /mnt/racca-data/bidmi/uploads   → bind-mounted to /data/uploads in backend
+#   /mnt/racca-data/bidmi/backups   → encrypted DB + upload archives
+#
+# Set DATA_ROOT in .env.production (deploy uses: compose --env-file .env.production)
+
+networks:
+  frontend_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-healthcheck-defaults: &hc-defaults
+  interval: 15s
+  timeout: 5s
+  retries: 5
+  start_period: 30s
+
+x-security-defaults: &security-defaults
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  uploads_init:
+    image: alpine:3.20
+    restart: "no"
+    command: >
+      sh -c "
+        mkdir -p /data/uploads/rfq /data/uploads/quotation /data/uploads/vendor
+                 /data/uploads/po /data/uploads/negotiation /data/uploads/_tmp &&
+        OWNER=$$(stat -c '%u' /data/uploads 2>/dev/null || echo '0') &&
+        if [ \"$$OWNER\" != '1001' ]; then
+          echo 'uploads_init: setting ownership to 1001:1001' &&
+          chown -R 1001:1001 /data/uploads;
+        else
+          echo 'uploads_init: ownership already correct, skipping chown';
+        fi
+      "
+    volumes:
+      - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/data/uploads
+    networks:
+      - backend_net
+    logging: *default-logging
+
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      POSTGRES_DB: "${DB_NAME}"
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+    volumes:
+      - ${DATA_ROOT:-/mnt/racca-data/bidmi}/database:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    healthcheck:
+      <<: *hc-defaults
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      start_period: 30s
+    command: >
+      postgres
+        -c max_connections=100
+        -c shared_buffers=256MB
+        -c effective_cache_size=768MB
+        -c maintenance_work_mem=64MB
+        -c checkpoint_completion_target=0.9
+        -c wal_buffers=16MB
+        -c log_min_duration_statement=1000
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    logging: *default-logging
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+    <<: *security-defaults
+
+  migrate:
+    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
+    restart: "no"
+    profiles: ["migrate"]
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@database:5432/${DB_NAME}"
+    networks:
+      - backend_net
+    depends_on:
+      database:
+        condition: service_healthy
+    entrypoint: npx prisma migrate deploy
+    user: "1001:1001"
+    tmpfs:
+      - /tmp
+    logging: *default-logging
+    cap_drop:
+      - ALL
+    <<: *security-defaults
+
+  backend:
+    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      PORT: 8000
+      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@database:5432/${DB_NAME}"
+      UPLOAD_BASE_DIR: /data/uploads
+    volumes:
+      - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/data/uploads
+    networks:
+      - backend_net
+    ports:
+      - "127.0.0.1:8004:8000"
+    depends_on:
+      database:
+        condition: service_healthy
+      uploads_init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8000/api/v1/health >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 120s
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    logging: *default-logging
+    user: "1001:1001"
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+      - /app/logs
+    <<: *security-defaults
+    command: node dist/index.mjs
+
+  frontend:
+    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-frontend:${APP_VERSION:-latest}"
+    restart: unless-stopped
+    user: "101:101"
+    volumes:
+      - ./nginx/nginx-frontend.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - frontend_net
+      - backend_net
+    ports:
+      - "127.0.0.1:3004:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      <<: *hc-defaults
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/health || exit 1"]
+      interval: 30s
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    logging: *default-logging
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777,size=32m
+      - /var/run:rw,noexec,nosuid,nodev,mode=1777,size=16m
+      - /var/cache/nginx:rw,noexec,nosuid,nodev,mode=1777,size=64m
+      - /var/log/nginx:rw,noexec,nosuid,nodev,mode=1777,size=32m
+    <<: *security-defaults
+
+  backup:
+    image: postgres:16-alpine
+    restart: "no"
+    user: root
+    env_file:
+      - .env.production
+    environment:
+      PGPASSWORD: "${DB_PASSWORD}"
+      DB_HOST: database
+      DB_USER: "${DB_USER}"
+      DB_NAME: "${DB_NAME}"
+      BACKUP_DIR: /backups
+      UPLOADS_DIR: /uploads
+      BACKUP_ENCRYPTION_KEY: "${BACKUP_ENCRYPTION_KEY}"
+      BACKUP_PROTECT_MODE: "${BACKUP_PROTECT_MODE:-immutable}"
+      BACKUP_SCHEDULE: "${BACKUP_SCHEDULE:-0 2 * * *}"
+      BACKUP_RETENTION_DAYS: "${BACKUP_RETENTION_DAYS:-7}"
+      TZ: "${BACKUP_TZ:-Asia/Kolkata}"
+    volumes:
+      - ${DATA_ROOT:-/mnt/racca-data/bidmi}/backups:/backups
+      - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/uploads:ro
+      - ./scripts/run-backup.sh:/run-backup.sh:ro
+      - ./scripts/backup-scheduler.sh:/backup-scheduler.sh:ro
+    networks:
+      - backend_net
+    depends_on:
+      database:
+        condition: service_healthy
+    command: sh -c "apk add --no-cache openssl tar gzip postgresql-client e2fsprogs >/dev/null && touch /tmp/deps-ready && sh /backup-scheduler.sh"
+    healthcheck:
+      <<: *hc-defaults
+      test: ["CMD-SHELL", "test -f /tmp/deps-ready"]
+      start_period: 30s
+    logging: *default-logging
+    cap_drop:
+      - ALL
+    cap_add:
+      - LINUX_IMMUTABLE
+    tmpfs:
+      - /tmp
+    <<: *security-defaults

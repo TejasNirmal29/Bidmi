@@ -14,9 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model User
- * A person who can log into the platform.
- * role = BUYER  → works for the buying company (internal)
- * role = VENDOR → represents an external supplier; always linked to one Vendor
+ * 
  */
 export type UserModel = runtime.Types.Result.DefaultSelection<Prisma.$UserPayload>
 
@@ -48,9 +46,12 @@ export type UserMinAggregateOutputType = {
   phone: string | null
   isActive: boolean | null
   lastLoginAt: Date | null
+  tokenVersion: number | null
+  mfaEnabled: boolean | null
+  mfaSecretEnc: string | null
+  mfaVerifiedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
-  tokenVersion: number | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -65,9 +66,12 @@ export type UserMaxAggregateOutputType = {
   phone: string | null
   isActive: boolean | null
   lastLoginAt: Date | null
+  tokenVersion: number | null
+  mfaEnabled: boolean | null
+  mfaSecretEnc: string | null
+  mfaVerifiedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
-  tokenVersion: number | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -82,9 +86,13 @@ export type UserCountAggregateOutputType = {
   phone: number
   isActive: number
   lastLoginAt: number
+  tokenVersion: number
+  mfaEnabled: number
+  mfaSecretEnc: number
+  mfaBackupCodesHash: number
+  mfaVerifiedAt: number
   createdAt: number
   updatedAt: number
-  tokenVersion: number
   _all: number
 }
 
@@ -109,9 +117,12 @@ export type UserMinAggregateInputType = {
   phone?: true
   isActive?: true
   lastLoginAt?: true
+  tokenVersion?: true
+  mfaEnabled?: true
+  mfaSecretEnc?: true
+  mfaVerifiedAt?: true
   createdAt?: true
   updatedAt?: true
-  tokenVersion?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -126,9 +137,12 @@ export type UserMaxAggregateInputType = {
   phone?: true
   isActive?: true
   lastLoginAt?: true
+  tokenVersion?: true
+  mfaEnabled?: true
+  mfaSecretEnc?: true
+  mfaVerifiedAt?: true
   createdAt?: true
   updatedAt?: true
-  tokenVersion?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -143,9 +157,13 @@ export type UserCountAggregateInputType = {
   phone?: true
   isActive?: true
   lastLoginAt?: true
+  tokenVersion?: true
+  mfaEnabled?: true
+  mfaSecretEnc?: true
+  mfaBackupCodesHash?: true
+  mfaVerifiedAt?: true
   createdAt?: true
   updatedAt?: true
-  tokenVersion?: true
   _all?: true
 }
 
@@ -247,9 +265,13 @@ export type UserGroupByOutputType = {
   phone: string | null
   isActive: boolean
   lastLoginAt: Date | null
+  tokenVersion: number
+  mfaEnabled: boolean
+  mfaSecretEnc: string | null
+  mfaBackupCodesHash: runtime.JsonValue | null
+  mfaVerifiedAt: Date | null
   createdAt: Date
   updatedAt: Date
-  tokenVersion: number
   _count: UserCountAggregateOutputType | null
   _avg: UserAvgAggregateOutputType | null
   _sum: UserSumAggregateOutputType | null
@@ -287,14 +309,21 @@ export type UserWhereInput = {
   phone?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  tokenVersion?: Prisma.IntFilter<"User"> | number
+  mfaEnabled?: Prisma.BoolFilter<"User"> | boolean
+  mfaSecretEnc?: Prisma.StringNullableFilter<"User"> | string | null
+  mfaBackupCodesHash?: Prisma.JsonNullableFilter<"User">
+  mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
-  tokenVersion?: Prisma.IntFilter<"User"> | number
   rfqsCreated?: Prisma.RfqListRelationFilter
+  rankingsApproved?: Prisma.RfqListRelationFilter
+  evaluatedRankings?: Prisma.BidRankingListRelationFilter
   negotiationMessages?: Prisma.NegotiationMessageListRelationFilter
   auditActions?: Prisma.AuditLogListRelationFilter
   vendorMembership?: Prisma.XOR<Prisma.VendorMemberNullableScalarRelationFilter, Prisma.VendorMemberWhereInput> | null
   sessions?: Prisma.UserSessionListRelationFilter
+  notifications?: Prisma.NotificationListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -309,14 +338,21 @@ export type UserOrderByWithRelationInput = {
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  tokenVersion?: Prisma.SortOrder
+  mfaEnabled?: Prisma.SortOrder
+  mfaSecretEnc?: Prisma.SortOrderInput | Prisma.SortOrder
+  mfaBackupCodesHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  tokenVersion?: Prisma.SortOrder
   rfqsCreated?: Prisma.RfqOrderByRelationAggregateInput
+  rankingsApproved?: Prisma.RfqOrderByRelationAggregateInput
+  evaluatedRankings?: Prisma.BidRankingOrderByRelationAggregateInput
   negotiationMessages?: Prisma.NegotiationMessageOrderByRelationAggregateInput
   auditActions?: Prisma.AuditLogOrderByRelationAggregateInput
   vendorMembership?: Prisma.VendorMemberOrderByWithRelationInput
   sessions?: Prisma.UserSessionOrderByRelationAggregateInput
+  notifications?: Prisma.NotificationOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -334,14 +370,21 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   phone?: Prisma.StringNullableFilter<"User"> | string | null
   isActive?: Prisma.BoolFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  tokenVersion?: Prisma.IntFilter<"User"> | number
+  mfaEnabled?: Prisma.BoolFilter<"User"> | boolean
+  mfaSecretEnc?: Prisma.StringNullableFilter<"User"> | string | null
+  mfaBackupCodesHash?: Prisma.JsonNullableFilter<"User">
+  mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
-  tokenVersion?: Prisma.IntFilter<"User"> | number
   rfqsCreated?: Prisma.RfqListRelationFilter
+  rankingsApproved?: Prisma.RfqListRelationFilter
+  evaluatedRankings?: Prisma.BidRankingListRelationFilter
   negotiationMessages?: Prisma.NegotiationMessageListRelationFilter
   auditActions?: Prisma.AuditLogListRelationFilter
   vendorMembership?: Prisma.XOR<Prisma.VendorMemberNullableScalarRelationFilter, Prisma.VendorMemberWhereInput> | null
   sessions?: Prisma.UserSessionListRelationFilter
+  notifications?: Prisma.NotificationListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -356,9 +399,13 @@ export type UserOrderByWithAggregationInput = {
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  tokenVersion?: Prisma.SortOrder
+  mfaEnabled?: Prisma.SortOrder
+  mfaSecretEnc?: Prisma.SortOrderInput | Prisma.SortOrder
+  mfaBackupCodesHash?: Prisma.SortOrderInput | Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  tokenVersion?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
@@ -381,9 +428,13 @@ export type UserScalarWhereWithAggregatesInput = {
   phone?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
   lastLoginAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  tokenVersion?: Prisma.IntWithAggregatesFilter<"User"> | number
+  mfaEnabled?: Prisma.BoolWithAggregatesFilter<"User"> | boolean
+  mfaSecretEnc?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  mfaBackupCodesHash?: Prisma.JsonNullableWithAggregatesFilter<"User">
+  mfaVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
-  tokenVersion?: Prisma.IntWithAggregatesFilter<"User"> | number
 }
 
 export type UserCreateInput = {
@@ -398,14 +449,21 @@ export type UserCreateInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -420,14 +478,21 @@ export type UserUncheckedCreateInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -442,14 +507,21 @@ export type UserUpdateInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -464,14 +536,21 @@ export type UserUncheckedUpdateInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -486,9 +565,13 @@ export type UserCreateManyInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
 }
 
 export type UserUpdateManyMutationInput = {
@@ -503,9 +586,13 @@ export type UserUpdateManyMutationInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type UserUncheckedUpdateManyInput = {
@@ -520,9 +607,13 @@ export type UserUncheckedUpdateManyInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -537,9 +628,13 @@ export type UserCountOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
+  tokenVersion?: Prisma.SortOrder
+  mfaEnabled?: Prisma.SortOrder
+  mfaSecretEnc?: Prisma.SortOrder
+  mfaBackupCodesHash?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  tokenVersion?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
@@ -558,9 +653,12 @@ export type UserMaxOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
+  tokenVersion?: Prisma.SortOrder
+  mfaEnabled?: Prisma.SortOrder
+  mfaSecretEnc?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  tokenVersion?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -575,9 +673,12 @@ export type UserMinOrderByAggregateInput = {
   phone?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   lastLoginAt?: Prisma.SortOrder
+  tokenVersion?: Prisma.SortOrder
+  mfaEnabled?: Prisma.SortOrder
+  mfaSecretEnc?: Prisma.SortOrder
+  mfaVerifiedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-  tokenVersion?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
@@ -618,16 +719,16 @@ export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
 }
 
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
 export type IntFieldUpdateOperationsInput = {
   set?: number
   increment?: number
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type DateTimeFieldUpdateOperationsInput = {
+  set?: Date | string
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -664,12 +765,28 @@ export type UserCreateNestedOneWithoutRfqsCreatedInput = {
   connect?: Prisma.UserWhereUniqueInput
 }
 
+export type UserCreateNestedOneWithoutRankingsApprovedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRankingsApprovedInput, Prisma.UserUncheckedCreateWithoutRankingsApprovedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRankingsApprovedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
 export type UserUpdateOneRequiredWithoutRfqsCreatedNestedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutRfqsCreatedInput, Prisma.UserUncheckedCreateWithoutRfqsCreatedInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutRfqsCreatedInput
   upsert?: Prisma.UserUpsertWithoutRfqsCreatedInput
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRfqsCreatedInput, Prisma.UserUpdateWithoutRfqsCreatedInput>, Prisma.UserUncheckedUpdateWithoutRfqsCreatedInput>
+}
+
+export type UserUpdateOneWithoutRankingsApprovedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRankingsApprovedInput, Prisma.UserUncheckedCreateWithoutRankingsApprovedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRankingsApprovedInput
+  upsert?: Prisma.UserUpsertWithoutRankingsApprovedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRankingsApprovedInput, Prisma.UserUpdateWithoutRankingsApprovedInput>, Prisma.UserUncheckedUpdateWithoutRankingsApprovedInput>
 }
 
 export type UserCreateNestedOneWithoutNegotiationMessagesInput = {
@@ -688,6 +805,22 @@ export type UserUpdateOneWithoutNegotiationMessagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNegotiationMessagesInput, Prisma.UserUpdateWithoutNegotiationMessagesInput>, Prisma.UserUncheckedUpdateWithoutNegotiationMessagesInput>
 }
 
+export type UserCreateNestedOneWithoutEvaluatedRankingsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedCreateWithoutEvaluatedRankingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutEvaluatedRankingsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutEvaluatedRankingsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedCreateWithoutEvaluatedRankingsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutEvaluatedRankingsInput
+  upsert?: Prisma.UserUpsertWithoutEvaluatedRankingsInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutEvaluatedRankingsInput, Prisma.UserUpdateWithoutEvaluatedRankingsInput>, Prisma.UserUncheckedUpdateWithoutEvaluatedRankingsInput>
+}
+
 export type UserCreateNestedOneWithoutAuditActionsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutAuditActionsInput, Prisma.UserUncheckedCreateWithoutAuditActionsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutAuditActionsInput
@@ -704,6 +837,20 @@ export type UserUpdateOneWithoutAuditActionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAuditActionsInput, Prisma.UserUpdateWithoutAuditActionsInput>, Prisma.UserUncheckedUpdateWithoutAuditActionsInput>
 }
 
+export type UserCreateNestedOneWithoutNotificationsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutNotificationsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutNotificationsInput
+  upsert?: Prisma.UserUpsertWithoutNotificationsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UserUpdateWithoutNotificationsInput>, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -716,13 +863,20 @@ export type UserCreateWithoutSessionsInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -737,13 +891,20 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -774,13 +935,20 @@ export type UserUpdateWithoutSessionsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -795,13 +963,20 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVendorMembershipInput = {
@@ -816,13 +991,20 @@ export type UserCreateWithoutVendorMembershipInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVendorMembershipInput = {
@@ -837,13 +1019,20 @@ export type UserUncheckedCreateWithoutVendorMembershipInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVendorMembershipInput = {
@@ -874,13 +1063,20 @@ export type UserUpdateWithoutVendorMembershipInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVendorMembershipInput = {
@@ -895,13 +1091,20 @@ export type UserUncheckedUpdateWithoutVendorMembershipInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutRfqsCreatedInput = {
@@ -916,13 +1119,20 @@ export type UserCreateWithoutRfqsCreatedInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutRfqsCreatedInput = {
@@ -937,18 +1147,86 @@ export type UserUncheckedCreateWithoutRfqsCreatedInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutRfqsCreatedInput = {
   where: Prisma.UserWhereUniqueInput
   create: Prisma.XOR<Prisma.UserCreateWithoutRfqsCreatedInput, Prisma.UserUncheckedCreateWithoutRfqsCreatedInput>
+}
+
+export type UserCreateWithoutRankingsApprovedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutRankingsApprovedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutRankingsApprovedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRankingsApprovedInput, Prisma.UserUncheckedCreateWithoutRankingsApprovedInput>
 }
 
 export type UserUpsertWithoutRfqsCreatedInput = {
@@ -974,13 +1252,20 @@ export type UserUpdateWithoutRfqsCreatedInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
@@ -995,13 +1280,87 @@ export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserUpsertWithoutRankingsApprovedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRankingsApprovedInput, Prisma.UserUncheckedUpdateWithoutRankingsApprovedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRankingsApprovedInput, Prisma.UserUncheckedCreateWithoutRankingsApprovedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRankingsApprovedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRankingsApprovedInput, Prisma.UserUncheckedUpdateWithoutRankingsApprovedInput>
+}
+
+export type UserUpdateWithoutRankingsApprovedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNegotiationMessagesInput = {
@@ -1016,13 +1375,20 @@ export type UserCreateWithoutNegotiationMessagesInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
@@ -1037,13 +1403,20 @@ export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNegotiationMessagesInput = {
@@ -1074,13 +1447,20 @@ export type UserUpdateWithoutNegotiationMessagesInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
@@ -1095,13 +1475,148 @@ export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutEvaluatedRankingsInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutEvaluatedRankingsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedCreateWithoutEvaluatedRankingsInput>
+}
+
+export type UserUpsertWithoutEvaluatedRankingsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedUpdateWithoutEvaluatedRankingsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedCreateWithoutEvaluatedRankingsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutEvaluatedRankingsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedUpdateWithoutEvaluatedRankingsInput>
+}
+
+export type UserUpdateWithoutEvaluatedRankingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuditActionsInput = {
@@ -1116,13 +1631,20 @@ export type UserCreateWithoutAuditActionsInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuditActionsInput = {
@@ -1137,13 +1659,20 @@ export type UserUncheckedCreateWithoutAuditActionsInput = {
   phone?: string | null
   isActive?: boolean
   lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
-  tokenVersion?: number
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuditActionsInput = {
@@ -1174,13 +1703,20 @@ export type UserUpdateWithoutAuditActionsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditActionsInput = {
@@ -1195,11 +1731,146 @@ export type UserUncheckedUpdateWithoutAuditActionsInput = {
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutNotificationsInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutNotificationsInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutNotificationsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+}
+
+export type UserUpsertWithoutNotificationsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsInput, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutNotificationsInput, Prisma.UserUncheckedCreateWithoutNotificationsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutNotificationsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutNotificationsInput, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
+}
+
+export type UserUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutNotificationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1211,16 +1882,22 @@ export type UserUncheckedUpdateWithoutAuditActionsInput = {
 
 export type UserCountOutputType = {
   rfqsCreated: number
+  rankingsApproved: number
+  evaluatedRankings: number
   negotiationMessages: number
   auditActions: number
   sessions: number
+  notifications: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfqsCreated?: boolean | UserCountOutputTypeCountRfqsCreatedArgs
+  rankingsApproved?: boolean | UserCountOutputTypeCountRankingsApprovedArgs
+  evaluatedRankings?: boolean | UserCountOutputTypeCountEvaluatedRankingsArgs
   negotiationMessages?: boolean | UserCountOutputTypeCountNegotiationMessagesArgs
   auditActions?: boolean | UserCountOutputTypeCountAuditActionsArgs
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
+  notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
 }
 
 /**
@@ -1238,6 +1915,20 @@ export type UserCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
  */
 export type UserCountOutputTypeCountRfqsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.RfqWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRankingsApprovedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RfqWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountEvaluatedRankingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BidRankingWhereInput
 }
 
 /**
@@ -1261,6 +1952,13 @@ export type UserCountOutputTypeCountSessionsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.UserSessionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountNotificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NotificationWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1274,14 +1972,21 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   phone?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
+  tokenVersion?: boolean
+  mfaEnabled?: boolean
+  mfaSecretEnc?: boolean
+  mfaBackupCodesHash?: boolean
+  mfaVerifiedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  tokenVersion?: boolean
   rfqsCreated?: boolean | Prisma.User$rfqsCreatedArgs<ExtArgs>
+  rankingsApproved?: boolean | Prisma.User$rankingsApprovedArgs<ExtArgs>
+  evaluatedRankings?: boolean | Prisma.User$evaluatedRankingsArgs<ExtArgs>
   negotiationMessages?: boolean | Prisma.User$negotiationMessagesArgs<ExtArgs>
   auditActions?: boolean | Prisma.User$auditActionsArgs<ExtArgs>
   vendorMembership?: boolean | Prisma.User$vendorMembershipArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
+  notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1297,9 +2002,13 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   phone?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
+  tokenVersion?: boolean
+  mfaEnabled?: boolean
+  mfaSecretEnc?: boolean
+  mfaBackupCodesHash?: boolean
+  mfaVerifiedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  tokenVersion?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1314,9 +2023,13 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   phone?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
+  tokenVersion?: boolean
+  mfaEnabled?: boolean
+  mfaSecretEnc?: boolean
+  mfaBackupCodesHash?: boolean
+  mfaVerifiedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  tokenVersion?: boolean
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -1331,18 +2044,25 @@ export type UserSelectScalar = {
   phone?: boolean
   isActive?: boolean
   lastLoginAt?: boolean
+  tokenVersion?: boolean
+  mfaEnabled?: boolean
+  mfaSecretEnc?: boolean
+  mfaBackupCodesHash?: boolean
+  mfaVerifiedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
-  tokenVersion?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "buyerPermission" | "avatarUrl" | "jobTitle" | "phone" | "isActive" | "lastLoginAt" | "createdAt" | "updatedAt" | "tokenVersion", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "buyerPermission" | "avatarUrl" | "jobTitle" | "phone" | "isActive" | "lastLoginAt" | "tokenVersion" | "mfaEnabled" | "mfaSecretEnc" | "mfaBackupCodesHash" | "mfaVerifiedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfqsCreated?: boolean | Prisma.User$rfqsCreatedArgs<ExtArgs>
+  rankingsApproved?: boolean | Prisma.User$rankingsApprovedArgs<ExtArgs>
+  evaluatedRankings?: boolean | Prisma.User$evaluatedRankingsArgs<ExtArgs>
   negotiationMessages?: boolean | Prisma.User$negotiationMessagesArgs<ExtArgs>
   auditActions?: boolean | Prisma.User$auditActionsArgs<ExtArgs>
   vendorMembership?: boolean | Prisma.User$vendorMembershipArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
+  notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1352,10 +2072,13 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   name: "User"
   objects: {
     rfqsCreated: Prisma.$RfqPayload<ExtArgs>[]
+    rankingsApproved: Prisma.$RfqPayload<ExtArgs>[]
+    evaluatedRankings: Prisma.$BidRankingPayload<ExtArgs>[]
     negotiationMessages: Prisma.$NegotiationMessagePayload<ExtArgs>[]
     auditActions: Prisma.$AuditLogPayload<ExtArgs>[]
     vendorMembership: Prisma.$VendorMemberPayload<ExtArgs> | null
     sessions: Prisma.$UserSessionPayload<ExtArgs>[]
+    notifications: Prisma.$NotificationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1363,18 +2086,25 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     name: string
     passwordHash: string
     role: $Enums.UserRole
-    /**
-     * Only populated when role = BUYER. Vendors have a single access level.
-     */
     buyerPermission: $Enums.BuyerPermission
     avatarUrl: string | null
     jobTitle: string | null
     phone: string | null
     isActive: boolean
     lastLoginAt: Date | null
+    tokenVersion: number
+    mfaEnabled: boolean
+    /**
+     * AES-256-GCM encrypted TOTP secret (present during pending setup or when enabled)
+     */
+    mfaSecretEnc: string | null
+    /**
+     * SHA-256 hashes of one-time recovery codes
+     */
+    mfaBackupCodesHash: runtime.JsonValue | null
+    mfaVerifiedAt: Date | null
     createdAt: Date
     updatedAt: Date
-    tokenVersion: number
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -1770,10 +2500,13 @@ readonly fields: UserFieldRefs;
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   rfqsCreated<T extends Prisma.User$rfqsCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rfqsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  rankingsApproved<T extends Prisma.User$rankingsApprovedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rankingsApprovedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  evaluatedRankings<T extends Prisma.User$evaluatedRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$evaluatedRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BidRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   negotiationMessages<T extends Prisma.User$negotiationMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$negotiationMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NegotiationMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditActions<T extends Prisma.User$auditActionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditActionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   vendorMembership<T extends Prisma.User$vendorMembershipArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vendorMembershipArgs<ExtArgs>>): Prisma.Prisma__VendorMemberClient<runtime.Types.Result.GetResult<Prisma.$VendorMemberPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1814,9 +2547,13 @@ export interface UserFieldRefs {
   readonly phone: Prisma.FieldRef<"User", 'String'>
   readonly isActive: Prisma.FieldRef<"User", 'Boolean'>
   readonly lastLoginAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly tokenVersion: Prisma.FieldRef<"User", 'Int'>
+  readonly mfaEnabled: Prisma.FieldRef<"User", 'Boolean'>
+  readonly mfaSecretEnc: Prisma.FieldRef<"User", 'String'>
+  readonly mfaBackupCodesHash: Prisma.FieldRef<"User", 'Json'>
+  readonly mfaVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
-  readonly tokenVersion: Prisma.FieldRef<"User", 'Int'>
 }
     
 
@@ -2234,6 +2971,54 @@ export type User$rfqsCreatedArgs<ExtArgs extends runtime.Types.Extensions.Intern
 }
 
 /**
+ * User.rankingsApproved
+ */
+export type User$rankingsApprovedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Rfq
+   */
+  select?: Prisma.RfqSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Rfq
+   */
+  omit?: Prisma.RfqOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RfqInclude<ExtArgs> | null
+  where?: Prisma.RfqWhereInput
+  orderBy?: Prisma.RfqOrderByWithRelationInput | Prisma.RfqOrderByWithRelationInput[]
+  cursor?: Prisma.RfqWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RfqScalarFieldEnum | Prisma.RfqScalarFieldEnum[]
+}
+
+/**
+ * User.evaluatedRankings
+ */
+export type User$evaluatedRankingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BidRanking
+   */
+  select?: Prisma.BidRankingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BidRanking
+   */
+  omit?: Prisma.BidRankingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BidRankingInclude<ExtArgs> | null
+  where?: Prisma.BidRankingWhereInput
+  orderBy?: Prisma.BidRankingOrderByWithRelationInput | Prisma.BidRankingOrderByWithRelationInput[]
+  cursor?: Prisma.BidRankingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BidRankingScalarFieldEnum | Prisma.BidRankingScalarFieldEnum[]
+}
+
+/**
  * User.negotiationMessages
  */
 export type User$negotiationMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2322,6 +3107,30 @@ export type User$sessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.UserSessionScalarFieldEnum | Prisma.UserSessionScalarFieldEnum[]
+}
+
+/**
+ * User.notifications
+ */
+export type User$notificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Notification
+   */
+  select?: Prisma.NotificationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Notification
+   */
+  omit?: Prisma.NotificationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NotificationInclude<ExtArgs> | null
+  where?: Prisma.NotificationWhereInput
+  orderBy?: Prisma.NotificationOrderByWithRelationInput | Prisma.NotificationOrderByWithRelationInput[]
+  cursor?: Prisma.NotificationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NotificationScalarFieldEnum | Prisma.NotificationScalarFieldEnum[]
 }
 
 /**

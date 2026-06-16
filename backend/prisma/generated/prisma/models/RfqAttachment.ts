@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model RfqAttachment
- * Document attached by the buyer to an RFQ (specs, BOQ, T&Cs, drawings).
+ * 
  */
 export type RfqAttachmentModel = runtime.Types.Result.DefaultSelection<Prisma.$RfqAttachmentPayload>
 
@@ -670,9 +670,6 @@ export type $RfqAttachmentPayload<ExtArgs extends runtime.Types.Extensions.Inter
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     rfqId: string
-    /**
-     * e.g. "Technical Specification" | "Bill of Quantities" | "Terms & Conditions" | "Drawing"
-     */
     documentType: string
     displayName: string
     fileUrl: string

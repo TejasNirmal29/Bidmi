@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model PurchaseOrderDocument
- * Documents attached to a PO: signed copies, delivery challans, invoices, GRNs.
+ * 
  */
 export type PurchaseOrderDocumentModel = runtime.Types.Result.DefaultSelection<Prisma.$PurchaseOrderDocumentPayload>
 
@@ -670,17 +670,11 @@ export type $PurchaseOrderDocumentPayload<ExtArgs extends runtime.Types.Extensio
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     purchaseOrderId: string
-    /**
-     * "Signed PO" | "Delivery Challan" | "Vendor Invoice" | "Goods Receipt Note"
-     */
     documentType: string
     displayName: string
     fileUrl: string
     fileSizeBytes: number | null
     mimeType: string | null
-    /**
-     * null = uploaded by a buyer user; set = uploaded by vendor via portal
-     */
     uploadedByUserId: string | null
     uploadedAt: Date
   }, ExtArgs["result"]["purchaseOrderDocument"]>

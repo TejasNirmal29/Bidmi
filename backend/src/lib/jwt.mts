@@ -3,11 +3,13 @@ import type {
   JWTPayload,
   RefreshTokenPayload,
   PasswordResetTokenPayload,
+  MfaPendingTokenPayload,
 } from "@/modules/auth/interface.mts";
 import {
   ACCESS_TOKEN_EXPIRY_SECONDS,
   REFRESH_TOKEN_EXPIRY_SECONDS,
   PASSWORD_RESET_TOKEN_EXPIRY_SECONDS,
+  MFA_PENDING_TOKEN_EXPIRY_SECONDS,
 } from "@/constants/main.mts";
 
 // ─── Typed error classes ──────────────────────────────────────────────────────
@@ -41,12 +43,20 @@ function validateExpiry(value: string, key: string): string {
   return value;
 }
 
+const isSecureRuntime =
+  (process.env.NODE_ENV ?? "development") === "production" ||
+  process.env.NODE_ENV === "staging";
+
 const ACCESS_SECRET = env("JWT_SECRET");
-const REFRESH_SECRET = env("JWT_REFRESH_SECRET", env("JWT_SECRET"));
-const RESET_SECRET = env("JWT_RESET_SECRET", env("JWT_SECRET"));
+const REFRESH_SECRET = isSecureRuntime
+  ? env("JWT_REFRESH_SECRET")
+  : env("JWT_REFRESH_SECRET", env("JWT_SECRET"));
+const RESET_SECRET = isSecureRuntime
+  ? env("JWT_RESET_SECRET")
+  : env("JWT_RESET_SECRET", env("JWT_SECRET"));
 
 const ACCESS_EXPIRY = validateExpiry(
-  env("JWT_EXPIRATION", "8h"),
+  env("JWT_EXPIRATION", "15m"),
   "JWT_EXPIRATION",
 );
 const REFRESH_EXPIRY = validateExpiry(
@@ -56,6 +66,10 @@ const REFRESH_EXPIRY = validateExpiry(
 const RESET_EXPIRY = validateExpiry(
   env("PASSWORD_RESET_EXPIRATION", "5m"),
   "PASSWORD_RESET_EXPIRATION",
+);
+const MFA_PENDING_EXPIRY = validateExpiry(
+  env("MFA_PENDING_EXPIRATION", "10m"),
+  "MFA_PENDING_EXPIRATION",
 );
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -134,6 +148,23 @@ class JWTService {
     return decoded;
   }
 
+  static signMfaPendingToken(
+    payload: Omit<MfaPendingTokenPayload, "type">,
+  ): string {
+    const body: MfaPendingTokenPayload = { ...payload, type: "mfa_pending" };
+    return sign(body as object, RESET_SECRET, {
+      expiresIn: MFA_PENDING_EXPIRY as SignOptions["expiresIn"],
+    });
+  }
+
+  static verifyMfaPendingToken(token: string): MfaPendingTokenPayload {
+    const decoded = verify<MfaPendingTokenPayload>(token, RESET_SECRET);
+    if (decoded.type !== "mfa_pending") {
+      throw new TokenInvalidAuthError("Invalid token type");
+    }
+    return decoded;
+  }
+
   // ── Helpers ──────────────────────────────────────────────────────────────────
 
   static get accessTokenExpirySeconds(): number {
@@ -146,6 +177,10 @@ class JWTService {
 
   static get resetTokenExpirySeconds(): number {
     return PASSWORD_RESET_TOKEN_EXPIRY_SECONDS;
+  }
+
+  static get mfaPendingTokenExpirySeconds(): number {
+    return MFA_PENDING_TOKEN_EXPIRY_SECONDS;
   }
 }
 

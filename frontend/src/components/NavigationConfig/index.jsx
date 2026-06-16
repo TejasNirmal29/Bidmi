@@ -6,6 +6,9 @@ import {
   BarChartOutlined,
   SettingOutlined,
   AuditOutlined,
+  UsergroupAddOutlined,
+  MessageOutlined,
+  ShoppingOutlined,
 } from "@ant-design/icons";
 
 export const NAV_CONFIG = {
@@ -17,6 +20,7 @@ export const NAV_CONFIG = {
       {
         key: "create-bid",
         label: "Create Bid",
+        desc: "Start a new RFQ",
         icon: <PlusCircleOutlined />,
         path: "/buyer/create-bid",
         color: "#2563eb",
@@ -24,6 +28,7 @@ export const NAV_CONFIG = {
       {
         key: "all-bids",
         label: "All Bids",
+        desc: "View and manage RFQs",
         icon: <FileTextOutlined />,
         path: "/buyer/all-bids",
         color: "#7c3aed",
@@ -33,11 +38,21 @@ export const NAV_CONFIG = {
         label: "Vendors",
         icon: <TeamOutlined />,
         path: "/buyer/vendors",
+        desc: "Directory & onboarding",
         color: "#10b981",
+      },
+      {
+        key: "teamManagement",
+        label: "Team Management",
+        icon: <UsergroupAddOutlined />,
+        path: "/buyer/team",
+        desc: "Internal buyer users",
+        color: "#8b5cf6",
       },
       {
         key: "reports",
         label: "Reports",
+        desc: "Procurement analytics & insights",
         icon: <BarChartOutlined />,
         path: "/buyer/reports",
         color: "#f97316",
@@ -67,24 +82,51 @@ export const NAV_CONFIG = {
       {
         key: "all-bids",
         label: "All Bids",
+        desc: "View invited RFQs",
         icon: <FileTextOutlined />,
         path: "/vendor/all-bids",
         color: "#2563eb",
       },
       {
-        key: "reports",
-        label: "Reports",
-        icon: <BarChartOutlined />,
-        path: "/vendor/reports",
+        key: "negotiations",
+        label: "Negotiations",
+        desc: "Private buyer threads",
+        icon: <MessageOutlined />,
+        path: "/vendor/negotiations",
+        color: "#7c3aed",
+      },
+      {
+        key: "purchase-orders",
+        label: "Purchase Orders",
+        desc: "Issued POs and acknowledgements",
+        icon: <ShoppingOutlined />,
+        path: "/vendor/purchase-orders",
         color: "#10b981",
       },
       {
-        key: "settings",
-        label: "Settings",
+        key: "reports",
+        label: "Reports",
+        desc: "Bid performance & analytics",
+        icon: <BarChartOutlined />,
+        path: "/vendor/reports",
+        color: "#f97316",
+      },
+      {
+        key: "profile",
+        label: "Company Profile",
+        desc: "Organization details & documents",
         icon: <SettingOutlined />,
-        path: "/vendor/settings",
+        path: "/vendor/profile",
         color: "#64748b",
       },
     ],
   },
 };
+
+/** Shared nav item lookup for consistent icons/labels across pages. */
+export function getNavItem(role, key) {
+  return NAV_CONFIG[role]?.items?.find((item) => item.key === key) ?? null;
+}
+
+export const BUYER_CREATE_BID = getNavItem("buyer", "create-bid");
+export const BUYER_ALL_BIDS = getNavItem("buyer", "all-bids");

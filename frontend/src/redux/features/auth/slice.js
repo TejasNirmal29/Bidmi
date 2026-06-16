@@ -39,6 +39,7 @@ const initialState = {
   user: null,
   error: null,
   success: null,
+  mfaPending: null,
 };
 
 // ─── Thunks ───────────────────────────────────────────────────────────────────
@@ -116,14 +117,26 @@ export const changePassword = createAsyncThunk(
  * Keeps the two cases in sync without duplicating logic.
  */
 function applyLoginSuccess(state, action) {
-  const { user, tokens } = action.payload.data;
+  const payload = action.payload.data;
+  if (payload.mfaRequired || payload.mfaSetupRequired) {
+    state.loading = false;
+    state.error = null;
+    state.mfaPending = {
+      mfaToken: payload.mfaToken,
+      mfaRequired: Boolean(payload.mfaRequired),
+      mfaSetupRequired: Boolean(payload.mfaSetupRequired),
+      user: payload.user,
+    };
+    return;
+  }
+
+  const { user, tokens } = payload;
   state.loading = false;
   state.error = null;
   state.user = user;
   state.accessToken = tokens.accessToken;
   state.refreshToken = tokens.refreshToken;
-  // redux-persist writes to localStorage automatically — do NOT call
-  // localStorage.setItem here.
+  state.mfaPending = null;
 }
 
 // ─── Slice ────────────────────────────────────────────────────────────────────
@@ -144,6 +157,7 @@ const authSlice = createSlice({
       state.user = null;
       state.error = null;
       state.success = null;
+      state.mfaPending = null;
     },
 
     /**
@@ -168,6 +182,16 @@ const authSlice = createSlice({
       const { accessToken, refreshToken: newRefreshToken } = action.payload;
       state.accessToken = accessToken;
       state.refreshToken = newRefreshToken;
+    },
+
+    mfaLoginComplete: (state, action) => {
+      const { user, tokens } = action.payload;
+      state.loading = false;
+      state.error = null;
+      state.user = user;
+      state.accessToken = tokens.accessToken;
+      state.refreshToken = tokens.refreshToken;
+      state.mfaPending = null;
     },
   },
 
@@ -261,7 +285,7 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, updateUser, clearMessages, tokenRefreshed } =
+export const { logout, updateUser, clearMessages, tokenRefreshed, mfaLoginComplete } =
   authSlice.actions;
 
 export default authSlice;

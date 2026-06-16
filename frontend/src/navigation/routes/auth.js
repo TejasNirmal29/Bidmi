@@ -19,17 +19,23 @@ const authRoutes = [
     protected: false,
   },
 
-  // {
-  //   path: "/auth/reset-password",
-  //   component: lazy(() => import("@views/Auth/ResetPassword")),
-  //   protected: false,
-  // },
+  {
+    path: "/auth/reset-password",
+    component: lazy(() => import("@views/Auth/ResetPassword")),
+    protected: false,
+  },
 
-  // {
-  //   path: "/auth/change-password",
-  //   component: lazy(() => import("@views/Auth/ChangePassword")),
-  //   protected: true,
-  // },
+  {
+    path: "/auth/buyer-mfa",
+    component: lazy(() => import("@views/Auth/BuyerMfa")),
+    protected: false,
+  },
+
+  {
+    path: "/auth/vendor-mfa",
+    component: lazy(() => import("@views/Auth/VendorMfa")),
+    protected: false,
+  },
 
   {
     path: "/auth/logout",

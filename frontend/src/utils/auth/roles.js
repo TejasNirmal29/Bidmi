@@ -27,16 +27,67 @@ export function getSettingsPathForUser(user) {
   return BUYER_LOGIN_PATH;
 }
 
+export function getBuyerPermission(user) {
+  return user?.buyerPermission ?? null;
+}
+
+export function isBuyerAdmin(user) {
+  return getBuyerPermission(user) === "PROCUREMENT_ADMIN";
+}
+
+export function isBuyerViewer(user) {
+  return getBuyerPermission(user) === "VIEWER";
+}
+
+export function canAdminRfqActions(user) {
+  return isBuyerAdmin(user);
+}
+
 export function canCreateRfq(user) {
-  const permission = user?.buyerPermission;
+  const permission = getBuyerPermission(user);
   return permission && permission !== "VIEWER";
 }
 
 export function canManageRfqLifecycle(user) {
-  const permission = user?.buyerPermission;
-  return (
-    permission === "PROCUREMENT_ADMIN" || permission === "PROCUREMENT_STAFF"
-  );
+  const permission = getBuyerPermission(user);
+  return permission === "PROCUREMENT_ADMIN" || permission === "PROCUREMENT_STAFF";
+}
+
+export function canManageVendors(user) {
+  return canCreateRfq(user);
+}
+
+export function canAccessTeamManagement(user) {
+  return isBuyerAdmin(user);
+}
+
+export function canAccessSettings(user) {
+  return normalizeRole(user?.role) === "BUYER";
+}
+
+export function canManageMfaPolicy(user) {
+  return isBuyerAdmin(user);
+}
+
+export function canAccessAuditLogs(user) {
+  return isBuyerAdmin(user);
+}
+
+/** Filter buyer home nav cards by role. */
+export function filterBuyerNavItems(items = [], user) {
+  const permission = getBuyerPermission(user);
+
+  return items.filter((item) => {
+    if (permission === "VIEWER") {
+      return ["all-bids", "vendors", "reports", "settings"].includes(item.key);
+    }
+
+    if (permission === "PROCUREMENT_STAFF") {
+      return !["teamManagement", "audit-logs"].includes(item.key);
+    }
+
+    return true;
+  });
 }
 
 export function getSelectedNavKey(pathname, navItems = []) {

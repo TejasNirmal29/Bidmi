@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Alert,
@@ -11,17 +11,22 @@ import {
   Form,
   Input,
   InputNumber,
+  Radio,
   Row,
+  Segmented,
   Select,
   Space,
   Steps,
   Switch,
+  Spin,
+  Tag,
   Typography,
 } from "antd";
 import {
   ArrowLeftOutlined,
   CheckOutlined,
   DeleteOutlined,
+  FileTextOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -30,21 +35,29 @@ import PageShell from "@layouts/PageShell";
 import { useNotifier } from "@components/NotificationProvider";
 import {
   BUYER_ROUTES,
-  CURRENCIES,
-  DEPARTMENTS,
   RFQ_CATEGORIES,
-  TIMER_UNITS,
-  UOM_OPTIONS,
 } from "@constants/buyer";
 import {
+  RfqType,
+  VendorSelectionMode,
+  getModesForRfqType,
+} from "@constants/rfq";
+import vendorOptionsAPI from "@services/optionsApi";
+import rfqOptionsAPI from "@services/rfqOptionsApi";
+import {
   useCreateRfqMutation,
-  useListVendorsQuery,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useDebouncedValue from "@hooks/useDebouncedValue";
 import { buildCreateRfqPayload } from "@utils/buyer/format";
+import { buildDefaultVendorRequirements } from "@utils/documents";
 import { validateCreateRfqForm } from "@utils/buyer/validation";
 import Helpers from "@helpers/common";
+import DocumentUploads, {
+  BUYER_DOC_TYPES,
+  BUYER_REQUIRED_TYPES,
+  validateDocuments,
+} from "@components/common/DocumentUploads";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -54,6 +67,7 @@ const STEPS = [
   { title: "Vendors" },
   { title: "Line Items" },
   { title: "Options" },
+  { title: "Documents" },
   { title: "Review" },
 ];
 
@@ -69,38 +83,250 @@ const defaultLineItem = () => ({
 export default function CreateBid() {
   const navigate = useNavigate();
   const notify = useNotifier();
-  const { skipQuery, canCreateRfq } = useBuyerAuth();
+  const { skipQuery, canCreateRfq, profileLoading } = useBuyerAuth();
   const [step, setStep] = useState(0);
   const [vendorSearch, setVendorSearch] = useState("");
   const debouncedVendorSearch = useDebouncedValue(vendorSearch);
   const [selectedVendorIds, setSelectedVendorIds] = useState([]);
   const [lineItems, setLineItems] = useState([defaultLineItem()]);
+  const [vendorList, setVendorList] = useState([]);
+  const [vendorsLoading, setVendorsLoading] = useState(false);
+  const [selectionModes, setSelectionModes] = useState([]);
+  const [vendorInviteCategory, setVendorInviteCategory] = useState("");
+  const [rfqOptions, setRfqOptions] = useState({
+    departments: [],
+    categories: [],
+    currencies: [],
+    uomOptions: [],
+    timerUnits: [],
+    buyerDocumentTypes: [],
+    vendorDocumentTypes: [],
+    defaultBuyerRequired: [],
+    defaultVendorRequired: [],
+  });
   const [form, setForm] = useState({
     title: "",
     description: "",
     category: RFQ_CATEGORIES[0],
-    requestingDept: DEPARTMENTS[0],
+    requestingDept: "",
     projectReference: "",
     currency: "INR",
     deliveryLocation: "",
     submissionDeadline: null,
     expectedDelivery: null,
+    rfqType: RfqType.PRIVATE,
+    vendorSelectionMode: VendorSelectionMode.SPECIFIC,
     allowQuotationRevisions: true,
     allowClarifications: true,
     isBlindBidding: false,
     isMultiRoundNegotiation: false,
+    negotiationMaxRounds: 3,
     requireTechnicalBid: false,
     timerDurationValue: 7,
     timerDurationUnit: "DAYS",
   });
 
-  const { data: vendorsData, isLoading: vendorsLoading } = useListVendorsQuery(
-    { limit: 100, search: debouncedVendorSearch || undefined },
-    { skip: skipQuery },
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [
+        departments,
+        categories,
+        currencies,
+        uomOptions,
+        timerUnits,
+        modes,
+        buyerDocumentTypes,
+        vendorDocumentTypes,
+        defaultBuyerRequired,
+        defaultVendorRequired,
+      ] = await Promise.all([
+        rfqOptionsAPI.getDepartments(),
+        rfqOptionsAPI.getCategories(),
+        rfqOptionsAPI.getCurrencies(),
+        rfqOptionsAPI.getUomOptions(),
+        rfqOptionsAPI.getTimerUnits(),
+        vendorOptionsAPI.getSelectionModes(RfqType.PRIVATE),
+        rfqOptionsAPI.getBuyerDocumentTypes(),
+        rfqOptionsAPI.getVendorDocumentTypes(),
+        rfqOptionsAPI.getDefaultBuyerRequired(),
+        rfqOptionsAPI.getDefaultVendorRequired(),
+      ]);
+      if (!active) return;
+      setRfqOptions({
+        departments,
+        categories,
+        currencies,
+        uomOptions,
+        timerUnits,
+        buyerDocumentTypes,
+        vendorDocumentTypes,
+        defaultBuyerRequired,
+        defaultVendorRequired,
+      });
+      setSelectionModes(modes);
+      setForm((prev) => ({
+        ...prev,
+        requestingDept: departments[0]?.value ?? prev.requestingDept,
+        category: categories[0]?.value ?? prev.category,
+        currency: currencies[0]?.value ?? prev.currency,
+      }));
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const modes = await vendorOptionsAPI.getSelectionModes(form.rfqType);
+      if (!active) return;
+      setSelectionModes(modes);
+      if (!modes.some((mode) => mode.value === form.vendorSelectionMode)) {
+        setField("vendorSelectionMode", modes[0]?.value ?? VendorSelectionMode.SPECIFIC);
+        setSelectedVendorIds([]);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [form.rfqType]);
+
+  useEffect(() => {
+    const mode = form.vendorSelectionMode;
+    if (
+      mode !== VendorSelectionMode.SPECIFIC &&
+      mode !== VendorSelectionMode.SEALED
+    ) {
+      return;
+    }
+    let active = true;
+    setVendorsLoading(true);
+    vendorOptionsAPI
+      .getAllVendors(debouncedVendorSearch)
+      .then((rows) => {
+        if (active) setVendorList(rows);
+      })
+      .finally(() => {
+        if (active) setVendorsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [form.vendorSelectionMode, debouncedVendorSearch]);
+
+  useEffect(() => {
+    if (form.vendorSelectionMode !== VendorSelectionMode.CATEGORY) return;
+    if (!vendorInviteCategory) {
+      setVendorList([]);
+      return;
+    }
+    let active = true;
+    setVendorsLoading(true);
+    vendorOptionsAPI
+      .getVendorsByCategory(vendorInviteCategory)
+      .then((rows) => {
+        if (!active) return;
+        setVendorList(rows);
+        setSelectedVendorIds(rows.map((vendor) => vendor.id));
+      })
+      .finally(() => {
+        if (active) setVendorsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [form.vendorSelectionMode, vendorInviteCategory]);
+
+  useEffect(() => {
+    if (form.vendorSelectionMode === VendorSelectionMode.SEALED) {
+      setField("isBlindBidding", true);
+    }
+    if (
+      form.vendorSelectionMode === VendorSelectionMode.OPEN &&
+      form.rfqType === RfqType.PUBLIC
+    ) {
+      setSelectedVendorIds([]);
+    }
+  }, [form.vendorSelectionMode, form.rfqType]);
+
+  const [documents, setDocuments] = useState([]);
+  const [buyerRequiredTypes, setBuyerRequiredTypes] = useState(BUYER_REQUIRED_TYPES);
+  const [vendorDocRequirements, setVendorDocRequirements] = useState([]);
+  const buyerDocTypes = useMemo(
+    () =>
+      rfqOptions.buyerDocumentTypes?.length
+        ? rfqOptions.buyerDocumentTypes.map((row) => row.value ?? row)
+        : BUYER_DOC_TYPES,
+    [rfqOptions.buyerDocumentTypes],
   );
+  const vendorDocTypes = useMemo(
+    () =>
+      rfqOptions.vendorDocumentTypes?.length
+        ? rfqOptions.vendorDocumentTypes.map((row) => row.value ?? row)
+        : [],
+    [rfqOptions.vendorDocumentTypes],
+  );
+
+  useEffect(() => {
+    if (!rfqOptions.defaultBuyerRequired?.length) return;
+    setBuyerRequiredTypes(rfqOptions.defaultBuyerRequired);
+  }, [rfqOptions.defaultBuyerRequired]);
+
+  useEffect(() => {
+    if (!vendorDocTypes.length) return;
+    setVendorDocRequirements(
+      buildDefaultVendorRequirements(
+        vendorDocTypes,
+        form.requireTechnicalBid,
+        rfqOptions.defaultVendorRequired ?? [],
+      ),
+    );
+  }, [
+    vendorDocTypes,
+    form.requireTechnicalBid,
+    rfqOptions.defaultVendorRequired,
+  ]);
+
+  useEffect(() => {
+    if (!form.requireTechnicalBid) return;
+    setVendorDocRequirements((prev) =>
+      prev.map((row) =>
+        row.documentType === "Technical Proposal"
+          ? { ...row, enabled: true, isRequired: true, isTechnical: true }
+          : row,
+      ),
+    );
+  }, [form.requireTechnicalBid]);
+
+  const enabledVendorRequirements = useMemo(
+    () => vendorDocRequirements.filter((row) => row.enabled !== false),
+    [vendorDocRequirements],
+  );
+
+  const requiredVendorRequirements = useMemo(
+    () => enabledVendorRequirements.filter((row) => row.isRequired),
+    [enabledVendorRequirements],
+  );
+
+  const { missing: missingDocs } = validateDocuments(
+    documents,
+    buyerRequiredTypes,
+  );
+
   const [createRfq, { isLoading: creating }] = useCreateRfqMutation();
 
-  const vendors = vendorsData?.data ?? [];
+  const currentModeMeta = useMemo(
+    () =>
+      selectionModes.find((mode) => mode.value === form.vendorSelectionMode) ??
+      getModesForRfqType(form.rfqType).find(
+        (mode) => mode.value === form.vendorSelectionMode,
+      ),
+    [selectionModes, form.rfqType, form.vendorSelectionMode],
+  );
+
+  const vendors = vendorList;
 
   const setField = (key, value) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -124,15 +350,27 @@ export default function CreateBid() {
   const stepValidators = useMemo(
     () => [
       () => form.title.trim().length >= 5 && form.submissionDeadline,
-      () => selectedVendorIds.length > 0,
+      () =>
+        !currentModeMeta?.requiresVendorList || selectedVendorIds.length > 0,
       () =>
         lineItems.some(
           (item) => item.name?.trim() && item.name.trim().length >= 2,
         ),
       () => true,
+      () =>
+        missingDocs.length === 0 &&
+        enabledVendorRequirements.length > 0,
       () => validationErrors.length === 0,
     ],
-    [form, selectedVendorIds, lineItems, validationErrors],
+    [
+      form,
+      selectedVendorIds,
+      lineItems,
+      validationErrors,
+      missingDocs,
+      currentModeMeta,
+      enabledVendorRequirements.length,
+    ],
   );
 
   const canProceed = stepValidators[step]();
@@ -159,6 +397,12 @@ export default function CreateBid() {
         form,
         lineItems.filter((item) => item.name?.trim()),
         selectedVendorIds,
+        documents,
+        {
+          buyerDocTypes,
+          buyerRequiredTypes,
+          vendorRequirements: vendorDocRequirements,
+        },
       );
       const result = await createRfq(payload).unwrap();
       notify("success", {
@@ -176,6 +420,21 @@ export default function CreateBid() {
 
   const renderBasicInfo = () => (
     <Card title="RFQ Details" style={{ borderRadius: 12 }}>
+      <Form.Item label="RFQ Visibility" style={{ marginBottom: 20 }}>
+        <Segmented
+          value={form.rfqType}
+          onChange={(value) => setField("rfqType", value)}
+          options={[
+            { label: "Private", value: RfqType.PRIVATE },
+            { label: "Public", value: RfqType.PUBLIC },
+          ]}
+        />
+        <Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
+          {form.rfqType === RfqType.PRIVATE
+            ? "Only invited vendors will ever see this RFQ."
+            : "All vendors can discover and respond to this RFQ."}
+        </Text>
+      </Form.Item>
       <Row gutter={[16, 8]}>
         <Col span={24}>
           <Form.Item label="RFQ Title" required>
@@ -202,7 +461,7 @@ export default function CreateBid() {
             <Select
               value={form.category}
               onChange={(v) => setField("category", v)}
-              options={RFQ_CATEGORIES.map((c) => ({ value: c, label: c }))}
+              options={rfqOptions.categories}
             />
           </Form.Item>
         </Col>
@@ -211,7 +470,7 @@ export default function CreateBid() {
             <Select
               value={form.requestingDept}
               onChange={(v) => setField("requestingDept", v)}
-              options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+              options={rfqOptions.departments}
             />
           </Form.Item>
         </Col>
@@ -220,7 +479,7 @@ export default function CreateBid() {
             <Select
               value={form.currency}
               onChange={(v) => setField("currency", v)}
-              options={CURRENCIES.map((c) => ({ value: c, label: c }))}
+              options={rfqOptions.currencies}
             />
           </Form.Item>
         </Col>
@@ -265,67 +524,167 @@ export default function CreateBid() {
 
   const renderVendors = () => (
     <Card
-      title="Invite Vendors"
+      title="Vendor Selection"
       loading={vendorsLoading}
       style={{ borderRadius: 12 }}
-      extra={<Text type="secondary">{selectedVendorIds.length} selected</Text>}
-    >
-      <Input.Search
-        placeholder="Search vendors..."
-        value={vendorSearch}
-        onChange={(e) => setVendorSearch(e.target.value)}
-        onSearch={setVendorSearch}
-        style={{ marginBottom: 16 }}
-        allowClear
-      />
-      <Space direction="vertical" style={{ width: "100%" }} size={8}>
-        {vendors.length === 0 ? (
-          <Alert type="info" message="No active vendors found." showIcon />
+      extra={
+        currentModeMeta?.requiresVendorList ? (
+          <Text type="secondary">{selectedVendorIds.length} selected</Text>
         ) : (
-          vendors.map((vendor) => (
-            <Card
-              key={vendor.id}
-              size="small"
-              hoverable
-              onClick={() => toggleVendor(vendor.id)}
-              style={{
-                borderColor: selectedVendorIds.includes(vendor.id)
-                  ? "#1677ff"
-                  : undefined,
-                background: selectedVendorIds.includes(vendor.id)
-                  ? "#e6f4ff"
-                  : undefined,
-              }}
-            >
-              <Flex justify="space-between" align="center">
-                <Space>
-                  <span onClick={(e) => e.stopPropagation()}>
-                    <Checkbox
-                      checked={selectedVendorIds.includes(vendor.id)}
-                      onChange={() => toggleVendor(vendor.id)}
-                    />
-                  </span>
-                  <div>
-                    <Text strong>{vendor.tradingName}</Text>
-                    <br />
-                    <Text type="secondary" style={{ fontSize: 12 }}>
-                      {vendor.vendorCode} · {vendor.supplyCategory}
-                      {vendor.city ? ` · ${vendor.city}` : ""}
-                    </Text>
-                  </div>
-                </Space>
-                <Text type="secondary">★ {vendor.rating ?? "—"}</Text>
-              </Flex>
-            </Card>
-          ))
+          <Tag color="blue">Open to all vendors</Tag>
+        )
+      }
+    >
+      <Form.Item label="Selection mode" style={{ marginBottom: 16 }}>
+        <Radio.Group
+          value={form.vendorSelectionMode}
+          onChange={(event) => {
+            const nextMode = event.target.value;
+            setField("vendorSelectionMode", nextMode);
+            const meta = selectionModes.find((mode) => mode.value === nextMode);
+            if (meta) setField("rfqType", meta.rfqType);
+            if (!meta?.requiresVendorList) setSelectedVendorIds([]);
+          }}
+        >
+          <Space direction="vertical">
+            {selectionModes.map((mode) => (
+              <Radio key={mode.value} value={mode.value}>
+                <Text strong>{mode.label}</Text>
+                <br />
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {mode.description}
+                </Text>
+              </Radio>
+            ))}
+          </Space>
+        </Radio.Group>
+      </Form.Item>
+
+      {form.vendorSelectionMode === VendorSelectionMode.CATEGORY && (
+        <Form.Item label="Supply category" style={{ marginBottom: 16 }}>
+          <Select
+            placeholder="Select category to auto-invite vendors"
+            value={vendorInviteCategory || undefined}
+            onChange={setVendorInviteCategory}
+            options={rfqOptions.categories}
+          />
+        </Form.Item>
+      )}
+
+      {form.vendorSelectionMode === VendorSelectionMode.OPEN && (
+        <Alert
+          type="info"
+          showIcon
+          title="This RFQ will appear in every vendor's Invitations tab once published."
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
+      {form.vendorSelectionMode === VendorSelectionMode.SEALED && (
+        <Alert
+          type="warning"
+          showIcon
+          title="Sealed bidding enabled"
+          description="Vendors cannot see competitor activity. Quote amounts stay hidden from the buyer until the RFQ closes."
+          style={{ marginBottom: 16 }}
+        />
+      )}
+
+      {(form.vendorSelectionMode === VendorSelectionMode.SPECIFIC ||
+        form.vendorSelectionMode === VendorSelectionMode.SEALED) && (
+        <>
+          <Input.Search
+            placeholder="Search vendors..."
+            value={vendorSearch}
+            onChange={(e) => setVendorSearch(e.target.value)}
+            onSearch={setVendorSearch}
+            style={{ marginBottom: 16 }}
+            allowClear
+          />
+          <Space orientation="vertical" style={{ width: "100%" }} size={8}>
+            {vendors.length === 0 ? (
+              <Alert type="info" title="No active vendors found." showIcon />
+            ) : (
+              vendors.map((vendor) => (
+                <Card
+                  key={vendor.id}
+                  size="small"
+                  hoverable
+                  onClick={() => toggleVendor(vendor.id)}
+                  style={{
+                    borderColor: selectedVendorIds.includes(vendor.id)
+                      ? "var(--primary)"
+                      : undefined,
+                    background: selectedVendorIds.includes(vendor.id)
+                      ? "rgba(122, 0, 60, 0.06)"
+                      : undefined,
+                  }}
+                >
+                  <Flex justify="space-between" align="center">
+                    <Space>
+                      <span onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={selectedVendorIds.includes(vendor.id)}
+                          onChange={() => toggleVendor(vendor.id)}
+                        />
+                      </span>
+                      <div>
+                        <Text strong>{vendor.tradingName ?? vendor.name}</Text>
+                        <br />
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {vendor.vendorCode} · {vendor.supplyCategory}
+                          {vendor.city ? ` · ${vendor.city}` : ""}
+                        </Text>
+                      </div>
+                    </Space>
+                    <Text type="secondary">★ {vendor.rating ?? "—"}</Text>
+                  </Flex>
+                </Card>
+              ))
+            )}
+          </Space>
+        </>
+      )}
+
+      {form.vendorSelectionMode === VendorSelectionMode.CATEGORY &&
+        vendorInviteCategory && (
+          <>
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              title={`${selectedVendorIds.length} vendor(s) matched "${vendorInviteCategory}". Uncheck any you do not want to invite.`}
+            />
+            <Space orientation="vertical" style={{ width: "100%" }} size={8}>
+              {vendors.map((vendor) => (
+                <Card
+                  key={vendor.id}
+                  size="small"
+                  hoverable
+                  onClick={() => toggleVendor(vendor.id)}
+                  style={{
+                    borderColor: selectedVendorIds.includes(vendor.id)
+                      ? "var(--primary)"
+                      : undefined,
+                  }}
+                >
+                  <Checkbox
+                    checked={selectedVendorIds.includes(vendor.id)}
+                    onChange={() => toggleVendor(vendor.id)}
+                  >
+                    {vendor.tradingName ?? vendor.name} · {vendor.vendorCode}
+                  </Checkbox>
+                </Card>
+              ))}
+            </Space>
+          </>
         )}
-      </Space>
     </Card>
   );
 
   const renderLineItems = () => (
     <Card title="Line Items" style={{ borderRadius: 12 }}>
-      <Space direction="vertical" style={{ width: "100%" }} size={12}>
+      <Space orientation="vertical" style={{ width: "100%" }} size={12}>
         {lineItems.map((item, index) => (
           <Card key={item.key} size="small" style={{ background: "#fafafa" }}>
             <Flex justify="space-between" style={{ marginBottom: 12 }}>
@@ -399,7 +758,7 @@ export default function CreateBid() {
                       ),
                     )
                   }
-                  options={UOM_OPTIONS.map((u) => ({ value: u, label: u }))}
+                  options={rfqOptions.uomOptions}
                 />
               </Col>
               <Col span={24}>
@@ -438,7 +797,9 @@ export default function CreateBid() {
         {[
           ["allowQuotationRevisions", "Allow vendor revisions"],
           ["allowClarifications", "Allow clarifications"],
-          ["isBlindBidding", "Blind bidding"],
+          ...(form.vendorSelectionMode !== VendorSelectionMode.SEALED
+            ? [["isBlindBidding", "Blind bidding"]]
+            : []),
           ["isMultiRoundNegotiation", "Multi-round negotiation"],
           ["requireTechnicalBid", "Require technical bid"],
         ].map(([key, label]) => (
@@ -449,6 +810,23 @@ export default function CreateBid() {
             </Flex>
           </Col>
         ))}
+        {form.isMultiRoundNegotiation && (
+          <Col xs={24} md={12}>
+            <Form.Item
+              label="Max negotiation rounds"
+              required
+              tooltip="Required when multi-round negotiation is enabled"
+            >
+              <InputNumber
+                min={1}
+                max={10}
+                style={{ width: "100%" }}
+                value={form.negotiationMaxRounds}
+                onChange={(v) => setField("negotiationMaxRounds", v ?? 3)}
+              />
+            </Form.Item>
+          </Col>
+        )}
         <Col xs={24} md={12}>
           <Form.Item label="Bidding timer">
             <Space.Compact style={{ width: "100%" }}>
@@ -462,7 +840,7 @@ export default function CreateBid() {
                 value={form.timerDurationUnit}
                 onChange={(v) => setField("timerDurationUnit", v)}
                 style={{ width: "60%" }}
-                options={TIMER_UNITS}
+                options={rfqOptions.timerUnits}
               />
             </Space.Compact>
           </Form.Item>
@@ -471,13 +849,133 @@ export default function CreateBid() {
     </Card>
   );
 
+  const renderDocuments = () => (
+    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Card title="Buyer package documents" style={{ borderRadius: 12 }}>
+        <Alert
+          type="info"
+          showIcon
+          title={
+            <Text style={{ fontSize: 12 }}>
+              Mark which buyer package types are required before publish. Required
+              types must have at least one file uploaded.
+            </Text>
+          }
+          style={{ marginBottom: 16, borderRadius: 8 }}
+        />
+        <DocumentUploads
+          value={documents}
+          onChange={setDocuments}
+          docTypes={buyerDocTypes}
+          requiredDocTypes={buyerRequiredTypes}
+          showRequiredToggle={true}
+          label="RFQ Documents"
+          entity="rfq"
+        />
+        <div style={{ marginTop: 16 }}>
+          <Text strong style={{ display: "block", marginBottom: 8 }}>
+            Required buyer document types
+          </Text>
+          <Space wrap>
+            {buyerDocTypes.map((type) => (
+              <Checkbox
+                key={type}
+                checked={buyerRequiredTypes.includes(type)}
+                onChange={(e) => {
+                  setBuyerRequiredTypes((prev) =>
+                    e.target.checked
+                      ? [...prev, type]
+                      : prev.filter((item) => item !== type),
+                  );
+                }}
+              >
+                {type}
+              </Checkbox>
+            ))}
+          </Space>
+        </div>
+      </Card>
+
+      <Card title="Vendor submission requirements" style={{ borderRadius: 12 }}>
+        <Alert
+          type="info"
+          showIcon
+          style={{ marginBottom: 16, borderRadius: 8 }}
+          title="Define what vendors must upload when quoting on this RFQ."
+          description="Enable a document type and turn on Required to make it mandatory for every vendor quotation."
+        />
+        <Space direction="vertical" size={10} style={{ width: "100%" }}>
+          {vendorDocRequirements.map((row, index) => (
+            <Flex
+              key={row.documentType}
+              justify="space-between"
+              align="center"
+              wrap="wrap"
+              gap={8}
+              style={{
+                padding: "10px 12px",
+                border: "1px solid #e5e7eb",
+                borderRadius: 8,
+                background: row.enabled ? "#fff" : "#f9fafb",
+              }}
+            >
+              <Space wrap>
+                <Checkbox
+                  checked={row.enabled !== false}
+                  onChange={(e) => {
+                    setVendorDocRequirements((prev) =>
+                      prev.map((item, idx) =>
+                        idx === index
+                          ? { ...item, enabled: e.target.checked }
+                          : item,
+                      ),
+                    );
+                  }}
+                >
+                  {row.documentType}
+                </Checkbox>
+                {row.isTechnical && <Tag color="blue">Technical envelope</Tag>}
+              </Space>
+              <Space>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Required
+                </Text>
+                <Switch
+                  size="small"
+                  checked={Boolean(row.isRequired)}
+                  disabled={row.enabled === false}
+                  onChange={(checked) => {
+                    setVendorDocRequirements((prev) =>
+                      prev.map((item, idx) =>
+                        idx === index ? { ...item, isRequired: checked } : item,
+                      ),
+                    );
+                  }}
+                />
+              </Space>
+            </Flex>
+          ))}
+        </Space>
+        {enabledVendorRequirements.length === 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginTop: 16 }}
+            title="Enable at least one vendor document type"
+            description="Vendors need to know which files to submit with their quotation."
+          />
+        )}
+      </Card>
+    </Space>
+  );
+
   const renderReview = () => (
-    <Space direction="vertical" style={{ width: "100%" }} size={16}>
+    <Space orientation="vertical" style={{ width: "100%" }} size={16}>
       {validationErrors.length > 0 && (
         <Alert
           type="error"
           showIcon
-          message="Please fix the following before creating the RFQ."
+          title="Please fix the following before creating the RFQ."
           description={
             <ul style={{ margin: 0, paddingLeft: 18 }}>
               {validationErrors.map((msg) => (
@@ -489,24 +987,69 @@ export default function CreateBid() {
       )}
       <Card title="Summary" style={{ borderRadius: 12 }}>
         <Row gutter={[16, 8]}>
-          <Col span={12}>
+          <Col span={8}>
             <Text type="secondary">Title</Text>
             <div>{form.title}</div>
           </Col>
-          <Col span={12}>
+          <Col span={8}>
             <Text type="secondary">Category</Text>
             <div>
               {form.category} · {form.requestingDept}
             </div>
           </Col>
-          <Col span={12}>
-            <Text type="secondary">Vendors</Text>
-            <div>{selectedVendorIds.length} invited</div>
+          <Col span={8}>
+            <Text type="secondary">Visibility</Text>
+            <div>
+              {form.rfqType} · {form.vendorSelectionMode}
+            </div>
           </Col>
-          <Col span={12}>
+          <Col span={8}>
+            <Text type="secondary">Vendors</Text>
+            <div>
+              {currentModeMeta?.requiresVendorList
+                ? `${selectedVendorIds.length} invited`
+                : "Open to all vendors"}
+            </div>
+          </Col>
+          <Col span={8}>
             <Text type="secondary">Line items</Text>
             <div>{lineItems.filter((i) => i.name?.trim()).length} items</div>
           </Col>
+          <Col span={8}>
+            <Text type="secondary">Documents</Text>
+            <div>
+              {documents.reduce((sum, d) => sum + (d.files?.length || 0), 0)}{" "}
+              buyer file(s)
+            </div>
+          </Col>
+          <Col span={24}>
+            <Text type="secondary">Mandatory vendor documents</Text>
+            <div style={{ marginTop: 4 }}>
+              {requiredVendorRequirements.length ? (
+                requiredVendorRequirements.map((row) => (
+                  <Tag key={row.documentType} color="red" style={{ marginBottom: 4 }}>
+                    {row.documentType}
+                  </Tag>
+                ))
+              ) : (
+                <Text type="secondary">None marked as required</Text>
+              )}
+            </div>
+          </Col>
+          {enabledVendorRequirements.filter((row) => !row.isRequired).length > 0 && (
+            <Col span={24}>
+              <Text type="secondary">Optional vendor documents</Text>
+              <div style={{ marginTop: 4 }}>
+                {enabledVendorRequirements
+                  .filter((row) => !row.isRequired)
+                  .map((row) => (
+                    <Tag key={row.documentType} style={{ marginBottom: 4 }}>
+                      {row.documentType}
+                    </Tag>
+                  ))}
+              </div>
+            </Col>
+          )}
         </Row>
       </Card>
     </Space>
@@ -517,8 +1060,24 @@ export default function CreateBid() {
     renderVendors,
     renderLineItems,
     renderOptions,
+    renderDocuments,
     renderReview,
   ];
+  if (profileLoading) {
+    return (
+      <AppLayout>
+        <PageShell
+          title="Create Bid"
+          subtitle="Loading your account permissions…"
+          backPath={BUYER_ROUTES.allBids}
+        >
+          <Flex justify="center" style={{ padding: 48 }}>
+            <Spin size="large" />
+          </Flex>
+        </PageShell>
+      </AppLayout>
+    );
+  }
 
   if (!canCreateRfq && !skipQuery) {
     return (
@@ -531,7 +1090,7 @@ export default function CreateBid() {
           <Alert
             type="warning"
             showIcon
-            message="Viewer accounts can browse bids but cannot create new RFQs."
+            title="Viewer accounts can browse bids but cannot create new RFQs."
           />
         </PageShell>
       </AppLayout>

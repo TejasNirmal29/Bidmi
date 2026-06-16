@@ -54,6 +54,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # ── Environment ──────────────────────────────────────────────────────────────
 ENV NODE_ENV=production \
   PORT=8000 \
+  UPLOAD_BASE_DIR=/data/uploads \
   PRISMA_TELEMETRY_INFORMATION=false \
   NODE_OPTIONS="--enable-source-maps"
 
@@ -67,12 +68,12 @@ COPY --from=pruner /app/prisma        ./prisma
 COPY --from=pruner /app/prisma.config.ts ./prisma.config.ts
 
 # ── Runtime directories (owned before dropping privileges) ───────────────────
-RUN mkdir -p /app/data/uploads /app/logs
+RUN mkdir -p /data/uploads /app/logs
 
 # ── Non-root user ────────────────────────────────────────────────────────────
 RUN groupadd --system --gid 1001 appgroup \
   && useradd  --system --uid 1001 --gid appgroup --no-create-home appuser \
-  && chown -R appuser:appgroup /app
+  && chown -R appuser:appgroup /app /data/uploads
 
 USER appuser
 
@@ -93,4 +94,4 @@ HEALTHCHECK \
 
 # ── Entrypoint ───────────────────────────────────────────────────────────────
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "dist/index.mjs"]
+CMD ["npm", "run", "start:docker"]

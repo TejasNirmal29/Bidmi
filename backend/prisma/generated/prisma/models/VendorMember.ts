@@ -14,8 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model VendorMember
- * Links a User (role=VENDOR) to the Vendor company they work for.
- * One vendor company can have multiple employees with logins.
+ * 
  */
 export type VendorMemberModel = runtime.Types.Result.DefaultSelection<Prisma.$VendorMemberPayload>
 
@@ -586,9 +585,6 @@ export type $VendorMemberPayload<ExtArgs extends runtime.Types.Extensions.Intern
     id: string
     vendorId: string
     userId: string
-    /**
-     * Is this member the primary admin for the vendor account?
-     */
     isAdmin: boolean
     joinedAt: Date
   }, ExtArgs["result"]["vendorMember"]>

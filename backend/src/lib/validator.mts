@@ -1,6 +1,5 @@
-import fs from "fs";
 import { Request, Response, NextFunction } from "express";
-import { ZodType, ZodError, z } from "zod";
+import { ZodType } from "zod";
 
 declare global {
   namespace Express {
@@ -19,16 +18,10 @@ export const validate =
       const result = schema.parse(input);
 
       if (source === "body") {
-        const preserveFields = {
-          gstImageUrl: (req.body as Record<string, unknown>).gstImageUrl,
-        }
         if (Array.isArray(result)) {
           req.body = result;
         } else {
-          req.body = {
-            ...(result as Record<string, unknown>),
-            ...preserveFields,
-          };
+          req.body = result as Record<string, unknown>;
         }
       } else if (source === "query") {
         req.parsedQuery = result as T;
@@ -38,11 +31,6 @@ export const validate =
 
       next();
     } catch (error) {
-      if (error instanceof ZodError) {
-        if (req.file?.path) {
-          fs.unlink(req.file.path, () => {});
-        }
-      }
       next(error);
     }
   };

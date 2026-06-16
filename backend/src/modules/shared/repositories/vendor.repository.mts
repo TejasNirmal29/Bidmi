@@ -1,0 +1,286 @@
+import { prisma } from "@/lib/prisma.mts";
+import { generateEntityCode } from "@/utils/entityCode.mts";
+import {
+  VENDOR_LIST_SELECT,
+  VENDOR_PICKER_SELECT,
+  VENDOR_PROFILE_SELECT,
+  VENDOR_SUMMARY_SELECT,
+} from "@/modules/shared/prisma/selects.mts";
+import type {
+  CreateVendorDtoType,
+  UpdateVendorProfileDtoType,
+  VendorListQueryDtoType,
+} from "@/modules/vendor/dto.mts";
+
+/** Vendor columns that cannot be set to null in Prisma. */
+const NON_NULLABLE_VENDOR_FIELDS = new Set(["tradingName", "supplyCategory"]);
+
+function sanitizeVendorScalarUpdate(
+  fields: Omit<
+    UpdateVendorProfileDtoType,
+    "addresses" | "contacts" | "logoUrl" | "bannerUrl"
+  >,
+) {
+  const data: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue;
+    if (value === null && NON_NULLABLE_VENDOR_FIELDS.has(key)) continue;
+    data[key] = value;
+  }
+  return data;
+}
+
+export const vendorRepository = {
+  async findActiveById(id: string) {
+    return prisma.vendor.findFirst({
+      where: { id, status: "ACTIVE" },
+      select: VENDOR_SUMMARY_SELECT,
+    });
+  },
+
+  async findById(id: string) {
+    return prisma.vendor.findUnique({
+      where: { id },
+      select: VENDOR_LIST_SELECT,
+    });
+  },
+
+  async findByEmail(email: string) {
+    return prisma.vendor.findFirst({
+      where: { primaryEmail: email.toLowerCase().trim() },
+      select: { id: true },
+    });
+  },
+
+  async create(data: CreateVendorDtoType) {
+    const vendorCode = await generateEntityCode("VEN", "VEN");
+    return prisma.vendor.create({
+      data: {
+        vendorCode,
+        tradingName: data.name,
+        legalName: data.legalName,
+        gstNumber: data.gst,
+        panNumber: data.pan,
+        supplyCategory: data.category,
+        primaryContactName: data.contactPerson,
+        primaryEmail: data.email.toLowerCase().trim(),
+        primaryPhone: data.phone,
+        bankName: data.bank || null,
+        website: data.website || null,
+        addressLine1: data.address,
+        city: data.location,
+        status: "PENDING",
+      },
+      select: VENDOR_LIST_SELECT,
+    });
+  },
+
+  async activate(id: string) {
+    return prisma.vendor.update({
+      where: { id },
+      data: { status: "ACTIVE" },
+      select: VENDOR_SUMMARY_SELECT,
+    });
+  },
+
+  async hasMember(vendorId: string) {
+    const count = await prisma.vendorMember.count({ where: { vendorId } });
+    return count > 0;
+  },
+
+  async findDirectoryList(params: VendorListQueryDtoType) {
+    const { page, limit, search, supplyCategory } = params;
+    const skip = (page - 1) * limit;
+
+    const where = {
+      status: { in: ["PENDING", "ACTIVE"] as ("PENDING" | "ACTIVE")[] },
+      ...(supplyCategory
+        ? {
+            supplyCategory: {
+              contains: supplyCategory,
+              mode: "insensitive" as const,
+            },
+          }
+        : {}),
+      ...(search
+        ? {
+            OR: [
+              {
+                tradingName: { contains: search, mode: "insensitive" as const },
+              },
+              {
+                vendorCode: { contains: search, mode: "insensitive" as const },
+              },
+              {
+                supplyCategory: {
+                  contains: search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                primaryEmail: {
+                  contains: search,
+                  mode: "insensitive" as const,
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const [rows, total] = await Promise.all([
+      prisma.vendor.findMany({
+        where,
+        select: VENDOR_LIST_SELECT,
+        orderBy: [{ rating: "desc" }, { tradingName: "asc" }],
+        skip,
+        take: limit,
+      }),
+      prisma.vendor.count({ where }),
+    ]);
+
+    return {
+      data: rows,
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit),
+    };
+  },
+
+  async findPickerList(params: {
+    search?: string;
+    category?: string;
+    limit: number;
+  }) {
+    const { search, category, limit } = params;
+
+    const where = {
+      status: "ACTIVE" as const,
+      members: { some: {} },
+      ...(category
+        ? {
+            supplyCategory: {
+              contains: category,
+              mode: "insensitive" as const,
+            },
+          }
+        : {}),
+      ...(search
+        ? {
+            OR: [
+              {
+                tradingName: { contains: search, mode: "insensitive" as const },
+              },
+              {
+                vendorCode: { contains: search, mode: "insensitive" as const },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    return prisma.vendor.findMany({
+      where,
+      select: VENDOR_PICKER_SELECT,
+      orderBy: [{ tradingName: "asc" }],
+      take: limit,
+    });
+  },
+
+  async findMemberVendorId(userId: string): Promise<string | null> {
+    const member = await prisma.vendorMember.findUnique({
+      where: { userId },
+      select: { vendorId: true },
+    });
+    return member?.vendorId ?? null;
+  },
+
+  async findProfileById(id: string) {
+    return prisma.vendor.findUnique({
+      where: { id },
+      select: VENDOR_PROFILE_SELECT,
+    });
+  },
+
+  async updateProfile(id: string, dto: UpdateVendorProfileDtoType) {
+    const {
+      addresses,
+      contacts,
+      logoUrl,
+      bannerUrl,
+      ...scalarFields
+    } = dto;
+
+    return prisma.$transaction(async (tx) => {
+      if (addresses) {
+        await tx.vendorAddress.deleteMany({ where: { vendorId: id } });
+        if (addresses.length) {
+          await tx.vendorAddress.createMany({
+            data: addresses.map((a) => ({
+              vendorId: id,
+              type: a.type,
+              country: a.country ?? "IN",
+              state: a.state,
+              city: a.city,
+              pincode: a.pincode,
+              addressLine1: a.addressLine1,
+              addressLine2: a.addressLine2,
+              isPrimary: a.isPrimary ?? false,
+            })),
+          });
+        }
+      }
+
+      if (contacts) {
+        await tx.vendorContact.deleteMany({ where: { vendorId: id } });
+        if (contacts.length) {
+          await tx.vendorContact.createMany({
+            data: contacts.map((c) => ({
+              vendorId: id,
+              role: c.role,
+              name: c.name,
+              designation: c.designation,
+              email: c.email,
+              phone: c.phone,
+              isPrimary: c.isPrimary ?? false,
+            })),
+          });
+        }
+      }
+
+      const headOffice = addresses?.find(
+        (a) => a.type === "HEAD_OFFICE" || a.isPrimary,
+      );
+      const primaryContact = contacts?.find(
+        (c) => c.role === "PRIMARY" || c.isPrimary,
+      );
+
+      return tx.vendor.update({
+        where: { id },
+        data: {
+          ...sanitizeVendorScalarUpdate(scalarFields),
+          ...(logoUrl !== undefined ? { logoUrl } : {}),
+          ...(bannerUrl !== undefined ? { bannerUrl } : {}),
+          ...(headOffice
+            ? {
+                addressLine1: headOffice.addressLine1,
+                addressLine2: headOffice.addressLine2,
+                city: headOffice.city,
+                state: headOffice.state,
+                pincode: headOffice.pincode,
+                country: headOffice.country,
+              }
+            : {}),
+          ...(primaryContact
+            ? {
+                primaryContactName: primaryContact.name,
+                primaryPhone: primaryContact.phone ?? undefined,
+              }
+            : {}),
+        },
+        select: VENDOR_PROFILE_SELECT,
+      });
+    });
+  },
+};

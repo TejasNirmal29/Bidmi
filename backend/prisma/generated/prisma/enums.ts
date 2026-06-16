@@ -36,17 +36,90 @@ export const VendorStatus = {
 export type VendorStatus = (typeof VendorStatus)[keyof typeof VendorStatus]
 
 
+export const VendorVerificationStatus = {
+  UNVERIFIED: 'UNVERIFIED',
+  PENDING: 'PENDING',
+  VERIFIED: 'VERIFIED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type VendorVerificationStatus = (typeof VendorVerificationStatus)[keyof typeof VendorVerificationStatus]
+
+
+export const VendorDocumentStatus = {
+  UPLOADED: 'UPLOADED',
+  VERIFIED: 'VERIFIED',
+  EXPIRED: 'EXPIRED',
+  REJECTED: 'REJECTED'
+} as const
+
+export type VendorDocumentStatus = (typeof VendorDocumentStatus)[keyof typeof VendorDocumentStatus]
+
+
+export const VendorAddressType = {
+  HEAD_OFFICE: 'HEAD_OFFICE',
+  BRANCH: 'BRANCH',
+  WAREHOUSE: 'WAREHOUSE',
+  FACTORY: 'FACTORY'
+} as const
+
+export type VendorAddressType = (typeof VendorAddressType)[keyof typeof VendorAddressType]
+
+
+export const VendorContactRole = {
+  PRIMARY: 'PRIMARY',
+  SALES: 'SALES',
+  FINANCE: 'FINANCE',
+  OPERATIONS: 'OPERATIONS',
+  PROCUREMENT: 'PROCUREMENT'
+} as const
+
+export type VendorContactRole = (typeof VendorContactRole)[keyof typeof VendorContactRole]
+
+
 export const RfqStatus = {
   DRAFT: 'DRAFT',
   PUBLISHED: 'PUBLISHED',
+  CLARIFICATION: 'CLARIFICATION',
   OPEN: 'OPEN',
-  EVALUATION: 'EVALUATION',
-  AWARDED: 'AWARDED',
   CLOSED: 'CLOSED',
+  EVALUATION: 'EVALUATION',
+  NEGOTIATION: 'NEGOTIATION',
+  FINAL_EVALUATION: 'FINAL_EVALUATION',
+  AWARD_RECOMMENDATION: 'AWARD_RECOMMENDATION',
+  AWARDED: 'AWARDED',
+  CONTRACTING: 'CONTRACTING',
+  COMPLETED: 'COMPLETED',
+  RE_EVALUATION: 'RE_EVALUATION',
   CANCELLED: 'CANCELLED'
 } as const
 
 export type RfqStatus = (typeof RfqStatus)[keyof typeof RfqStatus]
+
+
+export const BidRoundStatus = {
+  OPEN: 'OPEN',
+  SUBMISSION_CLOSED: 'SUBMISSION_CLOSED',
+  EVALUATION: 'EVALUATION',
+  COMPLETED: 'COMPLETED',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type BidRoundStatus = (typeof BidRoundStatus)[keyof typeof BidRoundStatus]
+
+
+export const VendorEvaluationStatus = {
+  UNDER_EVALUATION: 'UNDER_EVALUATION',
+  QUALIFIED: 'QUALIFIED',
+  RANKED: 'RANKED',
+  AWARD_RECOMMENDED: 'AWARD_RECOMMENDED',
+  AWARDED: 'AWARDED',
+  REJECTED: 'REJECTED',
+  DISQUALIFIED: 'DISQUALIFIED',
+  NOT_SELECTED: 'NOT_SELECTED'
+} as const
+
+export type VendorEvaluationStatus = (typeof VendorEvaluationStatus)[keyof typeof VendorEvaluationStatus]
 
 
 export const QuotationStatus = {
@@ -76,6 +149,14 @@ export const MessageAuthorType = {
 } as const
 
 export type MessageAuthorType = (typeof MessageAuthorType)[keyof typeof MessageAuthorType]
+
+
+export const DocumentRequirementAudience = {
+  BUYER_PACKAGE: 'BUYER_PACKAGE',
+  VENDOR_SUBMISSION: 'VENDOR_SUBMISSION'
+} as const
+
+export type DocumentRequirementAudience = (typeof DocumentRequirementAudience)[keyof typeof DocumentRequirementAudience]
 
 
 export const ClarificationStatus = {
@@ -121,3 +202,21 @@ export const TimerStatus = {
 } as const
 
 export type TimerStatus = (typeof TimerStatus)[keyof typeof TimerStatus]
+
+
+export const RfqType = {
+  PUBLIC: 'PUBLIC',
+  PRIVATE: 'PRIVATE'
+} as const
+
+export type RfqType = (typeof RfqType)[keyof typeof RfqType]
+
+
+export const VendorSelectionMode = {
+  OPEN: 'OPEN',
+  SPECIFIC: 'SPECIFIC',
+  CATEGORY: 'CATEGORY',
+  SEALED: 'SEALED'
+} as const
+
+export type VendorSelectionMode = (typeof VendorSelectionMode)[keyof typeof VendorSelectionMode]

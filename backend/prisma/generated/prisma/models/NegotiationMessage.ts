@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model NegotiationMessage
- * One message in a negotiation thread.
+ * 
  */
 export type NegotiationMessageModel = runtime.Types.Result.DefaultSelection<Prisma.$NegotiationMessagePayload>
 
@@ -696,14 +696,8 @@ export type $NegotiationMessagePayload<ExtArgs extends runtime.Types.Extensions.
     id: string
     negotiationId: string
     authorType: $Enums.MessageAuthorType
-    /**
-     * The User who sent this message. Null when authorType = SYSTEM.
-     */
     authorUserId: string | null
     messageText: string
-    /**
-     * Optional file attachment on this message (signed URL)
-     */
     attachmentUrl: string | null
     sentAt: Date
   }, ExtArgs["result"]["negotiationMessage"]>

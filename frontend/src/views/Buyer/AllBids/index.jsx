@@ -1,32 +1,42 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Button,
   Card,
   Flex,
-  Input,
   Select,
   Space,
   Tabs,
+  Badge,
   Typography,
 } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { PlusCircleOutlined, MessageOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
-import StatusBadge from "@components/Buyer/StatusBadge";
-import EmptyState from "@components/Buyer/EmptyState";
+import StatusBadge from "@components/common/StatusBadge";
+import EmptyState from "@components/common/EmptyState";
+import DebouncedSearch from "@components/common/DebouncedSearch";
+import BuyerNegotiations from "@components/Buyer/Negotiations";
+import SvgIcon from "@components/common/SvgIcon";
+import { BUYER_CREATE_BID } from "@components/NavigationConfig";
 import {
   BUYER_ROUTES,
   ONGOING_STATUSES,
   PAST_STATUSES,
   RFQ_CATEGORIES,
+  RFQ_STATUS,
 } from "@constants/buyer";
-import { useListRfqsQuery } from "@redux/features/bid/bidApi";
+import { useListRfqsQuery, useListAllNegotiationsQuery } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { formatDate } from "@utils/buyer/format";
 
 const { Text } = Typography;
+
+const STATUS_OPTIONS = Object.entries(RFQ_STATUS).map(([value, meta]) => ({
+  value,
+  label: meta.label,
+}));
 
 export default function AllBids() {
   const navigate = useNavigate();
@@ -37,6 +47,11 @@ export default function AllBids() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(undefined);
   const [categoryFilter, setCategoryFilter] = useState(undefined);
+
+  const handleDebouncedSearch = useCallback((value) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
 
   const tabStatusIn = useMemo(() => {
     if (statusFilter) return undefined;
@@ -56,83 +71,81 @@ export default function AllBids() {
     { skip: skipQuery },
   );
 
-  const { data: summaryData } = useListRfqsQuery(
-    { page: 1, limit: 1 },
-    { skip: skipQuery },
-  );
+  const apiRfqs = data?.data ?? [];
 
-  const { data: ongoingSummary } = useListRfqsQuery(
-    { page: 1, limit: 1, statusIn: ONGOING_STATUSES.join(",") },
-    { skip: skipQuery },
-  );
+  const { data: allNegotiations } = useListAllNegotiationsQuery(undefined, {
+    skip: skipQuery,
+  });
 
-  const { data: pastSummary } = useListRfqsQuery(
-    { page: 1, limit: 1, statusIn: PAST_STATUSES.join(",") },
-    { skip: skipQuery },
-  );
+  const rfqs = apiRfqs;
 
-  const rows = data?.data ?? [];
   const meta = {
     page: data?.page ?? page,
     limit: data?.limit ?? limit,
     total: data?.total ?? 0,
   };
 
+  const negotiationCount = allNegotiations?.length ?? 0;
 
-
-  const columns = [
-    {
-      title: "RFQ Code",
-      dataIndex: "rfqCode",
-      key: "rfqCode",
-      render: (value) => (
-        <Text strong style={{ fontFamily: "monospace", color: "var(--primary)" }}>
-          {value}
-        </Text>
-      ),
-    },
-    {
-      title: "Title",
-      dataIndex: "title",
-      key: "title",
-      render: (value, record) => (
-        <div>
-          <Text strong>{value}</Text>
-          <br />
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {record.requestingDept}
+  const columns = useMemo(
+    () => [
+      {
+        title: "RFQ Code",
+        dataIndex: "rfqCode",
+        key: "rfqCode",
+        render: (value) => (
+          <Text
+            strong
+            style={{ fontFamily: "monospace", color: "var(--primary)" }}
+          >
+            {value}
           </Text>
-        </div>
-      ),
-    },
-    {
-      title: "Category",
-      dataIndex: "category",
-      key: "category",
-    },
-    {
-      title: "Deadline",
-      dataIndex: "submissionDeadline",
-      key: "submissionDeadline",
-      render: (value) => formatDate(value),
-    },
-    {
-      title: "Vendors",
-      key: "vendors",
-      render: (_, record) => record.invitedVendorCount ?? 0,
-    },
-    {
-      title: "Quotes",
-      key: "quotes",
-      render: (_, record) => record.quotationCount ?? 0,
-    },
-    {
-      title: "Status",
-      dataIndex: "status",
-      key: "status",
-      render: (status) => <StatusBadge status={status} />,
-    },
-  ];
+        ),
+      },
+      {
+        title: "Title",
+        dataIndex: "title",
+        key: "title",
+        render: (value, record) => (
+          <div>
+            <Text strong>{value}</Text>
+            <br />
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {record.requestingDept}
+            </Text>
+          </div>
+        ),
+      },
+      {
+        title: "Category",
+        dataIndex: "category",
+        key: "category",
+      },
+      {
+        title: "Deadline",
+        dataIndex: "submissionDeadline",
+        key: "submissionDeadline",
+        render: (value) => formatDate(value),
+      },
+      {
+        title: "Vendors",
+        key: "vendors",
+        render: (_, record) => record.invitedVendorCount ?? 0,
+      },
+      {
+        title: "Quotes",
+        key: "quotes",
+        render: (_, record) => record.quotationCount ?? 0,
+      },
+      {
+        title: "Status",
+        dataIndex: "status",
+        key: "status",
+        render: (status) => <StatusBadge status={status} />,
+      },
+    ],
+    [],
+  );
 
   return (
     <AppLayout>
@@ -140,17 +153,17 @@ export default function AllBids() {
         title="All Bids"
         subtitle="Manage every bid across its lifecycle"
         backPath={BUYER_ROUTES.home}
-       
       >
-        <Flex justify="space-between" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
+        <Flex
+          justify="space-between"
+          wrap="wrap"
+          gap={12}
+          style={{ marginBottom: 16 }}
+        >
           <Space wrap>
-            <Input.Search
+            <DebouncedSearch
               placeholder="Search RFQs..."
-              allowClear
-              onSearch={(value) => {
-                setSearch(value);
-                setPage(1);
-              }}
+              onDebouncedChange={handleDebouncedSearch}
               style={{ width: 240 }}
             />
             <Select
@@ -162,15 +175,7 @@ export default function AllBids() {
                 setStatusFilter(value);
                 setPage(1);
               }}
-              options={Object.entries({
-                DRAFT: "Draft",
-                PUBLISHED: "Published",
-                OPEN: "Open",
-                EVALUATION: "Evaluation",
-                AWARDED: "Awarded",
-                CLOSED: "Closed",
-                CANCELLED: "Cancelled",
-              }).map(([value, label]) => ({ value, label }))}
+              options={STATUS_OPTIONS}
             />
             <Select
               allowClear
@@ -187,15 +192,14 @@ export default function AllBids() {
           {canCreateRfq && (
             <Button
               type="primary"
-              icon={<PlusOutlined />}
+              icon={BUYER_CREATE_BID?.icon ?? <PlusCircleOutlined />}
               onClick={() => navigate(BUYER_ROUTES.createBid)}
             >
-              Create Bid
+              {BUYER_CREATE_BID?.label ?? "Create Bid"}
             </Button>
           )}
         </Flex>
 
-     
         <Tabs
           activeKey={tab}
           onChange={(key) => {
@@ -206,47 +210,70 @@ export default function AllBids() {
           items={[
             { key: "ongoing", label: "Ongoing Bids" },
             { key: "past", label: "Past Bids" },
+            {
+              key: "negotiations",
+              label: (
+                <Space size={8}>
+                  <SvgIcon icon={<MessageOutlined />} color="var(--primary)" />
+                  <span>Negotiations</span>
+                  <Badge
+                    count={negotiationCount}
+                    style={{ backgroundColor: "var(--primary)" }}
+                    overflowCount={99}
+                  />
+                </Space>
+              ),
+            },
           ]}
         />
 
-        <Card style={{ borderRadius: 12 }}>
-          {error ? (
-            <EmptyState
-              description="Failed to load RFQs"
-              actionLabel="Retry"
-              onAction={refetch}
-            />
-          ) : (
-            <DataTable
-              rowKey="id"
-              columns={columns}
-              dataSource={rows}
-              loading={isLoading || isFetching}
-              meta={meta}
-              onChange={(nextPage, nextLimit) => {
-                setPage(nextPage);
-                setLimit(nextLimit);
-              }}
-              locale={{
-                emptyText: (
-                  <EmptyState
-                    description="No RFQs match your filters"
-                    actionLabel={canCreateRfq ? "Create Bid" : undefined}
-                    onAction={
-                      canCreateRfq
-                        ? () => navigate(BUYER_ROUTES.createBid)
-                        : undefined
-                    }
-                  />
-                ),
-              }}
-              onRow={(record) => ({
-                onClick: () => navigate(BUYER_ROUTES.bidDetail(record.id)),
-                style: { cursor: "pointer" },
-              })}
-            />
-          )}
-        </Card>
+        {tab === "negotiations" ? (
+          <BuyerNegotiations embedded />
+        ) : (
+          <Card style={{ borderRadius: 12 }}>
+            {error ? (
+              <EmptyState
+                description="Failed to load RFQs"
+                actionLabel="Retry"
+                onAction={refetch}
+              />
+            ) : (
+              <DataTable
+                rowKey="id"
+                columns={columns}
+                dataSource={rfqs}
+                loading={isLoading || isFetching}
+                meta={meta}
+                onChange={(nextPage, nextLimit) => {
+                  setPage(nextPage);
+                  setLimit(nextLimit);
+                }}
+                locale={{
+                  emptyText: (
+                    <EmptyState
+                      description="No RFQs match your filters"
+                      actionLabel={
+                        canCreateRfq ? BUYER_CREATE_BID?.label : undefined
+                      }
+                      actionIcon={
+                        canCreateRfq ? BUYER_CREATE_BID?.icon : undefined
+                      }
+                      onAction={
+                        canCreateRfq
+                          ? () => navigate(BUYER_ROUTES.createBid)
+                          : undefined
+                      }
+                    />
+                  ),
+                }}
+                onRow={(record) => ({
+                  onClick: () => navigate(BUYER_ROUTES.bidDetail(record.id)),
+                  style: { cursor: "pointer" },
+                })}
+              />
+            )}
+          </Card>
+        )}
       </PageShell>
     </AppLayout>
   );

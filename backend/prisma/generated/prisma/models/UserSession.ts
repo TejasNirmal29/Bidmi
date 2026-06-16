@@ -560,9 +560,6 @@ export type $UserSessionPayload<ExtArgs extends runtime.Types.Extensions.Interna
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     userId: string
-    /**
-     * Opaque refresh token stored as a bcrypt hash — raw value returned to client once only
-     */
     tokenHash: string
     ipAddress: string | null
     userAgent: string | null

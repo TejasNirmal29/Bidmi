@@ -1,160 +1,554 @@
-import React, { useMemo } from "react";
-import { Card, Col, Row } from "antd";
-import { Spin } from "antd";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import React, { useMemo, useState } from "react";
+import { Alert, Col, Row, Spin, Tabs, Typography } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
-import EmptyState from "@components/Buyer/EmptyState";
+import EmptyState from "@components/common/EmptyState";
+import KpiGrid from "@components/Reports/KpiGrid";
+import ReportToolbar, { rangeToParams } from "@components/Reports/ReportToolbar";
+import ReportTable from "@components/Reports/ReportTable";
+import {
+  BarChartCard,
+  LeaderboardList,
+  LineChartCard,
+  PieChartCard,
+} from "@components/Reports/ReportCharts";
 import { BUYER_ROUTES, RFQ_STATUS } from "@constants/buyer";
-import { useListRfqsQuery } from "@redux/features/bid/bidApi";
+import { useGetBuyerReportQuery } from "@redux/features/reports/reportsApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import { formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { exportSectionToCsv } from "@utils/reports/export";
 
-const CHART_COLORS = ["#701a40", "#2563eb", "#10b981", "#f97316", "#7c3aed", "#64748b"];
+const { Text } = Typography;
 
-function ChartCard({ title, children, height = 280 }) {
-  return (
-    <Card title={title} size="small" style={{ borderRadius: 12, height: "100%" }}>
-      <div style={{ width: "100%", height }}>{children}</div>
-    </Card>
-  );
+function labelStatus(name) {
+  return RFQ_STATUS[name]?.label ?? name;
 }
 
-export default function Reports() {
+export default function BuyerReports() {
   const { skipQuery } = useBuyerAuth();
+  const [range, setRange] = useState(null);
+  const params = useMemo(() => rangeToParams(range), [range]);
 
-  const { data, isLoading, error, refetch } = useListRfqsQuery(
-    { page: 1, limit: 100 },
+  const { data, isLoading, error, refetch, isFetching } = useGetBuyerReportQuery(
+    params,
     { skip: skipQuery },
   );
 
-  const rfqs = data?.data ?? [];
+  const executive = data?.executive;
+  const kpis = executive?.kpis ?? {};
+  const charts = executive?.charts ?? {};
 
-  const statusData = useMemo(() => {
-    const buckets = {};
-    rfqs.forEach((rfq) => {
-      buckets[rfq.status] = (buckets[rfq.status] ?? 0) + 1;
-    });
-    return Object.entries(buckets).map(([name, value]) => ({
-      name: RFQ_STATUS[name]?.label ?? name,
-      value,
-    }));
-  }, [rfqs]);
+  const kpiItems = [
+    { key: "total", label: "Total RFQs", value: kpis.totalRfqs ?? 0 },
+    { key: "active", label: "Active RFQs", value: kpis.activeRfqs ?? 0, color: "#2563eb" },
+    { key: "awarded", label: "Awarded RFQs", value: kpis.awardedRfqs ?? 0, color: "#10b981" },
+    { key: "cancelled", label: "Cancelled RFQs", value: kpis.cancelledRfqs ?? 0, color: "#64748b" },
+    {
+      key: "spend",
+      label: "Total Spend",
+      value: formatCurrency(kpis.totalSpend),
+      hint: "Awarded value",
+    },
+    {
+      key: "savings",
+      label: "Savings Achieved",
+      value: formatCurrency(kpis.savingsAchieved),
+      hint: `${kpis.savingsPercent ?? 0}% vs highest quote`,
+      color: "#059669",
+    },
+    { key: "vendors", label: "Active Vendors", value: kpis.activeVendors ?? 0 },
+    { key: "newVendors", label: "New Vendors", value: kpis.newVendors ?? 0 },
+    {
+      key: "cycle",
+      label: "Avg RFQ Cycle",
+      value: kpis.avgRfqCycleDays ?? 0,
+      suffix: "days",
+    },
+    {
+      key: "approvals",
+      label: "Pending Approvals",
+      value: kpis.pendingApprovals ?? 0,
+      color: "#f97316",
+    },
+  ];
 
-  const categoryData = useMemo(() => {
-    const buckets = {};
-    rfqs.forEach((rfq) => {
-      buckets[rfq.category] = (buckets[rfq.category] ?? 0) + 1;
-    });
-    return Object.entries(buckets)
-      .map(([name, value]) => ({ name, value }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 8);
-  }, [rfqs]);
+  const widgetItems = [
+    { label: "RFQs Closing Today", value: data?.widgets?.rfqsClosingToday ?? 0 },
+    { label: "Pending Evaluations", value: data?.widgets?.pendingEvaluations ?? 0 },
+    { label: "Pending Awards", value: data?.widgets?.pendingAwards ?? 0 },
+    {
+      label: "Awaiting Vendor Responses",
+      value: data?.widgets?.awaitingVendorResponses ?? 0,
+    },
+    { label: "Pending Approvals", value: data?.widgets?.pendingApprovals ?? 0 },
+    { label: "Overdue RFQs", value: data?.widgets?.overdueRfqs ?? 0 },
+  ];
 
-  const quoteData = useMemo(
-    () =>
-      rfqs
-        .map((rfq) => ({
-          name: rfq.rfqCode,
-          quotes: rfq.quotationCount ?? 0,
-          vendors: rfq.invitedVendorCount ?? 0,
-        }))
-        .slice(0, 10),
-    [rfqs],
-  );
+  const savingsSummary = data?.savings?.summary ?? {};
+  const savingsItems = data?.savings?.items ?? [];
 
+  const tabItems = [
+    {
+      key: "executive",
+      label: "Executive Dashboard",
+      children: (
+        <>
+          <KpiGrid items={kpiItems} />
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Real-time widgets"
+            description={
+              <Row gutter={[12, 8]}>
+                {widgetItems.map((w) => (
+                  <Col xs={12} md={8} lg={4} key={w.label}>
+                    <Text strong>{w.value}</Text> · {w.label}
+                  </Col>
+                ))}
+              </Row>
+            }
+          />
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <LineChartCard title="Monthly Spend Trend" data={charts.monthlySpend} />
+            </Col>
+            <Col xs={24} lg={12}>
+              <LineChartCard title="RFQ Volume Trend" data={charts.rfqVolume} color="#2563eb" />
+            </Col>
+            <Col xs={24} lg={12}>
+              <LineChartCard
+                title="Vendor Participation Trend"
+                data={charts.vendorParticipation}
+                color="#10b981"
+              />
+            </Col>
+            <Col xs={24} lg={12}>
+              <LineChartCard title="Savings Trend" data={charts.savingsTrend} color="#059669" />
+            </Col>
+            <Col span={24}>
+              <BarChartCard title="Category Spend Breakdown" data={charts.categorySpend} />
+            </Col>
+          </Row>
+        </>
+      ),
+    },
+    {
+      key: "rfq",
+      label: "RFQ Reports",
+      children: (
+        <>
+          <KpiGrid
+            items={[
+              {
+                label: "Avg RFQ Duration",
+                value: data?.rfq?.metrics?.avgRfqDurationDays ?? 0,
+                suffix: "days",
+              },
+              {
+                label: "Avg Evaluation Time",
+                value: data?.rfq?.metrics?.avgEvaluationDays ?? 0,
+                suffix: "days",
+              },
+              {
+                label: "Avg Award Time",
+                value: data?.rfq?.metrics?.avgAwardDays ?? 0,
+                suffix: "days",
+              },
+            ]}
+          />
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <PieChartCard
+                title="RFQ Status Report"
+                data={(data?.rfq?.statusReport ?? []).map((d) => ({
+                  ...d,
+                  name: labelStatus(d.name),
+                }))}
+              />
+            </Col>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="RFQs by Department" data={data?.rfq?.byDepartment} />
+            </Col>
+          </Row>
+          <ReportTable
+            title="RFQ Aging Report"
+            rowKey="rfqId"
+            dataSource={data?.rfq?.agingReport ?? []}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("rfq-aging", data?.rfq?.agingReport, [
+                { title: "RFQ", dataIndex: "rfqCode" },
+                { title: "Title", dataIndex: "title" },
+                { title: "Status", dataIndex: "status" },
+                { title: "Age (days)", dataIndex: "ageDays" },
+                { title: "Department", dataIndex: "department" },
+              ])
+            }
+            columns={[
+              { title: "RFQ", dataIndex: "rfqCode" },
+              { title: "Title", dataIndex: "title", ellipsis: true },
+              { title: "Status", dataIndex: "status" },
+              { title: "Age (days)", dataIndex: "ageDays" },
+              { title: "Department", dataIndex: "department" },
+            ]}
+          />
+          <ReportTable
+            title="Reopened RFQ Report"
+            rowKey="rfqId"
+            dataSource={data?.rfq?.reopenedReport ?? []}
+            columns={[
+              { title: "RFQ", dataIndex: "rfqCode" },
+              { title: "Title", dataIndex: "title" },
+              { title: "Status", dataIndex: "status" },
+              { title: "Round", dataIndex: "bidRound" },
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      key: "vendor",
+      label: "Vendor Performance",
+      children: (
+        <>
+          <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
+            <Col xs={24} lg={8}>
+              <LeaderboardList
+                title="Top Vendors by Award Value"
+                items={data?.vendorPerformance?.leaderboard?.topVendors ?? []}
+              />
+            </Col>
+            <Col xs={24} lg={8}>
+              <LeaderboardList
+                title="Top Performers by Score"
+                items={data?.vendorPerformance?.leaderboard?.topPerformers ?? []}
+                valueKey="averageScore"
+              />
+            </Col>
+            <Col xs={24} lg={8}>
+              <LeaderboardList
+                title="Most Responsive Vendors"
+                items={data?.vendorPerformance?.leaderboard?.mostResponsive ?? []}
+                valueKey="averageResponseHours"
+              />
+            </Col>
+          </Row>
+          <ReportTable
+            title="Vendor Performance Scorecard"
+            rowKey="vendorId"
+            dataSource={data?.vendorPerformance?.scorecard ?? []}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("vendor-scorecard", data?.vendorPerformance?.scorecard, [
+                { title: "Vendor", dataIndex: "name" },
+                { title: "Invited", dataIndex: "rfqsInvited" },
+                { title: "Participated", dataIndex: "rfqsParticipated" },
+                { title: "Won", dataIndex: "rfqsWon" },
+                { title: "Win Rate %", dataIndex: "winRate" },
+                { title: "Response %", dataIndex: "responseRate" },
+              ])
+            }
+            columns={[
+              { title: "Vendor", dataIndex: "name" },
+              { title: "Invited", dataIndex: "rfqsInvited" },
+              { title: "Participated", dataIndex: "rfqsParticipated" },
+              { title: "Won", dataIndex: "rfqsWon" },
+              { title: "Win Rate %", dataIndex: "winRate" },
+              { title: "Response %", dataIndex: "responseRate" },
+              {
+                title: "Awarded Value",
+                dataIndex: "totalAwardedValue",
+                render: (v) => formatCurrency(v),
+              },
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      key: "savings",
+      label: "Savings Analytics",
+      children: (
+        <>
+          <KpiGrid
+            items={[
+              {
+                label: "Budget Reference",
+                value: formatCurrency(savingsSummary.totalBudget),
+                hint: "Highest submitted quote per awarded RFQ",
+              },
+              {
+                label: "Awarded Amount",
+                value: formatCurrency(savingsSummary.totalAwarded),
+              },
+              {
+                label: "Total Savings",
+                value: formatCurrency(savingsSummary.totalSavings),
+                color: "#059669",
+              },
+              {
+                label: "Savings %",
+                value: savingsSummary.savingsPercent ?? 0,
+                suffix: "%",
+                color: "#059669",
+              },
+            ]}
+          />
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="Category Savings" data={data?.savings?.byCategory} color="#059669" />
+            </Col>
+            <Col xs={24} lg={12}>
+              <BarChartCard
+                title="Department Savings"
+                data={data?.savings?.byDepartment}
+                color="#059669"
+              />
+            </Col>
+          </Row>
+          <ReportTable
+            title="Savings Detail"
+            rowKey="rfqId"
+            dataSource={savingsItems}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("savings-detail", savingsItems, [
+                { title: "RFQ", dataIndex: "rfqCode" },
+                { title: "Budget", dataIndex: "budgetAmount" },
+                { title: "Awarded", dataIndex: "awardedAmount" },
+                { title: "Savings", dataIndex: "savings" },
+                { title: "Savings %", dataIndex: "savingsPercent" },
+              ])
+            }
+            columns={[
+              { title: "RFQ", dataIndex: "rfqCode" },
+              { title: "Title", dataIndex: "title", ellipsis: true },
+              { title: "Category", dataIndex: "category" },
+              {
+                title: "Budget",
+                dataIndex: "budgetAmount",
+                render: (v) => formatCurrency(v),
+              },
+              {
+                title: "Awarded",
+                dataIndex: "awardedAmount",
+                render: (v) => formatCurrency(v),
+              },
+              {
+                title: "Savings",
+                dataIndex: "savings",
+                render: (v) => formatCurrency(v),
+              },
+              { title: "Savings %", dataIndex: "savingsPercent", render: (v) => `${v}%` },
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      key: "spend",
+      label: "Spend Analytics",
+      children: (
+        <>
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="Spend by Vendor" data={data?.spend?.byVendor} />
+            </Col>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="Spend by Category" data={data?.spend?.byCategory} color="#2563eb" />
+            </Col>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="Spend by Department" data={data?.spend?.byDepartment} color="#7c3aed" />
+            </Col>
+            <Col xs={24} lg={12}>
+              <LineChartCard title="Spend by Month" data={data?.spend?.byMonth} />
+            </Col>
+          </Row>
+          <ReportTable
+            title="Top Categories"
+            rowKey="name"
+            dataSource={data?.spend?.topCategories ?? []}
+            columns={[
+              { title: "Category", dataIndex: "name" },
+              { title: "Spend", dataIndex: "value", render: (v) => formatCurrency(v) },
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      key: "awards",
+      label: "Award Reports",
+      children: (
+        <>
+          <KpiGrid
+            items={[
+              { label: "Total Awards", value: data?.awards?.summary?.totalAwards ?? 0 },
+              {
+                label: "Award Value",
+                value: formatCurrency(data?.awards?.summary?.awardValue),
+              },
+              {
+                label: "Award Success Rate",
+                value: data?.awards?.summary?.awardSuccessRate ?? 0,
+                suffix: "%",
+              },
+            ]}
+          />
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="Awards by Vendor" data={data?.awards?.byVendor} />
+            </Col>
+            <Col xs={24} lg={12}>
+              <LineChartCard title="Award Trends" data={data?.awards?.trends} color="#10b981" />
+            </Col>
+          </Row>
+        </>
+      ),
+    },
+    {
+      key: "negotiation",
+      label: "Negotiation",
+      children: (
+        <>
+          <KpiGrid
+            items={[
+              { label: "Negotiation Threads", value: data?.negotiation?.totalThreads ?? 0 },
+              {
+                label: "Success Rate",
+                value: data?.negotiation?.successRate ?? 0,
+                suffix: "%",
+              },
+              { label: "Avg Messages", value: data?.negotiation?.avgMessages ?? 0 },
+            ]}
+          />
+          <ReportTable
+            title="Negotiation History"
+            rowKey="id"
+            dataSource={data?.negotiation?.history ?? []}
+            columns={[
+              { title: "RFQ", dataIndex: "rfqCode" },
+              { title: "Vendor", dataIndex: "vendor" },
+              { title: "Status", dataIndex: "status" },
+              { title: "Messages", dataIndex: "messages" },
+              {
+                title: "Started",
+                dataIndex: "createdAt",
+                render: (v) => formatDateTime(v),
+              },
+            ]}
+          />
+        </>
+      ),
+    },
+    {
+      key: "team",
+      label: "Team Performance",
+      children: (
+        <ReportTable
+          title="Buyer Performance"
+          rowKey="buyerId"
+          dataSource={data?.team?.buyerPerformance ?? []}
+          columns={[
+            { title: "Buyer", dataIndex: "name" },
+            { title: "RFQs Managed", dataIndex: "rfqsManaged" },
+            { title: "RFQs Awarded", dataIndex: "rfqsAwarded" },
+            {
+              label: "Avg Cycle",
+              title: "Avg Cycle (days)",
+              dataIndex: "avgCycleDays",
+            },
+            {
+              title: "Savings Generated",
+              dataIndex: "savingsGenerated",
+              render: (v) => formatCurrency(v),
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      key: "compliance",
+      label: "Compliance",
+      children: (
+        <>
+          <KpiGrid
+            items={[
+              { label: "Audit Events", value: data?.compliance?.auditTrailCount ?? 0 },
+              { label: "Reopened RFQs", value: data?.compliance?.reopenedCount ?? 0 },
+              {
+                label: "Pending Approvals",
+                value: data?.compliance?.approvalPendingCount ?? 0,
+              },
+            ]}
+          />
+          <ReportTable
+            title="Recent Audit Trail"
+            rowKey="id"
+            dataSource={data?.compliance?.recentAudit ?? []}
+            columns={[
+              { title: "Action", dataIndex: "action" },
+              { title: "Entity", dataIndex: "entityType" },
+              { title: "Description", dataIndex: "description", ellipsis: true },
+              { title: "By", dataIndex: "performedBy" },
+              {
+                title: "When",
+                dataIndex: "occurredAt",
+                render: (v) => formatDateTime(v),
+              },
+            ]}
+          />
+        </>
+      ),
+    },
+  ];
+
+  const handleExport = () => {
+    exportSectionToCsv("procurement-executive-summary", [
+      {
+        metric: "Total RFQs",
+        value: kpis.totalRfqs,
+      },
+      {
+        metric: "Total Spend",
+        value: kpis.totalSpend,
+      },
+      {
+        metric: "Savings Achieved",
+        value: kpis.savingsAchieved,
+      },
+    ], [
+      { title: "Metric", dataIndex: "metric" },
+      { title: "Value", dataIndex: "value" },
+    ]);
+  };
 
   return (
     <AppLayout>
       <PageShell
-        title="Reports"
-        subtitle="Procurement analytics from your RFQ portfolio"
+        title="Procurement Reporting & Analytics"
+        subtitle="Executive insights, spend visibility, vendor performance, and compliance"
         backPath={BUYER_ROUTES.home}
-       
       >
+        <ReportToolbar
+          range={range}
+          onRangeChange={setRange}
+          onRefresh={refetch}
+          loading={isFetching}
+          onExportCsv={handleExport}
+          onExportExcel={handleExport}
+        />
+
         {error ? (
           <EmptyState
-            description="Failed to load report data"
+            description="Failed to load procurement analytics"
             actionLabel="Retry"
             onAction={refetch}
           />
         ) : (
           <Spin spinning={isLoading}>
-          
-
-            <Row gutter={[16, 16]}>
-              <Col xs={24} lg={12}>
-                <ChartCard title="RFQs by Status">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={statusData}
-                        dataKey="value"
-                        nameKey="name"
-                        innerRadius={60}
-                        outerRadius={100}
-                        paddingAngle={3}
-                      >
-                        {statusData.map((entry, index) => (
-                          <Cell
-                            key={entry.name}
-                            fill={CHART_COLORS[index % CHART_COLORS.length]}
-                          />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                      <Legend />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-              </Col>
-
-              <Col xs={24} lg={12}>
-                <ChartCard title="RFQs by Category">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={categoryData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" hide={categoryData.length > 6} />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
-                      <Bar dataKey="value" fill="#701a40" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-              </Col>
-
-              <Col span={24}>
-                <ChartCard title="Quotes vs Invited Vendors" height={320}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={quoteData}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis allowDecimals={false} />
-                      <Tooltip />
-                      <Legend />
-                      <Bar dataKey="quotes" fill="#2563eb" name="Quotations" />
-                      <Bar dataKey="vendors" fill="#10b981" name="Invited Vendors" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartCard>
-              </Col>
-            </Row>
-
-            {!isLoading && rfqs.length === 0 && (
-              <EmptyState description="No RFQ data available for reports yet" />
-            )}
+            <Tabs items={tabItems} />
           </Spin>
         )}
       </PageShell>

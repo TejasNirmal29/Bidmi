@@ -1,6 +1,7 @@
 # ─────────────────────────────────────────────────────────
-# Supportmi Frontend — Multi-stage Dockerfile
+# Bidmi Frontend — Multi-stage Dockerfile
 # React / Vite → Nginx static serving
+# Build arg: VITE_BASE_URL=https://bidmi.iravya.ai/api/v1
 # ─────────────────────────────────────────────────────────
 
 # ── Stage 1: Build ───────────────────────────────────
@@ -23,6 +24,8 @@ RUN npm run build
 
 # ── Stage 2: Production (Nginx) ──────────────────────
 FROM nginx:1.25-alpine AS production
+
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 RUN rm -rf /usr/share/nginx/html/*
 COPY --from=builder /app/dist /usr/share/nginx/html

@@ -1,15 +1,19 @@
-export const RFQ_STATUS = {
-  DRAFT: { label: "Draft", color: "default" },
-  PUBLISHED: { label: "Published", color: "blue" },
-  OPEN: { label: "Open", color: "green" },
-  EVALUATION: { label: "Evaluation", color: "orange" },
-  AWARDED: { label: "Awarded", color: "purple" },
-  CLOSED: { label: "Closed", color: "cyan" },
-  CANCELLED: { label: "Cancelled", color: "red" },
-};
+import { RFQ_STATUS_META } from "@contracts/rfq";
+import { RfqStatus } from "@contracts/enums";
 
-export const ONGOING_STATUSES = ["DRAFT", "PUBLISHED", "OPEN", "EVALUATION"];
-export const PAST_STATUSES = ["AWARDED", "CLOSED", "CANCELLED"];
+export const RFQ_STATUS = RFQ_STATUS_META;
+
+/** Terminal / archived RFQ statuses shown under Past Bids. */
+export const PAST_STATUSES = [
+  RfqStatus.AWARDED,
+  RfqStatus.COMPLETED,
+  RfqStatus.CANCELLED,
+];
+
+/** Active lifecycle RFQs — everything not in PAST_STATUSES. */
+export const ONGOING_STATUSES = Object.values(RfqStatus).filter(
+  (status) => !PAST_STATUSES.includes(status),
+);
 
 export const RFQ_CATEGORIES = [
   "IT Hardware",
@@ -58,6 +62,7 @@ export const BUYER_ROUTES = {
   home: "/buyer/home",
   createBid: "/buyer/create-bid",
   allBids: "/buyer/all-bids",
+  team: "/buyer/team",
   bidDetail: (id) => `/buyer/bids/${id}`,
   vendors: "/buyer/vendors",
   reports: "/buyer/reports",
@@ -66,3 +71,4 @@ export const BUYER_ROUTES = {
 };
 
 export const BRAND = "#701a40";
+export const AUTH_DARK = "#2d0a1a";

@@ -1,0 +1,531 @@
+name: Bidmi — Build & Deploy to Production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: "Skip tests"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+      first_deploy:
+        description: "First deploy (skip pre-deploy backup check)"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: bidmi
+  DEPLOY_DIR: /opt/bidmi
+  FRONTEND_PORT: "3004"
+  BACKEND_PORT: "8004"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.event.inputs.skip_tests != 'true'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup Node
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Frontend — install & build
+        working-directory: ./frontend
+        env:
+          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Backend — install, typecheck & build
+        working-directory: ./backend
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+
+  build:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: test
+    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped')
+
+    permissions:
+      contents: read
+      packages: write
+
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      owner_lower: ${{ steps.owner.outputs.value }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Normalise owner to lowercase
+        id: owner
+        run: echo "value=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f7ce87c1d6bead3e36075b2ce75da1f6cc28aaca # v3.9.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@9780b0c442fbb1117ed29e0efdff1e18412f7567 # v3.3.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Extract image metadata
+        id: meta
+        uses: docker/metadata-action@369eb591f429131d6889c46b94e711f089e6ca96 # v5.6.1
+        with:
+          images: ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha,prefix=,suffix=,format=short
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build & push — frontend
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:latest
+          cache-from: type=gha,scope=bidmi-frontend
+          cache-to: type=gha,mode=max,scope=bidmi-frontend
+          build-args: |
+            VITE_BASE_URL=${{ vars.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
+
+      - name: Build & push — backend
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5.4.0
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-backend:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-backend:latest
+          cache-from: type=gha,scope=bidmi-backend
+          cache-to: type=gha,mode=max,scope=bidmi-backend
+
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build
+    environment: production
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Write .env.production
+        run: |
+          mkdir -p .deploy
+          cat > .deploy/.env.production << ENVEOF
+          NODE_ENV=production
+          PORT=8000
+          APP_VERSION="$APP_VERSION"
+
+          DB_NAME="$DB_NAME"
+          DB_USER="$DB_USER"
+          DB_PASSWORD="$DB_PASSWORD"
+          DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@database:5432/$DB_NAME"
+          DB_POOL_MAX=20
+          DB_SSL=false
+
+          JWT_SECRET="$JWT_SECRET"
+          JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET"
+          JWT_RESET_SECRET="$JWT_RESET_SECRET"
+          MFA_ENCRYPTION_KEY="$MFA_ENCRYPTION_KEY"
+          JWT_EXPIRATION="${JWT_EXPIRATION:-15m}"
+          JWT_REFRESH_EXPIRATION="${JWT_REFRESH_EXPIRATION:-7d}"
+
+          CORS_ORIGIN="$CORS_ORIGIN"
+          FRONTEND_URL="$FRONTEND_URL"
+          VENDOR_PORTAL_URL="${VENDOR_PORTAL_URL:-$FRONTEND_URL/vendor}"
+          VITE_BASE_URL="$VITE_BASE_URL"
+
+          UPLOAD_BASE_DIR=/data/uploads
+          UPLOAD_MAX_FILE_SIZE_MB="${UPLOAD_MAX_FILE_SIZE_MB:-10}"
+          UPLOAD_AV_SCAN_ENABLED="${UPLOAD_AV_SCAN_ENABLED:-false}"
+          DATA_ROOT=/mnt/racca-data/bidmi
+
+          SMTP_HOST="$SMTP_HOST"
+          SMTP_PORT="$SMTP_PORT"
+          SMTP_SECURE="$SMTP_SECURE"
+          SMTP_USER="$SMTP_USER"
+          SMTP_PASS="$SMTP_PASS"
+          MAIL_FROM_NAME="${MAIL_FROM_NAME:-Bidmi}"
+          MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-noreply@bidmi.iravya.ai}"
+
+          DISABLE_BIDDING_TIMER_CRON="${DISABLE_BIDDING_TIMER_CRON:-false}"
+          BIDDING_TIMER_CRON="${BIDDING_TIMER_CRON:-*/5 * * * *}"
+
+          BACKUP_ENCRYPTION_KEY="$BACKUP_ENCRYPTION_KEY"
+          BACKUP_SCHEDULE="${BACKUP_SCHEDULE:-0 2 * * *}"
+          BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
+          BACKUP_TZ="${BACKUP_TZ:-Asia/Kolkata}"
+
+          ALERT_WEBHOOK_URL="$ALERT_WEBHOOK_URL"
+
+          OWNER="$OWNER_LOWER"
+          GITHUB_REPOSITORY_OWNER="$OWNER_LOWER"
+          ENVEOF
+
+          chmod 644 .deploy/.env.production
+        env:
+          APP_VERSION: ${{ needs.build.outputs.version }}
+          OWNER_LOWER: ${{ needs.build.outputs.owner_lower }}
+          DB_NAME: ${{ vars.DB_NAME || secrets.DB_NAME || 'bidmi_production' }}
+          DB_USER: ${{ vars.DB_USER || secrets.DB_USER || 'bidmi_user' }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
+          MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
+          JWT_EXPIRATION: ${{ vars.JWT_EXPIRATION || secrets.JWT_EXPIRATION }}
+          JWT_REFRESH_EXPIRATION: ${{ vars.JWT_REFRESH_EXPIRATION || secrets.JWT_REFRESH_EXPIRATION }}
+          CORS_ORIGIN: ${{ vars.CORS_ORIGIN || secrets.CORS_ORIGIN || 'https://bidmi.iravya.ai' }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL || 'https://bidmi.iravya.ai' }}
+          VENDOR_PORTAL_URL: ${{ vars.VENDOR_PORTAL_URL || secrets.VENDOR_PORTAL_URL || 'https://bidmi.iravya.ai/vendor' }}
+          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || secrets.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
+          SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '587' }}
+          SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || 'false' }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME || secrets.MAIL_FROM_NAME }}
+          MAIL_FROM_ADDRESS: ${{ vars.MAIL_FROM_ADDRESS || secrets.MAIL_FROM_ADDRESS }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_SCHEDULE: ${{ vars.BACKUP_SCHEDULE || secrets.BACKUP_SCHEDULE }}
+          BACKUP_RETENTION_DAYS: ${{ vars.BACKUP_RETENTION_DAYS || secrets.BACKUP_RETENTION_DAYS }}
+          BACKUP_TZ: ${{ vars.BACKUP_TZ || secrets.BACKUP_TZ }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+
+      - name: Validate required secrets
+        run: |
+          echo "Validating required secrets..."
+          MISSING=""
+          for secret_env in \
+            DB_PASSWORD \
+            JWT_SECRET JWT_REFRESH_SECRET JWT_RESET_SECRET MFA_ENCRYPTION_KEY \
+            SMTP_USER SMTP_PASS \
+            BACKUP_ENCRYPTION_KEY \
+            SSH_HOST SSH_USER SSH_PRIVATE_KEY \
+            GHCR_PAT GHCR_USERNAME; do
+            val=$(eval "echo \"\${${secret_env}:-}\"" 2>/dev/null || echo "")
+            if [ -z "$val" ]; then
+              MISSING="${MISSING}${secret_env} "
+              echo "  MISSING: ${secret_env}"
+            else
+              echo "  OK: ${secret_env}"
+            fi
+          done
+          if [ -n "$MISSING" ]; then
+            echo "FAILED: Missing secrets: $MISSING"
+            exit 1
+          fi
+          echo "All required secrets configured"
+        env:
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
+          JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
+          MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          GHCR_PAT: ${{ secrets.GHCR_PAT }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+
+      - name: Verify .env.production exists
+        run: |
+          test -f .deploy/.env.production
+          test -s .deploy/.env.production
+          echo "env file ready ($(wc -l < .deploy/.env.production) lines)"
+
+      - name: Prepare /opt/bidmi on server
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            SUDO=""
+            if sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
+
+            ${SUDO} mkdir -p /opt/bidmi/nginx/sites-available /opt/bidmi/nginx/snippets /opt/bidmi/scripts
+            ${SUDO} mkdir -p /mnt/racca-data/bidmi/{database,uploads,backups}
+            ${SUDO} mkdir -p /mnt/racca-data/bidmi/backups/{database,uploads}
+            ${SUDO} mkdir -p /mnt/racca-data/bidmi/uploads/{rfq,quotation,vendor,po,negotiation,_tmp}
+
+            # Postgres 16 Alpine uid 70 — only adjust database dir when not yet initialized
+            if [ ! -f /mnt/racca-data/bidmi/database/PG_VERSION ]; then
+              ${SUDO} chown -R 70:70 /mnt/racca-data/bidmi/database || true
+            fi
+            ${SUDO} chown -R 1001:1001 /mnt/racca-data/bidmi/uploads || true
+            ${SUDO} find /mnt/racca-data/bidmi/uploads -type d -exec chmod 775 {} + || true
+            ${SUDO} find /mnt/racca-data/bidmi/backups -type d -exec chmod 775 {} + 2>/dev/null || true
+
+      - name: Copy .env to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: ".deploy/.env.production"
+          target: "/opt/bidmi"
+          strip_components: 1
+
+      - name: Copy infra files to server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh"
+          target: "/opt/bidmi"
+          strip_components: 1
+
+      - name: Cleanup local deploy files
+        if: always()
+        run: rm -rf .deploy
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
+        env:
+          GHCR_PAT: ${{ secrets.GHCR_PAT }}
+          GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
+          OWNER: ${{ needs.build.outputs.owner_lower }}
+          VERSION: ${{ needs.build.outputs.version }}
+          FIRST_DEPLOY: ${{ github.event.inputs.first_deploy || 'false' }}
+          FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
+          BACKEND_PORT: ${{ env.BACKEND_PORT }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          envs: GHCR_PAT,GHCR_USERNAME,OWNER,VERSION,FIRST_DEPLOY,FRONTEND_PORT,BACKEND_PORT
+          script: |
+            set -euo pipefail
+            cd /opt/bidmi
+            DOCKER="docker"
+            DATA_ROOT="$(awk -F= '/^DATA_ROOT=/{print substr($0, index($0, "=") + 1); exit}' .env.production 2>/dev/null || true)"
+            DATA_ROOT="${DATA_ROOT:-/mnt/racca-data/bidmi}"
+            BACKUP_ROOT="${DATA_ROOT}/backups"
+
+            ${DOCKER} run --rm \
+              -v "${DATA_ROOT}/uploads:/uploads" \
+              -v "${BACKUP_ROOT}:/backups" \
+              alpine:3.20 \
+              sh -c '
+                mkdir -p /uploads/rfq /uploads/quotation /uploads/vendor /uploads/po /uploads/negotiation /uploads/_tmp \
+                         /backups/database /backups/uploads && \
+                chown -R 1001:1001 /uploads /backups || true && \
+                find /uploads -type d -exec chmod 775 {} + || true && \
+                find /backups -type d -exec chmod 775 {} + || true
+              '
+
+            chmod 600 .env.production 2>/dev/null || true
+            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh 2>/dev/null || true
+
+            REGISTRY="ghcr.io"
+            BACKEND_IMG="${REGISTRY}/${OWNER}/bidmi-backend"
+            FRONTEND_IMG="${REGISTRY}/${OWNER}/bidmi-frontend"
+
+            if [ -z "${GHCR_USERNAME:-}" ] || [ -z "${GHCR_PAT:-}" ]; then
+              echo "Missing GHCR credentials"
+              exit 1
+            fi
+            echo "${GHCR_PAT}" | ${DOCKER} login ghcr.io -u "${GHCR_USERNAME}" --password-stdin
+
+            echo "Snapshotting rollback tags..."
+            ${DOCKER} tag "${BACKEND_IMG}:latest"  "${BACKEND_IMG}:rollback"  2>/dev/null || true
+            ${DOCKER} tag "${FRONTEND_IMG}:latest" "${FRONTEND_IMG}:rollback" 2>/dev/null || true
+
+            echo "Pulling images for version ${VERSION}..."
+            ${DOCKER} compose --env-file .env.production pull
+
+            test -f docker-compose.yml || { echo "Missing docker-compose.yml"; exit 1; }
+            test -f nginx/nginx-frontend.conf || { echo "Missing nginx-frontend.conf"; exit 1; }
+
+            ${DOCKER} compose --env-file .env.production down --remove-orphans || true
+
+            show_port_listeners() {
+              local port="$1"
+              echo "---- listeners on port ${port} ----"
+              if command -v ss >/dev/null 2>&1; then
+                ss -ltnp 2>/dev/null | grep -E ":${port}\b" || echo "(none via ss)"
+              elif command -v netstat >/dev/null 2>&1; then
+                netstat -ltnp 2>/dev/null | grep -E ":${port}\b" || echo "(none via netstat)"
+              else
+                echo "ss/netstat unavailable — cannot list listeners"
+              fi
+            }
+
+            clear_port() {
+              local port="$1"
+              if command -v fuser >/dev/null 2>&1; then
+                fuser -k "${port}/tcp" >/dev/null 2>&1 || true
+                sleep 1
+              else
+                echo "WARN: fuser not installed — skipping forced clear for port ${port}"
+              fi
+            }
+
+            clear_port "${FRONTEND_PORT}"
+            clear_port "${BACKEND_PORT}"
+
+            check_port_free() {
+              local port="$1"
+              local PORT_IN_USE=0
+
+              if command -v ss >/dev/null 2>&1; then
+                PORT_IN_USE=$(ss -ltn 2>/dev/null | awk '{print $4}' | grep -c ":${port}$" || true)
+              elif command -v netstat >/dev/null 2>&1; then
+                PORT_IN_USE=$(netstat -ltn 2>/dev/null | awk '{print $4}' | grep -c ":${port}$" || true)
+              else
+                echo "WARN: cannot verify port ${port} — ss/netstat missing"
+                return 0
+              fi
+
+              if [ "${PORT_IN_USE}" -gt 0 ]; then
+                echo "ERROR: Port ${port} is still in use after compose down/clear"
+                show_port_listeners "${port}"
+                echo "Stop the process above or run: sudo fuser -k ${port}/tcp"
+                return 1
+              fi
+              return 0
+            }
+
+            if ! check_port_free "${FRONTEND_PORT}"; then exit 1; fi
+            if ! check_port_free "${BACKEND_PORT}"; then exit 1; fi
+
+            ${DOCKER} compose --env-file .env.production up -d --no-build
+            sleep 15
+
+            if [ "${FIRST_DEPLOY}" != "true" ]; then
+              LATEST_BACKUP=$(ls -t "${BACKUP_ROOT}/database/bidmi-db-"*.sql.gz.enc 2>/dev/null | head -1 || true)
+              if [ -n "${LATEST_BACKUP}" ]; then
+                echo "Latest backup: ${LATEST_BACKUP}"
+              else
+                echo "No previous backup found — continuing initial deploy"
+              fi
+            fi
+
+            if [ -f ./scripts/run-backup.sh ]; then
+              echo "Creating pre-deployment backup snapshot..."
+              ${DOCKER} compose --env-file .env.production exec -T backup sh /run-backup.sh || true
+            fi
+
+            echo "Running database migrations..."
+            if ! ${DOCKER} compose --env-file .env.production --profile migrate run --rm migrate; then
+              echo "Migrations failed"
+              ${DOCKER} compose --env-file .env.production logs --tail 50 backend
+              exit 1
+            fi
+
+            poll_health() {
+              local label="$1" url="$2" max="$3" interval="$4"
+              local i=1
+              while [ "$i" -le "$max" ]; do
+                if wget -q --timeout=3 -O- "$url" >/dev/null 2>&1; then
+                  echo "${label} healthy after $((i * interval))s"
+                  return 0
+                fi
+                echo "  ${label}: attempt ${i}/${max}"
+                sleep "$interval"
+                i=$((i + 1))
+              done
+              return 1
+            }
+
+            BACKEND_HEALTHY=false
+            if poll_health "Backend" "http://127.0.0.1:${BACKEND_PORT}/api/v1/health" 36 5; then
+              BACKEND_HEALTHY=true
+            fi
+
+            FRONTEND_HEALTHY=false
+            if [ "${BACKEND_HEALTHY}" = "true" ]; then
+              if poll_health "Frontend" "http://127.0.0.1:${FRONTEND_PORT}/health" 24 5; then
+                FRONTEND_HEALTHY=true
+              fi
+            fi
+
+            if [ "${BACKEND_HEALTHY}" != "true" ] || [ "${FRONTEND_HEALTHY}" != "true" ]; then
+              echo "Health checks failed — rolling back"
+              ${DOCKER} tag "${BACKEND_IMG}:rollback"  "${BACKEND_IMG}:latest"  2>/dev/null || true
+              ${DOCKER} tag "${FRONTEND_IMG}:rollback" "${FRONTEND_IMG}:latest" 2>/dev/null || true
+              ${DOCKER} compose --env-file .env.production down --remove-orphans || true
+              ${DOCKER} compose --env-file .env.production up -d --no-build
+              exit 1
+            fi
+
+            if [ -f nginx/upstreams-bidmi.conf ]; then
+              SUDO=""
+              if sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
+              ${SUDO} cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf 2>/dev/null || true
+              if [ -f nginx/sites-available/bidmi.conf ]; then
+                ${SUDO} cp nginx/sites-available/bidmi.conf /etc/nginx/sites-available/bidmi.conf 2>/dev/null || true
+                ${SUDO} ln -sfn /etc/nginx/sites-available/bidmi.conf /etc/nginx/sites-enabled/bidmi.conf 2>/dev/null || true
+              fi
+              ${SUDO} nginx -t && ${SUDO} systemctl reload nginx 2>/dev/null || echo "Host nginx reload skipped (configure TLS manually on first deploy)"
+            fi
+
+            echo "Bidmi v${VERSION} deployed successfully"
+            echo "  Backend:  http://127.0.0.1:${BACKEND_PORT}"
+            echo "  Frontend: http://127.0.0.1:${FRONTEND_PORT}"
+            echo "  Public:   https://bidmi.iravya.ai"
+
+            ${DOCKER} image prune -f
+
+      - name: Notify success
+        if: success()
+        run: echo "::notice title=Deploy OK::Bidmi v${{ needs.build.outputs.version }} is live at https://bidmi.iravya.ai"
+
+      - name: Notify failure
+        if: failure()
+        run: |
+          echo "::error title=Deploy FAILED::Bidmi v${{ needs.build.outputs.version }} failed — check SSH logs"
+          if [ -n "${ALERT_WEBHOOK_URL}" ]; then
+            curl -s -X POST "${ALERT_WEBHOOK_URL}" \
+              -H "Content-Type: application/json" \
+              -d "{\"content\": \"Bidmi deployment FAILED\\nVersion: v${{ needs.build.outputs.version }}\\nURL: https://bidmi.iravya.ai\\nLogs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" || true
+          fi
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}

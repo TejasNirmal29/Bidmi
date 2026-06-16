@@ -8,13 +8,19 @@ import routes from "@/modules/main.mts";
 import { globalRateLimiter } from "@/middlewares/rate-limit.middleware.mts";
 import { globalErrorHandler } from "@/middlewares/error.middleware.mts";
 import { getDbStatus, shutdownDb } from "@/lib/prisma.mts";
-import { cleanupUploadOnError } from "@/middlewares/upload.mts";
+import { startBiddingTimerJob } from "@/jobs/biddingTimer.job.mts";
+import { initRealtimeServer } from "@/modules/realtime/index.mts";
+import { validateProductionEnv } from "@/lib/env.mts";
+import { authenticateFileAccess } from "@/middlewares/authMiddleware.mts";
+import { createAuthenticatedUploadHandler } from "@/modules/upload/upload-access.mts";
 
 const env = process.env.NODE_ENV ?? "development";
 const isRuntimeSecureEnv = env !== "development";
 const usePrettyLogging = env === "development";
 
 console.log(`[server] NODE_ENV: ${env}`);
+
+validateProductionEnv();
 
 if (isRuntimeSecureEnv && !process.env.CORS_ORIGIN) {
   throw new Error(
@@ -23,15 +29,23 @@ if (isRuntimeSecureEnv && !process.env.CORS_ORIGIN) {
   );
 }
 
+const corsOrigin =
+  process.env.CORS_ORIGIN ??
+  (isRuntimeSecureEnv ? undefined : "http://localhost:5173");
+
 const app = express();
 const { PORT } = Appconfig;
+
+if (isRuntimeSecureEnv) {
+  app.set("trust proxy", 1);
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Core middleware
 // ─────────────────────────────────────────────────────────────────────────────
 
 app.use(helmet());
-app.use(cors({ origin: process.env.CORS_ORIGIN ?? "*" }));
+app.use(cors({ origin: corsOrigin }));
 app.use(express.json({ limit: "1mb" }));
 
 app.use(
@@ -75,6 +89,7 @@ app.use(
   }),
 );
 
+
 app.use(globalRateLimiter);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -84,6 +99,11 @@ app.use(globalRateLimiter);
 // Docker HEALTHCHECK:
 //   HEALTHCHECK CMD curl -f http://localhost:PORT/api/v1/health || exit 1
 // ─────────────────────────────────────────────────────────────────────────────
+app.use(
+  "/uploads",
+  authenticateFileAccess,
+  createAuthenticatedUploadHandler(),
+);
 
 app.get(
   `${Appconfig.PREFIX.V1}${Appconfig.HEALTH_CHECK}`,
@@ -122,7 +142,6 @@ Object.entries(routes).forEach(([name, router]) => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 app.use((_req, res) => HttpResponse.notFound(res, "Route not found"));
-app.use(cleanupUploadOnError);   // must be before globalErrorHandler
 app.use(globalErrorHandler);
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -132,6 +151,8 @@ app.use(globalErrorHandler);
 const server = app.listen(PORT, () => {
   console.log(`[server] Listening on http://localhost:${PORT}`);
   console.log(`[server] Environment: ${env}`);
+  initRealtimeServer(server, corsOrigin);
+  startBiddingTimerJob();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

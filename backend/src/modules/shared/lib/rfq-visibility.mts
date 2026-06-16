@@ -1,0 +1,525 @@
+/**
+
+ * RFQ visibility and private bidding rules — enforced at read time in services.
+
+ */
+
+
+
+export type RfqVisibilityShape = {
+
+  rfqType?: string | null;
+
+  vendorSelectionMode?: string | null;
+
+  isBlindBidding?: boolean;
+
+  requireTechnicalBid?: boolean;
+
+  commercialUnsealedAt?: Date | string | null;
+
+  status?: string;
+
+  invitedVendors?: Array<{ vendorId: string }>;
+
+  quotations?: Array<{
+
+    vendorId: string;
+
+    status?: string;
+
+    grandTotal?: unknown;
+
+    documents?: Array<{ isTechnical?: boolean; documentType?: string }>;
+
+  }>;
+
+  clarifications?: Array<{ vendorId: string; isVisibleToAllVendors?: boolean; status?: string }>;
+
+  negotiations?: Array<{ vendorId: string }>;
+
+  bidRankings?: unknown[];
+
+  auditLogs?: unknown[];
+
+  activityFeed?: unknown[];
+
+  awardedVendorId?: string | null;
+
+  awardedAmount?: unknown;
+
+  awardNotes?: string | null;
+
+  quotesSealed?: boolean;
+
+  commercialSealed?: boolean;
+
+  responseSummary?: {
+
+    invitedVendorCount: number;
+
+    quotationsSubmittedCount: number;
+
+  };
+
+  vendorOutcome?: string;
+
+};
+
+
+
+export const RfqType = {
+
+  PUBLIC: "PUBLIC",
+
+  PRIVATE: "PRIVATE",
+
+} as const;
+
+
+
+export const VendorSelectionMode = {
+
+  OPEN: "OPEN",
+
+  SPECIFIC: "SPECIFIC",
+
+  CATEGORY: "CATEGORY",
+
+  SEALED: "SEALED",
+
+} as const;
+
+
+
+const UNSEALED_STATUSES = new Set(["CLOSED", "EVALUATION", "AWARDED"]);
+
+const SUBMITTED_STATUSES = new Set(["SUBMITTED", "REVISED"]);
+
+
+
+export function isPublicOpenRfq(rfq: RfqVisibilityShape): boolean {
+
+  return (
+
+    String(rfq.rfqType ?? RfqType.PRIVATE).toUpperCase() === RfqType.PUBLIC &&
+
+    String(rfq.vendorSelectionMode ?? "").toUpperCase() === VendorSelectionMode.OPEN
+
+  );
+
+}
+
+
+
+export function isPrivateRfq(rfq: RfqVisibilityShape): boolean {
+
+  return String(rfq.rfqType ?? RfqType.PRIVATE).toUpperCase() === RfqType.PRIVATE;
+
+}
+
+
+
+export function isSealedMode(rfq: RfqVisibilityShape): boolean {
+
+  return (
+
+    String(rfq.vendorSelectionMode ?? "").toUpperCase() ===
+
+      VendorSelectionMode.SEALED || Boolean(rfq.isBlindBidding)
+
+  );
+
+}
+
+
+
+export function isSpecificMode(rfq: RfqVisibilityShape): boolean {
+
+  return (
+
+    String(rfq.vendorSelectionMode ?? "").toUpperCase() ===
+
+    VendorSelectionMode.SPECIFIC
+
+  );
+
+}
+
+
+
+export function vendorIsInvited(
+
+  rfq: RfqVisibilityShape,
+
+  vendorId: string,
+
+): boolean {
+
+  return (
+
+    rfq.invitedVendors?.some((iv) => iv.vendorId === vendorId) ?? false
+
+  );
+
+}
+
+
+
+export function vendorCanAccessRfq(
+
+  rfq: RfqVisibilityShape,
+
+  vendorId: string,
+
+): boolean {
+
+  if (isPublicOpenRfq(rfq)) return true;
+
+  return vendorIsInvited(rfq, vendorId);
+
+}
+
+
+
+export function quotesUnsealedForBuyer(rfq: RfqVisibilityShape): boolean {
+
+  if (!isSealedMode(rfq)) return true;
+
+  return UNSEALED_STATUSES.has(String(rfq.status ?? ""));
+
+}
+
+
+
+export function commercialEnvelopeUnsealedForBuyer(
+
+  rfq: RfqVisibilityShape,
+
+): boolean {
+
+  if (!rfq.requireTechnicalBid) return true;
+
+  if (UNSEALED_STATUSES.has(String(rfq.status ?? ""))) return true;
+
+  return Boolean(rfq.commercialUnsealedAt);
+
+}
+
+
+
+function filterQuotationDocumentsForBuyer<T extends { isTechnical?: boolean; documentType?: string }>(
+
+  documents: T[] | undefined,
+
+  rfq: RfqVisibilityShape,
+
+): T[] {
+
+  if (!documents?.length) return [];
+
+  if (commercialEnvelopeUnsealedForBuyer(rfq)) return documents;
+
+  return documents.filter(
+
+    (doc) =>
+
+      doc.isTechnical === true || /technical/i.test(doc.documentType ?? ""),
+
+  );
+
+}
+
+
+
+const PRIVATE_MODES_REQUIRING_VENDORS = [
+
+  VendorSelectionMode.SPECIFIC,
+
+  VendorSelectionMode.CATEGORY,
+
+  VendorSelectionMode.SEALED,
+
+] as const;
+
+
+
+export function validateCreateRfqModes(input: {
+
+  rfqType: string;
+
+  vendorSelectionMode: string;
+
+  invitedVendorIds: string[];
+
+}): void {
+
+  const rfqType = String(input.rfqType).toUpperCase();
+
+  const mode = String(input.vendorSelectionMode).toUpperCase();
+
+
+
+  if (rfqType === RfqType.PUBLIC) {
+
+    if (mode !== VendorSelectionMode.OPEN) {
+
+      throw new Error("Public RFQs must use OPEN vendor selection mode");
+
+    }
+
+    return;
+
+  }
+
+
+
+  if (rfqType === RfqType.PRIVATE) {
+
+    if (mode === VendorSelectionMode.OPEN) {
+
+      throw new Error("Private RFQs cannot use OPEN vendor selection mode");
+
+    }
+
+    if (
+
+      (PRIVATE_MODES_REQUIRING_VENDORS as readonly string[]).includes(mode) &&
+
+      input.invitedVendorIds.length < 1
+
+    ) {
+
+      throw new Error("Private RFQs require at least one invited vendor");
+
+    }
+
+  }
+
+}
+
+
+
+export function resolveBlindBidding(input: {
+
+  vendorSelectionMode: string;
+
+  isBlindBidding?: boolean;
+
+}): boolean {
+
+  if (
+
+    String(input.vendorSelectionMode).toUpperCase() === VendorSelectionMode.SEALED
+
+  ) {
+
+    return true;
+
+  }
+
+  return Boolean(input.isBlindBidding);
+
+}
+
+
+
+export function sanitizeQuotationForBuyer<
+  T extends {
+    status?: string | null;
+    subtotalAmount?: unknown;
+    totalGstAmount?: unknown;
+    grandTotal?: unknown;
+    lines?: Array<{
+      unitPrice?: unknown;
+      lineTotal?: unknown;
+      [key: string]: unknown;
+    }>;
+    documents?: Array<{ isTechnical?: boolean; documentType?: string }>;
+  },
+>(quotation: T, rfq: RfqVisibilityShape): T {
+  const pricingSealed = !quotesUnsealedForBuyer(rfq);
+  const commercialSealed =
+    Boolean(rfq.requireTechnicalBid) && !commercialEnvelopeUnsealedForBuyer(rfq);
+
+  if (!pricingSealed && !commercialSealed) return quotation;
+
+  return {
+    ...quotation,
+    ...(pricingSealed
+      ? {
+          subtotalAmount: null,
+          totalGstAmount: null,
+          grandTotal: null,
+          status: quotation.status === "DRAFT" ? "DRAFT" : "SUBMITTED",
+          lines: (quotation.lines ?? []).map((line) => ({
+            ...line,
+            unitPrice: null,
+            lineTotal: null,
+          })),
+        }
+      : {}),
+    documents: commercialSealed
+      ? filterQuotationDocumentsForBuyer(quotation.documents, rfq)
+      : quotation.documents,
+  } as T;
+}
+
+
+
+export function sanitizeRfqForBuyer<T extends RfqVisibilityShape>(rfq: T): T {
+
+  const pricingSealed = !quotesUnsealedForBuyer(rfq);
+
+  const commercialSealed =
+
+    Boolean(rfq.requireTechnicalBid) && !commercialEnvelopeUnsealedForBuyer(rfq);
+
+
+
+  if (!pricingSealed && !commercialSealed) return rfq;
+
+
+
+  return {
+
+    ...rfq,
+
+    quotations: (rfq.quotations ?? []).map((q) => ({
+
+      ...q,
+
+      ...(pricingSealed
+
+        ? {
+
+            grandTotal: null,
+
+            status: q.status === "DRAFT" ? "DRAFT" : "SUBMITTED",
+
+          }
+
+        : {}),
+
+      documents: commercialSealed
+
+        ? filterQuotationDocumentsForBuyer(q.documents, rfq)
+
+        : q.documents,
+
+    })),
+
+    quotesSealed: pricingSealed,
+
+    commercialSealed,
+
+  } as T;
+
+}
+
+
+
+export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
+
+  rfq: T,
+
+  vendorId: string,
+
+): T {
+
+  const ownQuotations = (rfq.quotations ?? []).filter(
+
+    (q) => q.vendorId === vendorId,
+
+  );
+
+
+
+  const ownClarifications = (rfq.clarifications ?? []).filter(
+
+    (c) =>
+
+      c.vendorId === vendorId ||
+
+      (c.isVisibleToAllVendors && c.status === "ANSWERED"),
+
+  );
+
+
+
+  const ownNegotiations = (rfq.negotiations ?? []).filter(
+
+    (n) => n.vendorId === vendorId,
+
+  );
+
+
+
+  const invitedCount = rfq.invitedVendors?.length ?? 0;
+
+  const submittedCount = (rfq.quotations ?? []).filter((q) =>
+
+    SUBMITTED_STATUSES.has(String(q.status ?? "")),
+
+  ).length;
+
+
+
+  const responseSummary =
+
+    isSpecificMode(rfq) && !isSealedMode(rfq) && ["OPEN", "PUBLISHED"].includes(String(rfq.status ?? ""))
+
+      ? {
+
+          invitedVendorCount: invitedCount,
+
+          quotationsSubmittedCount: submittedCount,
+
+        }
+
+      : undefined;
+
+
+
+  let vendorOutcome: string | undefined;
+
+  if (rfq.awardedVendorId === vendorId) vendorOutcome = "Awarded";
+
+  else if (["AWARDED", "CLOSED", "CANCELLED"].includes(String(rfq.status ?? ""))) {
+
+    vendorOutcome = "Not Selected";
+
+  }
+
+
+
+  return {
+
+    ...rfq,
+
+    quotations: ownQuotations,
+
+    clarifications: ownClarifications,
+
+    negotiations: ownNegotiations,
+
+    bidRankings: [],
+
+    auditLogs: [],
+
+    activityFeed: [],
+
+    awardedVendorId: rfq.awardedVendorId === vendorId ? rfq.awardedVendorId : null,
+
+    awardedAmount: rfq.awardedVendorId === vendorId ? rfq.awardedAmount : null,
+
+    awardNotes: undefined,
+
+    responseSummary,
+
+    vendorOutcome,
+
+  } as T;
+
+}
+

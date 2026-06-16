@@ -7,21 +7,38 @@ export default defineConfig({
   base: "/",
   plugins: [react()],
   define: { global: "window" },
+  server: {
+    proxy: {
+      "/api": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+      },
+      "/uploads": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+      },
+      "/socket.io": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+        ws: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
       "@components": path.resolve(__dirname, "src/components"),
       "@constants": path.resolve(__dirname, "src/constants"),
-      "@db": path.resolve(__dirname, "src/db"),
       "@helpers": path.resolve(__dirname, "src/helpers"),
       "@hooks": path.resolve(__dirname, "src/hooks"),
       "@layouts": path.resolve(__dirname, "src/layouts"),
       "@navigation": path.resolve(__dirname, "src/navigation"),
       "@redux": path.resolve(__dirname, "src/redux"),
       "@services": path.resolve(__dirname, "src/services"),
-      "@themes": path.resolve(__dirname, "src/themes"),
       "@utils": path.resolve(__dirname, "src/utils"),
       "@views": path.resolve(__dirname, "src/views"),
+      "@contexts": path.resolve(__dirname, "src/contexts"),
+      "@contracts": path.resolve(__dirname, "../shared/contracts"),
     },
   },
 });

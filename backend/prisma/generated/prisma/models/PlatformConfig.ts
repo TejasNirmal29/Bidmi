@@ -30,12 +30,14 @@ export type PlatformConfigAvgAggregateOutputType = {
   id: number | null
   defaultGstPercent: runtime.Decimal | null
   submissionReminderLeadHours: number | null
+  defaultNegotiationMaxRounds: number | null
 }
 
 export type PlatformConfigSumAggregateOutputType = {
   id: number | null
   defaultGstPercent: runtime.Decimal | null
   submissionReminderLeadHours: number | null
+  defaultNegotiationMaxRounds: number | null
 }
 
 export type PlatformConfigMinAggregateOutputType = {
@@ -47,8 +49,12 @@ export type PlatformConfigMinAggregateOutputType = {
   rfqCodePrefix: string | null
   poCodePrefix: string | null
   vendorCodePrefix: string | null
+  quotationCodePrefix: string | null
   submissionReminderLeadHours: number | null
   allowVendorSelfRegistration: boolean | null
+  defaultNegotiationMaxRounds: number | null
+  requireMfaBuyers: boolean | null
+  requireMfaVendors: boolean | null
   updatedAt: Date | null
 }
 
@@ -61,8 +67,12 @@ export type PlatformConfigMaxAggregateOutputType = {
   rfqCodePrefix: string | null
   poCodePrefix: string | null
   vendorCodePrefix: string | null
+  quotationCodePrefix: string | null
   submissionReminderLeadHours: number | null
   allowVendorSelfRegistration: boolean | null
+  defaultNegotiationMaxRounds: number | null
+  requireMfaBuyers: boolean | null
+  requireMfaVendors: boolean | null
   updatedAt: Date | null
 }
 
@@ -75,8 +85,12 @@ export type PlatformConfigCountAggregateOutputType = {
   rfqCodePrefix: number
   poCodePrefix: number
   vendorCodePrefix: number
+  quotationCodePrefix: number
   submissionReminderLeadHours: number
   allowVendorSelfRegistration: number
+  defaultNegotiationMaxRounds: number
+  requireMfaBuyers: number
+  requireMfaVendors: number
   updatedAt: number
   _all: number
 }
@@ -86,12 +100,14 @@ export type PlatformConfigAvgAggregateInputType = {
   id?: true
   defaultGstPercent?: true
   submissionReminderLeadHours?: true
+  defaultNegotiationMaxRounds?: true
 }
 
 export type PlatformConfigSumAggregateInputType = {
   id?: true
   defaultGstPercent?: true
   submissionReminderLeadHours?: true
+  defaultNegotiationMaxRounds?: true
 }
 
 export type PlatformConfigMinAggregateInputType = {
@@ -103,8 +119,12 @@ export type PlatformConfigMinAggregateInputType = {
   rfqCodePrefix?: true
   poCodePrefix?: true
   vendorCodePrefix?: true
+  quotationCodePrefix?: true
   submissionReminderLeadHours?: true
   allowVendorSelfRegistration?: true
+  defaultNegotiationMaxRounds?: true
+  requireMfaBuyers?: true
+  requireMfaVendors?: true
   updatedAt?: true
 }
 
@@ -117,8 +137,12 @@ export type PlatformConfigMaxAggregateInputType = {
   rfqCodePrefix?: true
   poCodePrefix?: true
   vendorCodePrefix?: true
+  quotationCodePrefix?: true
   submissionReminderLeadHours?: true
   allowVendorSelfRegistration?: true
+  defaultNegotiationMaxRounds?: true
+  requireMfaBuyers?: true
+  requireMfaVendors?: true
   updatedAt?: true
 }
 
@@ -131,8 +155,12 @@ export type PlatformConfigCountAggregateInputType = {
   rfqCodePrefix?: true
   poCodePrefix?: true
   vendorCodePrefix?: true
+  quotationCodePrefix?: true
   submissionReminderLeadHours?: true
   allowVendorSelfRegistration?: true
+  defaultNegotiationMaxRounds?: true
+  requireMfaBuyers?: true
+  requireMfaVendors?: true
   updatedAt?: true
   _all?: true
 }
@@ -232,8 +260,12 @@ export type PlatformConfigGroupByOutputType = {
   rfqCodePrefix: string
   poCodePrefix: string
   vendorCodePrefix: string
+  quotationCodePrefix: string
   submissionReminderLeadHours: number
   allowVendorSelfRegistration: boolean
+  defaultNegotiationMaxRounds: number
+  requireMfaBuyers: boolean
+  requireMfaVendors: boolean
   updatedAt: Date
   _count: PlatformConfigCountAggregateOutputType | null
   _avg: PlatformConfigAvgAggregateOutputType | null
@@ -269,8 +301,12 @@ export type PlatformConfigWhereInput = {
   rfqCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
   poCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
   vendorCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
+  quotationCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
   submissionReminderLeadHours?: Prisma.IntFilter<"PlatformConfig"> | number
   allowVendorSelfRegistration?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFilter<"PlatformConfig"> | number
+  requireMfaBuyers?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  requireMfaVendors?: Prisma.BoolFilter<"PlatformConfig"> | boolean
   updatedAt?: Prisma.DateTimeFilter<"PlatformConfig"> | Date | string
 }
 
@@ -283,8 +319,12 @@ export type PlatformConfigOrderByWithRelationInput = {
   rfqCodePrefix?: Prisma.SortOrder
   poCodePrefix?: Prisma.SortOrder
   vendorCodePrefix?: Prisma.SortOrder
+  quotationCodePrefix?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   allowVendorSelfRegistration?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
+  requireMfaBuyers?: Prisma.SortOrder
+  requireMfaVendors?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -300,8 +340,12 @@ export type PlatformConfigWhereUniqueInput = Prisma.AtLeast<{
   rfqCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
   poCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
   vendorCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
+  quotationCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
   submissionReminderLeadHours?: Prisma.IntFilter<"PlatformConfig"> | number
   allowVendorSelfRegistration?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFilter<"PlatformConfig"> | number
+  requireMfaBuyers?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  requireMfaVendors?: Prisma.BoolFilter<"PlatformConfig"> | boolean
   updatedAt?: Prisma.DateTimeFilter<"PlatformConfig"> | Date | string
 }, "id">
 
@@ -314,8 +358,12 @@ export type PlatformConfigOrderByWithAggregationInput = {
   rfqCodePrefix?: Prisma.SortOrder
   poCodePrefix?: Prisma.SortOrder
   vendorCodePrefix?: Prisma.SortOrder
+  quotationCodePrefix?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   allowVendorSelfRegistration?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
+  requireMfaBuyers?: Prisma.SortOrder
+  requireMfaVendors?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PlatformConfigCountOrderByAggregateInput
   _avg?: Prisma.PlatformConfigAvgOrderByAggregateInput
@@ -336,8 +384,12 @@ export type PlatformConfigScalarWhereWithAggregatesInput = {
   rfqCodePrefix?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
   poCodePrefix?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
   vendorCodePrefix?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
+  quotationCodePrefix?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
   submissionReminderLeadHours?: Prisma.IntWithAggregatesFilter<"PlatformConfig"> | number
   allowVendorSelfRegistration?: Prisma.BoolWithAggregatesFilter<"PlatformConfig"> | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntWithAggregatesFilter<"PlatformConfig"> | number
+  requireMfaBuyers?: Prisma.BoolWithAggregatesFilter<"PlatformConfig"> | boolean
+  requireMfaVendors?: Prisma.BoolWithAggregatesFilter<"PlatformConfig"> | boolean
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PlatformConfig"> | Date | string
 }
 
@@ -350,8 +402,12 @@ export type PlatformConfigCreateInput = {
   rfqCodePrefix?: string
   poCodePrefix?: string
   vendorCodePrefix?: string
+  quotationCodePrefix?: string
   submissionReminderLeadHours?: number
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: Date | string
 }
 
@@ -364,8 +420,12 @@ export type PlatformConfigUncheckedCreateInput = {
   rfqCodePrefix?: string
   poCodePrefix?: string
   vendorCodePrefix?: string
+  quotationCodePrefix?: string
   submissionReminderLeadHours?: number
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: Date | string
 }
 
@@ -378,8 +438,12 @@ export type PlatformConfigUpdateInput = {
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
   allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -392,8 +456,12 @@ export type PlatformConfigUncheckedUpdateInput = {
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
   allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -406,8 +474,12 @@ export type PlatformConfigCreateManyInput = {
   rfqCodePrefix?: string
   poCodePrefix?: string
   vendorCodePrefix?: string
+  quotationCodePrefix?: string
   submissionReminderLeadHours?: number
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: Date | string
 }
 
@@ -420,8 +492,12 @@ export type PlatformConfigUpdateManyMutationInput = {
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
   allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -434,8 +510,12 @@ export type PlatformConfigUncheckedUpdateManyInput = {
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
   submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
   allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -448,8 +528,12 @@ export type PlatformConfigCountOrderByAggregateInput = {
   rfqCodePrefix?: Prisma.SortOrder
   poCodePrefix?: Prisma.SortOrder
   vendorCodePrefix?: Prisma.SortOrder
+  quotationCodePrefix?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   allowVendorSelfRegistration?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
+  requireMfaBuyers?: Prisma.SortOrder
+  requireMfaVendors?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -457,6 +541,7 @@ export type PlatformConfigAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
 }
 
 export type PlatformConfigMaxOrderByAggregateInput = {
@@ -468,8 +553,12 @@ export type PlatformConfigMaxOrderByAggregateInput = {
   rfqCodePrefix?: Prisma.SortOrder
   poCodePrefix?: Prisma.SortOrder
   vendorCodePrefix?: Prisma.SortOrder
+  quotationCodePrefix?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   allowVendorSelfRegistration?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
+  requireMfaBuyers?: Prisma.SortOrder
+  requireMfaVendors?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -482,8 +571,12 @@ export type PlatformConfigMinOrderByAggregateInput = {
   rfqCodePrefix?: Prisma.SortOrder
   poCodePrefix?: Prisma.SortOrder
   vendorCodePrefix?: Prisma.SortOrder
+  quotationCodePrefix?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   allowVendorSelfRegistration?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
+  requireMfaBuyers?: Prisma.SortOrder
+  requireMfaVendors?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -491,6 +584,7 @@ export type PlatformConfigSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
+  defaultNegotiationMaxRounds?: Prisma.SortOrder
 }
 
 
@@ -504,8 +598,12 @@ export type PlatformConfigSelect<ExtArgs extends runtime.Types.Extensions.Intern
   rfqCodePrefix?: boolean
   poCodePrefix?: boolean
   vendorCodePrefix?: boolean
+  quotationCodePrefix?: boolean
   submissionReminderLeadHours?: boolean
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: boolean
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformConfig"]>
 
@@ -518,8 +616,12 @@ export type PlatformConfigSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   rfqCodePrefix?: boolean
   poCodePrefix?: boolean
   vendorCodePrefix?: boolean
+  quotationCodePrefix?: boolean
   submissionReminderLeadHours?: boolean
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: boolean
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformConfig"]>
 
@@ -532,8 +634,12 @@ export type PlatformConfigSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   rfqCodePrefix?: boolean
   poCodePrefix?: boolean
   vendorCodePrefix?: boolean
+  quotationCodePrefix?: boolean
   submissionReminderLeadHours?: boolean
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: boolean
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformConfig"]>
 
@@ -546,45 +652,41 @@ export type PlatformConfigSelectScalar = {
   rfqCodePrefix?: boolean
   poCodePrefix?: boolean
   vendorCodePrefix?: boolean
+  quotationCodePrefix?: boolean
   submissionReminderLeadHours?: boolean
   allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: boolean
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
   updatedAt?: boolean
 }
 
-export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "updatedAt", ExtArgs["result"]["platformConfig"]>
+export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "updatedAt", ExtArgs["result"]["platformConfig"]>
 
 export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PlatformConfig"
   objects: {}
   scalars: runtime.Types.Extensions.GetPayloadResult<{
-    /**
-     * Always 1 — do not insert a second row
-     */
     id: number
     companyName: string
     companyLogoUrl: string | null
     defaultCurrency: string
     defaultGstPercent: runtime.Decimal
-    /**
-     * Prefix for auto-generated RFQ codes, e.g. "RFQ" → "RFQ-2026-0001"
-     */
     rfqCodePrefix: string
-    /**
-     * Prefix for auto-generated PO codes
-     */
     poCodePrefix: string
-    /**
-     * Prefix for auto-generated Vendor codes
-     */
     vendorCodePrefix: string
     /**
-     * Hours before submission deadline to send a reminder email to vendors
+     * FIX v2: added — was missing; quotation codes generated inconsistently in service
      */
+    quotationCodePrefix: string
     submissionReminderLeadHours: number
-    /**
-     * If true, vendors can self-register; if false, buyer admin creates vendor accounts
-     */
     allowVendorSelfRegistration: boolean
+    /**
+     * Default cap when isMultiRoundNegotiation = true and Rfq.negotiationMaxRounds is null
+     */
+    defaultNegotiationMaxRounds: number
+    requireMfaBuyers: boolean
+    requireMfaVendors: boolean
     updatedAt: Date
   }, ExtArgs["result"]["platformConfig"]>
   composites: {}
@@ -1017,8 +1119,12 @@ export interface PlatformConfigFieldRefs {
   readonly rfqCodePrefix: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly poCodePrefix: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly vendorCodePrefix: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly quotationCodePrefix: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly submissionReminderLeadHours: Prisma.FieldRef<"PlatformConfig", 'Int'>
   readonly allowVendorSelfRegistration: Prisma.FieldRef<"PlatformConfig", 'Boolean'>
+  readonly defaultNegotiationMaxRounds: Prisma.FieldRef<"PlatformConfig", 'Int'>
+  readonly requireMfaBuyers: Prisma.FieldRef<"PlatformConfig", 'Boolean'>
+  readonly requireMfaVendors: Prisma.FieldRef<"PlatformConfig", 'Boolean'>
   readonly updatedAt: Prisma.FieldRef<"PlatformConfig", 'DateTime'>
 }
     

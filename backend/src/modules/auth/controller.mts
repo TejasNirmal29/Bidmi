@@ -103,6 +103,8 @@ class AuthController {
       if (!vendorUser)
         throw new AppError("User profile context not found", 404);
 
+      const mfaStatus = await authService.getMfaStatus(user.sub, user.actorType);
+
       return HttpResponse.ok(
         res,
         {
@@ -115,6 +117,10 @@ class AuthController {
           vendor: vendorUser.vendorMembership?.vendor ?? null,
           avatarUrl: vendorUser.avatarUrl,
           jobTitle: vendorUser.jobTitle,
+          mfaEnabled: vendorUser.mfaEnabled,
+          mfaEnforced: mfaStatus.enforced,
+          mfaVerifiedAt: mfaStatus.mfaVerifiedAt,
+          backupCodesRemaining: mfaStatus.backupCodesRemaining,
         },
         "Profile fetched",
       );
@@ -122,6 +128,8 @@ class AuthController {
 
     const buyerUser = await authRepository.findUserById(user.sub);
     if (!buyerUser) throw new AppError("User profile context not found", 404);
+
+    const mfaStatus = await authService.getMfaStatus(user.sub, user.actorType);
 
     return HttpResponse.ok(
       res,
@@ -138,9 +146,131 @@ class AuthController {
         jobTitle: buyerUser.jobTitle,
         phone: buyerUser.phone,
         lastLoginAt: buyerUser.lastLoginAt,
+        mfaEnabled: buyerUser.mfaEnabled,
+        mfaEnforced: mfaStatus.enforced,
+        mfaVerifiedAt: mfaStatus.mfaVerifiedAt,
+        backupCodesRemaining: mfaStatus.backupCodesRemaining,
       },
       "Profile fetched",
     );
+  });
+
+  buyerTeam = asyncHandler(async (req: Request, res: Response) => {
+    const team = await authService.listBuyerTeam();
+    HttpResponse.ok(res, team, "Buyer team fetched");
+  });
+
+  createBuyerTeamMember = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const member = await authService.createBuyerTeamMember(
+      req.body,
+      getMeta(req),
+      user.sub,
+    );
+    HttpResponse.created(res, member, "Team member invited successfully");
+  });
+
+  updateBuyerTeamPermission = asyncHandler(
+    async (req: Request, res: Response) => {
+      const user = getAuthUser(req);
+      const buyerId = req.params.id as string;
+
+      await authService.updateBuyerTeamPermission(
+        buyerId,
+        req.body,
+        getMeta(req),
+        user.sub,
+      );
+      HttpResponse.ok(res, null, "Buyer permission updated successfully");
+    },
+  );
+
+  sendBuyerTeamPasswordReset = asyncHandler(
+    async (req: Request, res: Response) => {
+      const user = getAuthUser(req);
+      const buyerId = req.params.id as string;
+
+      await authService.sendBuyerTeamPasswordResetLink(
+        buyerId,
+        getMeta(req),
+        user.sub,
+      );
+      HttpResponse.ok(res, null, "Password reset link sent successfully");
+    },
+  );
+
+  getMfaStatus = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const status = await authService.getMfaStatus(user.sub, user.actorType);
+    HttpResponse.ok(res, status, "MFA status fetched");
+  });
+
+  getMfaPolicy = asyncHandler(async (req: Request, res: Response) => {
+    const policy = await authService.getMfaPolicy();
+    HttpResponse.ok(res, policy, "MFA policy fetched");
+  });
+
+  updateMfaPolicy = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const policy = await authService.updateMfaPolicy(
+      req.body,
+      user.sub,
+      getMeta(req),
+    );
+    HttpResponse.ok(res, policy, "MFA policy updated");
+  });
+
+  initMfaSetup = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const body = req.body as { mfaToken?: string };
+    const setup = await authService.initMfaSetup({
+      mfaToken: body.mfaToken,
+      userId: body.mfaToken ? undefined : user.sub,
+      actorType: user.actorType,
+    });
+    HttpResponse.ok(res, setup, "MFA setup initialized");
+  });
+
+  initMfaSetupPublic = asyncHandler(async (req: Request, res: Response) => {
+    const body = req.body as { mfaToken: string };
+    const setup = await authService.initMfaSetup({ mfaToken: body.mfaToken });
+    HttpResponse.ok(res, setup, "MFA setup initialized");
+  });
+
+  confirmMfaSetup = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const body = req.body as { mfaToken?: string; code: string };
+    const result = await authService.confirmMfaSetup(body, getMeta(req), {
+      userId: body.mfaToken ? undefined : user.sub,
+      actorType: user.actorType,
+    });
+    HttpResponse.ok(res, result, "MFA enabled successfully");
+  });
+
+  confirmMfaSetupPublic = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.confirmMfaSetup(req.body, getMeta(req), {});
+    HttpResponse.ok(res, result, "MFA enabled successfully");
+  });
+
+  verifyMfaLogin = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.verifyMfaLogin(req.body, getMeta(req));
+    HttpResponse.ok(res, result, "Login successful");
+  });
+
+  disableMfa = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    await authService.disableMfa(user.sub, user.actorType, req.body, getMeta(req));
+    HttpResponse.ok(res, null, "MFA disabled successfully");
+  });
+
+  regenerateMfaBackupCodes = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const result = await authService.regenerateMfaBackupCodes(
+      user.sub,
+      req.body,
+      getMeta(req),
+    );
+    HttpResponse.ok(res, result, "Backup codes regenerated");
   });
 }
 

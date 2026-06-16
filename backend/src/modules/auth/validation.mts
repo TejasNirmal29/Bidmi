@@ -5,6 +5,16 @@ import { ForgotPasswordSchema } from "./dto/forgot-password.dto.mts";
 import { ResetPasswordSchema } from "./dto/reset-password.dto.mts";
 import { RefreshTokenSchema } from "./dto/refresh-token.dto.mts";
 import { ChangePasswordSchema } from "./dto/change-password.dto.mts";
+import { UpdateBuyerPermissionSchema } from "./dto/buyer-team.dto.mts";
+import { CreateBuyerTeamMemberSchema } from "./dto/buyer-team.dto.mts";
+import {
+  MfaVerifySchema,
+  MfaInitPublicSchema,
+  MfaSetupConfirmSchema,
+  MfaDisableSchema,
+  MfaRegenerateBackupCodesSchema,
+  MfaPolicyUpdateSchema,
+} from "./dto/mfa.dto.mts";
 
 export const validateBuyerLogin = validate(BuyerLoginSchema);
 export const validateVendorLogin = validate(VendorLoginSchema);
@@ -13,3 +23,17 @@ export const validateForgotPassword = validate(ForgotPasswordSchema);
 export const validateResetPassword = validate(ResetPasswordSchema);
 export const validateRefreshToken = validate(RefreshTokenSchema);
 export const validateChangePassword = validate(ChangePasswordSchema);
+export const validateUpdateBuyerPermission = validate(
+  UpdateBuyerPermissionSchema,
+);
+export const validateCreateBuyerTeamMember = validate(
+  CreateBuyerTeamMemberSchema,
+);
+export const validateMfaVerify = validate(MfaVerifySchema);
+export const validateMfaInitPublic = validate(MfaInitPublicSchema);
+export const validateMfaSetupConfirm = validate(MfaSetupConfirmSchema);
+export const validateMfaDisable = validate(MfaDisableSchema);
+export const validateMfaRegenerateBackupCodes = validate(
+  MfaRegenerateBackupCodesSchema,
+);
+export const validateMfaPolicyUpdate = validate(MfaPolicyUpdateSchema);

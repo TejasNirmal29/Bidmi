@@ -6,6 +6,7 @@ import { BrowserRouter as AppRouter } from "react-router-dom";
 import Fallback from "@components/Fallback";
 import { ConfigProvider as AppTheme } from "antd";
 import NotificationProvider from "@components/NotificationProvider";
+import { SocketProvider } from "@contexts/SocketProvider";
 import "./global.css";
 const Navigation = React.lazy(() => import("@navigation"));
 function App() {
@@ -19,13 +20,15 @@ function App() {
     <Provider store={store}>
       <NotificationProvider>
         <PersistGate loading={<Fallback />} persistor={persistor}>
-          <AppLoading fallback={<Fallback />}>
-            <AppRouter>
-              <AppTheme theme={themeConfig}>
-                <Navigation />
-              </AppTheme>
-            </AppRouter>
-          </AppLoading>
+          <SocketProvider>
+            <AppLoading fallback={<Fallback />}>
+              <AppRouter>
+                <AppTheme theme={themeConfig}>
+                  <Navigation />
+                </AppTheme>
+              </AppRouter>
+            </AppLoading>
+          </SocketProvider>
         </PersistGate>
       </NotificationProvider>
     </Provider>

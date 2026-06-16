@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Table, ConfigProvider, Grid, Tooltip, Typography } from "antd";
 
 const { useBreakpoint } = Grid;
@@ -21,26 +21,28 @@ const DataTable = ({
   const screens = useBreakpoint();
   const isMobile = !screens.md;
 
-  // 1. Process columns to add Tooltips and Responsive visibility
-  const processedColumns = columns.map((col, index) => ({
-    ...col,
-    ellipsis: true,
-    // On mobile, only show the first 2 columns in the main table
-    responsive: col.responsive || (isMobile && index > 1 ? ["md"] : undefined),
-    render: (text, record, idx) => {
-      const content = col.render ? col.render(text, record, idx) : text;
+  const processedColumns = useMemo(
+    () =>
+      columns.map((col, index) => ({
+        ...col,
+        ellipsis: true,
+        responsive:
+          col.responsive || (isMobile && index > 1 ? ["md"] : undefined),
+        render: (text, record, idx) => {
+          const content = col.render ? col.render(text, record, idx) : text;
 
-      // Wrap long strings in Tooltip
-      if (typeof content === "string" && content.length > 15) {
-        return (
-          <Tooltip title={content} placement="topLeft">
-            <span style={{ cursor: "pointer" }}>{content}</span>
-          </Tooltip>
-        );
-      }
-      return content;
-    },
-  }));
+          if (typeof content === "string" && content.length > 15) {
+            return (
+              <Tooltip title={content} placement="topLeft">
+                <span style={{ cursor: "pointer" }}>{content}</span>
+              </Tooltip>
+            );
+          }
+          return content;
+        },
+      })),
+    [columns, isMobile],
+  );
 
   const resolvedPagination = pagination || {
     current: meta?.page || 1,
@@ -51,7 +53,6 @@ const DataTable = ({
     showSizeChanger: true,
     pageSizeOptions: ["10", "20", "50", "100"],
     showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
-    // -----------------------
   };
 
   return (
@@ -85,7 +86,6 @@ const DataTable = ({
               }}
             >
               {columns.map((col) => {
-                // Skip the columns already visible in the main row (index 0 and 1)
                 const isVisibleInRow = columns.indexOf(col) <= 1;
                 if (isVisibleInRow || !col.title) return null;
 

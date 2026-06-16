@@ -18,6 +18,42 @@ export const authApi = baseApi.injectEndpoints({
       },
     }),
 
+    getBuyerTeam: builder.query({
+      query: () => ({ url: "/auth/buyer-team", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: ["BuyerTeam"],
+    }),
+
+    updateBuyerTeamPermission: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/auth/buyer-team/${id}/permission`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BuyerTeam", "User"],
+    }),
+
+    sendBuyerTeamPasswordReset: builder.mutation({
+      query: ({ id }) => ({
+        url: `/auth/buyer-team/${id}/reset-password`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BuyerTeam"],
+    }),
+
+    createBuyerTeamMember: builder.mutation({
+      query: (body) => ({
+        url: "/auth/buyer-team",
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BuyerTeam"],
+    }),
+
     logout: builder.mutation({
       query: () => ({ url: "/auth/logout", method: "POST", body: {} }),
       transformResponse: unwrapResponse,
@@ -49,6 +85,10 @@ export const authApi = baseApi.injectEndpoints({
 export const {
   useGetMeQuery,
   useLazyGetMeQuery,
+  useGetBuyerTeamQuery,
+  useUpdateBuyerTeamPermissionMutation,
+  useSendBuyerTeamPasswordResetMutation,
+  useCreateBuyerTeamMemberMutation,
   useLogoutMutation,
   useLogoutAllDevicesMutation,
 } = authApi;

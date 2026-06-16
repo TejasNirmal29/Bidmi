@@ -1,0 +1,67 @@
+import type { Request, Response } from "express";
+import asyncHandler from "@/lib/asyncHandler.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import type { JWTPayload } from "@/modules/auth/interface.mts";
+import HttpResponse from "@/utils/response.mts";
+import { purchaseOrderService } from "./service.mts";
+
+function actor(req: Request): JWTPayload {
+  if (!req.user) throw new AppError("Unauthorized", 401);
+  return req.user as JWTPayload;
+}
+
+export const purchaseOrderController = {
+  generatePurchaseOrder: asyncHandler(async (req, res) => {
+    const { rfqId } = (req.parsedParams ?? req.params) as { rfqId: string };
+    const data = await purchaseOrderService.generatePurchaseOrder(
+      rfqId,
+      req.body,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.created(res, data, "Purchase Order compiled successfully");
+  }),
+  getPurchaseOrder: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await purchaseOrderService.getPurchaseOrder(id, actor(req));
+    HttpResponse.ok(res, data, "Purchase Order fetched successfully");
+  }),
+  issuePurchaseOrder: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await purchaseOrderService.issuePurchaseOrder(
+      id,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Purchase Order issued successfully");
+  }),
+  acknowledgePurchaseOrder: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await purchaseOrderService.acknowledgePurchaseOrder(
+      id,
+      req.body,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Purchase Order acknowledged successfully");
+  }),
+  markDelivered: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await purchaseOrderService.markDelivered(
+      id,
+      req.body,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Delivery metrics logged successfully");
+  }),
+  addDocument: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await purchaseOrderService.addDocument(id, req.body, actor(req));
+    HttpResponse.created(res, data, "Document pinned to Purchase Order");
+  }),
+  listMyPurchaseOrders: asyncHandler(async (req, res) => {
+    const data = await purchaseOrderService.listMyPurchaseOrders(actor(req));
+    HttpResponse.ok(res, data, "Vendor Purchase Orders fetched successfully");
+  }),
+};

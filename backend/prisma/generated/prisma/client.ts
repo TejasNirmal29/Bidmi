@@ -43,9 +43,7 @@ export { Prisma }
 
 /**
  * Model User
- * A person who can log into the platform.
- * role = BUYER  → works for the buying company (internal)
- * role = VENDOR → represents an external supplier; always linked to one Vendor
+ * 
  */
 export type User = Prisma.UserModel
 /**
@@ -60,15 +58,24 @@ export type UserSession = Prisma.UserSessionModel
 export type Vendor = Prisma.VendorModel
 /**
  * Model VendorMember
- * Links a User (role=VENDOR) to the Vendor company they work for.
- * One vendor company can have multiple employees with logins.
+ * 
  */
 export type VendorMember = Prisma.VendorMemberModel
 /**
  * Model VendorDocument
- * Company-level compliance and onboarding documents uploaded for a vendor.
+ * 
  */
 export type VendorDocument = Prisma.VendorDocumentModel
+/**
+ * Model VendorAddress
+ * 
+ */
+export type VendorAddress = Prisma.VendorAddressModel
+/**
+ * Model VendorContact
+ * 
+ */
+export type VendorContact = Prisma.VendorContactModel
 /**
  * Model Rfq
  * 
@@ -76,19 +83,29 @@ export type VendorDocument = Prisma.VendorDocumentModel
 export type Rfq = Prisma.RfqModel
 /**
  * Model RfqLineItem
- * One goods or services line within an RFQ that vendors must price.
+ * 
  */
 export type RfqLineItem = Prisma.RfqLineItemModel
 /**
  * Model RfqAttachment
- * Document attached by the buyer to an RFQ (specs, BOQ, T&Cs, drawings).
+ * 
  */
 export type RfqAttachment = Prisma.RfqAttachmentModel
 /**
  * Model RfqVendor
- * Which vendors are invited to submit quotations for a given RFQ.
+ * 
  */
 export type RfqVendor = Prisma.RfqVendorModel
+/**
+ * Model RfqDocumentRequirement
+ * 
+ */
+export type RfqDocumentRequirement = Prisma.RfqDocumentRequirementModel
+/**
+ * Model BidRound
+ * 
+ */
+export type BidRound = Prisma.BidRoundModel
 /**
  * Model Quotation
  * 
@@ -96,18 +113,17 @@ export type RfqVendor = Prisma.RfqVendorModel
 export type Quotation = Prisma.QuotationModel
 /**
  * Model QuotationLine
- * One priced line corresponding to an RfqLineItem.
+ * 
  */
 export type QuotationLine = Prisma.QuotationLineModel
 /**
  * Model QuotationSnapshot
- * Immutable snapshot written once whenever a quotation is submitted or revised.
- * This is your version history — never modified after creation.
+ * 
  */
 export type QuotationSnapshot = Prisma.QuotationSnapshotModel
 /**
  * Model QuotationDocument
- * Files attached to a quotation by the vendor (compliance docs, datasheets, etc.)
+ * 
  */
 export type QuotationDocument = Prisma.QuotationDocumentModel
 /**
@@ -117,7 +133,7 @@ export type QuotationDocument = Prisma.QuotationDocumentModel
 export type Negotiation = Prisma.NegotiationModel
 /**
  * Model NegotiationMessage
- * One message in a negotiation thread.
+ * 
  */
 export type NegotiationMessage = Prisma.NegotiationMessageModel
 /**
@@ -147,12 +163,12 @@ export type BiddingTimer = Prisma.BiddingTimerModel
 export type PurchaseOrder = Prisma.PurchaseOrderModel
 /**
  * Model PurchaseOrderLine
- * One priced line on a Purchase Order, linked back to the original RfqLineItem.
+ * 
  */
 export type PurchaseOrderLine = Prisma.PurchaseOrderLineModel
 /**
  * Model PurchaseOrderDocument
- * Documents attached to a PO: signed copies, delivery challans, invoices, GRNs.
+ * 
  */
 export type PurchaseOrderDocument = Prisma.PurchaseOrderDocumentModel
 /**
@@ -170,6 +186,11 @@ export type RfqActivityEvent = Prisma.RfqActivityEventModel
  * 
  */
 export type Notification = Prisma.NotificationModel
+/**
+ * Model EntityCounter
+ * Atomic per-entity-type, per-year counters for concurrency-safe code generation.
+ */
+export type EntityCounter = Prisma.EntityCounterModel
 /**
  * Model PlatformConfig
  * 

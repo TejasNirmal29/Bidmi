@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma.mts";
-import { Prisma, UserRole, VendorStatus } from "@prisma/client";
+import { Prisma, UserRole, VendorStatus, BuyerPermission } from "@prisma/client";
 import { REFRESH_TOKEN_EXPIRY_SECONDS } from "@/constants/main.mts";
 
 export interface BuyerRecord {
@@ -15,6 +15,7 @@ export interface BuyerRecord {
   jobTitle: string | null;
   phone: string | null;
   lastLoginAt: Date | null;
+  mfaEnabled: boolean;
 }
 
 export interface VendorUserRecord {
@@ -27,6 +28,7 @@ export interface VendorUserRecord {
   tokenVersion: number;
   avatarUrl: string | null;
   jobTitle: string | null;
+  mfaEnabled: boolean;
   vendorMembership: {
     vendorId: string;
     isAdmin: boolean;
@@ -38,6 +40,21 @@ export interface VendorUserRecord {
       supplyCategory: string;
     };
   } | null;
+}
+
+export interface BuyerTeamRecord {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  buyerPermission: string;
+  isActive: boolean;
+  tokenVersion: number;
+  avatarUrl: string | null;
+  jobTitle: string | null;
+  phone: string | null;
+  lastLoginAt: Date | null;
+  createdAt: Date;
 }
 
 const buyerSelect = {
@@ -53,6 +70,7 @@ const buyerSelect = {
   jobTitle: true,
   phone: true,
   lastLoginAt: true,
+  mfaEnabled: true,
 } satisfies Prisma.UserSelect;
 
 const vendorSelect = {
@@ -65,6 +83,7 @@ const vendorSelect = {
   tokenVersion: true,
   avatarUrl: true,
   jobTitle: true,
+  mfaEnabled: true,
   vendorMembership: {
     include: {
       vendor: {
@@ -78,6 +97,21 @@ const vendorSelect = {
       },
     },
   },
+} satisfies Prisma.UserSelect;
+
+const buyerTeamSelect = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  buyerPermission: true,
+  isActive: true,
+  tokenVersion: true,
+  avatarUrl: true,
+  jobTitle: true,
+  phone: true,
+  lastLoginAt: true,
+  createdAt: true,
 } satisfies Prisma.UserSelect;
 
 class AuthRepository {
@@ -125,6 +159,42 @@ class AuthRepository {
       where: { id, role: UserRole.VENDOR },
       select: vendorSelect,
     }) as Promise<VendorUserRecord | null>;
+  }
+
+  async listBuyerTeam(): Promise<BuyerTeamRecord[]> {
+    return prisma.user.findMany({
+      where: { role: UserRole.BUYER },
+      select: buyerTeamSelect,
+      orderBy: [{ buyerPermission: "asc" }, { name: "asc" }],
+    }) as Promise<BuyerTeamRecord[]>;
+  }
+
+  async findBuyerTeamMemberById(id: string): Promise<BuyerTeamRecord | null> {
+    return prisma.user.findFirst({
+      where: { id, role: UserRole.BUYER },
+      select: buyerTeamSelect,
+    }) as Promise<BuyerTeamRecord | null>;
+  }
+
+  async updateBuyerPermission(
+    id: string,
+    buyerPermission: BuyerPermission,
+  ): Promise<void> {
+    await prisma.user.update({
+      where: { id },
+      data: { buyerPermission },
+    });
+  }
+
+  async countActiveBuyerAdmins(excludeUserId?: string): Promise<number> {
+    return prisma.user.count({
+      where: {
+        role: UserRole.BUYER,
+        isActive: true,
+        buyerPermission: "PROCUREMENT_ADMIN",
+        ...(excludeUserId ? { NOT: { id: excludeUserId } } : {}),
+      },
+    });
   }
 
   async createSession(
@@ -221,6 +291,161 @@ class AuthRepository {
       where: { id: userId },
       data: { lastLoginAt: new Date() },
     });
+  }
+
+  async createVendorUser(data: {
+    email: string;
+    name: string;
+    passwordHash: string;
+    vendorId: string;
+    isAdmin?: boolean;
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          email: data.email.toLowerCase().trim(),
+          name: data.name,
+          passwordHash: data.passwordHash,
+          role: UserRole.VENDOR,
+          isActive: true,
+        },
+        select: { id: true, email: true, name: true },
+      });
+
+      await tx.vendorMember.create({
+        data: {
+          vendorId: data.vendorId,
+          userId: user.id,
+          isAdmin: data.isAdmin ?? true,
+        },
+      });
+
+      return user;
+    });
+  }
+
+  async createBuyerUser(data: {
+    email: string;
+    name: string;
+    passwordHash: string;
+    buyerPermission: BuyerPermission;
+    jobTitle?: string;
+  }) {
+    return prisma.user.create({
+      data: {
+        email: data.email.toLowerCase().trim(),
+        name: data.name,
+        passwordHash: data.passwordHash,
+        role: UserRole.BUYER,
+        buyerPermission: data.buyerPermission,
+        jobTitle: data.jobTitle ?? null,
+        isActive: true,
+      },
+      select: buyerTeamSelect,
+    });
+  }
+
+  async findUserRoleById(id: string): Promise<UserRole | null> {
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: { role: true },
+    });
+    return user?.role ?? null;
+  }
+
+  async findVendorIdForUser(userId: string): Promise<string | null> {
+    const member = await prisma.vendorMember.findUnique({
+      where: { userId },
+      select: { vendorId: true },
+    });
+    return member?.vendorId ?? null;
+  }
+
+  async getMfaUserState(userId: string) {
+    return prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        passwordHash: true,
+        tokenVersion: true,
+        mfaEnabled: true,
+        mfaSecretEnc: true,
+        mfaBackupCodesHash: true,
+        mfaVerifiedAt: true,
+        buyerPermission: true,
+        vendorMembership: {
+          select: { vendorId: true, vendor: { select: { id: true, status: true } } },
+        },
+      },
+    });
+  }
+
+  async saveMfaPendingSecret(userId: string, secretEnc: string): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mfaSecretEnc: secretEnc, mfaEnabled: false },
+    });
+  }
+
+  async enableMfa(
+    userId: string,
+    secretEnc: string,
+    backupHashes: string[],
+  ): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        mfaEnabled: true,
+        mfaSecretEnc: secretEnc,
+        mfaBackupCodesHash: backupHashes,
+        mfaVerifiedAt: new Date(),
+      },
+    });
+  }
+
+  async disableMfa(userId: string): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        mfaEnabled: false,
+        mfaSecretEnc: null,
+        mfaBackupCodesHash: Prisma.JsonNull,
+        mfaVerifiedAt: null,
+      },
+    });
+  }
+
+  async updateMfaBackupCodes(
+    userId: string,
+    backupHashes: string[],
+  ): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mfaBackupCodesHash: backupHashes },
+    });
+  }
+
+  async consumeBackupCode(userId: string, codeHash: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { mfaBackupCodesHash: true },
+    });
+    const stored = user?.mfaBackupCodesHash;
+    if (!Array.isArray(stored) || stored.length === 0) return false;
+
+    const hashes = stored.filter((h): h is string => typeof h === "string");
+    const index = hashes.indexOf(codeHash);
+    if (index < 0) return false;
+
+    hashes.splice(index, 1);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { mfaBackupCodesHash: hashes },
+    });
+    return true;
   }
 }
 

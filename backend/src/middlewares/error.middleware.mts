@@ -1,24 +1,21 @@
 import { Request, Response, NextFunction } from "express";
 import { ZodError } from "zod";
-import fs from "fs";
-import path from "path";
-
-const rawBaseDir =
-  process.env.UPLOAD_BASE_DIR ?? path.join(process.cwd(), "../data/uploads");
-
-const BASE_DIR = path.isAbsolute(rawBaseDir)
-  ? rawBaseDir
-  : path.resolve(process.cwd(), rawBaseDir);
 
 // ─── AppError ─────────────────────────────────────────────────────────────────
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly isOperational: boolean;
+  public readonly data?: Record<string, unknown>;
 
-  constructor(message: string, statusCode: number = 500) {
+  constructor(
+    message: string,
+    statusCode: number = 500,
+    data?: Record<string, unknown>,
+  ) {
     super(message);
     this.statusCode = statusCode;
     this.isOperational = true;
+    this.data = data;
     Object.setPrototypeOf(this, new.target.prototype);
     Error.captureStackTrace(this, this.constructor);
   }
@@ -32,9 +29,7 @@ export const globalErrorHandler = (
   _next: NextFunction,
 ): void => {
   const log = (req as any).log ?? console;
-  deleteUploadedPathsFromBody(req);
 
-  // 1. Zod validation errors
   if (err instanceof ZodError) {
     const first = err.issues[0];
     res.status(400).json({
@@ -45,17 +40,15 @@ export const globalErrorHandler = (
     return;
   }
 
-  // 2. Known operational errors (AppError thrown in service/controller)
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,
       message: err.message,
+      ...(err.data ?? {}),
     });
     return;
   }
 
-  // 3. Prisma P-code errors — unique constraint, not found, FK violation
-  //    These have a `code` field starting with "P" e.g. P2002, P2025
   if (isPrismaKnownError(err)) {
     const { status, message } = mapPrismaError(err);
     res.status(status).json({ success: false, message });
@@ -74,44 +67,12 @@ export const globalErrorHandler = (
     return;
   }
 
-  // 5. Everything else — always log so nothing is invisible
   log.error({ err }, "[unhandled error]");
   res.status(500).json({
     success: false,
     message: "An unexpected error occurred. Please try again.",
   });
 };
-
-function deleteUploadedPath(storedPath: unknown): void {
-  if (typeof storedPath !== "string" || !storedPath) return;
-
-  const absolutePath = path.join(BASE_DIR, storedPath.replace(/\//g, path.sep));
-  fs.unlink(absolutePath, (e) => {
-    if (e && e.code !== "ENOENT") {
-      console.error(
-        `[upload] Failed to delete uploaded file during error cleanup: ${absolutePath} — ${e.message}`,
-      );
-    }
-  });
-}
-
-function deleteUploadedPathsFromBody(req: Request): void {
-  const body = req.body as Record<string, unknown> | undefined;
-  if (!body) return;
-
-  deleteUploadedPath(body.gstImageUrl);
-  deleteUploadedPath(body.invoiceUrl);
-
-  if (Array.isArray(body.proofPhotoUrls)) {
-    body.proofPhotoUrls.forEach(deleteUploadedPath);
-  }
-
-  if (Array.isArray(body.receiptUrl)) {
-    body.receiptUrl.forEach(deleteUploadedPath);
-  }
-}
-
-// ─── Prisma type guards ───────────────────────────────────────────────────────
 
 interface PrismaKnownError {
   code: string;
@@ -141,7 +102,6 @@ function isPrismaValidationError(err: unknown): boolean {
   );
 }
 
-// ─── Prisma P-code → HTTP mapping ─────────────────────────────────────────────
 function mapPrismaError(err: PrismaKnownError): {
   status: number;
   message: string;

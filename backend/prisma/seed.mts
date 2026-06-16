@@ -1,15 +1,38 @@
-import { PrismaClient, UserRole, BuyerPermission, VendorStatus } from "./generated/prisma/client";
+import {
+  PrismaClient,
+  UserRole,
+  BuyerPermission,
+  VendorStatus,
+  RfqStatus,
+  RfqType,
+  VendorSelectionMode,
+} from "./generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import PasswordService from "../src/lib/brcypt.mjs";
+import PasswordService from "../src/lib/brcypt.mts";
+import {
+  defaultDocumentRequirements,
+  DocumentRequirementAudience,
+} from "../src/constants/rfq-options.mts";
 
 import dotenv from "dotenv";
+
 const envFile = `.env.${process.env.NODE_ENV || "development"}`;
 dotenv.config({ path: envFile });
+dotenv.config();
 
 const getRequiredEnv = (key: string): string => {
   const value = process.env[key];
   if (!value) throw new Error(`${key} is required to run the seed.`);
   return value;
+};
+
+const isDev = (process.env.NODE_ENV ?? "development") === "development";
+
+const getSeedValue = (key: string, devFallback: string): string => {
+  const value = process.env[key];
+  if (value) return value;
+  if (isDev) return devFallback;
+  throw new Error(`${key} is required when seeding outside development`);
 };
 
 const databaseUrl = getRequiredEnv("DATABASE_URL");
@@ -18,28 +41,35 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 
+const DEV_PASSWORDS = {
+  admin: getSeedValue("SEED_ADMIN_PASSWORD", "Admin@1234"),
+  staff: getSeedValue("SEED_STAFF_PASSWORD", "Staff@1234"),
+  viewer: getSeedValue("SEED_VIEWER_PASSWORD", "Viewer@1234"),
+  vendor: getSeedValue("SEED_VENDOR_PASSWORD", "Vendor@1234"),
+} as const;
+
 // ─── Buyer Users ──────────────────────────────────────────────────────────────
 const buyerUsers = [
   {
-    email: getRequiredEnv("SEED_ADMIN_EMAIL"),
+    email: getSeedValue("SEED_ADMIN_EMAIL", "admin@bidmi.local"),
     name: "Kavitha Rao",
-    password: "Admin@1234",
+    password: DEV_PASSWORDS.admin,
     phone: "+91-98200-00001",
     buyerPermission: BuyerPermission.PROCUREMENT_ADMIN,
     jobTitle: "Procurement Manager",
   },
   {
-    email: getRequiredEnv("SEED_STAFF_EMAIL"),
+    email: getSeedValue("SEED_STAFF_EMAIL", "staff@bidmi.local"),
     name: "Arjun Nair",
-    password: "Staff@1234",
+    password: DEV_PASSWORDS.staff,
     phone: "+91-98200-00002",
     buyerPermission: BuyerPermission.PROCUREMENT_STAFF,
     jobTitle: "Procurement Analyst",
   },
   {
-    email: getRequiredEnv("SEED_VIEWER_EMAIL"),
+    email: getSeedValue("SEED_VIEWER_EMAIL", "viewer@bidmi.local"),
     name: "Priya Menon",
-    password: "Viewer@1234",
+    password: DEV_PASSWORDS.viewer,
     phone: null,
     buyerPermission: BuyerPermission.VIEWER,
     jobTitle: "Finance Controller",
@@ -164,18 +194,295 @@ type VendorUserSeed = {
 };
 
 const vendorUserSeeds: VendorUserSeed[] = [
-  { email: "ravi.mehta@techsoft.in",    name: "Ravi Mehta",  jobTitle: "Sales Director",  vendorCode: "VEN-0001", isAdmin: true },
-  { email: "amit.desai@infrasys.in",    name: "Amit Desai",  jobTitle: "Account Manager", vendorCode: "VEN-0002", isAdmin: true },
-  { email: "sonal.patil@brighttech.in", name: "Sonal Patil", jobTitle: "BD Executive",    vendorCode: "VEN-0003", isAdmin: true },
-  { email: "nikhil.jain@coreedge.in",   name: "Nikhil Jain", jobTitle: "VP Sales",        vendorCode: "VEN-0004", isAdmin: true },
+  {
+    email: getSeedValue("SEED_VENDOR1_EMAIL", "ravi.mehta@techsoft.in"),
+    name: "Ravi Mehta",
+    jobTitle: "Sales Director",
+    vendorCode: "VEN-0001",
+    isAdmin: true,
+  },
+  {
+    email: getSeedValue("SEED_VENDOR2_EMAIL", "amit.desai@infrasys.in"),
+    name: "Amit Desai",
+    jobTitle: "Account Manager",
+    vendorCode: "VEN-0002",
+    isAdmin: true,
+  },
+  {
+    email: getSeedValue("SEED_VENDOR3_EMAIL", "sonal.patil@brighttech.in"),
+    name: "Sonal Patil",
+    jobTitle: "BD Executive",
+    vendorCode: "VEN-0003",
+    isAdmin: true,
+  },
+  {
+    email: getSeedValue("SEED_VENDOR4_EMAIL", "nikhil.jain@coreedge.in"),
+    name: "Nikhil Jain",
+    jobTitle: "VP Sales",
+    vendorCode: "VEN-0004",
+    isAdmin: true,
+  },
 ];
+
+function daysFromNow(days: number): Date {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+function mapDocumentRequirements(requireTechnicalBid: boolean) {
+  return defaultDocumentRequirements(requireTechnicalBid).map((req) => ({
+    audience: req.audience,
+    documentType: req.documentType,
+    isRequired: req.isRequired,
+    isTechnical: req.isTechnical,
+    sortOrder: req.sortOrder,
+  }));
+}
+
+function buyerPackageAttachments(uploadedById: string) {
+  return [
+    {
+      documentType: "BOQ (Bill of Quantities)",
+      displayName: "seed-boq.pdf",
+      fileUrl: "/uploads/rfq/seed/boq.pdf",
+      mimeType: "application/pdf",
+      fileSizeBytes: 48_000,
+      uploadedById,
+    },
+    {
+      documentType: "Technical Specifications",
+      displayName: "seed-specs.pdf",
+      fileUrl: "/uploads/rfq/seed/specs.pdf",
+      mimeType: "application/pdf",
+      fileSizeBytes: 72_000,
+      uploadedById,
+    },
+  ];
+}
+
+async function seedEntityCounters(year: number, rfqCount: number) {
+  const counters = [
+    { entityType: "RFQ", lastValue: rfqCount },
+    { entityType: "QUO", lastValue: 0 },
+    { entityType: "PO", lastValue: 0 },
+    { entityType: "VEN", lastValue: vendorSeeds.length },
+  ];
+
+  for (const counter of counters) {
+    const existing = await prisma.entityCounter.findUnique({
+      where: {
+        entityType_year: { entityType: counter.entityType, year },
+      },
+    });
+
+    if (!existing) {
+      await prisma.entityCounter.create({
+        data: { entityType: counter.entityType, year, lastValue: counter.lastValue },
+      });
+      continue;
+    }
+
+    if (existing.lastValue < counter.lastValue) {
+      await prisma.entityCounter.update({
+        where: {
+          entityType_year: { entityType: counter.entityType, year },
+        },
+        data: { lastValue: counter.lastValue },
+      });
+    }
+  }
+}
+
+async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
+  console.log("\nSeeding sample RFQs (document requirements)...");
+
+  const invitedVendorIds = vendorIds.slice(0, 3);
+  const deadline = daysFromNow(14);
+  const delivery = daysFromNow(45);
+  const now = new Date();
+
+  const standardReqs = mapDocumentRequirements(false);
+  const technicalReqs = mapDocumentRequirements(true);
+
+  await prisma.rfq.upsert({
+    where: { rfqCode: "RFQ-2026-0001" },
+    update: {},
+    create: {
+      rfqCode: "RFQ-2026-0001",
+      title: "Office Laptop Refresh — Standard Bidding",
+      category: "IT Hardware",
+      requestingDept: "IT",
+      currency: "INR",
+      description:
+        "Seed RFQ for standard vendor document checklist (Commercial Proposal + Compliance Certificate).",
+      submissionDeadline: deadline,
+      expectedDelivery: delivery,
+      publishedAt: now,
+      status: RfqStatus.OPEN,
+      rfqType: RfqType.PRIVATE,
+      vendorSelectionMode: VendorSelectionMode.SPECIFIC,
+      requireTechnicalBid: false,
+      createdById: adminUserId,
+      lineItems: {
+        create: [
+          {
+            lineCode: "L1",
+            name: "Business Laptop 14-inch",
+            quantity: 25,
+            uom: "Unit",
+            sortPosition: 0,
+          },
+          {
+            lineCode: "L2",
+            name: "Docking Station USB-C",
+            quantity: 25,
+            uom: "Unit",
+            sortPosition: 1,
+          },
+        ],
+      },
+      attachments: { create: buyerPackageAttachments(adminUserId) },
+      documentRequirements: { create: standardReqs },
+      invitedVendors: {
+        create: invitedVendorIds.map((vendorId) => ({ vendorId })),
+      },
+      activityFeed: {
+        create: {
+          eventLabel: "RFQ Created",
+          actorName: "Seed",
+          occurredAt: now,
+        },
+      },
+    },
+  });
+
+  await prisma.rfq.upsert({
+    where: { rfqCode: "RFQ-2026-0002" },
+    update: {},
+    create: {
+      rfqCode: "RFQ-2026-0002",
+      title: "Data Centre UPS — Two-Envelope Technical Bid",
+      category: "IT Hardware",
+      requestingDept: "Operations",
+      currency: "INR",
+      description:
+        "Seed RFQ with requireTechnicalBid enabled. Technical docs visible to buyer during OPEN; commercial envelope unseals on close.",
+      submissionDeadline: deadline,
+      expectedDelivery: delivery,
+      publishedAt: now,
+      status: RfqStatus.OPEN,
+      rfqType: RfqType.PRIVATE,
+      vendorSelectionMode: VendorSelectionMode.SPECIFIC,
+      requireTechnicalBid: true,
+      createdById: adminUserId,
+      lineItems: {
+        create: [
+          {
+            lineCode: "L1",
+            name: "3-Phase UPS 40 kVA",
+            quantity: 2,
+            uom: "Unit",
+            sortPosition: 0,
+          },
+        ],
+      },
+      attachments: { create: buyerPackageAttachments(adminUserId) },
+      documentRequirements: { create: technicalReqs },
+      invitedVendors: {
+        create: invitedVendorIds.map((vendorId) => ({ vendorId })),
+      },
+      activityFeed: {
+        create: {
+          eventLabel: "RFQ Created",
+          actorName: "Seed",
+          occurredAt: now,
+        },
+      },
+    },
+  });
+
+  await prisma.rfq.upsert({
+    where: { rfqCode: "RFQ-2026-0003" },
+    update: {},
+    create: {
+      rfqCode: "RFQ-2026-0003",
+      title: "Draft RFQ — Publish Guard Demo",
+      category: "Office Supplies",
+      requestingDept: "Admin",
+      currency: "INR",
+      description:
+        "Draft RFQ missing required buyer attachments — use to test publish validation.",
+      submissionDeadline: deadline,
+      expectedDelivery: delivery,
+      status: RfqStatus.DRAFT,
+      rfqType: RfqType.PRIVATE,
+      vendorSelectionMode: VendorSelectionMode.SPECIFIC,
+      requireTechnicalBid: false,
+      createdById: adminUserId,
+      lineItems: {
+        create: [
+          {
+            lineCode: "L1",
+            name: "A4 Copier Paper (500 sheets)",
+            quantity: 100,
+            uom: "Box",
+            sortPosition: 0,
+          },
+        ],
+      },
+      documentRequirements: {
+        create: standardReqs.filter(
+          (req) => req.audience === DocumentRequirementAudience.BUYER_PACKAGE,
+        ),
+      },
+      invitedVendors: {
+        create: invitedVendorIds.slice(0, 1).map((vendorId) => ({ vendorId })),
+      },
+      activityFeed: {
+        create: {
+          eventLabel: "RFQ Created",
+          actorName: "Seed",
+          occurredAt: now,
+        },
+      },
+    },
+  });
+
+  console.log("  OK  RFQ-2026-0001 — OPEN (standard vendor docs)");
+  console.log("  OK  RFQ-2026-0002 — OPEN (two-envelope / technical bid)");
+  console.log("  OK  RFQ-2026-0003 — DRAFT (missing buyer attachments)");
+}
+
+function printLoginSummary() {
+  console.log("\n────────────────────────────────────────────────────────");
+  console.log("  Dev login credentials");
+  console.log("────────────────────────────────────────────────────────");
+  console.log("  Buyer (Admin)   ", buyerUsers[0].email, " / ", DEV_PASSWORDS.admin);
+  console.log("  Buyer (Staff)   ", buyerUsers[1].email, " / ", DEV_PASSWORDS.staff);
+  console.log("  Buyer (Viewer)  ", buyerUsers[2].email, " / ", DEV_PASSWORDS.viewer);
+  console.log("  Vendor (any)    ", vendorUserSeeds[0].email, " / ", DEV_PASSWORDS.vendor);
+  console.log("────────────────────────────────────────────────────────");
+  console.log("  Sample RFQs: RFQ-2026-0001 (open), RFQ-2026-0002 (technical),");
+  console.log("               RFQ-2026-0003 (draft — publish will fail until BOQ uploaded)");
+  console.log("────────────────────────────────────────────────────────\n");
+}
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
+  const nodeEnv = process.env.NODE_ENV ?? "development";
+  if (nodeEnv === "production") {
+    throw new Error(
+      "Refusing to seed production database. Use migrate deploy only.",
+    );
+  }
+
   console.log("🌱  Seeding database...\n");
 
   // ── 1. Buyer Users ──────────────────────────────────────────────────────────
   console.log("Seeding Buyer Users...");
+
+  let adminUserId = "";
 
   for (const buyer of buyerUsers) {
     const passwordHash = await PasswordService.hash(buyer.password);
@@ -186,6 +493,8 @@ async function main() {
         name: buyer.name,
         buyerPermission: buyer.buyerPermission,
         jobTitle: buyer.jobTitle,
+        passwordHash,
+        isActive: true,
       },
       create: {
         email: buyer.email,
@@ -199,7 +508,11 @@ async function main() {
       },
     });
 
-    console.log(`  OK  ${user.name} (${user.buyerPermission}) — ${user.email} [id: ${user.id}]`);
+    if (buyer.buyerPermission === BuyerPermission.PROCUREMENT_ADMIN) {
+      adminUserId = user.id;
+    }
+
+    console.log(`  OK  ${user.name} (${user.buyerPermission}) — ${user.email}`);
   }
 
   // ── 2. Vendors ──────────────────────────────────────────────────────────────
@@ -213,6 +526,7 @@ async function main() {
       update: {
         tradingName: v.tradingName,
         status: v.status,
+        vendorCode: v.vendorCode,
       },
       create: {
         vendorCode: v.vendorCode,
@@ -236,13 +550,13 @@ async function main() {
     });
 
     vendorMap[v.vendorCode] = vendor;
-    console.log(`  OK  ${v.tradingName} (${v.status}) — ${v.primaryEmail} [id: ${vendor.id}]`);
+    console.log(`  OK  ${v.tradingName} (${v.status}) — ${v.primaryEmail}`);
   }
 
   // ── 3. Vendor Users ─────────────────────────────────────────────────────────
   console.log("\nSeeding Vendor Users...");
 
-  const vendorPasswordHash = await PasswordService.hash("Vendor@1234");
+  const vendorPasswordHash = await PasswordService.hash(DEV_PASSWORDS.vendor);
 
   for (const vu of vendorUserSeeds) {
     const vendorId = vendorMap[vu.vendorCode]?.id;
@@ -256,6 +570,8 @@ async function main() {
       update: {
         name: vu.name,
         jobTitle: vu.jobTitle,
+        passwordHash: vendorPasswordHash,
+        isActive: true,
       },
       create: {
         email: vu.email,
@@ -269,7 +585,7 @@ async function main() {
 
     await prisma.vendorMember.upsert({
       where: { userId: user.id },
-      update: { isAdmin: vu.isAdmin },
+      update: { isAdmin: vu.isAdmin, vendorId },
       create: {
         vendorId,
         userId: user.id,
@@ -277,7 +593,7 @@ async function main() {
       },
     });
 
-    console.log(`  OK  ${user.name} (${vu.jobTitle}) — ${user.email} → ${vu.vendorCode} [id: ${user.id}]`);
+    console.log(`  OK  ${user.name} — ${user.email} → ${vu.vendorCode}`);
   }
 
   // ── 4. Platform Config ──────────────────────────────────────────────────────
@@ -285,7 +601,9 @@ async function main() {
 
   const config = await prisma.platformConfig.upsert({
     where: { id: 1 },
-    update: {},
+    update: {
+      quotationCodePrefix: "QUO",
+    },
     create: {
       id: 1,
       companyName: "Meridian Enterprises Ltd",
@@ -294,14 +612,32 @@ async function main() {
       rfqCodePrefix: "RFQ",
       poCodePrefix: "PO",
       vendorCodePrefix: "VEN",
+      quotationCodePrefix: "QUO",
       submissionReminderLeadHours: 24,
       allowVendorSelfRegistration: false,
     },
   });
 
-  console.log(`  OK  PlatformConfig [id: ${config.id}] — ${config.companyName}`);
+  console.log(`  OK  PlatformConfig — ${config.companyName}`);
 
-  console.log("\n✅  Seed complete.");
+  // ── 5. Entity counters ────────────────────────────────────────────────────
+  console.log("\nSeeding Entity Counters...");
+  await seedEntityCounters(new Date().getFullYear(), 3);
+  console.log("  OK  RFQ/QUO/PO/VEN counters initialized");
+
+  // ── 6. Sample RFQs with document requirements ─────────────────────────────
+  const activeVendorIds = ["VEN-0001", "VEN-0002", "VEN-0003"]
+    .map((code) => vendorMap[code]?.id)
+    .filter(Boolean) as string[];
+
+  if (adminUserId && activeVendorIds.length) {
+    await seedSampleRfqs(adminUserId, activeVendorIds);
+  } else {
+    console.warn("\n  ⚠  Skipping sample RFQs — admin user or vendors missing");
+  }
+
+  printLoginSummary();
+  console.log("✅  Seed complete.");
 }
 
 main()

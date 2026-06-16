@@ -7,6 +7,8 @@
     "noEmit": true,
     "paths": {
       "@/*": ["./*"],
+      "@prisma/client": ["../prisma/generated/prisma/client.ts"],
+      "@prisma/client.ts": ["../prisma/generated/prisma/client.ts"],
       "@configs/*": ["configs/*"],
       "@constants/*": ["constants/*"],
       "@intl/*": ["intl/*"],

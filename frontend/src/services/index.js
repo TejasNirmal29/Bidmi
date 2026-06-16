@@ -24,6 +24,44 @@ class Services {
   static changePassword(payload) {
     return https.post("/auth/change-password", payload);
   }
+
+  static verifyMfaLogin(payload) {
+    return https.post("/auth/mfa/verify", payload);
+  }
+
+  static initMfaSetup(payload = {}) {
+    if (payload.mfaToken) {
+      return https.post("/auth/mfa/setup/init", payload);
+    }
+    return https.post("/auth/mfa/setup/init-session", payload);
+  }
+
+  static confirmMfaSetup(payload) {
+    if (payload.mfaToken) {
+      return https.post("/auth/mfa/setup/confirm", payload);
+    }
+    return https.post("/auth/mfa/setup/confirm-session", payload);
+  }
+
+  static getMfaStatus() {
+    return https.get("/auth/mfa/status");
+  }
+
+  static disableMfa(payload) {
+    return https.post("/auth/mfa/disable", payload);
+  }
+
+  static regenerateMfaBackupCodes(payload) {
+    return https.post("/auth/mfa/backup-codes/regenerate", payload);
+  }
+
+  static getMfaPolicy() {
+    return https.get("/auth/mfa/policy");
+  }
+
+  static updateMfaPolicy(payload) {
+    return https.patch("/auth/mfa/policy", payload);
+  }
 }
 
 export default Services;

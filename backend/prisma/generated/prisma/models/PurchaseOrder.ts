@@ -1449,9 +1449,6 @@ export type $PurchaseOrderPayload<ExtArgs extends runtime.Types.Extensions.Inter
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    /**
-     * Human-readable code, e.g. "PO-2026-0011"
-     */
     poCode: string
     rfqId: string
     vendorId: string

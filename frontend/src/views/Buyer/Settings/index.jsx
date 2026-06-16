@@ -11,21 +11,23 @@ import {
   Row,
   Tabs,
   Typography,
+  message,
 } from "antd";
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import { useNotifier } from "@components/NotificationProvider";
-import EmptyState from "@components/Buyer/EmptyState";
+import EmptyState from "@components/common/EmptyState";
+import MfaSecurityPanel from "@components/Settings/MfaSecurityPanel";
 import { BUYER_ROUTES, BRAND } from "@constants/buyer";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import { canManageMfaPolicy } from "@utils/auth/roles";
 import Services from "@services";
 import Helpers from "@helpers/common";
 import { formatDateTime } from "@utils/buyer/format";
 
 const { Text, Title } = Typography;
-
 function ProfileTab({ profile, loading }) {
   return (
     <Card loading={loading} style={{ borderRadius: 12 }}>
@@ -53,9 +55,15 @@ function ProfileTab({ profile, loading }) {
         size="small"
         style={{ marginTop: 24 }}
       >
-        <Descriptions.Item label="Email">{profile?.email ?? "—"}</Descriptions.Item>
-        <Descriptions.Item label="Phone">{profile?.phone ?? "—"}</Descriptions.Item>
-        <Descriptions.Item label="Role">{profile?.role ?? "—"}</Descriptions.Item>
+        <Descriptions.Item label="Email">
+          {profile?.email ?? "—"}
+        </Descriptions.Item>
+        <Descriptions.Item label="Phone">
+          {profile?.phone ?? "—"}
+        </Descriptions.Item>
+        <Descriptions.Item label="Role">
+          {profile?.role ?? "—"}
+        </Descriptions.Item>
         <Descriptions.Item label="Permission">
           {profile?.buyerPermission ?? "—"}
         </Descriptions.Item>
@@ -140,7 +148,7 @@ function PasswordTab() {
           <Alert
             type="info"
             showIcon
-            message="Use a strong password with uppercase, lowercase, numbers, and symbols."
+            title="Use a strong password with uppercase, lowercase, numbers, and symbols."
             style={{ marginBottom: 16 }}
           />
           <Button type="primary" htmlType="submit" loading={loading}>
@@ -163,13 +171,38 @@ export default function Settings() {
     skip: skipQuery,
   });
 
+  const tabItems = [
+    {
+      key: "profile",
+      label: "Profile",
+      children: <ProfileTab profile={profile} loading={isLoading} />,
+    },
+    {
+      key: "security",
+      label: "Security",
+      children: (
+        <>
+          <MfaSecurityPanel />
+          <PasswordTab />
+        </>
+      ),
+    },
+  ];
+
+  if (canManageMfaPolicy(profile)) {
+    tabItems.push({
+      key: "mfa-policy",
+      label: "MFA Policy",
+      children: <MfaSecurityPanel showPolicyControls policyOnly />,
+    });
+  }
+
   return (
     <AppLayout>
       <PageShell
         title="Settings"
         subtitle="Manage your profile and account security"
         backPath={BUYER_ROUTES.home}
-       
       >
         {isError ? (
           <EmptyState
@@ -178,20 +211,9 @@ export default function Settings() {
             onAction={refetch}
           />
         ) : (
-        <Tabs
-          items={[
-            {
-              key: "profile",
-              label: "Profile",
-              children: <ProfileTab profile={profile} loading={isLoading} />,
-            },
-            {
-              key: "security",
-              label: "Security",
-              children: <PasswordTab />,
-            },
-          ]}
-        />
+          <Tabs
+            items={tabItems}
+          />
         )}
       </PageShell>
     </AppLayout>

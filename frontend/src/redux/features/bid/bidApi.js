@@ -14,6 +14,26 @@ export const bidApi = baseApi.injectEndpoints({
       providesTags: [{ type: "Vendors", id: "LIST" }],
     }),
 
+    createVendor: builder.mutation({
+      query: (body) => ({
+        url: "/bid/vendors",
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Vendors", id: "LIST" }],
+    }),
+
+    sendVendorLoginInvite: builder.mutation({
+      query: (vendorId) => ({
+        url: `/bid/vendors/${vendorId}/send-login-invite`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Vendors", id: "LIST" }],
+    }),
+
     // ── RFQs ──────────────────────────────────────────────────────────────────
     listRfqs: builder.query({
       query: (params = {}) => ({
@@ -85,6 +105,19 @@ export const bidApi = baseApi.injectEndpoints({
     evaluateRfq: builder.mutation({
       query: (id) => ({
         url: `/bid/rfqs/${id}/evaluate`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, id) => [
+        { type: "Rfq", id },
+        { type: "Rfqs", id: "LIST" },
+      ],
+    }),
+
+    closeRfq: builder.mutation({
+      query: (id) => ({
+        url: `/bid/rfqs/${id}/close`,
         method: "POST",
         body: {},
       }),
@@ -179,6 +212,19 @@ export const bidApi = baseApi.injectEndpoints({
       ],
     }),
 
+    acknowledgePurchaseOrder: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/purchase-orders/${id}/acknowledge`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+      ],
+    }),
+
     // ── Audit logs ────────────────────────────────────────────────────────────
     listAuditLogs: builder.query({
       query: (params = {}) => ({
@@ -232,11 +278,405 @@ export const bidApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       providesTags: [{ type: "PurchaseOrders", id: "LIST" }],
     }),
+
+    submitQuotation: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/quotations`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "VendorInvitations", id: "LIST" },
+        { type: "Quotations", id: "LIST" },
+      ],
+    }),
+
+    withdrawQuotation: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/quotations/withdraw`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "VendorInvitations", id: "LIST" },
+        { type: "Quotations", id: "LIST" },
+      ],
+    }),
+
+    reopenBidding: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/rfqs/${id}/reopen`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "Rfq", id },
+        { type: "Rfqs", id: "LIST" },
+        { type: "VendorInvitations", id: "LIST" },
+      ],
+    }),
+
+    reopenRfqForReevaluation: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/rfqs/${id}/reopen-rfq`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "Rfq", id },
+        { type: "Rfqs", id: "LIST" },
+        { type: "VendorInvitations", id: "LIST" },
+      ],
+    }),
+
+    completeRfq: builder.mutation({
+      query: (id) => ({
+        url: `/bid/rfqs/${id}/complete`,
+        method: "POST",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, id) => [
+        { type: "Rfq", id },
+        { type: "Rfqs", id: "LIST" },
+      ],
+    }),
+
+    listBidRounds: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/bid-rounds`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: `${rfqId}-rounds` },
+      ],
+    }),
+
+    getBidRankings: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/rankings`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [{ type: "Rfq", id: `${rfqId}-rankings` }],
+    }),
+
+    saveBidRankings: builder.mutation({
+      query: ({ rfqId, rankings }) => ({
+        url: `/bid/rfqs/${rfqId}/rankings`,
+        method: "PUT",
+        body: { rankings },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-rankings` },
+      ],
+    }),
+
+    computeBidRankings: builder.mutation({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/rankings/compute`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-rankings` },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+      ],
+    }),
+
+    getEvaluationResults: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/evaluation-results`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+      ],
+    }),
+
+    approveRankings: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/rankings/approve`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+      ],
+    }),
+
+    publishRankings: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/rankings/publish`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+      ],
+    }),
+
+    updateVendorScores: builder.mutation({
+      query: ({ rfqId, vendorId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/vendors/${vendorId}/scores`,
+        method: "PUT",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-rankings` },
+      ],
+    }),
+
+    rejectVendor: builder.mutation({
+      query: ({ rfqId, vendorId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/vendors/${vendorId}/reject`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-rankings` },
+      ],
+    }),
+
+    disqualifyVendor: builder.mutation({
+      query: ({ rfqId, vendorId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/vendors/${vendorId}/disqualify`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-rankings` },
+      ],
+    }),
+
+    overrideVendorRank: builder.mutation({
+      query: ({ rfqId, vendorId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/vendors/${vendorId}/override-rank`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-rankings` },
+      ],
+    }),
+
+    getVendorEvaluationResult: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/vendor/rfqs/${rfqId}/evaluation-result`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: `${rfqId}-vendor-result` },
+      ],
+    }),
+
+    listVendorEvaluationResults: builder.query({
+      query: () => ({
+        url: "/bid/vendor/evaluation-results",
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "VendorEvaluationResults", id: "LIST" }],
+    }),
+
+    listNegotiations: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/negotiations`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: `${rfqId}-negotiations` },
+      ],
+    }),
+
+    listAllNegotiations: builder.query({
+      query: () => ({ url: "/bid/negotiations", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Negotiations", id: "BUYER_LIST" }],
+    }),
+
+    listVendorNegotiations: builder.query({
+      query: () => ({ url: "/bid/vendor/negotiations", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Negotiations", id: "VENDOR_LIST" }],
+    }),
+
+    openNegotiation: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/negotiations`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-negotiations` },
+        { type: "Negotiations", id: "BUYER_LIST" },
+      ],
+    }),
+
+    sendNegotiationMessage: builder.mutation({
+      query: ({ rfqId, negotiationId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/negotiations/${negotiationId}/messages`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-negotiations` },
+        { type: "Negotiations", id: "BUYER_LIST" },
+        { type: "Negotiations", id: "VENDOR_LIST" },
+      ],
+    }),
+
+    closeNegotiation: builder.mutation({
+      query: ({ rfqId, negotiationId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/negotiations/${negotiationId}/close`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-negotiations` },
+        { type: "Negotiations", id: "BUYER_LIST" },
+      ],
+    }),
+
+    askClarification: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/clarifications`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [{ type: "Rfq", id: rfqId }],
+    }),
+
+    listVendorDocuments: builder.query({
+      query: (vendorId) => ({
+        url: `/bid/vendors/${vendorId}/documents`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, vendorId) => [
+        { type: "Vendors", id: `${vendorId}-documents` },
+      ],
+    }),
+
+    addQuotationDocument: builder.mutation({
+      query: ({ rfqId, ...body }) => ({
+        url: `/bid/rfqs/${rfqId}/quotations/documents`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Quotations", id: "LIST" },
+      ],
+    }),
+
+    deleteQuotationDocument: builder.mutation({
+      query: ({ rfqId, docId }) => ({
+        url: `/bid/rfqs/${rfqId}/quotations/documents/${docId}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Quotations", id: "LIST" },
+      ],
+    }),
+
+    getDocumentRequirements: builder.query({
+      query: (rfqId) => ({
+        url: `/bid/rfqs/${rfqId}/document-requirements`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, rfqId) => [
+        { type: "Rfq", id: `${rfqId}-doc-requirements` },
+      ],
+    }),
+
+    // ── Notifications ─────────────────────────────────────────────────────────
+    listNotifications: builder.query({
+      query: (params = {}) => ({
+        url: "/bid/notifications",
+        method: "GET",
+        params: { page: 1, limit: 20, ...params },
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Notifications", id: "LIST" }],
+    }),
+
+    getUnreadNotificationCount: builder.query({
+      query: () => ({
+        url: "/bid/notifications/unread-count",
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Notifications", id: "COUNT" }],
+    }),
+
+    markNotificationRead: builder.mutation({
+      query: (id) => ({
+        url: `/bid/notifications/${id}/read`,
+        method: "PATCH",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [
+        { type: "Notifications", id: "LIST" },
+        { type: "Notifications", id: "COUNT" },
+      ],
+    }),
+
+    markAllNotificationsRead: builder.mutation({
+      query: () => ({
+        url: "/bid/notifications/mark-all-read",
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [
+        { type: "Notifications", id: "LIST" },
+        { type: "Notifications", id: "COUNT" },
+      ],
+    }),
   }),
 });
 
 export const {
   useListVendorsQuery,
+  useCreateVendorMutation,
+  useSendVendorLoginInviteMutation,
   useListRfqsQuery,
   useLazyListRfqsQuery,
   useGetRfqQuery,
@@ -245,6 +685,7 @@ export const {
   usePublishRfqMutation,
   useOpenRfqMutation,
   useEvaluateRfqMutation,
+  useCloseRfqMutation,
   useAwardRfqMutation,
   useCancelRfqMutation,
   useInviteVendorMutation,
@@ -253,9 +694,44 @@ export const {
   useGetPurchaseOrderQuery,
   useGeneratePurchaseOrderMutation,
   useIssuePurchaseOrderMutation,
+  useAcknowledgePurchaseOrderMutation,
   useListAuditLogsQuery,
   useListRfqAuditLogsQuery,
   useListVendorInvitationsQuery,
   useListVendorQuotationsQuery,
   useListVendorPurchaseOrdersQuery,
+  useSubmitQuotationMutation,
+  useWithdrawQuotationMutation,
+  useReopenBiddingMutation,
+  useReopenRfqForReevaluationMutation,
+  useCompleteRfqMutation,
+  useListBidRoundsQuery,
+  useGetBidRankingsQuery,
+  useSaveBidRankingsMutation,
+  useComputeBidRankingsMutation,
+  useGetEvaluationResultsQuery,
+  useApproveRankingsMutation,
+  usePublishRankingsMutation,
+  useUpdateVendorScoresMutation,
+  useRejectVendorMutation,
+  useDisqualifyVendorMutation,
+  useOverrideVendorRankMutation,
+  useGetVendorEvaluationResultQuery,
+  useListVendorEvaluationResultsQuery,
+  useListNegotiationsQuery,
+  useListAllNegotiationsQuery,
+  useListVendorNegotiationsQuery,
+  useOpenNegotiationMutation,
+  useSendNegotiationMessageMutation,
+  useCloseNegotiationMutation,
+  useAskClarificationMutation,
+  useListVendorDocumentsQuery,
+  useAddQuotationDocumentMutation,
+  useDeleteQuotationDocumentMutation,
+  useGetDocumentRequirementsQuery,
+  useListNotificationsQuery,
+  useLazyListNotificationsQuery,
+  useGetUnreadNotificationCountQuery,
+  useMarkNotificationReadMutation,
+  useMarkAllNotificationsReadMutation,
 } = bidApi;

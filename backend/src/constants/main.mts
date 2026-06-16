@@ -43,6 +43,7 @@ export const SESSION_CLEANUP_BATCH = 500;
 export const REFRESH_TOKEN_EXPIRY_SECONDS = 60 * 60 * 24 * 30; // 30 days
 export const ACCESS_TOKEN_EXPIRY_SECONDS = 60 * 15; // 15 minutes
 export const PASSWORD_RESET_TOKEN_EXPIRY_SECONDS = 60 * 30; // 30 minutes
+export const MFA_PENDING_TOKEN_EXPIRY_SECONDS = 60 * 10; // 10 minutes
 
 // ─── Audit action constants ───────────────────────────────────────────────────
 // Convention: "<ModelName>.<PastTenseVerb>"
@@ -58,6 +59,12 @@ export const AUDIT = {
   PASSWORD_RESET_REQUESTED: "User.PasswordResetRequested",
   PASSWORD_RESET_COMPLETED: "User.PasswordResetCompleted",
   PASSWORD_CHANGED: "User.PasswordChanged",
+  USER_UPDATED: "User.Updated",
+  MFA_ENABLED: "User.MfaEnabled",
+  MFA_DISABLED: "User.MfaDisabled",
+  MFA_VERIFY_SUCCESS: "User.MfaVerifySuccess",
+  MFA_VERIFY_FAILED: "User.MfaVerifyFailed",
+  MFA_POLICY_UPDATED: "User.MfaPolicyUpdated",
 
   // ── RFQ ───────────────────────────────────────────────────────────────────
   RFQ_CREATED: "Rfq.Created",
@@ -67,6 +74,20 @@ export const AUDIT = {
   RFQ_CANCELLED: "Rfq.Cancelled",
   RFQ_AWARDED: "Rfq.Awarded",
   RFQ_CLOSED: "Rfq.Closed",
+  RFQ_MOVED_TO_EVALUATION: "Rfq.MovedToEvaluation",
+  RFQ_BIDDING_REOPENED: "Rfq.BiddingReopened",
+  RFQ_REOPENED_FOR_REEVALUATION: "Rfq.ReopenedForReevaluation",
+  RFQ_COMPLETED: "Rfq.Completed",
+
+  // ── Bid ranking / evaluation ────────────────────────────────────────────────
+  BID_RANKINGS_COMPUTED: "BidRanking.Computed",
+  BID_RANKINGS_SAVED: "BidRanking.Saved",
+  BID_RANKINGS_APPROVED: "BidRanking.Approved",
+  BID_RANKINGS_PUBLISHED: "BidRanking.Published",
+  BID_RANKING_SCORES_UPDATED: "BidRanking.ScoresUpdated",
+  BID_RANKING_OVERRIDDEN: "BidRanking.Overridden",
+  BID_VENDOR_REJECTED: "BidRanking.VendorRejected",
+  BID_VENDOR_DISQUALIFIED: "BidRanking.VendorDisqualified",
 
   // ── Quotation ─────────────────────────────────────────────────────────────
   QUOTATION_SUBMITTED: "Quotation.Submitted",

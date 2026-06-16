@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import JWTService, {
-  TokenExpiredAuthError,
-  TokenInvalidAuthError,
-} from "@/lib/jwt.mts";
-import { authRepository } from "@/modules/auth/repository.mts";
+import {
+  authenticateAccessToken,
+  AuthTokenError,
+} from "@/lib/auth-token.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 
 // ─── Augment Express Request ──────────────────────────────────────────────────
@@ -40,45 +39,48 @@ export const authenticate = async (
     return;
   }
 
-  let decoded: JWTPayload;
   try {
-    decoded = JWTService.verifyAccessToken(token);
+    (req as AuthRequest).user = await authenticateAccessToken(token);
+    next();
   } catch (err) {
-    if (err instanceof TokenExpiredAuthError) {
-      res.status(401).json({ success: false, message: "Unauthorized: Token has expired" });
-      return;
-    }
-    if (err instanceof TokenInvalidAuthError) {
-      res.status(401).json({ success: false, message: "Unauthorized: Invalid token" });
+    if (err instanceof AuthTokenError) {
+      res.status(401).json({ success: false, message: err.message });
       return;
     }
     next(err);
+  }
+};
+
+/** Accepts Bearer header or ?access_token= for browser file links (img, anchor). */
+export const authenticateFileAccess = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  const headerToken = req.headers.authorization?.startsWith("Bearer ")
+    ? req.headers.authorization.slice(7).trim()
+    : null;
+  const queryToken =
+    typeof req.query.access_token === "string"
+      ? req.query.access_token.trim()
+      : null;
+  const token = headerToken || queryToken;
+
+  if (!token) {
+    res.status(401).json({ success: false, message: "Unauthorized: No token provided" });
     return;
   }
 
-  if (!decoded.sub || !decoded.actorType || typeof decoded.tokenVersion !== "number") {
-    res.status(401).json({ success: false, message: "Unauthorized: Malformed token payload" });
-    return;
-  }
-
-  let dbTokenVersion: number | null = null;
   try {
-    dbTokenVersion = await authRepository.getTokenVersion(decoded.sub);
+    (req as AuthRequest).user = await authenticateAccessToken(token);
+    next();
   } catch (err) {
+    if (err instanceof AuthTokenError) {
+      res.status(401).json({ success: false, message: err.message });
+      return;
+    }
     next(err);
-    return;
   }
-
-  if (dbTokenVersion === null || dbTokenVersion !== decoded.tokenVersion) {
-    res.status(401).json({
-      success: false,
-      message: "Unauthorized: Session expired or revoked. Please log in again.",
-    });
-    return;
-  }
-
-  (req as AuthRequest).user = decoded;
-  next();
 };
 
 // ─── requireBuyer ─────────────────────────────────────────────────────────────

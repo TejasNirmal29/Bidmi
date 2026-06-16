@@ -527,17 +527,8 @@ export type $RfqActivityEventPayload<ExtArgs extends runtime.Types.Extensions.In
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     rfqId: string
-    /**
-     * Short display label, e.g. "RFQ Published", "Quotation Received from Acme Ltd"
-     */
     eventLabel: string
-    /**
-     * Display name of the actor (denormalised so reads are fast without joins)
-     */
     actorName: string | null
-    /**
-     * Optional extra detail shown on hover / expansion
-     */
     eventDetail: string | null
     occurredAt: Date
   }, ExtArgs["result"]["rfqActivityEvent"]>
