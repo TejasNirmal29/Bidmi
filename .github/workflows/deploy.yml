@@ -173,9 +173,14 @@ jobs:
           JWT_EXP="$(sanitize_one_line "${JWT_EXPIRATION:-}" "15m")"
           JWT_REFRESH_EXP="$(sanitize_one_line "${JWT_REFRESH_EXPIRATION:-}" "7d")"
 
-          # Write secrets with printf so $ and other shell metacharacters are preserved.
+          # Write KEY=VALUE lines safe for Docker Compose env files (spaces, +, $, @).
           write_env_var() {
-            printf '%s=%s\n' "$1" "$2" >> .deploy/.env.production
+            local key="$1"
+            local val="$2"
+            val="${val//\\/\\\\}"
+            val="${val//\"/\\\"}"
+            val="${val//$/\$\$}"
+            printf '%s="%s"\n' "$key" "$val" >> .deploy/.env.production
           }
 
           cat > .deploy/.env.production << ENVEOF
@@ -209,9 +214,7 @@ jobs:
           MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-noreply@bidmi.iravya.ai}"
 
           DISABLE_BIDDING_TIMER_CRON="${DISABLE_BIDDING_TIMER_CRON:-false}"
-          BIDDING_TIMER_CRON="${BIDDING_TIMER_CRON:-*/5 * * * *}"
 
-          BACKUP_SCHEDULE="${BACKUP_SCHEDULE:-0 2 * * *}"
           BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
           BACKUP_TZ="${BACKUP_TZ:-Asia/Kolkata}"
 
@@ -229,6 +232,8 @@ jobs:
           write_env_var "MFA_ENCRYPTION_KEY" "$MFA_ENCRYPTION_KEY"
           write_env_var "BACKUP_ENCRYPTION_KEY" "$BACKUP_ENCRYPTION_KEY"
           write_env_var "SMTP_PASS" "$SMTP_PASS"
+          write_env_var "BIDDING_TIMER_CRON" "${BIDDING_TIMER_CRON:-*/5 * * * *}"
+          write_env_var "BACKUP_SCHEDULE" "${BACKUP_SCHEDULE:-0 2 * * *}"
 
           sed -i 's/^[[:space:]]*//' .deploy/.env.production
 
@@ -306,6 +311,8 @@ jobs:
           test -f .deploy/.env.production
           test -s .deploy/.env.production
           echo "env file ready ($(wc -l < .deploy/.env.production) lines)"
+          docker compose -f infra/docker-compose.yml --env-file .deploy/.env.production config >/dev/null
+          echo "docker compose env parse OK"
 
       - name: Prepare /opt/bidmi on server
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
