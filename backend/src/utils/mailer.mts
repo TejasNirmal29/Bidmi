@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { AppError } from "@/middlewares/error.middleware.mts";
 
 interface PasswordResetMailOptions {
   to: string;
@@ -27,15 +28,69 @@ function createTransporter(): Transporter {
   });
 }
 
+function rethrowMailError(err: unknown): never {
+  const code =
+    typeof err === "object" && err !== null && "code" in err
+      ? String((err as { code: unknown }).code)
+      : undefined;
+
+  if (code === "EAUTH") {
+    throw new AppError(
+      "Email could not be sent: SMTP username or password was rejected. Update SMTP_USER and SMTP_PASS on the server (for Gmail, use an App Password, not your login password).",
+      503,
+    );
+  }
+  if (code === "ECONNECTION" || code === "ETIMEDOUT" || code === "ESOCKET") {
+    throw new AppError(
+      "Email could not be sent: unable to reach the mail server. Check SMTP_HOST and SMTP_PORT.",
+      503,
+    );
+  }
+
+  throw err;
+}
+
+async function sendMailSafe(
+  transporter: Transporter,
+  options: Parameters<Transporter["sendMail"]>[0],
+): Promise<void> {
+  try {
+    await transporter.sendMail(options);
+  } catch (err) {
+    rethrowMailError(err);
+  }
+}
+
 class MailService {
   private static transporter: Transporter = createTransporter();
+
+  /** Non-fatal startup check — logs a warning when SMTP auth is misconfigured. */
+  static async verifyConnection(): Promise<void> {
+    const host = process.env.SMTP_HOST?.trim();
+    if (!host) {
+      console.warn("[mail] SMTP_HOST is not set — outbound email is disabled.");
+      return;
+    }
+    try {
+      await MailService.transporter.verify();
+      console.log(`[mail] SMTP connection verified (${host})`);
+    } catch (err) {
+      const code =
+        typeof err === "object" && err !== null && "code" in err
+          ? String((err as { code: unknown }).code)
+          : "unknown";
+      console.error(
+        `[mail] SMTP verification failed (${code}) — password reset and vendor invites will fail until SMTP_USER/SMTP_PASS are fixed.`,
+      );
+    }
+  }
 
   static async sendPasswordResetEmail(
     opts: PasswordResetMailOptions,
   ): Promise<void> {
     const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@bidmi.com"}>`;
 
-    await MailService.transporter.sendMail({
+    await sendMailSafe(MailService.transporter, {
       from,
       to: opts.to,
       subject: "Reset your Bidmi password",
@@ -64,7 +119,7 @@ class MailService {
   ): Promise<void> {
     const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@bidmi.com"}>`;
 
-    await MailService.transporter.sendMail({
+    await sendMailSafe(MailService.transporter, {
       from,
       to: opts.to,
       subject: `RFQ Invitation: ${opts.rfqCode}`,

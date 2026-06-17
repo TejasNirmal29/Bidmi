@@ -173,6 +173,11 @@ jobs:
           JWT_EXP="$(sanitize_one_line "${JWT_EXPIRATION:-}" "15m")"
           JWT_REFRESH_EXP="$(sanitize_one_line "${JWT_REFRESH_EXPIRATION:-}" "7d")"
 
+          # Write secrets with printf so $ and other shell metacharacters are preserved.
+          write_env_var() {
+            printf '%s=%s\n' "$1" "$2" >> .deploy/.env.production
+          }
+
           cat > .deploy/.env.production << ENVEOF
           NODE_ENV=production
           PORT=8000
@@ -180,15 +185,9 @@ jobs:
 
           DB_NAME="$DB_NAME"
           DB_USER="$DB_USER"
-          DB_PASSWORD="$DB_PASSWORD"
-          DATABASE_URL="postgresql://$DB_USER:$DB_PASSWORD@database:5432/$DB_NAME"
           DB_POOL_MAX=20
           DB_SSL=false
 
-          JWT_SECRET="$JWT_SECRET"
-          JWT_REFRESH_SECRET="$JWT_REFRESH_SECRET"
-          JWT_RESET_SECRET="$JWT_RESET_SECRET"
-          MFA_ENCRYPTION_KEY="$MFA_ENCRYPTION_KEY"
           JWT_EXPIRATION=${JWT_EXP}
           JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXP}
 
@@ -206,14 +205,12 @@ jobs:
           SMTP_PORT="$SMTP_PORT"
           SMTP_SECURE="$SMTP_SECURE"
           SMTP_USER="$SMTP_USER"
-          SMTP_PASS="$SMTP_PASS"
           MAIL_FROM_NAME="${MAIL_FROM_NAME:-Bidmi}"
           MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-noreply@bidmi.iravya.ai}"
 
           DISABLE_BIDDING_TIMER_CRON="${DISABLE_BIDDING_TIMER_CRON:-false}"
           BIDDING_TIMER_CRON="${BIDDING_TIMER_CRON:-*/5 * * * *}"
 
-          BACKUP_ENCRYPTION_KEY="$BACKUP_ENCRYPTION_KEY"
           BACKUP_SCHEDULE="${BACKUP_SCHEDULE:-0 2 * * *}"
           BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
           BACKUP_TZ="${BACKUP_TZ:-Asia/Kolkata}"
@@ -223,6 +220,15 @@ jobs:
           OWNER="$OWNER_LOWER"
           GITHUB_REPOSITORY_OWNER="$OWNER_LOWER"
           ENVEOF
+
+          write_env_var "DB_PASSWORD" "$DB_PASSWORD"
+          write_env_var "DATABASE_URL" "postgresql://${DB_USER}:${DB_PASSWORD}@database:5432/${DB_NAME}"
+          write_env_var "JWT_SECRET" "$JWT_SECRET"
+          write_env_var "JWT_REFRESH_SECRET" "$JWT_REFRESH_SECRET"
+          write_env_var "JWT_RESET_SECRET" "$JWT_RESET_SECRET"
+          write_env_var "MFA_ENCRYPTION_KEY" "$MFA_ENCRYPTION_KEY"
+          write_env_var "BACKUP_ENCRYPTION_KEY" "$BACKUP_ENCRYPTION_KEY"
+          write_env_var "SMTP_PASS" "$SMTP_PASS"
 
           sed -i 's/^[[:space:]]*//' .deploy/.env.production
 

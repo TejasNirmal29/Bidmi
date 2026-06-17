@@ -157,8 +157,8 @@ function LinePricingCard({
                 value={line.warrantyMonths}
                 status={
                   showErrors &&
-                  Number(line.unitPrice) > 0 &&
-                  !(Number(line.warrantyMonths) >= 1)
+                    Number(line.unitPrice) > 0 &&
+                    !(Number(line.warrantyMonths) >= 1)
                     ? "error"
                     : undefined
                 }
@@ -524,11 +524,12 @@ export default function VendorQuoteSubmission({
                               readOnly || checked
                                 ? Promise.resolve()
                                 : Promise.reject(
-                                    new Error(
-                                      "Confirm technical compliance before submitting",
-                                    ),
+                                  new Error(
+                                    "Confirm technical compliance before submitting",
                                   ),
+                                ),
                           },
+                          { required: !readOnly, message: "Required" },
                         ]}
                       >
                         <Checkbox>

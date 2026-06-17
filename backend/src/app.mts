@@ -15,6 +15,7 @@ import { validateProductionEnv } from "@/lib/env.mts";
 import { authenticateFileAccess } from "@/middlewares/authMiddleware.mts";
 import { createAuthenticatedUploadHandler } from "@/modules/upload/upload-access.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
+import MailService from "@/utils/mailer.mts";
 
 const env = process.env.NODE_ENV ?? "development";
 const isRuntimeSecureEnv = env !== "development";
@@ -158,6 +159,7 @@ const server = app.listen(PORT, async () => {
   } catch (err) {
     console.error("[server] PlatformConfig bootstrap failed:", err);
   }
+  void MailService.verifyConnection();
   initRealtimeServer(server, corsOrigin);
   startBiddingTimerJob();
   startPriceRevisionExpiryJob();
