@@ -45,5 +45,8 @@ cleanup() {
 trap cleanup EXIT
 
 echo "Validating compose env (${ENV_DEST})..."
-docker compose --project-directory "${COMPOSE_DIR}" --env-file "${ENV_NAME}" config >/dev/null
+(
+  cd "${COMPOSE_DIR}"
+  docker compose --env-file "${ENV_NAME}" config >/dev/null
+)
 echo "docker compose env parse OK"
