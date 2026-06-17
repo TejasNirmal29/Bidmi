@@ -311,7 +311,10 @@ jobs:
           test -f .deploy/.env.production
           test -s .deploy/.env.production
           echo "env file ready ($(wc -l < .deploy/.env.production) lines)"
-          docker compose -f infra/docker-compose.yml --env-file .deploy/.env.production config >/dev/null
+          # compose services reference env_file: .env.production relative to infra/
+          cp .deploy/.env.production infra/.env.production
+          docker compose --project-directory infra --env-file .env.production config >/dev/null
+          rm -f infra/.env.production
           echo "docker compose env parse OK"
 
       - name: Prepare /opt/bidmi on server
