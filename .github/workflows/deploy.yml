@@ -153,91 +153,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
 
-      - name: Write .env.production
+      - name: Write and validate .env.production
         run: |
-          mkdir -p .deploy
-
-          # Collapse whitespace/newlines so dotenv never receives multiline values.
-          sanitize_one_line() {
-            local raw="${1:-}"
-            local fallback="${2:-}"
-            local compact
-            compact="$(printf '%s' "$raw" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-            if [ -z "$compact" ]; then
-              printf '%s' "$fallback"
-            else
-              printf '%s' "$compact"
-            fi
-          }
-
-          JWT_EXP="$(sanitize_one_line "${JWT_EXPIRATION:-}" "15m")"
-          JWT_REFRESH_EXP="$(sanitize_one_line "${JWT_REFRESH_EXPIRATION:-}" "7d")"
-
-          # Write KEY=VALUE lines safe for Docker Compose env files (spaces, +, $, @).
-          write_env_var() {
-            local key="$1"
-            local val="$2"
-            val="${val//\\/\\\\}"
-            val="${val//\"/\\\"}"
-            val="${val//$/\$\$}"
-            printf '%s="%s"\n' "$key" "$val" >> .deploy/.env.production
-          }
-
-          cat > .deploy/.env.production << ENVEOF
-          NODE_ENV=production
-          PORT=8000
-          APP_VERSION="$APP_VERSION"
-
-          DB_NAME="$DB_NAME"
-          DB_USER="$DB_USER"
-          DB_POOL_MAX=20
-          DB_SSL=false
-
-          JWT_EXPIRATION=${JWT_EXP}
-          JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXP}
-
-          CORS_ORIGIN="$CORS_ORIGIN"
-          FRONTEND_URL="$FRONTEND_URL"
-          VENDOR_PORTAL_URL="${VENDOR_PORTAL_URL:-$FRONTEND_URL/vendor}"
-          VITE_BASE_URL="$VITE_BASE_URL"
-
-          UPLOAD_BASE_DIR=/data/uploads
-          UPLOAD_MAX_FILE_SIZE_MB="${UPLOAD_MAX_FILE_SIZE_MB:-10}"
-          UPLOAD_AV_SCAN_ENABLED="${UPLOAD_AV_SCAN_ENABLED:-false}"
-          DATA_ROOT=/mnt/racca-data/bidmi
-
-          SMTP_HOST="$SMTP_HOST"
-          SMTP_PORT="$SMTP_PORT"
-          SMTP_SECURE="$SMTP_SECURE"
-          SMTP_USER="$SMTP_USER"
-          MAIL_FROM_NAME="${MAIL_FROM_NAME:-Bidmi}"
-          MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-noreply@bidmi.iravya.ai}"
-
-          DISABLE_BIDDING_TIMER_CRON="${DISABLE_BIDDING_TIMER_CRON:-false}"
-
-          BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-7}"
-          BACKUP_TZ="${BACKUP_TZ:-Asia/Kolkata}"
-
-          ALERT_WEBHOOK_URL="$ALERT_WEBHOOK_URL"
-
-          OWNER="$OWNER_LOWER"
-          GITHUB_REPOSITORY_OWNER="$OWNER_LOWER"
-          ENVEOF
-
-          write_env_var "DB_PASSWORD" "$DB_PASSWORD"
-          write_env_var "DATABASE_URL" "postgresql://${DB_USER}:${DB_PASSWORD}@database:5432/${DB_NAME}"
-          write_env_var "JWT_SECRET" "$JWT_SECRET"
-          write_env_var "JWT_REFRESH_SECRET" "$JWT_REFRESH_SECRET"
-          write_env_var "JWT_RESET_SECRET" "$JWT_RESET_SECRET"
-          write_env_var "MFA_ENCRYPTION_KEY" "$MFA_ENCRYPTION_KEY"
-          write_env_var "BACKUP_ENCRYPTION_KEY" "$BACKUP_ENCRYPTION_KEY"
-          write_env_var "SMTP_PASS" "$SMTP_PASS"
-          write_env_var "BIDDING_TIMER_CRON" "${BIDDING_TIMER_CRON:-*/5 * * * *}"
-          write_env_var "BACKUP_SCHEDULE" "${BACKUP_SCHEDULE:-0 2 * * *}"
-
-          sed -i 's/^[[:space:]]*//' .deploy/.env.production
-
-          chmod 644 .deploy/.env.production
+          bash infra/scripts/render-deploy-env.sh .deploy/.env.production
+          bash infra/scripts/validate-env-production.sh .deploy/.env.production
         env:
           APP_VERSION: ${{ needs.build.outputs.version }}
           OWNER_LOWER: ${{ needs.build.outputs.owner_lower }}
@@ -306,17 +225,6 @@ jobs:
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
 
-      - name: Verify .env.production exists
-        run: |
-          test -f .deploy/.env.production
-          test -s .deploy/.env.production
-          echo "env file ready ($(wc -l < .deploy/.env.production) lines)"
-          # compose services reference env_file: .env.production relative to infra/
-          cp .deploy/.env.production infra/.env.production
-          docker compose --project-directory infra --env-file .env.production config >/dev/null
-          rm -f infra/.env.production
-          echo "docker compose env parse OK"
-
       - name: Prepare /opt/bidmi on server
         uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262 # v1.0.3
         with:
@@ -368,7 +276,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/configure-nginx.sh"
+          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/configure-nginx.sh,infra/scripts/validate-env-production.sh"
           target: "/opt/bidmi"
           strip_components: 1
 
@@ -415,7 +323,13 @@ jobs:
               '
 
             chmod 600 .env.production 2>/dev/null || true
-            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh scripts/configure-nginx.sh 2>/dev/null || true
+            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh scripts/configure-nginx.sh scripts/validate-env-production.sh 2>/dev/null || true
+
+            if [ -f scripts/validate-env-production.sh ]; then
+              bash scripts/validate-env-production.sh .env.production
+            else
+              echo "WARN: validate-env-production.sh missing — skipping env parse check"
+            fi
 
             REGISTRY="ghcr.io"
             BACKEND_IMG="${REGISTRY}/${OWNER}/bidmi-backend"
