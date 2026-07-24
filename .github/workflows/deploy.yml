@@ -249,7 +249,8 @@ jobs:
               echo "  sudo chown -R 70:70 $DATA/database"
               echo "  sudo chown -R 1001:1001 $DATA/uploads"
               echo "  sudo chown root:root $DATA/backups $DATA/backups/database $DATA/backups/uploads"
-              echo "  sudo chmod 750 $DATA/backups $DATA/backups/database $DATA/backups/uploads"
+              echo "  sudo chmod 755 $DATA/backups"
+              echo "  sudo chmod 750 $DATA/backups/database $DATA/backups/uploads"
               echo "See infra/FIRST_DEPLOY.md"
               exit 1
             fi
@@ -258,8 +259,10 @@ jobs:
               echo "❌ Missing $DATA — create once per infra/FIRST_DEPLOY.md"
               exit 1
             fi
+            # Top-level only: nested backups/* are root:root 750 and not traversable by deploy
+            # when parent is also 750. Parent backups must be 755 so compose/backup can resolve paths.
             missing=0
-            for d in database uploads backups backups/database backups/uploads; do
+            for d in database uploads backups; do
               if [ ! -d "$DATA/$d" ]; then
                 echo "❌ Missing $DATA/$d"
                 missing=1
@@ -269,6 +272,16 @@ jobs:
               echo "Create data dirs once as admin (infra/FIRST_DEPLOY.md) — CI will not sudo chown."
               exit 1
             fi
+            # Nested backup dirs: verify via rootful Docker (deploy cannot traverse 750 children)
+            if ! docker run --rm -v "$DATA/backups:/b:ro" alpine:3.20 sh -c \
+              'test -d /b/database && test -d /b/uploads'; then
+              echo "❌ Missing $DATA/backups/{database,uploads} (or parent backups not readable by Docker)"
+              echo "As admin: sudo mkdir -p $DATA/backups/{database,uploads}"
+              echo "  sudo chown root:root $DATA/backups $DATA/backups/database $DATA/backups/uploads"
+              echo "  sudo chmod 755 $DATA/backups && sudo chmod 750 $DATA/backups/database $DATA/backups/uploads"
+              exit 1
+            fi
+            echo "✅ data dirs OK under $DATA"
 
             if [ -f "$ROOT/.env.production" ]; then
               chmod 600 "$ROOT/.env.production" || true

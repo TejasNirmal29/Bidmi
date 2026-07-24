@@ -82,8 +82,10 @@ chown -R 1001:1001 "$DATA_ROOT/uploads"
 chown -R "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR"
 chown root:root "$DATA_ROOT/backups" "$DATA_ROOT/backups/database" "$DATA_ROOT/backups/uploads"
 chmod -R 775 "$DATA_ROOT/uploads" || true
-chmod 750 "$DATA_ROOT/backups" "$DATA_ROOT/backups/database" "$DATA_ROOT/backups/uploads" || true
-ok "Directories ready: $APP_DIR, $DATA_ROOT (database→70:70, uploads→1001:1001, backups→root:root 750)"
+# Parent 755 (traverse for deploy/CI); children 750 (root-only contents)
+chmod 755 "$DATA_ROOT/backups" || true
+chmod 750 "$DATA_ROOT/backups/database" "$DATA_ROOT/backups/uploads" || true
+ok "Directories ready: $APP_DIR, $DATA_ROOT (database→70:70, uploads→1001:1001, backups→root:root)"
 
 step 8 "Installing Bidmi nginx upstreams (if present)"
 if [ -f "$APP_DIR/nginx/upstreams-bidmi.conf" ]; then

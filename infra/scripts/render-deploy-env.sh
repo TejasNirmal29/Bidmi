@@ -83,6 +83,8 @@ write_env_var "BIDDING_TIMER_CRON" "${BIDDING_TIMER_CRON:-*/5 * * * *}"
 write_env_var "BACKUP_SCHEDULE" "${BACKUP_SCHEDULE:-0 2 * * *}"
 
 sed -i 's/^[[:space:]]*//' "$OUT"
-chmod 600 "$OUT"
+# Do not chmod 600 here: appleboy/scp-action tars from a Docker container that
+# cannot read owner-only files created by the runner user. Restrict on the
+# server after copy (deploy.yml chmod 600 .env.production).
 
 echo "Wrote ${OUT} ($(wc -l < "$OUT") lines)"

@@ -17,8 +17,9 @@ sudo chown root:root \
   /mnt/racca-data/bidmi/backups \
   /mnt/racca-data/bidmi/backups/database \
   /mnt/racca-data/bidmi/backups/uploads
+# Parent 755 so deploy/CI can resolve nested paths; children 750 stay root-only.
+sudo chmod 755 /mnt/racca-data/bidmi/backups
 sudo chmod 750 \
-  /mnt/racca-data/bidmi/backups \
   /mnt/racca-data/bidmi/backups/database \
   /mnt/racca-data/bidmi/backups/uploads
 ```
