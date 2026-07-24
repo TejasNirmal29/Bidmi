@@ -190,7 +190,7 @@ services:
 
   backup:
     image: postgres:16-alpine
-    restart: "no"
+    restart: unless-stopped
     user: root
     env_file:
       - .env.production

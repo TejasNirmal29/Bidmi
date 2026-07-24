@@ -1,20 +1,30 @@
 #!/usr/bin/env bash
-# Sync /opt/bidmi/nginx → /etc/nginx and reload. Run: cd /opt/bidmi && sudo ./scripts/configure-nginx.sh
+# Sync /opt/bidmi/nginx → /etc/nginx and reload.
+# Run as admin (root or interactive sudo) — never from CI with passwordless ALL:
+#   cd /opt/bidmi && sudo ./scripts/configure-nginx.sh
 set -euo pipefail
 
 BIDMI_ROOT="${BIDMI_ROOT:-/opt/bidmi}"
-DOMAIN="${APP_DOMAIN:-bidmi.iravya.ai}"
-CERT_EMAIL="${CERTBOT_EMAIL:-admin@iravya.ai}"
+DOMAIN="${APP_DOMAIN:-bidmi.raccainfotech.com}"
+CERT_EMAIL="${CERTBOT_EMAIL:-admin@raccainfotech.com}"
 CERT_DIR="/etc/letsencrypt/live/${DOMAIN}"
 
 cd "${BIDMI_ROOT}"
 
 if [ "$(id -u)" -eq 0 ]; then
   SUDO=""
-elif sudo -n true 2>/dev/null; then
-  SUDO="sudo -n"
+elif [ -t 0 ] || [ -t 1 ]; then
+  # Interactive admin session only. Refuse passwordless broad sudo.
+  if sudo -n true 2>/dev/null; then
+    echo "ERROR: refusing passwordless broad sudo."
+    echo "Run: sudo $0   (interactive) — do not grant deploy NOPASSWD: ALL."
+    echo "See infra/FIRST_DEPLOY.md"
+    exit 1
+  fi
+  SUDO="sudo"
 else
-  echo "ERROR: passwordless sudo required (or run as root)"
+  echo "ERROR: host nginx setup is admin-only (interactive sudo or root)."
+  echo "CI must not run this script. See infra/FIRST_DEPLOY.md"
   exit 1
 fi
 

@@ -43,10 +43,10 @@ DB_SSL=false
 JWT_EXPIRATION=${JWT_EXP}
 JWT_REFRESH_EXPIRATION=${JWT_REFRESH_EXP}
 
-CORS_ORIGIN="${CORS_ORIGIN:-https://bidmi.iravya.ai}"
-FRONTEND_URL="${FRONTEND_URL:-https://bidmi.iravya.ai}"
-VENDOR_PORTAL_URL="${VENDOR_PORTAL_URL:-${FRONTEND_URL:-https://bidmi.iravya.ai}/vendor}"
-VITE_BASE_URL="${VITE_BASE_URL:-https://bidmi.iravya.ai/api/v1}"
+CORS_ORIGIN="${CORS_ORIGIN:-https://bidmi.raccainfotech.com}"
+FRONTEND_URL="${FRONTEND_URL:-https://bidmi.raccainfotech.com}"
+VENDOR_PORTAL_URL="${VENDOR_PORTAL_URL:-${FRONTEND_URL:-https://bidmi.raccainfotech.com}/vendor}"
+VITE_BASE_URL="${VITE_BASE_URL:-https://bidmi.raccainfotech.com/api/v1}"
 
 UPLOAD_BASE_DIR=/data/uploads
 UPLOAD_MAX_FILE_SIZE_MB="${UPLOAD_MAX_FILE_SIZE_MB:-10}"
@@ -58,7 +58,7 @@ SMTP_PORT="${SMTP_PORT:-587}"
 SMTP_SECURE="${SMTP_SECURE:-false}"
 SMTP_USER="${SMTP_USER:-}"
 MAIL_FROM_NAME="${MAIL_FROM_NAME:-Bidmi}"
-MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-noreply@bidmi.iravya.ai}"
+MAIL_FROM_ADDRESS="${MAIL_FROM_ADDRESS:-noreply@bidmi.raccainfotech.com}"
 
 DISABLE_BIDDING_TIMER_CRON="${DISABLE_BIDDING_TIMER_CRON:-false}"
 
@@ -83,6 +83,6 @@ write_env_var "BIDDING_TIMER_CRON" "${BIDDING_TIMER_CRON:-*/5 * * * *}"
 write_env_var "BACKUP_SCHEDULE" "${BACKUP_SCHEDULE:-0 2 * * *}"
 
 sed -i 's/^[[:space:]]*//' "$OUT"
-chmod 644 "$OUT"
+chmod 600 "$OUT"
 
 echo "Wrote ${OUT} ($(wc -l < "$OUT") lines)"

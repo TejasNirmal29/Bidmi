@@ -49,6 +49,18 @@ export const globalErrorHandler = (
     return;
   }
 
+  // express.json / body-parser entity parse failures (malformed JSON, etc.)
+  if (isBodyParserError(err)) {
+    const status = Number((err as { status?: number; statusCode?: number }).status
+      ?? (err as { statusCode?: number }).statusCode
+      ?? 400);
+    res.status(status >= 400 && status < 600 ? status : 400).json({
+      success: false,
+      message: "Invalid request body. Expected valid JSON.",
+    });
+    return;
+  }
+
   if (isPrismaKnownError(err)) {
     const { status, message } = mapPrismaError(err);
     res.status(status).json({ success: false, message });
@@ -100,6 +112,14 @@ function isPrismaValidationError(err: unknown): boolean {
     err !== null &&
     (err as any).name === "PrismaClientValidationError"
   );
+}
+
+function isBodyParserError(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  const e = err as { type?: string; status?: number; statusCode?: number };
+  if (typeof e.type === "string" && e.type.startsWith("entity.")) return true;
+  const status = e.status ?? e.statusCode;
+  return err instanceof SyntaxError && typeof status === "number";
 }
 
 function mapPrismaError(err: PrismaKnownError): {

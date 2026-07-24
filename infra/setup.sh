@@ -1,13 +1,13 @@
 #!/bin/bash
 # Bidmi — Ubuntu production server bootstrap (one-time)
-# Usage: sudo DOMAIN=bidmi.iravya.ai bash setup.sh
+# Usage: sudo DOMAIN=bidmi.raccainfotech.com bash setup.sh
 
 set -euo pipefail
 
 DEPLOY_USER="deploy"
 APP_DIR="/opt/bidmi"
 DATA_ROOT="${DATA_ROOT:-/mnt/racca-data/bidmi}"
-DOMAIN="${DOMAIN:-bidmi.iravya.ai}"
+DOMAIN="${DOMAIN:-bidmi.raccainfotech.com}"
 
 step()  { echo "[$1/10] $2..."; }
 ok()    { echo "  OK: $1"; }
@@ -28,9 +28,8 @@ ok "Packages installed"
 step 3 "Creating deploy user"
 if ! id "$DEPLOY_USER" &>/dev/null; then
   useradd -m -s /bin/bash "$DEPLOY_USER"
-  usermod -aG sudo "$DEPLOY_USER"
-  echo "$DEPLOY_USER ALL=(ALL) NOPASSWD: /usr/bin/docker,/usr/local/bin/docker-compose,/usr/bin/docker-compose" \
-    > /etc/sudoers.d/deploy
+  # Prefer docker group for compose; do not grant NOPASSWD: ALL.
+  # Host nginx/certbot stay interactive admin (see infra/FIRST_DEPLOY.md).
 fi
 mkdir -p /home/$DEPLOY_USER/.ssh
 chmod 700 /home/$DEPLOY_USER/.ssh
@@ -77,13 +76,14 @@ mkdir -p "$DATA_ROOT"/{database,uploads,backups}
 mkdir -p "$DATA_ROOT/backups"/{database,uploads}
 mkdir -p "$DATA_ROOT/uploads"/{rfq,quotation,vendor,po,negotiation,_tmp}
 
-# Postgres 16 Alpine runs as uid 70; backend appuser is uid 1001
+# Postgres 16 Alpine runs as uid 70; backend appuser is uid 1001; backups root:root 750
 chown -R 70:70 "$DATA_ROOT/database"
 chown -R 1001:1001 "$DATA_ROOT/uploads"
-chown -R "$DEPLOY_USER:$DEPLOY_USER" "$DATA_ROOT/backups" "$APP_DIR"
+chown -R "$DEPLOY_USER:$DEPLOY_USER" "$APP_DIR"
+chown root:root "$DATA_ROOT/backups" "$DATA_ROOT/backups/database" "$DATA_ROOT/backups/uploads"
 chmod -R 775 "$DATA_ROOT/uploads" || true
-chmod -R 775 "$DATA_ROOT/backups" || true
-ok "Directories ready: $APP_DIR, $DATA_ROOT (database→70:70, uploads→1001:1001)"
+chmod 750 "$DATA_ROOT/backups" "$DATA_ROOT/backups/database" "$DATA_ROOT/backups/uploads" || true
+ok "Directories ready: $APP_DIR, $DATA_ROOT (database→70:70, uploads→1001:1001, backups→root:root 750)"
 
 step 8 "Installing Bidmi nginx upstreams (if present)"
 if [ -f "$APP_DIR/nginx/upstreams-bidmi.conf" ]; then
@@ -110,7 +110,7 @@ if [ -n "$DOMAIN" ]; then
   certbot --nginx \
     -d "$DOMAIN" \
     --non-interactive --agree-tos \
-    --email "admin@iravya.ai" \
+    --email "admin@raccainfotech.com" \
     --redirect || warn "Certbot failed — run manually once DNS points to this server"
   (crontab -l 2>/dev/null; echo "0 3 * * * certbot renew --quiet && nginx -s reload") | crontab -
 fi
@@ -135,5 +135,9 @@ echo "  App dir:  $APP_DIR"
 echo "  Data:     $DATA_ROOT"
 echo "  Domain:   https://$DOMAIN"
 echo "  Ports:    frontend 3004, backend 8004"
+echo ""
+echo "Host nginx: after first CI deploy copies scripts,"
+echo "  cd $APP_DIR && sudo ./scripts/configure-nginx.sh"
+echo "Do NOT grant deploy NOPASSWD: ALL. See infra/FIRST_DEPLOY.md"
 echo ""
 echo "Next: configure GitHub Actions secrets and push to main."

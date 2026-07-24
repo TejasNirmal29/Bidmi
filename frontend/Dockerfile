@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────
 # Bidmi Frontend — Multi-stage Dockerfile
 # React / Vite → Nginx static serving
-# Build arg: VITE_BASE_URL=https://bidmi.iravya.ai/api/v1
+# Build arg: VITE_BASE_URL=https://bidmi.raccainfotech.com/api/v1
 #
 # Build context MUST be the repo root (not ./frontend):
 #   docker build -f frontend/Dockerfile --build-arg VITE_BASE_URL=... .

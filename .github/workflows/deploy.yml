@@ -28,8 +28,8 @@ env:
   DEPLOY_DIR: /opt/bidmi
   FRONTEND_PORT: "3004"
   BACKEND_PORT: "8004"
-  APP_DOMAIN: bidmi.iravya.ai
-  CERTBOT_EMAIL: admin@iravya.ai
+  APP_DOMAIN: bidmi.raccainfotech.com
+  CERTBOT_EMAIL: admin@raccainfotech.com
 
 permissions:
   contents: read
@@ -62,7 +62,7 @@ jobs:
       - name: Frontend — install & build
         working-directory: ./frontend
         env:
-          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
+          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || 'https://bidmi.raccainfotech.com/api/v1' }}
         run: |
           npm ci
           npm run build
@@ -128,7 +128,7 @@ jobs:
           cache-from: type=gha,scope=bidmi-frontend
           cache-to: type=gha,mode=max,scope=bidmi-frontend
           build-args: |
-            VITE_BASE_URL=${{ vars.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
+            VITE_BASE_URL=${{ vars.VITE_BASE_URL || 'https://bidmi.raccainfotech.com/api/v1' }}
 
       - name: Build & push — backend
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
@@ -169,10 +169,10 @@ jobs:
           MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
           JWT_EXPIRATION: ${{ vars.JWT_EXPIRATION || secrets.JWT_EXPIRATION || '15m' }}
           JWT_REFRESH_EXPIRATION: ${{ vars.JWT_REFRESH_EXPIRATION || secrets.JWT_REFRESH_EXPIRATION || '7d' }}
-          CORS_ORIGIN: ${{ vars.CORS_ORIGIN || secrets.CORS_ORIGIN || 'https://bidmi.iravya.ai' }}
-          FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL || 'https://bidmi.iravya.ai' }}
-          VENDOR_PORTAL_URL: ${{ vars.VENDOR_PORTAL_URL || secrets.VENDOR_PORTAL_URL || 'https://bidmi.iravya.ai/vendor' }}
-          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || secrets.VITE_BASE_URL || 'https://bidmi.iravya.ai/api/v1' }}
+          CORS_ORIGIN: ${{ vars.CORS_ORIGIN || secrets.CORS_ORIGIN || 'https://bidmi.raccainfotech.com' }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL || 'https://bidmi.raccainfotech.com' }}
+          VENDOR_PORTAL_URL: ${{ vars.VENDOR_PORTAL_URL || secrets.VENDOR_PORTAL_URL || 'https://bidmi.raccainfotech.com/vendor' }}
+          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || secrets.VITE_BASE_URL || 'https://bidmi.raccainfotech.com/api/v1' }}
           SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST }}
           SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '587' }}
           SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || 'false' }}
@@ -233,30 +233,46 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
           script: |
-            SUDO=""
-            if sudo -n true 2>/dev/null; then SUDO="sudo -n"; fi
-            DEPLOY_USER="$(whoami)"
+            set -euo pipefail
+            # No broad sudo in CI. Bootstrap once as admin — see infra/FIRST_DEPLOY.md
+            ROOT=/opt/bidmi
+            DATA=/mnt/racca-data/bidmi
 
-            ${SUDO} mkdir -p /opt/bidmi/nginx/sites-available /opt/bidmi/nginx/snippets /opt/bidmi/scripts
-            ${SUDO} mkdir -p /mnt/racca-data/bidmi/{database,uploads,backups}
-            ${SUDO} mkdir -p /mnt/racca-data/bidmi/backups/{database,uploads}
-            ${SUDO} mkdir -p /mnt/racca-data/bidmi/uploads/{rfq,quotation,vendor,po,negotiation,_tmp}
-
-            # Ensure deploy user can overwrite files via SCP on redeploy
-            ${SUDO} chown -R "${DEPLOY_USER}:${DEPLOY_USER}" /opt/bidmi
-            ${SUDO} chmod u+rwx /opt/bidmi
-            if [ -f /opt/bidmi/.env.production ]; then
-              ${SUDO} chown "${DEPLOY_USER}:${DEPLOY_USER}" /opt/bidmi/.env.production
-              ${SUDO} chmod 644 /opt/bidmi/.env.production
+            if mkdir -p "$ROOT"/{nginx/sites-available,nginx/snippets,scripts} 2>/dev/null; then
+              echo "✅ $ROOT writable by $USER"
+            else
+              echo "❌ Cannot write $ROOT as $USER."
+              echo "One-time (interactive sudo as admin — do NOT grant deploy NOPASSWD: ALL):"
+              echo "  sudo mkdir -p $ROOT/{nginx/sites-available,nginx/snippets,scripts}"
+              echo "  sudo mkdir -p $DATA/{database,uploads/{rfq,quotation,vendor,po,negotiation,_tmp},backups/{database,uploads}}"
+              echo "  sudo chown -R $USER:$USER $ROOT"
+              echo "  sudo chown -R 70:70 $DATA/database"
+              echo "  sudo chown -R 1001:1001 $DATA/uploads"
+              echo "  sudo chown root:root $DATA/backups $DATA/backups/database $DATA/backups/uploads"
+              echo "  sudo chmod 750 $DATA/backups $DATA/backups/database $DATA/backups/uploads"
+              echo "See infra/FIRST_DEPLOY.md"
+              exit 1
             fi
 
-            # Postgres 16 Alpine uid 70 — only adjust database dir when not yet initialized
-            if [ ! -f /mnt/racca-data/bidmi/database/PG_VERSION ]; then
-              ${SUDO} chown -R 70:70 /mnt/racca-data/bidmi/database || true
+            if [ ! -d "$DATA" ]; then
+              echo "❌ Missing $DATA — create once per infra/FIRST_DEPLOY.md"
+              exit 1
             fi
-            ${SUDO} chown -R 1001:1001 /mnt/racca-data/bidmi/uploads || true
-            ${SUDO} find /mnt/racca-data/bidmi/uploads -type d -exec chmod 775 {} + || true
-            ${SUDO} find /mnt/racca-data/bidmi/backups -type d -exec chmod 775 {} + 2>/dev/null || true
+            missing=0
+            for d in database uploads backups backups/database backups/uploads; do
+              if [ ! -d "$DATA/$d" ]; then
+                echo "❌ Missing $DATA/$d"
+                missing=1
+              fi
+            done
+            if [ "$missing" -ne 0 ]; then
+              echo "Create data dirs once as admin (infra/FIRST_DEPLOY.md) — CI will not sudo chown."
+              exit 1
+            fi
+
+            if [ -f "$ROOT/.env.production" ]; then
+              chmod 600 "$ROOT/.env.production" || true
+            fi
 
       - name: Copy .env to server
         uses: appleboy/scp-action@v0.1.7
@@ -312,14 +328,11 @@ jobs:
 
             ${DOCKER} run --rm \
               -v "${DATA_ROOT}/uploads:/uploads" \
-              -v "${BACKUP_ROOT}:/backups" \
               alpine:3.20 \
               sh -c '
-                mkdir -p /uploads/rfq /uploads/quotation /uploads/vendor /uploads/po /uploads/negotiation /uploads/_tmp \
-                         /backups/database /backups/uploads && \
-                chown -R 1001:1001 /uploads /backups || true && \
-                find /uploads -type d -exec chmod 775 {} + || true && \
-                find /backups -type d -exec chmod 775 {} + || true
+                mkdir -p /uploads/rfq /uploads/quotation /uploads/vendor /uploads/po /uploads/negotiation /uploads/_tmp && \
+                chown -R 1001:1001 /uploads || true && \
+                find /uploads -type d -exec chmod 775 {} + || true
               '
 
             chmod 600 .env.production 2>/dev/null || true
@@ -343,7 +356,7 @@ jobs:
 
             echo "Snapshotting rollback tags..."
             ${DOCKER} tag "${BACKEND_IMG}:latest"  "${BACKEND_IMG}:rollback"  2>/dev/null || true
-            ${DOCKER} tag "${FRONTEND_IMG}:latest" "${FRONTEND_IMG}:rollback" 2>/dev/null || true
+            ${DOCKER} tag "${FRONTEND_IMG}:latest" "${FRONTEND_IMG}:rollback"  2>/dev/null || true
 
             echo "Pulling images for version ${VERSION}..."
             ${DOCKER} compose --env-file .env.production pull
@@ -462,29 +475,29 @@ jobs:
             if [ "${BACKEND_HEALTHY}" != "true" ] || [ "${FRONTEND_HEALTHY}" != "true" ]; then
               echo "Health checks failed — rolling back"
               ${DOCKER} tag "${BACKEND_IMG}:rollback"  "${BACKEND_IMG}:latest"  2>/dev/null || true
-              ${DOCKER} tag "${FRONTEND_IMG}:rollback" "${FRONTEND_IMG}:latest" 2>/dev/null || true
+              ${DOCKER} tag "${FRONTEND_IMG}:rollback" "${FRONTEND_IMG}:latest"  2>/dev/null || true
               ${DOCKER} compose --env-file .env.production down --remove-orphans || true
               ${DOCKER} compose --env-file .env.production up -d --no-build
               exit 1
             fi
 
-            if [ -f scripts/configure-nginx.sh ] && sudo -n true 2>/dev/null; then
-              sudo -n env APP_DOMAIN="${APP_DOMAIN:-bidmi.iravya.ai}" \
-                CERTBOT_EMAIL="${CERTBOT_EMAIL:-admin@iravya.ai}" \
-                BIDMI_ROOT="/opt/bidmi" \
-                /opt/bidmi/scripts/configure-nginx.sh
+            if [ ! -e /etc/nginx/sites-enabled/bidmi.conf ] && [ ! -e /etc/nginx/sites-enabled/bidmi ]; then
+              echo "ℹ️  Host nginx site for Bidmi not detected."
+              echo "    Admin runs once (interactive sudo — do NOT grant deploy NOPASSWD: ALL):"
+              echo "      cd /opt/bidmi && sudo ./scripts/configure-nginx.sh"
+              echo "    See infra/FIRST_DEPLOY.md"
             fi
 
             echo "Bidmi v${VERSION} deployed successfully"
             echo "  Backend:  http://127.0.0.1:${BACKEND_PORT}"
             echo "  Frontend: http://127.0.0.1:${FRONTEND_PORT}"
-            echo "  Public:   https://${APP_DOMAIN:-bidmi.iravya.ai}"
+            echo "  Public:   https://${APP_DOMAIN:-bidmi.raccainfotech.com}"
 
             ${DOCKER} image prune -f
 
       - name: Notify success
         if: success()
-        run: echo "::notice title=Deploy OK::Bidmi v${{ needs.build.outputs.version }} is live at https://bidmi.iravya.ai"
+        run: echo "::notice title=Deploy OK::Bidmi v${{ needs.build.outputs.version }} is live at https://bidmi.raccainfotech.com"
 
       - name: Notify failure
         if: failure()
@@ -493,7 +506,7 @@ jobs:
           if [ -n "${ALERT_WEBHOOK_URL}" ]; then
             curl -s -X POST "${ALERT_WEBHOOK_URL}" \
               -H "Content-Type: application/json" \
-              -d "{\"content\": \"Bidmi deployment FAILED\\nVersion: v${{ needs.build.outputs.version }}\\nURL: https://bidmi.iravya.ai\\nLogs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" || true
+              -d "{\"content\": \"Bidmi deployment FAILED\\nVersion: v${{ needs.build.outputs.version }}\\nURL: https://bidmi.raccainfotech.com\\nLogs: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" || true
           fi
         env:
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
