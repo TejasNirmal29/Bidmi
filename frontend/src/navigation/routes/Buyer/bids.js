@@ -11,6 +11,13 @@ const buyerBidsRoutes = [
     loginPath: BUYER_LOGIN_PATH,
   },
   {
+    path: "/buyer/bids/:id/edit",
+    component: lazy(() => import("@views/Buyer/CreateBid")),
+    protected: true,
+    role: Constants.Role.BUYER,
+    loginPath: BUYER_LOGIN_PATH,
+  },
+  {
     path: "/buyer/all-bids",
     component: lazy(() => import("@views/Buyer/AllBids")),
     protected: true,

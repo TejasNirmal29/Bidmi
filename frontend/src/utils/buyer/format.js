@@ -130,3 +130,42 @@ export function buildCreateRfqPayload(
     ...(documentRequirements ? { documentRequirements } : {}),
   };
 }
+
+/** Same shape as create — used for DRAFT PATCH updates. */
+export function buildUpdateRfqPayload(
+  form,
+  lineItems,
+  invitedVendorIds,
+  documents = [],
+  options = {},
+) {
+  const payload = buildCreateRfqPayload(
+    form,
+    lineItems,
+    invitedVendorIds,
+    documents,
+    options,
+  );
+  // Always send attachments so removals sync on draft update.
+  return {
+    ...payload,
+    attachments: documentsToAttachments(documents) ?? [],
+  };
+}
+
+/** Map RFQ attachments into DocumentUploads value format. */
+export function attachmentsToDocumentsValue(attachments = []) {
+  const byType = new Map();
+  for (const att of attachments) {
+    const type = att.documentType || "Other";
+    if (!byType.has(type)) byType.set(type, []);
+    byType.get(type).push({
+      id: att.id,
+      name: att.displayName || att.fileUrl,
+      size: att.fileSizeBytes || 0,
+      mimeType: att.mimeType,
+      fileUrl: att.fileUrl,
+    });
+  }
+  return Array.from(byType.entries()).map(([type, files]) => ({ type, files }));
+}

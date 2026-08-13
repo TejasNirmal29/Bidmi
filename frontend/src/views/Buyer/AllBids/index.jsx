@@ -15,6 +15,7 @@ import {
   MessageOutlined,
   DownloadOutlined,
   DeleteOutlined,
+  EditOutlined,
 } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -39,6 +40,8 @@ import {
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { formatDate } from "@utils/buyer/format";
+import { canDeleteRfq } from "@utils/rfq/lifecycle";
+import { canEditDraftRfq } from "@utils/auth/roles";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import { useNotifier } from "@components/NotificationProvider";
@@ -55,7 +58,7 @@ const STATUS_OPTIONS = Object.entries(RFQ_STATUS).map(([value, meta]) => ({
 export default function AllBids() {
   const navigate = useNavigate();
   const notify = useNotifier();
-  const { skipQuery, canCreateRfq, canAdminRfqActions } = useBuyerAuth();
+  const { skipQuery, canCreateRfq, canAdminRfqActions, user } = useBuyerAuth();
   const [tab, setTab] = useState("ongoing");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
@@ -200,7 +203,20 @@ export default function AllBids() {
             >
               Open
             </Button>
-            {canAdminRfqActions && record.status === "DRAFT" ? (
+            {canEditDraftRfq(user, record) ? (
+              <Button
+                type="link"
+                size="small"
+                icon={<EditOutlined />}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(BUYER_ROUTES.editBid(record.id));
+                }}
+              >
+                Edit
+              </Button>
+            ) : null}
+            {canAdminRfqActions && canDeleteRfq(record.status) ? (
               <Button
                 type="link"
                 size="small"
@@ -219,7 +235,7 @@ export default function AllBids() {
         ),
       },
     ],
-    [canAdminRfqActions, deleting, handleDeleteDraft, navigate],
+    [canAdminRfqActions, canCreateRfq, deleting, handleDeleteDraft, navigate, user],
   );
 
   return (

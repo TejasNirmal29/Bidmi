@@ -68,3 +68,15 @@ export const REOPEN_BIDDING_FROM = [
 export function canReopenBidding(status) {
   return REOPEN_BIDDING_FROM.includes(status);
 }
+
+/** Statuses where DELETE /rfqs/:id is accepted — keep aligned with backend rfq service. */
+export const DELETABLE_RFQ_STATUSES = [
+  "DRAFT",
+  "OPEN",
+  "CLOSED",
+  "CANCELLED",
+];
+
+export function canDeleteRfq(status) {
+  return DELETABLE_RFQ_STATUSES.includes(status);
+}

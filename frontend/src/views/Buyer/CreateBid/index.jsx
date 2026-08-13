@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
   Button,
@@ -47,11 +47,18 @@ import vendorOptionsAPI from "@services/optionsApi";
 import rfqOptionsAPI from "@services/rfqOptionsApi";
 import {
   useCreateRfqMutation,
+  useGetRfqQuery,
+  useUpdateRfqMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useDebouncedValue from "@hooks/useDebouncedValue";
-import { buildCreateRfqPayload } from "@utils/buyer/format";
+import {
+  attachmentsToDocumentsValue,
+  buildCreateRfqPayload,
+  buildUpdateRfqPayload,
+} from "@utils/buyer/format";
 import { buildDefaultVendorRequirements } from "@utils/documents";
+import { canEditDraftRfq } from "@utils/auth/roles";
 import { validateCreateRfqForm } from "@utils/buyer/validation";
 import Helpers from "@helpers/common";
 import DocumentUploads, {
@@ -83,9 +90,14 @@ const defaultLineItem = () => ({
 
 export default function CreateBid() {
   const navigate = useNavigate();
+  const { id: editId } = useParams();
+  const isEdit = Boolean(editId);
   const notify = useNotifier();
-  const { skipQuery, canCreateRfq, profileLoading } = useBuyerAuth();
+  const { skipQuery, canCreateRfq, profileLoading, user } = useBuyerAuth();
   const [step, setStep] = useState(0);
+  const hydratedRef = useRef(false);
+  const skipCategoryAutoSelectRef = useRef(false);
+  const skipDefaultVendorReqsRef = useRef(false);
   const [vendorSearch, setVendorSearch] = useState("");
   const debouncedVendorSearch = useDebouncedValue(vendorSearch);
   const [selectedVendorIds, setSelectedVendorIds] = useState([]);
@@ -131,6 +143,16 @@ export default function CreateBid() {
     timerDurationUnit: "DAYS",
   });
 
+  const {
+    data: existingRfq,
+    isLoading: rfqLoading,
+    error: rfqError,
+  } = useGetRfqQuery(editId, { skip: !isEdit || skipQuery });
+
+  const canEditThisDraft =
+    isEdit && existingRfq ? canEditDraftRfq(user, existingRfq) : false;
+  const canSave = isEdit ? canEditThisDraft : canCreateRfq;
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -172,15 +194,107 @@ export default function CreateBid() {
       setSelectionModes(modes);
       setForm((prev) => ({
         ...prev,
-        requestingDept: departments[0]?.value ?? prev.requestingDept,
-        category: categories[0]?.value ?? prev.category,
-        currency: currencies[0]?.value ?? prev.currency,
+        requestingDept:
+          prev.requestingDept || departments[0]?.value || prev.requestingDept,
+        category: prev.category || categories[0]?.value || prev.category,
+        currency: prev.currency || currencies[0]?.value || prev.currency,
       }));
     })();
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isEdit || !existingRfq || hydratedRef.current) return;
+    if (existingRfq.status !== "DRAFT") {
+      notify("error", {
+        message: "Cannot edit",
+        description: "Only DRAFT RFQs can be edited.",
+      });
+      navigate(BUYER_ROUTES.bidDetail(editId), { replace: true });
+      return;
+    }
+    if (!canEditDraftRfq(user, existingRfq)) {
+      notify("error", {
+        message: "Permission denied",
+        description: "You can only edit draft RFQs you created.",
+      });
+      navigate(BUYER_ROUTES.bidDetail(editId), { replace: true });
+      return;
+    }
+
+    hydratedRef.current = true;
+    skipDefaultVendorReqsRef.current = true;
+    if (
+      (existingRfq.vendorSelectionMode ?? "") === VendorSelectionMode.CATEGORY
+    ) {
+      skipCategoryAutoSelectRef.current = true;
+      setVendorInviteCategory(existingRfq.category ?? "");
+    }
+
+    setForm({
+      title: existingRfq.title ?? "",
+      description: existingRfq.description ?? "",
+      category: existingRfq.category ?? RFQ_CATEGORIES[0],
+      requestingDept: existingRfq.requestingDept ?? "",
+      projectReference: existingRfq.projectReference ?? "",
+      currency: existingRfq.currency ?? "INR",
+      deliveryLocation: existingRfq.deliveryLocation ?? "",
+      submissionDeadline: existingRfq.submissionDeadline
+        ? dayjs(existingRfq.submissionDeadline)
+        : null,
+      expectedDelivery: existingRfq.expectedDelivery
+        ? dayjs(existingRfq.expectedDelivery)
+        : null,
+      rfqType: existingRfq.rfqType ?? RfqType.PRIVATE,
+      vendorSelectionMode:
+        existingRfq.vendorSelectionMode ?? VendorSelectionMode.SPECIFIC,
+      allowQuotationRevisions: existingRfq.allowQuotationRevisions ?? true,
+      allowClarifications: existingRfq.allowClarifications ?? true,
+      isBlindBidding: existingRfq.isBlindBidding ?? false,
+      isMultiRoundNegotiation: existingRfq.isMultiRoundNegotiation ?? false,
+      negotiationMaxRounds: existingRfq.negotiationMaxRounds ?? 3,
+      requireTechnicalBid: existingRfq.requireTechnicalBid ?? false,
+      technicalScoreWeight: existingRfq.technicalScoreWeight ?? 40,
+      commercialScoreWeight: existingRfq.commercialScoreWeight ?? 60,
+      maxBidRounds: existingRfq.maxBidRounds ?? 3,
+      commercialComparisonMode:
+        existingRfq.commercialComparisonMode ?? "GRAND_TOTAL",
+      timerDurationValue: existingRfq.biddingTimer?.durationValue ?? 7,
+      timerDurationUnit: existingRfq.biddingTimer?.durationUnit ?? "DAYS",
+    });
+
+    const lines = (existingRfq.lineItems ?? []).map((item, index) => ({
+      key: item.id ?? `line-${index}`,
+      lineCode: item.lineCode ?? "",
+      name: item.name ?? "",
+      description: item.description ?? "",
+      quantity: Number(item.quantity) || 1,
+      uom: item.uom ?? "Unit",
+    }));
+    setLineItems(lines.length ? lines : [defaultLineItem()]);
+    setSelectedVendorIds(
+      (existingRfq.invitedVendors ?? []).map((row) => row.vendorId),
+    );
+    setDocuments(attachmentsToDocumentsValue(existingRfq.attachments ?? []));
+
+    const buyerRequired = (existingRfq.documentRequirements ?? [])
+      .filter((r) => r.audience === "BUYER_PACKAGE" && r.isRequired)
+      .map((r) => r.documentType);
+    if (buyerRequired.length) setBuyerRequiredTypes(buyerRequired);
+
+    const vendorReqs = (existingRfq.documentRequirements ?? [])
+      .filter((r) => r.audience === "VENDOR_SUBMISSION")
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+      .map((r) => ({
+        documentType: r.documentType,
+        enabled: true,
+        isRequired: Boolean(r.isRequired),
+        isTechnical: Boolean(r.isTechnical),
+      }));
+    if (vendorReqs.length) setVendorDocRequirements(vendorReqs);
+  }, [isEdit, existingRfq, editId, navigate, notify, user]);
 
   useEffect(() => {
     let active = true;
@@ -234,6 +348,13 @@ export default function CreateBid() {
       .then((rows) => {
         if (!active) return;
         setVendorList(rows);
+        if (skipCategoryAutoSelectRef.current) {
+          skipCategoryAutoSelectRef.current = false;
+          setSelectedVendorIds((prev) =>
+            prev.filter((id) => rows.some((vendor) => vendor.id === id)),
+          );
+          return;
+        }
         setSelectedVendorIds(rows.map((vendor) => vendor.id));
       })
       .finally(() => {
@@ -281,6 +402,11 @@ export default function CreateBid() {
 
   useEffect(() => {
     if (!vendorDocTypes.length) return;
+    if (isEdit && !hydratedRef.current) return;
+    if (isEdit && skipDefaultVendorReqsRef.current) {
+      skipDefaultVendorReqsRef.current = false;
+      return;
+    }
     setVendorDocRequirements(
       buildDefaultVendorRequirements(
         vendorDocTypes,
@@ -292,6 +418,7 @@ export default function CreateBid() {
     vendorDocTypes,
     form.requireTechnicalBid,
     rfqOptions.defaultVendorRequired,
+    isEdit,
   ]);
 
   useEffect(() => {
@@ -321,6 +448,8 @@ export default function CreateBid() {
   );
 
   const [createRfq, { isLoading: creating }] = useCreateRfqMutation();
+  const [updateRfq, { isLoading: updating }] = useUpdateRfqMutation();
+  const saving = creating || updating;
 
   const currentModeMeta = useMemo(
     () =>
@@ -381,10 +510,12 @@ export default function CreateBid() {
   const canProceed = stepValidators[step]();
 
   const handleCreate = async () => {
-    if (!canCreateRfq) {
+    if (!canSave) {
       notify("error", {
         message: "Permission denied",
-        description: "Your account cannot create RFQs.",
+        description: isEdit
+          ? "Your account cannot edit RFQs."
+          : "Your account cannot create RFQs.",
       });
       return;
     }
@@ -398,26 +529,48 @@ export default function CreateBid() {
     }
 
     try {
-      const payload = buildCreateRfqPayload(
-        form,
-        lineItems.filter((item) => item.name?.trim()),
-        selectedVendorIds,
-        documents,
-        {
-          buyerDocTypes,
-          buyerRequiredTypes,
-          vendorRequirements: vendorDocRequirements,
-        },
-      );
-      const result = await createRfq(payload).unwrap();
-      notify("success", {
-        message: "RFQ Created",
-        description: `${result.rfqCode ?? "Draft RFQ"} saved successfully.`,
-      });
-      navigate(BUYER_ROUTES.bidDetail(result.id));
+      const payload = isEdit
+        ? buildUpdateRfqPayload(
+            form,
+            lineItems.filter((item) => item.name?.trim()),
+            selectedVendorIds,
+            documents,
+            {
+              buyerDocTypes,
+              buyerRequiredTypes,
+              vendorRequirements: vendorDocRequirements,
+            },
+          )
+        : buildCreateRfqPayload(
+            form,
+            lineItems.filter((item) => item.name?.trim()),
+            selectedVendorIds,
+            documents,
+            {
+              buyerDocTypes,
+              buyerRequiredTypes,
+              vendorRequirements: vendorDocRequirements,
+            },
+          );
+
+      if (isEdit) {
+        await updateRfq({ id: editId, ...payload }).unwrap();
+        notify("success", {
+          message: "RFQ Updated",
+          description: `${existingRfq?.rfqCode ?? "Draft RFQ"} saved successfully.`,
+        });
+        navigate(BUYER_ROUTES.bidDetail(editId));
+      } else {
+        const result = await createRfq(payload).unwrap();
+        notify("success", {
+          message: "RFQ Created",
+          description: `${result.rfqCode ?? "Draft RFQ"} saved successfully.`,
+        });
+        navigate(BUYER_ROUTES.bidDetail(result.id));
+      }
     } catch (error) {
       notify("error", {
-        message: "Create failed",
+        message: isEdit ? "Update failed" : "Create failed",
         description: Helpers.errorHandler(error),
       });
     }
@@ -1143,12 +1296,12 @@ export default function CreateBid() {
     renderDocuments,
     renderReview,
   ];
-  if (profileLoading) {
+  if (profileLoading || (isEdit && rfqLoading)) {
     return (
       <AppLayout>
         <PageShell
-          title="Create Bid"
-          subtitle="Loading your account permissions…"
+          title={isEdit ? "Edit Bid" : "Create Bid"}
+          subtitle="Loading…"
           backPath={BUYER_ROUTES.allBids}
         >
           <Flex justify="center" style={{ padding: 48 }}>
@@ -1159,18 +1312,40 @@ export default function CreateBid() {
     );
   }
 
-  if (!canCreateRfq && !skipQuery) {
+  if (isEdit && rfqError) {
     return (
       <AppLayout>
         <PageShell
-          title="Create Bid"
-          subtitle="You do not have permission to create RFQs"
+          title="Edit Bid"
+          subtitle="RFQ could not be loaded"
+          backPath={BUYER_ROUTES.allBids}
+        >
+          <Alert
+            type="error"
+            showIcon
+            title="Failed to load this RFQ for editing."
+          />
+        </PageShell>
+      </AppLayout>
+    );
+  }
+
+  if (!canSave && !skipQuery) {
+    return (
+      <AppLayout>
+        <PageShell
+          title={isEdit ? "Edit Bid" : "Create Bid"}
+          subtitle={
+            isEdit
+              ? "You do not have permission to edit RFQs"
+              : "You do not have permission to create RFQs"
+          }
           backPath={BUYER_ROUTES.allBids}
         >
           <Alert
             type="warning"
             showIcon
-            title="Viewer accounts can browse bids but cannot create new RFQs."
+            title="Viewer accounts can browse bids but cannot create or edit RFQs."
           />
         </PageShell>
       </AppLayout>
@@ -1180,9 +1355,15 @@ export default function CreateBid() {
   return (
     <AppLayout>
       <PageShell
-        title="Create Bid"
-        subtitle="Create a new RFQ and invite vendors"
-        backPath={BUYER_ROUTES.allBids}
+        title={isEdit ? "Edit Bid" : "Create Bid"}
+        subtitle={
+          isEdit
+            ? `Update draft ${existingRfq?.rfqCode ?? "RFQ"} before publishing`
+            : "Create a new RFQ and invite vendors"
+        }
+        backPath={
+          isEdit ? BUYER_ROUTES.bidDetail(editId) : BUYER_ROUTES.allBids
+        }
       >
         <Steps
           current={step}
@@ -1213,11 +1394,11 @@ export default function CreateBid() {
             <Button
               type="primary"
               icon={<CheckOutlined />}
-              loading={creating}
+              loading={saving}
               disabled={validationErrors.length > 0}
               onClick={handleCreate}
             >
-              Create RFQ
+              {isEdit ? "Save Changes" : "Create RFQ"}
             </Button>
           )}
         </Flex>

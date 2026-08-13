@@ -96,7 +96,9 @@ import {
   showNegotiationsTab,
   canAwardRfq,
   canReopenBidding,
+  canDeleteRfq,
 } from "@utils/rfq/lifecycle";
+import { canEditDraftRfq } from "@utils/auth/roles";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -106,7 +108,8 @@ export default function BidDetail() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const notify = useNotifier();
-  const { skipQuery, canManageLifecycle, canAdminRfqActions } = useBuyerAuth();
+  const { skipQuery, canManageLifecycle, canAdminRfqActions, user } =
+    useBuyerAuth();
   const { exporting: exportingRfq, runExport: runRfqExport } = useExcelExport(
     () => downloadRfqDetailExport(id),
     {
@@ -241,6 +244,9 @@ export default function BidDetail() {
   const canAwardVendor = canAdminRfqActions && canAwardRfq(rfq?.status);
   const canReopenBiddingRound =
     canAdminRfqActions && canReopenBidding(rfq?.status);
+  const canDeleteThisRfq =
+    canAdminRfqActions && canDeleteRfq(rfq?.status);
+  const canEditThisDraft = canEditDraftRfq(user, rfq);
   const canGeneratePo =
     canAdminRfqActions &&
     rfq?.status === "AWARDED" &&
@@ -454,6 +460,13 @@ export default function BidDetail() {
   const lifecycleActions =
     canManageLifecycle || canAdminRfqActions ? (
     <Space wrap size={[8, 8]}>
+      {canEditThisDraft && (
+        <Button
+          onClick={() => navigate(BUYER_ROUTES.editBid(id))}
+        >
+          Edit
+        </Button>
+      )}
       {canManageLifecycle && rfq?.status === "DRAFT" && (
         <Button
           type="primary"
@@ -581,7 +594,7 @@ export default function BidDetail() {
           </Button>
         )}
 
-      {rfq?.status === "DRAFT" && canAdminRfqActions && (
+      {canDeleteThisRfq && (
         <Button
           danger
           type="primary"

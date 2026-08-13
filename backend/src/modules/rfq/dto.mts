@@ -191,12 +191,70 @@ export const UpdateRfqDto = z
     isMultiRoundNegotiation: z.boolean().optional(),
     negotiationMaxRounds: z.number().int().min(1).max(10).nullable().optional(),
     requireTechnicalBid: z.boolean().optional(),
+    technicalScoreWeight: z.number().int().min(0).max(100).optional(),
+    commercialScoreWeight: z.number().int().min(0).max(100).optional(),
     commercialComparisonMode: z.enum(["GRAND_TOTAL", "LANDED_COST"]).optional(),
     maxBidRounds: z.number().int().min(1).max(10).nullable().optional(),
+    rfqType: z.enum(["PUBLIC", "PRIVATE"]).optional(),
+    vendorSelectionMode: z
+      .enum(["OPEN", "SPECIFIC", "CATEGORY", "SEALED"])
+      .optional(),
+    invitedVendorIds: z.array(cuidField("vendorId")).optional(),
+    timerDurationValue: z.number().int().positive().optional(),
+    timerDurationUnit: z.enum(["HOURS", "DAYS"]).optional(),
+    lineItems: z.array(RfqLineItemInputDto).min(1).optional(),
+    attachments: z
+      .array(
+        z.object({
+          fileUrl: fileUrlField(),
+          displayName: z.string().min(1).max(200),
+          documentType: z.string().min(1).max(80),
+          mimeType: z.string().max(100).optional(),
+          fileSizeBytes: z.number().int().positive().optional(),
+        }),
+      )
+      .max(10)
+      .optional(),
+    documentRequirements: z.array(DocumentRequirementInputDto).optional(),
   })
   .refine((d) => Object.values(d).some((v) => v !== undefined), {
     message: "At least one field must be provided",
-  });
+  })
+  .refine(
+    (d) =>
+      d.technicalScoreWeight == null ||
+      d.commercialScoreWeight == null ||
+      d.technicalScoreWeight + d.commercialScoreWeight === 100,
+    {
+      message: "Technical and commercial score weights must sum to 100",
+      path: ["commercialScoreWeight"],
+    },
+  )
+  .refine(
+    (d) => {
+      if (d.rfqType == null && d.vendorSelectionMode == null) return true;
+      const rfqType = String(d.rfqType ?? "").toUpperCase();
+      const mode = String(d.vendorSelectionMode ?? "").toUpperCase();
+      if (rfqType === "PUBLIC") return !mode || mode === "OPEN";
+      if (rfqType === "PRIVATE") return !mode || mode !== "OPEN";
+      if (mode === "OPEN") return !rfqType || rfqType === "PUBLIC";
+      return true;
+    },
+    {
+      message: "Invalid rfqType and vendorSelectionMode combination",
+      path: ["vendorSelectionMode"],
+    },
+  )
+  .refine(
+    (d) =>
+      !d.submissionDeadline ||
+      !d.expectedDelivery ||
+      d.expectedDelivery > d.submissionDeadline,
+    {
+      message: "Expected delivery must be after the submission deadline",
+      path: ["expectedDelivery"],
+    },
+  );
 export type UpdateRfqDtoType = z.infer<typeof UpdateRfqDto>;
 
 const RFQ_STATUS_VALUES = Object.values(RfqStatus) as [

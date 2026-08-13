@@ -261,6 +261,31 @@ class RfqService {
       throw new AppError("Forbidden: you can only edit your own RFQs", 403);
     }
 
+    const nextType = dto.rfqType ?? rfq.rfqType;
+    const nextMode = dto.vendorSelectionMode ?? rfq.vendorSelectionMode;
+    const nextInvited =
+      dto.invitedVendorIds ??
+      (rfq.invitedVendors ?? []).map((v: { vendorId: string }) => v.vendorId);
+
+    if (
+      dto.rfqType !== undefined ||
+      dto.vendorSelectionMode !== undefined ||
+      dto.invitedVendorIds !== undefined
+    ) {
+      try {
+        validateCreateRfqModes({
+          rfqType: String(nextType),
+          vendorSelectionMode: String(nextMode),
+          invitedVendorIds: nextInvited,
+        });
+      } catch (err) {
+        throw new AppError(
+          err instanceof Error ? err.message : "Invalid RFQ mode configuration",
+          400,
+        );
+      }
+    }
+
     const updated = await rfqRepository.update(id, dto);
 
     auditFire({
@@ -785,9 +810,16 @@ class RfqService {
     assertAdmin(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (rfq.status !== "DRAFT") {
+
+    const deletableStatuses = new Set([
+      "DRAFT",
+      "OPEN",
+      "CLOSED",
+      "CANCELLED",
+    ]);
+    if (!deletableStatuses.has(rfq.status)) {
       throw new AppError(
-        "Only DRAFT RFQs can be permanently deleted. Cancel published RFQs instead.",
+        "Only DRAFT, OPEN, CLOSED, or CANCELLED RFQs can be permanently deleted.",
         400,
       );
     }

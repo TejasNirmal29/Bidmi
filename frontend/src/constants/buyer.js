@@ -61,6 +61,7 @@ export const BUYER_LOGIN_PATH = "/auth/buyer-login";
 export const BUYER_ROUTES = {
   home: "/buyer/home",
   createBid: "/buyer/create-bid",
+  editBid: (id) => `/buyer/bids/${id}/edit`,
   allBids: "/buyer/all-bids",
   team: "/buyer/team",
   bidDetail: (id) => `/buyer/bids/${id}`,

@@ -76,8 +76,18 @@ export interface UpdateRfqPayload {
   isMultiRoundNegotiation?: boolean;
   negotiationMaxRounds?: number | null;
   requireTechnicalBid?: boolean;
+  technicalScoreWeight?: number;
+  commercialScoreWeight?: number;
   maxBidRounds?: number | null;
   commercialComparisonMode?: string;
+  rfqType?: "PUBLIC" | "PRIVATE";
+  vendorSelectionMode?: "OPEN" | "SPECIFIC" | "CATEGORY" | "SEALED";
+  invitedVendorIds?: string[];
+  timerDurationValue?: number;
+  timerDurationUnit?: "HOURS" | "DAYS";
+  lineItems?: CreateRfqLineItemPayload[];
+  attachments?: CreateRfqAttachmentPayload[];
+  documentRequirements?: CreateRfqDocumentRequirementPayload[];
 }
 
 export interface AwardRfqPayload {

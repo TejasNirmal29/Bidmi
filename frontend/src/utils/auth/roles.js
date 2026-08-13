@@ -60,6 +60,15 @@ export function canManageRfqLifecycle(user) {
   return canCreateRfq(user);
 }
 
+/** Draft edit: admins any draft; staff only own drafts. */
+export function canEditDraftRfq(user, rfq) {
+  if (!rfq || rfq.status !== "DRAFT") return false;
+  if (!canCreateRfq(user)) return false;
+  if (isBuyerAdmin(user)) return true;
+  const uid = user?.id ?? user?.sub;
+  return Boolean(uid && rfq.createdById === uid);
+}
+
 export function canManageVendors(user) {
   return canCreateRfq(user);
 }

@@ -628,7 +628,7 @@ model QuotationLine {
   lineRemarks     String?
 
   quotation   Quotation   @relation(fields: [quotationId], references: [id], onDelete: Cascade)
-  rfqLineItem RfqLineItem @relation(fields: [rfqLineItemId], references: [id])
+  rfqLineItem RfqLineItem @relation(fields: [rfqLineItemId], references: [id], onDelete: Cascade)
 
   @@index([quotationId])
   @@map("quotation_lines")
@@ -876,7 +876,7 @@ model PurchaseOrderLine {
   warrantyMonths  Int?
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
-  rfqLineItem   RfqLineItem?  @relation(fields: [rfqLineItemId], references: [id])
+  rfqLineItem   RfqLineItem?  @relation(fields: [rfqLineItemId], references: [id], onDelete: SetNull)
 
   @@index([purchaseOrderId])
   @@map("purchase_order_lines")

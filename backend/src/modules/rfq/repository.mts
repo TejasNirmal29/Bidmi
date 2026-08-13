@@ -296,6 +296,7 @@ export const rfqRepository = {
           submissionDeadline: true,
           currency: true,
           createdAt: true,
+          createdById: true,
           _count: { select: { invitedVendors: true, quotations: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -316,6 +317,7 @@ export const rfqRepository = {
         submissionDeadline: r.submissionDeadline,
         currency: r.currency,
         createdAt: r.createdAt,
+        createdById: r.createdById,
         invitedVendorCount: r._count.invitedVendors,
         quotationCount: r._count.quotations,
       })),
@@ -419,10 +421,157 @@ export const rfqRepository = {
   },
 
   async update(id: string, data: UpdateRfqPayload) {
-    return prisma.rfq.update({
-      where: { id },
-      data,
-      select: RFQ_DETAIL_SELECT,
+    const {
+      invitedVendorIds,
+      lineItems,
+      attachments,
+      documentRequirements,
+      timerDurationValue,
+      timerDurationUnit,
+      ...flatData
+    } = data;
+
+    const hasNested =
+      invitedVendorIds !== undefined ||
+      lineItems !== undefined ||
+      attachments !== undefined ||
+      documentRequirements !== undefined ||
+      timerDurationValue !== undefined ||
+      timerDurationUnit !== undefined;
+
+    if (!hasNested) {
+      return prisma.rfq.update({
+        where: { id },
+        data: flatData,
+        select: RFQ_DETAIL_SELECT,
+      });
+    }
+
+    return prisma.$transaction(async (tx) => {
+      if (Object.keys(flatData).length) {
+        await tx.rfq.update({ where: { id }, data: flatData });
+      }
+
+      if (lineItems !== undefined) {
+        await tx.rfqLineItem.deleteMany({ where: { rfqId: id } });
+        if (lineItems.length) {
+          await tx.rfqLineItem.createMany({
+            data: lineItems.map((li, idx) => ({
+              rfqId: id,
+              lineCode: li.lineCode,
+              name: li.name,
+              description: li.description,
+              quantity: li.quantity,
+              uom: li.uom,
+              sortPosition: li.sortPosition ?? idx,
+            })),
+          });
+        }
+      }
+
+      if (documentRequirements !== undefined) {
+        await tx.rfqDocumentRequirement.deleteMany({ where: { rfqId: id } });
+        if (documentRequirements.length) {
+          await tx.rfqDocumentRequirement.createMany({
+            data: documentRequirements.map((req) => ({
+              rfqId: id,
+              audience: req.audience,
+              documentType: req.documentType,
+              isRequired: req.isRequired,
+              isTechnical: req.isTechnical,
+              sortOrder: req.sortOrder,
+            })),
+          });
+        }
+      }
+
+      if (invitedVendorIds !== undefined) {
+        await tx.rfqVendor.deleteMany({
+          where: {
+            rfqId: id,
+            ...(invitedVendorIds.length
+              ? { vendorId: { notIn: invitedVendorIds } }
+              : {}),
+          },
+        });
+        for (const vendorId of invitedVendorIds) {
+          await tx.rfqVendor.upsert({
+            where: { rfqId_vendorId: { rfqId: id, vendorId } },
+            create: { rfqId: id, vendorId },
+            update: {},
+          });
+        }
+      }
+
+      if (attachments !== undefined) {
+        const existing = await tx.rfqAttachment.findMany({
+          where: { rfqId: id },
+          select: {
+            id: true,
+            fileUrl: true,
+          },
+        });
+        const desiredUrls = new Set(attachments.map((a) => a.fileUrl));
+        const toDelete = existing.filter((a) => !desiredUrls.has(a.fileUrl));
+        if (toDelete.length) {
+          await tx.rfqAttachment.deleteMany({
+            where: { id: { in: toDelete.map((a) => a.id) } },
+          });
+        }
+        const existingUrls = new Set(existing.map((a) => a.fileUrl));
+        const toCreate = attachments.filter((a) => !existingUrls.has(a.fileUrl));
+        if (toCreate.length) {
+          const rfq = await tx.rfq.findUnique({
+            where: { id },
+            select: { createdById: true },
+          });
+          await tx.rfqAttachment.createMany({
+            data: toCreate.map((att) => ({
+              rfqId: id,
+              fileUrl: att.fileUrl,
+              displayName: att.displayName,
+              documentType: att.documentType,
+              mimeType: att.mimeType,
+              fileSizeBytes: att.fileSizeBytes,
+              uploadedById: rfq?.createdById,
+            })),
+          });
+        }
+      }
+
+      if (timerDurationValue !== undefined || timerDurationUnit !== undefined) {
+        const existingTimer = await tx.biddingTimer.findUnique({
+          where: { rfqId: id },
+        });
+        if (existingTimer) {
+          await tx.biddingTimer.update({
+            where: { rfqId: id },
+            data: {
+              ...(timerDurationValue !== undefined
+                ? { durationValue: timerDurationValue }
+                : {}),
+              ...(timerDurationUnit !== undefined
+                ? { durationUnit: timerDurationUnit }
+                : {}),
+            },
+          });
+        } else if (timerDurationValue !== undefined) {
+          await tx.biddingTimer.create({
+            data: {
+              rfqId: id,
+              startedAt: new Date(),
+              durationValue: timerDurationValue,
+              durationUnit: timerDurationUnit ?? "DAYS",
+              status: "PAUSED",
+            },
+          });
+        }
+      }
+
+      return tx.rfq.findUniqueOrThrow({
+        where: { id },
+        select: RFQ_DETAIL_SELECT,
+      });
     });
   },
 
@@ -495,6 +644,26 @@ export const rfqRepository = {
         where: { rfqId: id },
         data: { rfqId: null },
       });
+
+      // QuotationLine / PurchaseOrderLine historically lacked cascade on rfqLineItem.
+      // Clear those links before deleting the RFQ graph (safe even after schema migration).
+      const lineItemIds = (
+        await tx.rfqLineItem.findMany({
+          where: { rfqId: id },
+          select: { id: true },
+        })
+      ).map((row) => row.id);
+
+      if (lineItemIds.length) {
+        await tx.quotationLine.deleteMany({
+          where: { rfqLineItemId: { in: lineItemIds } },
+        });
+        await tx.purchaseOrderLine.updateMany({
+          where: { rfqLineItemId: { in: lineItemIds } },
+          data: { rfqLineItemId: null },
+        });
+      }
+
       return tx.rfq.delete({
         where: { id },
         select: { id: true, rfqCode: true, title: true, status: true },
