@@ -429,15 +429,41 @@ jobs:
             if ! check_port_free "${FRONTEND_PORT}"; then exit 1; fi
             if ! check_port_free "${BACKEND_PORT}"; then exit 1; fi
 
-            echo "Starting database..."
-            ${DOCKER} compose --env-file .env.production up -d database uploads_init
-            sleep 10
+            echo "Starting database, uploads_init, and backup..."
+            ${DOCKER} compose --env-file .env.production up -d database uploads_init backup
 
             # Snapshot BEFORE migrate so a bad migration can be rolled back from disk.
+            # Requires the backup container running (deps installed via healthcheck).
             if [ "${FIRST_DEPLOY}" != "true" ] && [ -f ./scripts/run-backup.sh ]; then
+              echo "Waiting for backup service (package install)..."
+              BACKUP_READY=0
+              for i in $(seq 1 36); do
+                BACKUP_CID=$(${DOCKER} compose --env-file .env.production ps -q backup 2>/dev/null || true)
+                if [ -n "${BACKUP_CID}" ]; then
+                  STATUS=$(${DOCKER} inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "${BACKUP_CID}" 2>/dev/null || echo "missing")
+                  if [ "${STATUS}" = "healthy" ]; then
+                    echo "Backup service healthy after $((i * 5))s"
+                    BACKUP_READY=1
+                    break
+                  fi
+                  if [ "${STATUS}" = "exited" ] || [ "${STATUS}" = "dead" ]; then
+                    echo "ERROR: backup service exited before healthy (status=${STATUS})"
+                    ${DOCKER} compose --env-file .env.production logs --tail 80 backup || true
+                    exit 1
+                  fi
+                fi
+                sleep 5
+              done
+              if [ "${BACKUP_READY}" != "1" ]; then
+                echo "ERROR: backup service not healthy in time — aborting deploy"
+                ${DOCKER} compose --env-file .env.production logs --tail 80 backup || true
+                exit 1
+              fi
+
               echo "Creating pre-migration backup snapshot..."
               if ! ${DOCKER} compose --env-file .env.production exec -T backup sh /run-backup.sh; then
                 echo "ERROR: Pre-migration backup failed — aborting deploy"
+                ${DOCKER} compose --env-file .env.production logs --tail 80 backup || true
                 exit 1
               fi
               LATEST_BACKUP=$(${DOCKER} compose --env-file .env.production exec -T backup \
