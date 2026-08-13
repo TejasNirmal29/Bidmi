@@ -174,6 +174,43 @@ class PurchaseOrderService {
     return updated;
   }
 
+  async cancelPurchaseOrder(id: string, actor: JWTPayload, ip?: string) {
+    assertBuyerCanAward(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (!["DRAFT", "ISSUED"].includes(po.status)) {
+      throw new AppError(
+        "Only DRAFT or ISSUED purchase orders can be cancelled",
+        400,
+      );
+    }
+
+    const updated = await purchaseOrderRepository.cancel(id);
+
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: id,
+      action: "PurchaseOrder.Cancelled",
+      performedByUserId: actor.sub,
+      rfqId: po.rfqId,
+      vendorId: po.vendorId,
+      ipAddress: ip,
+    });
+
+    if (po.status === "ISSUED") {
+      const vendorUserIds = await vendorMemberRepository.findUserIdsByVendorIds([
+        po.vendorId,
+      ]);
+      notifyFire(vendorUserIds, {
+        title: "Purchase Order Cancelled",
+        bodyText: `Purchase order ${po.poCode} has been cancelled`,
+        actionUrl: `/vendor/purchase-orders/${id}`,
+      });
+    }
+
+    return updated;
+  }
+
   async acknowledgePurchaseOrder(
     id: string,
     dto: AcknowledgePurchaseOrderDtoType,

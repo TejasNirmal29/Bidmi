@@ -3,6 +3,7 @@ import {
   authenticate,
   requireBuyer,
   requireVendor,
+  requirePermission,
 } from "@/middlewares/authMiddleware.mts";
 import {
   vendorDashboardController,
@@ -14,6 +15,7 @@ import {
   validateCreateVendor,
   validateUpdateVendorProfile,
 } from "./validation.mts";
+import { validateIdParam } from "@/modules/rfq/validation.mts";
 
 const router = Router();
 
@@ -67,7 +69,17 @@ router.post(
   "/vendors/:id/send-login-invite",
   authenticate,
   requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  validateIdParam,
   vendorDirectoryController.sendLoginInvite,
+);
+router.delete(
+  "/vendors/:id",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  vendorDirectoryController.deactivate,
 );
 
 export default router;

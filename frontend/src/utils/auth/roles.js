@@ -1,5 +1,6 @@
 import Constants from "@constants";
-import { BUYER_LOGIN_PATH } from "@constants/buyer";
+import { BUYER_LOGIN_PATH, BUYER_ROUTES } from "@constants/buyer";
+import { VENDOR_ROUTES } from "@constants/vendor";
 
 const VENDOR_LOGIN_PATH = "/auth/vendor-login";
 
@@ -10,6 +11,14 @@ export function normalizeRole(role) {
 export function getLoginPathForRole(role) {
   const normalized = normalizeRole(role);
   if (normalized === Constants.Role.VENDOR) return VENDOR_LOGIN_PATH;
+  return BUYER_LOGIN_PATH;
+}
+
+/** Portal home for an authenticated role (prefer over login on wrong-role redirects). */
+export function getHomePathForRole(role) {
+  const normalized = normalizeRole(role);
+  if (normalized === Constants.Role.VENDOR) return VENDOR_ROUTES.home;
+  if (normalized === Constants.Role.BUYER) return BUYER_ROUTES.home;
   return BUYER_LOGIN_PATH;
 }
 

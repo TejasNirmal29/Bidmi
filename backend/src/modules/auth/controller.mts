@@ -209,6 +209,19 @@ class AuthController {
     },
   );
 
+  deactivateBuyerTeamMember = asyncHandler(
+    async (req: Request, res: Response) => {
+      const user = getAuthUser(req);
+      const buyerId = req.params.id as string;
+      const member = await authService.deactivateBuyerTeamMember(
+        buyerId,
+        getMeta(req),
+        user.sub,
+      );
+      HttpResponse.ok(res, member, "Team member removed successfully");
+    },
+  );
+
   getMfaStatus = asyncHandler(async (req: Request, res: Response) => {
     const user = getAuthUser(req);
     const status = await authService.getMfaStatus(user.sub, user.actorType);

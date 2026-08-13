@@ -316,6 +316,7 @@ model Vendor {
   auditLogs      AuditLog[]       @relation("AuditVendorRef")
 
   @@index([status])
+  @@index([verificationStatus])
   @@index([supplyCategory])
   @@map("vendors")
 }
@@ -690,7 +691,8 @@ model Negotiation {
 
   @@unique([rfqId, vendorId, roundNumber])
   @@index([rfqId])
-  @@index([status]) // FIX v2: added — used on vendor dashboard and evaluation filters
+  @@index([vendorId])
+  @@index([status]) // used on vendor dashboard and evaluation filters
   @@map("negotiations")
 }
 
@@ -729,6 +731,7 @@ model Clarification {
   vendor Vendor @relation(fields: [vendorId], references: [id])
 
   @@index([rfqId])
+  @@index([vendorId])
   @@index([status])
   @@map("clarifications")
 }

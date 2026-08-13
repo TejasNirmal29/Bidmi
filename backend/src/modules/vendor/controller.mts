@@ -58,6 +58,12 @@ export const vendorDirectoryController = {
     HttpResponse.ok(res, data, "Login invite sent successfully");
   }),
 
+  deactivate: asyncHandler(async (req, res) => {
+    const vendorId = req.params.id as string;
+    const data = await vendorService.deactivate(vendorId, actor(req), req.ip);
+    HttpResponse.ok(res, data, "Vendor deactivated successfully");
+  }),
+
   export: asyncHandler(async (req, res) => {
     const buffer = await buildVendorsExport(actor(req));
     const stamp = new Date().toISOString().slice(0, 10);

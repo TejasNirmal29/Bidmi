@@ -472,12 +472,10 @@ class QuotationService {
       );
     }
 
-    const isTechnical =
-      dto.isTechnical ||
-      resolveIsTechnicalForDocumentType(
-        dto.documentType,
-        rfq.documentRequirements ?? [],
-      );
+    const isTechnical = resolveIsTechnicalForDocumentType(
+      dto.documentType,
+      rfq.documentRequirements ?? [],
+    );
 
     const checksum = await checksumForUploadUrl(dto.fileUrl);
 
@@ -576,6 +574,10 @@ class QuotationService {
     );
 
     const checksum = await checksumForUploadUrl(dto.fileUrl);
+    const isTechnical = resolveIsTechnicalForDocumentType(
+      doc.documentType,
+      rfq.documentRequirements ?? [],
+    );
 
     const replaced = await quotationRepository.replaceDocument(
       doc.quotation.id,
@@ -583,7 +585,7 @@ class QuotationService {
       {
         ...dto,
         documentType: doc.documentType,
-        isTechnical: doc.isTechnical,
+        isTechnical,
         uploadedByUserId: actor.sub,
         version: (doc.version ?? 1) + 1,
         checksum,
@@ -608,7 +610,8 @@ class QuotationService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    return quotationRepository.findByRfq(rfqId);
+    const quotations = await quotationRepository.findByRfq(rfqId);
+    return quotations.map((q) => sanitizeQuotationForBuyer(q, rfq));
   }
 
   async listMyQuotations(

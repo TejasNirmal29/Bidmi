@@ -87,6 +87,31 @@ export const vendorRepository = {
     });
   },
 
+  async deactivate(id: string) {
+    return prisma.$transaction(async (tx) => {
+      const vendor = await tx.vendor.update({
+        where: { id },
+        data: { status: "INACTIVE" },
+        select: VENDOR_LIST_SELECT,
+      });
+      const members = await tx.vendorMember.findMany({
+        where: { vendorId: id },
+        select: { userId: true },
+      });
+      const memberUserIds = members.map((m) => m.userId);
+      if (memberUserIds.length) {
+        await tx.user.updateMany({
+          where: { id: { in: memberUserIds } },
+          data: { isActive: false, tokenVersion: { increment: 1 } },
+        });
+        await tx.userSession.deleteMany({
+          where: { userId: { in: memberUserIds } },
+        });
+      }
+      return { vendor, memberUserIds };
+    });
+  },
+
   async hasMember(vendorId: string) {
     const count = await prisma.vendorMember.count({ where: { vendorId } });
     return count > 0;

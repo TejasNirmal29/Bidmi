@@ -4,7 +4,7 @@
 
  */
 
-
+import { resolveIsTechnicalForDocumentType } from "@/modules/quotation/quotation-document-compliance.mts";
 
 export type RfqVisibilityShape = {
 
@@ -19,6 +19,12 @@ export type RfqVisibilityShape = {
   commercialUnsealedAt?: Date | string | null;
 
   status?: string;
+
+  documentRequirements?: Array<{
+    audience?: string;
+    documentType?: string;
+    isTechnical?: boolean;
+  }>;
 
   invitedVendors?: Array<{ vendorId: string }>;
 
@@ -215,26 +221,33 @@ export function commercialEnvelopeUnsealedForBuyer(
 
 
 
-function filterQuotationDocumentsForBuyer<T extends { isTechnical?: boolean; documentType?: string }>(
-
-  documents: T[] | undefined,
-
+function isTechnicalDocForBuyer(
+  documentType: string | undefined,
   rfq: RfqVisibilityShape,
+): boolean {
+  return resolveIsTechnicalForDocumentType(
+    documentType ?? "",
+    rfq.documentRequirements ?? [],
+  );
+}
 
+/**
+ * Hide commercial quotation files while quotes or the commercial envelope are sealed.
+ * Technical classification comes from RFQ requirements only (not client/stored flags).
+ */
+function filterQuotationDocumentsForBuyer<T extends { isTechnical?: boolean; documentType?: string }>(
+  documents: T[] | undefined,
+  rfq: RfqVisibilityShape,
 ): T[] {
-
   if (!documents?.length) return [];
 
-  if (commercialEnvelopeUnsealedForBuyer(rfq)) return documents;
+  const quotesOpen = quotesUnsealedForBuyer(rfq);
+  const commercialOpen = commercialEnvelopeUnsealedForBuyer(rfq);
+  if (quotesOpen && commercialOpen) return documents;
 
-  return documents.filter(
-
-    (doc) =>
-
-      doc.isTechnical === true || /technical/i.test(doc.documentType ?? ""),
-
+  return documents.filter((doc) =>
+    isTechnicalDocForBuyer(doc.documentType, rfq),
   );
-
 }
 
 
@@ -366,9 +379,10 @@ export function sanitizeQuotationForBuyer<
           })),
         }
       : {}),
-    documents: commercialSealed
-      ? filterQuotationDocumentsForBuyer(quotation.documents, rfq)
-      : quotation.documents,
+    documents:
+      pricingSealed || commercialSealed
+        ? filterQuotationDocumentsForBuyer(quotation.documents, rfq)
+        : quotation.documents,
   } as T;
 }
 
@@ -408,10 +422,9 @@ export function sanitizeRfqForBuyer<T extends RfqVisibilityShape>(rfq: T): T {
 
         : {}),
 
-      documents: commercialSealed
-
+      documents:
+      pricingSealed || commercialSealed
         ? filterQuotationDocumentsForBuyer(q.documents, rfq)
-
         : q.documents,
 
     })),

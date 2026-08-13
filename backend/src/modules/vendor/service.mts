@@ -5,7 +5,7 @@ import { authRepository } from "@/modules/auth/repository.mts";
 import PasswordService from "@/lib/brcypt.mts";
 import MailService from "@/utils/mailer.mts";
 import JWTService from "@/lib/jwt.mts";
-import { assertBuyer, assertVendor, assertBuyerCanWrite } from "@/modules/shared/lib/guards.mts";
+import { assertBuyer, assertVendor, assertBuyerCanWrite, assertAdmin } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { AUDIT } from "@/constants/main.mts";
@@ -320,6 +320,40 @@ class VendorService {
 
     const updated = await vendorRepository.findById(vendorId);
     if (!updated) throw new AppError("Vendor not found", 404);
+    return mapVendorRow(updated);
+  }
+
+  async deactivate(vendorId: string, actor: JWTPayload, ip?: string) {
+    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
+    assertAdmin(actor);
+
+    const vendor = await vendorRepository.findById(vendorId);
+    if (!vendor) throw new AppError("Vendor not found", 404);
+    if (vendor.status === "INACTIVE") {
+      throw new AppError("Vendor is already inactive", 400);
+    }
+
+    const { vendor: updated, memberUserIds } =
+      await vendorRepository.deactivate(vendorId);
+
+    const { invalidateTokenVersionCache } = await import(
+      "@/lib/auth-token.mts"
+    );
+    for (const userId of memberUserIds) {
+      invalidateTokenVersionCache(userId);
+    }
+
+    void AuditService.log({
+      action: AUDIT.VENDOR_DEACTIVATED,
+      entityType: "Vendor",
+      entityId: vendorId,
+      performedByUserId: actor.sub,
+      vendorId,
+      description: `Vendor deactivated: ${vendor.tradingName}`,
+      ipAddress: ip,
+    });
+
     return mapVendorRow(updated);
   }
 }

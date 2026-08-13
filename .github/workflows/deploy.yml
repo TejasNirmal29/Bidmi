@@ -433,6 +433,24 @@ jobs:
             ${DOCKER} compose --env-file .env.production up -d database uploads_init
             sleep 10
 
+            # Snapshot BEFORE migrate so a bad migration can be rolled back from disk.
+            if [ "${FIRST_DEPLOY}" != "true" ] && [ -f ./scripts/run-backup.sh ]; then
+              echo "Creating pre-migration backup snapshot..."
+              if ! ${DOCKER} compose --env-file .env.production exec -T backup sh /run-backup.sh; then
+                echo "ERROR: Pre-migration backup failed — aborting deploy"
+                exit 1
+              fi
+              LATEST_BACKUP=$(${DOCKER} compose --env-file .env.production exec -T backup \
+                sh -c 'ls -t /backups/database/bidmi-db-*.sql.gz.enc 2>/dev/null | head -1' || true)
+              if [ -n "${LATEST_BACKUP}" ]; then
+                echo "Latest backup: ${LATEST_BACKUP}"
+              else
+                echo "WARN: Backup script succeeded but no encrypted backup file listed"
+              fi
+            elif [ "${FIRST_DEPLOY}" = "true" ]; then
+              echo "FIRST_DEPLOY=true — skipping pre-migration backup requirement"
+            fi
+
             echo "Running database migrations..."
             if ! ${DOCKER} compose --env-file .env.production --profile migrate run --rm migrate; then
               echo "Migrations failed"
@@ -442,20 +460,6 @@ jobs:
 
             ${DOCKER} compose --env-file .env.production up -d --no-build
             sleep 15
-
-            if [ "${FIRST_DEPLOY}" != "true" ]; then
-              LATEST_BACKUP=$(ls -t "${BACKUP_ROOT}/database/bidmi-db-"*.sql.gz.enc 2>/dev/null | head -1 || true)
-              if [ -n "${LATEST_BACKUP}" ]; then
-                echo "Latest backup: ${LATEST_BACKUP}"
-              else
-                echo "No previous backup found — continuing initial deploy"
-              fi
-            fi
-
-            if [ -f ./scripts/run-backup.sh ]; then
-              echo "Creating pre-deployment backup snapshot..."
-              ${DOCKER} compose --env-file .env.production exec -T backup sh /run-backup.sh || true
-            fi
 
             echo "Verifying backend health..."
             poll_health() {

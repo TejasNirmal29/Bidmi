@@ -54,6 +54,15 @@ export const authApi = baseApi.injectEndpoints({
       invalidatesTags: ["BuyerTeam"],
     }),
 
+    deactivateBuyerTeamMember: builder.mutation({
+      query: ({ id }) => ({
+        url: `/auth/buyer-team/${id}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BuyerTeam"],
+    }),
+
     logout: builder.mutation({
       query: () => ({ url: "/auth/logout", method: "POST", body: {} }),
       transformResponse: unwrapResponse,
@@ -89,6 +98,7 @@ export const {
   useUpdateBuyerTeamPermissionMutation,
   useSendBuyerTeamPasswordResetMutation,
   useCreateBuyerTeamMemberMutation,
+  useDeactivateBuyerTeamMemberMutation,
   useLogoutMutation,
   useLogoutAllDevicesMutation,
 } = authApi;

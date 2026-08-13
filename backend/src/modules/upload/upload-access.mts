@@ -4,9 +4,38 @@ import type { Response, NextFunction } from "express";
 import { prisma } from "@/lib/prisma.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
-import { vendorCanAccessRfq } from "@/modules/shared/lib/rfq-visibility.mts";
-import { rfqRepository } from "@/modules/rfq/repository.mts";
+import {
+  commercialEnvelopeUnsealedForBuyer,
+  quotesUnsealedForBuyer,
+  vendorCanAccessRfq,
+} from "@/modules/shared/lib/rfq-visibility.mts";
+import { resolveIsTechnicalForDocumentType } from "@/modules/quotation/quotation-document-compliance.mts";
 import { UPLOAD_BASE_DIR } from "@/middlewares/upload.mts";
+
+const RFQ_ACCESS_SELECT = {
+  id: true,
+  status: true,
+  rfqType: true,
+  vendorSelectionMode: true,
+  isBlindBidding: true,
+  requireTechnicalBid: true,
+  commercialUnsealedAt: true,
+  invitedVendors: { select: { vendorId: true } },
+  documentRequirements: {
+    select: {
+      audience: true,
+      documentType: true,
+      isTechnical: true,
+    },
+  },
+} as const;
+
+async function loadRfqForAccess(rfqId: string) {
+  return prisma.rfq.findUnique({
+    where: { id: rfqId },
+    select: RFQ_ACCESS_SELECT,
+  });
+}
 
 function normalizeUploadUrl(raw: string): string {
   const trimmed = raw.trim();
@@ -21,6 +50,44 @@ function uploaderPrefix(userId: string): string {
 export function isUploaderOwnedPath(fileUrl: string, userId: string): boolean {
   const fileName = path.basename(fileUrl);
   return fileName.startsWith(uploaderPrefix(userId));
+}
+
+/**
+ * Technical vs commercial is derived from RFQ requirements only —
+ * never trust stored/client isTechnical flags for seal decisions.
+ */
+function isTechnicalQuotationDocForRfq(
+  documentType: string | null | undefined,
+  rfq: {
+    documentRequirements?: Array<{
+      audience?: string;
+      documentType?: string;
+      isTechnical?: boolean;
+    }>;
+  },
+): boolean {
+  return resolveIsTechnicalForDocumentType(
+    documentType ?? "",
+    rfq.documentRequirements ?? [],
+  );
+}
+
+function assertBuyerMayReadQuotationDoc(
+  rfq: Awaited<ReturnType<typeof loadRfqForAccess>>,
+  documentType: string | null | undefined,
+): void {
+  if (!rfq) throw new AppError("Forbidden: file access denied", 403);
+
+  const technical = isTechnicalQuotationDocForRfq(documentType, rfq);
+  if (technical) return;
+
+  // Non-technical / commercial docs: require both quote unseal and commercial envelope.
+  if (!quotesUnsealedForBuyer(rfq) || !commercialEnvelopeUnsealedForBuyer(rfq)) {
+    throw new AppError(
+      "Forbidden: quotation documents are sealed until bidding closes",
+      403,
+    );
+  }
 }
 
 /**
@@ -49,6 +116,7 @@ export async function assertUploadFileAccess(
       prisma.quotationDocument.findFirst({
         where: { fileUrl: url },
         select: {
+          documentType: true,
           quotation: { select: { rfqId: true, vendorId: true } },
         },
       }),
@@ -71,38 +139,33 @@ export async function assertUploadFileAccess(
     ]);
 
   if (user.actorType === "BUYER") {
-    if (user.buyerPermission === "VIEWER") {
-      // Viewers may read files linked to RFQs they can view (same as buyer read).
-    }
-
     if (rfqAttachment) {
-      const rfq = await rfqRepository.findById(rfqAttachment.rfqId);
+      const rfq = await loadRfqForAccess(rfqAttachment.rfqId);
       if (rfq) return;
     }
 
     if (quotationDoc?.quotation) {
-      const rfq = await rfqRepository.findById(quotationDoc.quotation.rfqId);
-      if (rfq) return;
+      const rfq = await loadRfqForAccess(quotationDoc.quotation.rfqId);
+      assertBuyerMayReadQuotationDoc(rfq, quotationDoc.documentType);
+      return;
     }
 
     if (poDoc?.purchaseOrder) {
-      const rfq = await rfqRepository.findById(poDoc.purchaseOrder.rfqId);
+      const rfq = await loadRfqForAccess(poDoc.purchaseOrder.rfqId);
       if (rfq) return;
     }
 
     if (negotiationMsg?.negotiation) {
-      const rfq = await rfqRepository.findById(negotiationMsg.negotiation.rfqId);
+      const rfq = await loadRfqForAccess(negotiationMsg.negotiation.rfqId);
       if (rfq) return;
     }
 
     if (vendorDoc) {
-      if (user.actorType === "BUYER") {
-        const vendor = await prisma.vendor.findUnique({
-          where: { id: vendorDoc.vendorId },
-          select: { id: true },
-        });
-        if (vendor) return;
-      }
+      const vendor = await prisma.vendor.findUnique({
+        where: { id: vendorDoc.vendorId },
+        select: { id: true },
+      });
+      if (vendor) return;
     }
 
     throw new AppError("Forbidden: file access denied", 403);
@@ -111,25 +174,15 @@ export async function assertUploadFileAccess(
   if (user.actorType === "VENDOR" && user.vendorId) {
     if (vendorDoc && vendorDoc.vendorId === user.vendorId) return;
 
-    const rfqIds = [
-      rfqAttachment?.rfqId,
-      quotationDoc?.quotation?.rfqId,
-      poDoc?.purchaseOrder?.rfqId,
-      negotiationMsg?.negotiation?.rfqId,
-    ].filter(Boolean) as string[];
-
-    for (const rfqId of rfqIds) {
-      const rfq = await rfqRepository.findById(rfqId);
+    if (rfqAttachment) {
+      const rfq = await loadRfqForAccess(rfqAttachment.rfqId);
       if (rfq && vendorCanAccessRfq(rfq, user.vendorId)) return;
     }
 
-    if (
-      quotationDoc?.quotation?.vendorId === user.vendorId ||
-      poDoc?.purchaseOrder?.vendorId === user.vendorId ||
-      negotiationMsg?.negotiation?.vendorId === user.vendorId
-    ) {
-      return;
-    }
+    // Own vendor files only — never competitor quotation/PO/negotiation attachments.
+    if (quotationDoc?.quotation?.vendorId === user.vendorId) return;
+    if (poDoc?.purchaseOrder?.vendorId === user.vendorId) return;
+    if (negotiationMsg?.negotiation?.vendorId === user.vendorId) return;
 
     throw new AppError("Forbidden: file access denied", 403);
   }

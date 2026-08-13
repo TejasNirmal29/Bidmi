@@ -102,6 +102,7 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
   socket.on(SOCKET_EVENTS.RFQ_CLOSED, onRfqEvent);
   socket.on(SOCKET_EVENTS.RFQ_AWARDED, onRfqEvent);
   socket.on(SOCKET_EVENTS.RFQ_CANCELLED, onRfqEvent);
+  socket.on(SOCKET_EVENTS.RFQ_DELETED, onRfqEvent);
 
   socket.on(SOCKET_EVENTS.CLARIFICATION_NEW, onClarificationEvent);
   socket.on(SOCKET_EVENTS.CLARIFICATION_ANSWERED, onClarificationEvent);
@@ -123,6 +124,7 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
     socket.off(SOCKET_EVENTS.RFQ_CLOSED, onRfqEvent);
     socket.off(SOCKET_EVENTS.RFQ_AWARDED, onRfqEvent);
     socket.off(SOCKET_EVENTS.RFQ_CANCELLED, onRfqEvent);
+    socket.off(SOCKET_EVENTS.RFQ_DELETED, onRfqEvent);
     socket.off(SOCKET_EVENTS.CLARIFICATION_NEW, onClarificationEvent);
     socket.off(SOCKET_EVENTS.CLARIFICATION_ANSWERED, onClarificationEvent);
     socket.off(SOCKET_EVENTS.CLARIFICATION_UPDATED, onClarificationEvent);

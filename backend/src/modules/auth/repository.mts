@@ -163,7 +163,7 @@ class AuthRepository {
 
   async listBuyerTeam(): Promise<BuyerTeamRecord[]> {
     return prisma.user.findMany({
-      where: { role: UserRole.BUYER },
+      where: { role: UserRole.BUYER, isActive: true },
       select: buyerTeamSelect,
       orderBy: [{ buyerPermission: "asc" }, { name: "asc" }],
     }) as Promise<BuyerTeamRecord[]>;
@@ -184,6 +184,16 @@ class AuthRepository {
       where: { id },
       data: { buyerPermission },
     });
+  }
+
+  async deactivateBuyerTeamMember(id: string): Promise<BuyerTeamRecord> {
+    const updated = await prisma.user.update({
+      where: { id },
+      data: { isActive: false, tokenVersion: { increment: 1 } },
+      select: buyerTeamSelect,
+    });
+    await prisma.userSession.deleteMany({ where: { userId: id } });
+    return updated as BuyerTeamRecord;
   }
 
   async countActiveBuyerAdmins(excludeUserId?: string): Promise<number> {
@@ -277,6 +287,8 @@ class AuthRepository {
       where: { id: userId },
       data: { tokenVersion: { increment: 1 } },
     });
+    const { invalidateTokenVersionCache } = await import("@/lib/auth-token.mts");
+    invalidateTokenVersionCache(userId);
   }
 
   async updatePassword(userId: string, hash: string): Promise<void> {

@@ -23,6 +23,7 @@ import React, { useRef, useState, useCallback, useEffect } from "react";
 import useUpload from "@hooks/useUpload";
 import { ACCEPTED_EXTENSIONS, MAX_FILES } from "@utils/uploadFile";
 import { BRAND } from "@constants/buyer";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 
 const T = {
   brand: BRAND,
@@ -572,6 +573,12 @@ export default function DocumentUploads({
     async (type, idx) => {
       const entry = getEntry(valueRef.current, type);
       const file = entry.files?.[idx];
+      const ok = await confirmDeleteSoft({
+        title: "Remove this file?",
+        content: `Delete “${file?.name || "file"}”?`,
+        okText: "Remove",
+      });
+      if (!ok) return;
       if (file?.serverId && onFileRemove) {
         try {
           await onFileRemove(file, type);

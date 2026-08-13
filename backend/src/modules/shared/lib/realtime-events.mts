@@ -12,7 +12,8 @@ export function rfqRealtimeFire(
     | typeof SOCKET_EVENTS.RFQ_UPDATED
     | typeof SOCKET_EVENTS.RFQ_CLOSED
     | typeof SOCKET_EVENTS.RFQ_AWARDED
-    | typeof SOCKET_EVENTS.RFQ_CANCELLED,
+    | typeof SOCKET_EVENTS.RFQ_CANCELLED
+    | typeof SOCKET_EVENTS.RFQ_DELETED,
   payload: RfqEventPayload,
 ): void {
   if (!socketEmitterService.isReady()) return;

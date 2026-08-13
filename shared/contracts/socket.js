@@ -42,6 +42,7 @@ export const SOCKET_EVENTS = {
   RFQ_CLOSED: "rfq:closed",
   RFQ_AWARDED: "rfq:awarded",
   RFQ_CANCELLED: "rfq:cancelled",
+  RFQ_DELETED: "rfq:deleted",
 
   // Client → server
   ENTITY_JOIN: "entity:join",

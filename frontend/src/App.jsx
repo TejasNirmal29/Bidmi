@@ -12,7 +12,17 @@ const Navigation = React.lazy(() => import("@navigation"));
 function App() {
   const themeConfig = {
     token: {
-      fontFamily: '"Times New Roman", Times, serif',
+      fontFamily:
+        'ui-serif, "New York", "Times New Roman", Times, Georgia, serif',
+      fontSize: 16,
+      lineHeight: 1.47,
+      fontWeightStrong: 600,
+    },
+    components: {
+      Typography: {
+        titleMarginTop: "0.6em",
+        titleMarginBottom: "0.35em",
+      },
     },
   };
 

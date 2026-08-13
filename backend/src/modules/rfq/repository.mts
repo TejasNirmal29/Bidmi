@@ -488,6 +488,20 @@ export const rfqRepository = {
     });
   },
 
+  async deleteHard(id: string) {
+    return prisma.$transaction(async (tx) => {
+      // AuditLog.rfqId has no onDelete — detach first so hard delete can proceed.
+      await tx.auditLog.updateMany({
+        where: { rfqId: id },
+        data: { rfqId: null },
+      });
+      return tx.rfq.delete({
+        where: { id },
+        select: { id: true, rfqCode: true, title: true, status: true },
+      });
+    });
+  },
+
   async addVendorInvitation(rfqId: string, vendorId: string) {
     return prisma.rfqVendor.create({ data: { rfqId, vendorId } });
   },

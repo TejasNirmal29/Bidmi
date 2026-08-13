@@ -1,6 +1,7 @@
 import React from "react";
 import { Alert, Button, Card, Space, Table, Tag, Typography } from "antd";
 import {
+  DeleteOutlined,
   DownloadOutlined,
   EyeOutlined,
   FileOutlined,
@@ -9,6 +10,7 @@ import {
 } from "@ant-design/icons";
 import EmptyState from "@components/common/EmptyState";
 import { formatDateTime } from "@utils/buyer/format";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   fileTypeLabel,
   formatFileSize,
@@ -17,90 +19,72 @@ import {
 
 const { Text } = Typography;
 
-function FileIcon({ mimeType, displayName }) {
+function FileIcon({ mimeType }) {
   const mime = String(mimeType ?? "").toLowerCase();
   if (mime.includes("pdf")) return <FilePdfOutlined style={{ color: "#c0392b" }} />;
   if (mime.includes("image")) return <FileImageOutlined style={{ color: "#2563eb" }} />;
   return <FileOutlined style={{ color: "#6b7280" }} />;
 }
 
-function DocumentActions({ record }) {
+function DocumentActions({ record, canDelete, onDelete }) {
   const href = resolveUploadUrl(record.fileUrl);
-  if (!href) return "—";
+
+  const handleDelete = async () => {
+    const ok = await confirmDeleteSoft({
+      title: "Delete this file?",
+      content: `Remove “${record.displayName}”? This cannot be undone.`,
+    });
+    if (!ok) return;
+    await onDelete?.(record);
+  };
 
   return (
     <Space size={4}>
-      <Button
-        size="small"
-        icon={<EyeOutlined />}
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        View
-      </Button>
-      <Button
-        size="small"
-        icon={<DownloadOutlined />}
-        href={href}
-        download={record.displayName}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Download
-      </Button>
+      {href ? (
+        <>
+          <Button
+            size="small"
+            icon={<EyeOutlined />}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View
+          </Button>
+          <Button
+            size="small"
+            icon={<DownloadOutlined />}
+            href={href}
+            download={record.displayName}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Download
+          </Button>
+        </>
+      ) : null}
+      {canDelete && onDelete ? (
+        <Button
+          size="small"
+          danger
+          icon={<DeleteOutlined />}
+          onClick={handleDelete}
+        >
+          Delete
+        </Button>
+      ) : null}
     </Space>
   );
 }
-
-const baseColumns = [
-  {
-    title: "File",
-    key: "file",
-    render: (_, record) => (
-      <Space>
-        <FileIcon mimeType={record.mimeType} displayName={record.displayName} />
-        <div>
-          <div>{record.displayName}</div>
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {record.documentType}
-          </Text>
-        </div>
-      </Space>
-    ),
-  },
-  {
-    title: "Type",
-    key: "type",
-    width: 80,
-    render: (_, record) => (
-      <Tag>{fileTypeLabel(record.mimeType, record.displayName)}</Tag>
-    ),
-  },
-  {
-    title: "Size",
-    dataIndex: "fileSizeBytes",
-    width: 90,
-    render: (v) => formatFileSize(v),
-  },
-  {
-    title: "Uploaded",
-    dataIndex: "uploadedAt",
-    width: 160,
-    render: (v) => formatDateTime(v),
-  },
-  {
-    title: "Actions",
-    key: "actions",
-    width: 180,
-    render: (_, record) => <DocumentActions record={record} />,
-  },
-];
 
 export default function DocumentList({
   sections = [],
   showVendorColumn = false,
   emptyDescription = "No documents uploaded yet",
+  /** (record) => boolean — when true, show Delete with one confirmation */
+  canDeleteDocument,
+  /** async (record) => void */
+  onDeleteDocument,
 }) {
   const total = sections.reduce(
     (sum, section) => sum + (section.documents?.length ?? 0),
@@ -111,15 +95,69 @@ export default function DocumentList({
     return <EmptyState description={emptyDescription} />;
   }
 
-  const columns = [...baseColumns];
-  if (showVendorColumn) {
-    columns.splice(1, 0, {
-      title: "Vendor",
-      dataIndex: "vendorName",
+  const columns = [
+    {
+      title: "File",
+      key: "file",
+      render: (_, record) => (
+        <Space>
+          <FileIcon mimeType={record.mimeType} />
+          <div>
+            <div>{record.displayName}</div>
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {record.documentType}
+            </Text>
+          </div>
+        </Space>
+      ),
+    },
+    ...(showVendorColumn
+      ? [
+          {
+            title: "Vendor",
+            dataIndex: "vendorName",
+            width: 160,
+            render: (v) => v || "—",
+          },
+        ]
+      : []),
+    {
+      title: "Type",
+      key: "type",
+      width: 80,
+      render: (_, record) => (
+        <Tag>{fileTypeLabel(record.mimeType, record.displayName)}</Tag>
+      ),
+    },
+    {
+      title: "Size",
+      dataIndex: "fileSizeBytes",
+      width: 90,
+      render: (v) => formatFileSize(v),
+    },
+    {
+      title: "Uploaded",
+      dataIndex: "uploadedAt",
       width: 160,
-      render: (v) => v || "—",
-    });
-  }
+      render: (v) => formatDateTime(v),
+    },
+    {
+      title: "Actions",
+      key: "actions",
+      width: canDeleteDocument || onDeleteDocument ? 260 : 180,
+      render: (_, record) => (
+        <DocumentActions
+          record={record}
+          canDelete={
+            typeof canDeleteDocument === "function"
+              ? canDeleteDocument(record)
+              : Boolean(canDeleteDocument)
+          }
+          onDelete={onDeleteDocument}
+        />
+      ),
+    },
+  ];
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>

@@ -147,5 +147,11 @@ router.post(
   requireAdmin,
   authController.sendBuyerTeamPasswordReset,
 );
+router.delete(
+  "/buyer-team/:id",
+  authenticate,
+  requireAdmin,
+  authController.deactivateBuyerTeamMember,
+);
 
 export default router;

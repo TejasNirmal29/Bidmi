@@ -9,6 +9,7 @@ import {
   UsergroupAddOutlined,
   MessageOutlined,
   TrophyOutlined,
+  ShoppingCartOutlined,
 } from "@ant-design/icons";
 
 export const NAV_CONFIG = {
@@ -102,6 +103,14 @@ export const NAV_CONFIG = {
         icon: <TrophyOutlined />,
         path: "/vendor/awarded",
         color: "#10b981",
+      },
+      {
+        key: "purchase-orders",
+        label: "Purchase Orders",
+        desc: "Issued POs for your awards",
+        icon: <ShoppingCartOutlined />,
+        path: "/vendor/purchase-orders",
+        color: "#0ea5e9",
       },
       {
         key: "reports",

@@ -22,6 +22,7 @@ import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
+import LoadingState from "@components/common/LoadingState";
 import DocumentList from "@components/common/DocumentList";
 import { useNotifier } from "@components/NotificationProvider";
 import { VENDOR_ROUTES } from "@constants/vendor";
@@ -37,6 +38,8 @@ import {
 } from "@redux/features/bid/bidApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import { formatDate, formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
+import Helpers from "@helpers/common";
 import { RFQ_STATUS_META } from "@contracts/rfq.js";
 import { buildRfqDocumentSections, normalizeDocument, resolveVendorDocumentConfig } from "@utils/documents";
 import {
@@ -46,7 +49,6 @@ import {
   quotationStatusLabel,
 } from "@utils/vendor/format";
 import { vendorOutcomeLabel } from "@utils/rfq/visibility";
-import Helpers from "@helpers/common";
 import useEntityRoom from "@hooks/useEntityRoom";
 import VendorRankingResults from "@components/Vendor/RankingResults";
 import VendorQuoteSubmission from "@components/Vendor/VendorQuoteSubmission";
@@ -449,6 +451,11 @@ export default function VendorBidDetail() {
   const handleFileRemove = useCallback(
     async (file) => {
       if (!file?.serverId || ownQuotation?.status !== "DRAFT") return;
+      const ok = await confirmDeleteSoft({
+        title: "Remove this document?",
+        content: `Delete “${file.name || file.displayName || "file"}”? This cannot be undone.`,
+      });
+      if (!ok) throw new Error("cancelled");
       await deleteQuotationDocument({
         rfqId: id,
         docId: file.serverId,
@@ -581,7 +588,7 @@ export default function VendorBidDetail() {
     return (
       <AppLayout>
         <PageShell title="RFQ Details" backPath={VENDOR_ROUTES.allBids}>
-          <EmptyState description="Loading RFQ..." />
+          <LoadingState tip="Loading RFQ..." />
         </PageShell>
       </AppLayout>
     );

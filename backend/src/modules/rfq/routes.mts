@@ -65,6 +65,7 @@ router.post("/rfqs/:id/close", authenticate, requireBuyer, requirePermission("PR
 router.post("/rfqs/:id/evaluate", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.moveToEvaluation);
 router.post("/rfqs/:id/award", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, validateAwardRfq, rfqController.awardRfq);
 router.post("/rfqs/:id/cancel", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, validateCancelRfq, rfqController.cancelRfq);
+router.delete("/rfqs/:id", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, rfqController.deleteRfq);
 router.post("/rfqs/:id/invite-vendor", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, validateInviteVendor, rfqController.inviteVendor);
 router.put("/rfqs/:id/line-items", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, validateUpsertLineItems, rfqController.upsertLineItems);
 router.post("/rfqs/:id/attachments", authenticate, requireBuyer, uploadMiddleware("rfq"), validateIdParam, validateAddRfqAttachment, rfqController.addAttachment);

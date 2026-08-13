@@ -1,5 +1,9 @@
 import dayjs from "dayjs";
 import { RFQ_STATUS } from "@constants/buyer";
+import {
+  PO_STATUS_META,
+  QUOTATION_STATUS_META,
+} from "@contracts/rfq";
 import { VendorSelectionMode } from "@constants/rfq";
 import { buildDocumentRequirementsPayload } from "@utils/documents";
 
@@ -23,7 +27,14 @@ export function formatCurrency(amount, currency = "INR") {
 }
 
 export function getStatusMeta(status) {
-  return RFQ_STATUS[status] ?? { label: status ?? "Unknown", color: "default" };
+  return (
+    RFQ_STATUS[status] ??
+    PO_STATUS_META[status] ??
+    QUOTATION_STATUS_META[status] ?? {
+      label: status ?? "Unknown",
+      color: "default",
+    }
+  );
 }
 
 /**

@@ -86,6 +86,7 @@ export const reportsRepository = {
             },
           },
           orderBy: { createdAt: "desc" },
+          take: 500,
         }),
         prisma.vendor.findMany({
           select: {
@@ -98,6 +99,7 @@ export const reportsRepository = {
             cumulativePoValue: true,
             totalPoCount: true,
           },
+          take: 1000,
         }),
         prisma.auditLog.findMany({
           where: createdAt ? { occurredAt: createdAt } : {},
@@ -131,6 +133,7 @@ export const reportsRepository = {
             vendor: { select: { tradingName: true, vendorCode: true } },
             _count: { select: { messages: true } },
           },
+          take: 500,
         }),
         prisma.purchaseOrder.findMany({
           where: createdAt ? { createdAt } : {},
@@ -153,6 +156,7 @@ export const reportsRepository = {
               },
             },
           },
+          take: 500,
         }),
       ]);
 

@@ -37,12 +37,15 @@ import {
   useAnswerClarificationMutation,
   useAwardRfqMutation,
   useCancelRfqMutation,
+  useDeleteRfqMutation,
+  useDeleteRfqAttachmentMutation,
   useCloseRfqMutation,
   useEvaluateRfqMutation,
   useGeneratePurchaseOrderMutation,
   useGetBidRankingsQuery,
   useGetRfqQuery,
   useIssuePurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
   useMarkPurchaseOrderDeliveredMutation,
   useCloseNegotiationMutation,
   useListNegotiationsQuery,
@@ -85,6 +88,7 @@ import {
 } from "@utils/buyer/ranking";
 import useEntityRoom from "@hooks/useEntityRoom";
 import Helpers from "@helpers/common";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   filterQuotationsByRound,
   getCurrentRound,
@@ -144,9 +148,12 @@ export default function BidDetail() {
   const [closeRfq, { isLoading: closing }] = useCloseRfqMutation();
   const [awardRfq, { isLoading: awarding }] = useAwardRfqMutation();
   const [cancelRfq, { isLoading: cancelling }] = useCancelRfqMutation();
+  const [deleteRfq, { isLoading: deleting }] = useDeleteRfqMutation();
+  const [deleteRfqAttachment] = useDeleteRfqAttachmentMutation();
   const [generatePo, { isLoading: generatingPo }] =
     useGeneratePurchaseOrderMutation();
   const [issuePo, { isLoading: issuingPo }] = useIssuePurchaseOrderMutation();
+  const [cancelPo, { isLoading: cancellingPo }] = useCancelPurchaseOrderMutation();
   const [markPoDelivered, { isLoading: markingDelivered }] =
     useMarkPurchaseOrderDeliveredMutation();
   const [answerClarification, { isLoading: answering }] =
@@ -573,6 +580,34 @@ export default function BidDetail() {
             Cancel RFQ
           </Button>
         )}
+
+      {rfq?.status === "DRAFT" && canAdminRfqActions && (
+        <Button
+          danger
+          type="primary"
+          loading={deleting}
+          onClick={async () => {
+            const ok = await confirmDeleteSoft({
+              title: "Delete this RFQ?",
+              content: `${rfq.rfqCode} will be permanently deleted. This cannot be undone.`,
+              okText: "Delete",
+            });
+            if (!ok) return;
+            try {
+              await deleteRfq(id).unwrap();
+              notify("success", { message: "RFQ deleted" });
+              navigate(BUYER_ROUTES.allBids);
+            } catch (err) {
+              notify("error", {
+                message: "Delete failed",
+                description: Helpers.errorHandler(err?.data ?? err),
+              });
+            }
+          }}
+        >
+          Delete RFQ
+        </Button>
+      )}
     </Space>
   ) : null;
 
@@ -686,6 +721,24 @@ export default function BidDetail() {
       sections={documentSections}
       showVendorColumn
       emptyDescription="No RFQ or vendor documents uploaded yet"
+      canDeleteDocument={(doc) =>
+        rfq?.status === "DRAFT" &&
+        canAdminRfqActions &&
+        doc?.source === "RFQ" &&
+        Boolean(doc?.id)
+      }
+      onDeleteDocument={async (doc) => {
+        try {
+          await deleteRfqAttachment({ rfqId: id, id: doc.id }).unwrap();
+          notify("success", { message: "Attachment deleted" });
+          refetch();
+        } catch (err) {
+          notify("error", {
+            message: "Delete failed",
+            description: Helpers.errorHandler(err?.data ?? err),
+          });
+        }
+      }}
     />
   );
 
@@ -953,6 +1006,27 @@ export default function BidDetail() {
                     }
                   >
                     Issue
+                  </Button>
+                ) : null}
+                {canAdminRfqActions &&
+                (row.status === "DRAFT" || row.status === "ISSUED") ? (
+                  <Button
+                    size="small"
+                    danger
+                    loading={cancellingPo}
+                    onClick={async () => {
+                      const ok = await confirmDeleteSoft({
+                        title: "Cancel this purchase order?",
+                        content: `${row.poCode} will be cancelled. This cannot be undone.`,
+                        okText: "Cancel PO",
+                      });
+                      if (!ok) return;
+                      await runAction("Cancel PO", () =>
+                        cancelPo(row.id).unwrap(),
+                      );
+                    }}
+                  >
+                    Cancel
                   </Button>
                 ) : null}
                 {canManageLifecycle && row.status === "ACKNOWLEDGED" ? (

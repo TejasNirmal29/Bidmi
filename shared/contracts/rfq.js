@@ -21,6 +21,23 @@ export const RFQ_STATUS_META = {
   [RfqStatus.CANCELLED]: { label: "Cancelled", color: "red" },
 };
 
+/** Purchase order status display metadata. */
+export const PO_STATUS_META = {
+  DRAFT: { label: "Draft", color: "default" },
+  ISSUED: { label: "Issued", color: "blue" },
+  ACKNOWLEDGED: { label: "Acknowledged", color: "cyan" },
+  DELIVERED: { label: "Delivered", color: "success" },
+  CANCELLED: { label: "Cancelled", color: "red" },
+};
+
+/** Quotation status display metadata. */
+export const QUOTATION_STATUS_META = {
+  DRAFT: { label: "Draft", color: "default" },
+  SUBMITTED: { label: "Submitted", color: "blue" },
+  REVISED: { label: "Revised", color: "geekblue" },
+  WITHDRAWN: { label: "Withdrawn", color: "default" },
+};
+
 export const DocumentRequirementAudience = {
   BUYER_PACKAGE: "BUYER_PACKAGE",
   VENDOR_SUBMISSION: "VENDOR_SUBMISSION",

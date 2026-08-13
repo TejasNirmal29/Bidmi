@@ -35,6 +35,15 @@ export const purchaseOrderController = {
     );
     HttpResponse.ok(res, data, "Purchase Order issued successfully");
   }),
+  cancelPurchaseOrder: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await purchaseOrderService.cancelPurchaseOrder(
+      id,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Purchase Order cancelled successfully");
+  }),
   acknowledgePurchaseOrder: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await purchaseOrderService.acknowledgePurchaseOrder(

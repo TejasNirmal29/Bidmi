@@ -19,6 +19,7 @@ export const SOCKET_EVENTS = {
   RFQ_CLOSED: "rfq:closed",
   RFQ_AWARDED: "rfq:awarded",
   RFQ_CANCELLED: "rfq:cancelled",
+  RFQ_DELETED: "rfq:deleted",
 
   ENTITY_JOIN: "entity:join",
   ENTITY_LEAVE: "entity:leave",
@@ -44,7 +45,8 @@ export type ServerToClientEvent =
   | typeof SOCKET_EVENTS.RFQ_UPDATED
   | typeof SOCKET_EVENTS.RFQ_CLOSED
   | typeof SOCKET_EVENTS.RFQ_AWARDED
-  | typeof SOCKET_EVENTS.RFQ_CANCELLED;
+  | typeof SOCKET_EVENTS.RFQ_CANCELLED
+  | typeof SOCKET_EVENTS.RFQ_DELETED;
 
 export type ClientToServerEvent =
   | typeof SOCKET_EVENTS.ENTITY_JOIN
@@ -161,6 +163,7 @@ export interface ServerToClientEvents {
   [SOCKET_EVENTS.RFQ_CLOSED]: (payload: RfqEventPayload) => void;
   [SOCKET_EVENTS.RFQ_AWARDED]: (payload: RfqEventPayload) => void;
   [SOCKET_EVENTS.RFQ_CANCELLED]: (payload: RfqEventPayload) => void;
+  [SOCKET_EVENTS.RFQ_DELETED]: (payload: RfqEventPayload) => void;
 }
 
 export interface ClientToServerEvents {

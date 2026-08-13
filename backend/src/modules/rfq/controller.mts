@@ -94,6 +94,11 @@ export const rfqController = {
     const data = await rfqService.cancelRfq(id, req.body, actor(req), req.ip);
     HttpResponse.ok(res, data, "RFQ cancelled successfully");
   }),
+  deleteRfq: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const data = await rfqService.deleteRfq(id, actor(req), req.ip);
+    HttpResponse.ok(res, data, "RFQ deleted permanently");
+  }),
   inviteVendor: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await rfqService.inviteVendor(id, req.body, actor(req), req.ip);

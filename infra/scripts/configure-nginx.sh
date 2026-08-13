@@ -32,6 +32,10 @@ run() { ${SUDO} "$@"; }
 
 run cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf
 
+if [ -f nginx/conf.d/bidmi-rate-limits.conf ]; then
+  run cp nginx/conf.d/bidmi-rate-limits.conf /etc/nginx/conf.d/bidmi-rate-limits.conf
+fi
+
 if [ -f nginx/snippets/security-headers.conf ]; then
   run cp nginx/snippets/security-headers.conf /etc/nginx/snippets/security-headers.conf
 fi

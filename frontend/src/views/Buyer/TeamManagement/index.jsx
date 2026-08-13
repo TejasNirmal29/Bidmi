@@ -13,7 +13,7 @@ import {
   Typography,
   message,
 } from "antd";
-import { PlusOutlined, MailOutlined, DownloadOutlined } from "@ant-design/icons";
+import { PlusOutlined, MailOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import Modal from "@components/common/Modal";
@@ -21,6 +21,7 @@ import { useNotifier } from "@components/NotificationProvider";
 import { BUYER_ROUTES } from "@constants/buyer";
 import {
   useCreateBuyerTeamMemberMutation,
+  useDeactivateBuyerTeamMemberMutation,
   useGetBuyerTeamQuery,
   useGetMeQuery,
   useSendBuyerTeamPasswordResetMutation,
@@ -30,6 +31,7 @@ import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { rfqOptionsAPI } from "@services/rfqOptionsApi";
 import { canAccessTeamManagement } from "@utils/auth/roles";
 import { formatDateTime } from "@utils/buyer/format";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import { Navigate } from "react-router-dom";
 import {
@@ -59,6 +61,8 @@ export default function BuyerTeamManagementPage() {
     useUpdateBuyerTeamPermissionMutation();
   const [sendResetLink, { isLoading: resetting }] =
     useSendBuyerTeamPasswordResetMutation();
+  const [deactivateMember, { isLoading: removing }] =
+    useDeactivateBuyerTeamMemberMutation();
   const { exporting, runExport } = useExcelExport(downloadBuyerTeamExport, {
     successMessage: "Team roster exported",
     successDescription: "Excel file includes roles, activity, and contact details.",
@@ -98,6 +102,22 @@ export default function BuyerTeamManagementPage() {
     try {
       await sendResetLink({ id: memberId }).unwrap();
       message.success("Invite link sent");
+    } catch (error) {
+      message.error(Helpers.errorHandler(error?.data ?? error));
+    }
+  };
+
+  const handleRemoveMember = async (record) => {
+    const ok = await confirmDeleteSoft({
+      title: "Remove team member?",
+      content: `${record.name} will lose access immediately. This cannot be undone.`,
+      okText: "Remove",
+    });
+    if (!ok) return;
+    try {
+      await deactivateMember({ id: record.id }).unwrap();
+      message.success("Team member removed");
+      refetch();
     } catch (error) {
       message.error(Helpers.errorHandler(error?.data ?? error));
     }
@@ -180,29 +200,44 @@ export default function BuyerTeamManagementPage() {
       {
         title: "Actions",
         key: "actions",
-        render: (_, record) =>
-          canShowSendInvite(record) && record.id !== profile?.id ? (
-            <Popconfirm
-              title="Send invite email?"
-              description="Emails a password setup link to this team member."
-              onConfirm={() => handleResetLink(record.id)}
-              okText="Send"
-              cancelText="Cancel"
-            >
+        render: (_, record) => {
+          if (record.id === profile?.id || !canManage || !record.isActive) {
+            return "—";
+          }
+          return (
+            <Space size={4} wrap>
+              {canShowSendInvite(record) ? (
+                <Popconfirm
+                  title="Send invite email?"
+                  description="Emails a password setup link to this team member."
+                  onConfirm={() => handleResetLink(record.id)}
+                  okText="Send"
+                  cancelText="Cancel"
+                >
+                  <Button
+                    size="small"
+                    icon={<MailOutlined />}
+                    loading={resetting}
+                  >
+                    {getSendInviteLabel(record)}
+                  </Button>
+                </Popconfirm>
+              ) : null}
               <Button
                 size="small"
-                icon={<MailOutlined />}
-                loading={resetting}
+                danger
+                icon={<DeleteOutlined />}
+                loading={removing}
+                onClick={() => handleRemoveMember(record)}
               >
-                {getSendInviteLabel(record)}
+                Remove
               </Button>
-            </Popconfirm>
-          ) : (
-            "—"
-          ),
+            </Space>
+          );
+        },
       },
     ],
-    [canManage, profile?.id, roleOptions, resetting, updating],
+    [canManage, profile?.id, roleOptions, resetting, updating, removing],
   );
 
   if (!skipQuery && profile && !canManage) {

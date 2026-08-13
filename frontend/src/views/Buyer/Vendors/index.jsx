@@ -14,7 +14,7 @@ import {
   Space,
   Typography,
 } from "antd";
-import { MailOutlined, PlusOutlined, DownloadOutlined } from "@ant-design/icons";
+import { MailOutlined, PlusOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -24,11 +24,13 @@ import validators, { VENDOR_CATEGORIES } from "@services/validators";
 import { BUYER_ROUTES } from "@constants/buyer";
 import {
   useCreateVendorMutation,
+  useDeactivateVendorMutation,
   useListVendorsQuery,
   useSendVendorLoginInviteMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import Helpers from "@helpers/common";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   InviteStatusTag,
   canShowSendInvite,
@@ -59,7 +61,7 @@ function buildFieldErrors(errors) {
 
 export default function BuyerVendors() {
   const notify = useNotifier();
-  const { skipQuery, canManageVendors } = useBuyerAuth();
+  const { skipQuery, canManageVendors, canAdminRfqActions } = useBuyerAuth();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const { data: vendorData, isLoading: vendorsLoading, refetch } =
@@ -69,6 +71,8 @@ export default function BuyerVendors() {
   const [createVendor, { isLoading: creating }] = useCreateVendorMutation();
   const [sendLoginInvite, { isLoading: inviting }] =
     useSendVendorLoginInviteMutation();
+  const [deactivateVendor, { isLoading: deactivating }] =
+    useDeactivateVendorMutation();
   const { exporting, runExport } = useExcelExport(downloadVendorsExport, {
     successMessage: "Vendor directory exported",
     successDescription: "Excel file includes contact, status, and PO metrics.",
@@ -76,6 +80,25 @@ export default function BuyerVendors() {
 
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
+
+  const handleDeactivate = async (record) => {
+    const ok = await confirmDeleteSoft({
+      title: "Remove this vendor?",
+      content: `${record.name || record.tradingName} will be deactivated and lose portal access. This cannot be undone from the directory.`,
+      okText: "Remove",
+    });
+    if (!ok) return;
+    try {
+      await deactivateVendor(record.id).unwrap();
+      notify("success", { message: "Vendor removed" });
+      refetch();
+    } catch (error) {
+      notify("error", {
+        message: "Failed to remove vendor",
+        description: Helpers.errorHandler(error?.data ?? error),
+      });
+    }
+  };
 
   const stats = useMemo(() => {
     const totalBusiness = vendors.reduce(
@@ -181,35 +204,55 @@ export default function BuyerVendors() {
             {
               title: "Actions",
               key: "actions",
-              render: (_, record) =>
-                canShowSendInvite(record) ? (
-                  <Popconfirm
-                    title={
-                      getSendInviteLabel(record) === "Send Invite"
-                        ? "Send login invite?"
-                        : "Resend login invite?"
-                    }
-                    description="Emails a password setup link to the vendor contact."
-                    onConfirm={() => handleSendInvite(record.id)}
-                    okText="Send"
-                    cancelText="Cancel"
-                  >
+              render: (_, record) => (
+                <Space size={4} wrap>
+                  {canShowSendInvite(record) ? (
+                    <Popconfirm
+                      title={
+                        getSendInviteLabel(record) === "Send Invite"
+                          ? "Send login invite?"
+                          : "Resend login invite?"
+                      }
+                      description="Emails a password setup link to the vendor contact."
+                      onConfirm={() => handleSendInvite(record.id)}
+                      okText="Send"
+                      cancelText="Cancel"
+                    >
+                      <Button
+                        size="small"
+                        icon={<MailOutlined />}
+                        loading={inviting}
+                      >
+                        {getSendInviteLabel(record)}
+                      </Button>
+                    </Popconfirm>
+                  ) : null}
+                  {canAdminRfqActions ? (
                     <Button
                       size="small"
-                      icon={<MailOutlined />}
-                      loading={inviting}
+                      danger
+                      icon={<DeleteOutlined />}
+                      loading={deactivating}
+                      onClick={() => handleDeactivate(record)}
                     >
-                      {getSendInviteLabel(record)}
+                      Remove
                     </Button>
-                  </Popconfirm>
-                ) : (
-                  "—"
-                ),
+                  ) : null}
+                  {!canShowSendInvite(record) && !canAdminRfqActions
+                    ? "—"
+                    : null}
+                </Space>
+              ),
             },
           ]
         : []),
     ],
-    [canManageVendors, inviting],
+    [
+      canManageVendors,
+      canAdminRfqActions,
+      inviting,
+      deactivating,
+    ],
   );
 
   const handleOpen = () => {

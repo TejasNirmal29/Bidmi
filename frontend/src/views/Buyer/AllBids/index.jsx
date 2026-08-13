@@ -10,7 +10,12 @@ import {
   Badge,
   Typography,
 } from "antd";
-import { PlusCircleOutlined, MessageOutlined, DownloadOutlined } from "@ant-design/icons";
+import {
+  PlusCircleOutlined,
+  MessageOutlined,
+  DownloadOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -27,9 +32,16 @@ import {
   RFQ_CATEGORIES,
   RFQ_STATUS,
 } from "@constants/buyer";
-import { useListRfqsQuery, useListAllNegotiationsQuery } from "@redux/features/bid/bidApi";
+import {
+  useListRfqsQuery,
+  useListAllNegotiationsQuery,
+  useDeleteRfqMutation,
+} from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { formatDate } from "@utils/buyer/format";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
+import Helpers from "@helpers/common";
+import { useNotifier } from "@components/NotificationProvider";
 import { downloadAllBidsExport } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
 
@@ -42,18 +54,41 @@ const STATUS_OPTIONS = Object.entries(RFQ_STATUS).map(([value, meta]) => ({
 
 export default function AllBids() {
   const navigate = useNavigate();
-  const { skipQuery, canCreateRfq } = useBuyerAuth();
+  const notify = useNotifier();
+  const { skipQuery, canCreateRfq, canAdminRfqActions } = useBuyerAuth();
   const [tab, setTab] = useState("ongoing");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(undefined);
   const [categoryFilter, setCategoryFilter] = useState(undefined);
+  const [deleteRfq, { isLoading: deleting }] = useDeleteRfqMutation();
 
   const handleDebouncedSearch = useCallback((value) => {
     setSearch(value);
     setPage(1);
   }, []);
+
+  const handleDeleteDraft = useCallback(
+    async (record) => {
+      const ok = await confirmDeleteSoft({
+        title: "Delete this RFQ?",
+        content: `${record.rfqCode} will be permanently deleted. This cannot be undone.`,
+        okText: "Delete",
+      });
+      if (!ok) return;
+      try {
+        await deleteRfq(record.id).unwrap();
+        notify("success", { message: "RFQ deleted" });
+      } catch (err) {
+        notify("error", {
+          message: "Delete failed",
+          description: Helpers.errorHandler(err?.data ?? err),
+        });
+      }
+    },
+    [deleteRfq, notify],
+  );
 
   const { exporting, runExport: runExportAll } = useExcelExport(downloadAllBidsExport, {
     successMessage: "All bids exported",
@@ -152,8 +187,39 @@ export default function AllBids() {
         key: "status",
         render: (status) => <StatusBadge status={status} />,
       },
+      {
+        title: "Actions",
+        key: "actions",
+        width: 160,
+        render: (_, record) => (
+          <Space size={4}>
+            <Button
+              type="link"
+              size="small"
+              onClick={() => navigate(BUYER_ROUTES.bidDetail(record.id))}
+            >
+              Open
+            </Button>
+            {canAdminRfqActions && record.status === "DRAFT" ? (
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                loading={deleting}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleDeleteDraft(record);
+                }}
+              >
+                Delete
+              </Button>
+            ) : null}
+          </Space>
+        ),
+      },
     ],
-    [],
+    [canAdminRfqActions, deleting, handleDeleteDraft, navigate],
   );
 
   return (

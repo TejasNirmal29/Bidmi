@@ -42,6 +42,14 @@ router.post(
   purchaseOrderController.issuePurchaseOrder,
 );
 router.post(
+  "/purchase-orders/:id/cancel",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  purchaseOrderController.cancelPurchaseOrder,
+);
+router.post(
   "/purchase-orders/:id/acknowledge",
   authenticate,
   requireVendor,

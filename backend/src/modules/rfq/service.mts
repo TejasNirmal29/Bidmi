@@ -69,7 +69,8 @@ function emitRfqSocketEvent(
     | typeof SOCKET_EVENTS.RFQ_UPDATED
     | typeof SOCKET_EVENTS.RFQ_CLOSED
     | typeof SOCKET_EVENTS.RFQ_AWARDED
-    | typeof SOCKET_EVENTS.RFQ_CANCELLED,
+    | typeof SOCKET_EVENTS.RFQ_CANCELLED
+    | typeof SOCKET_EVENTS.RFQ_DELETED,
 ): void {
   rfqRealtimeFire(event, {
     rfqId,
@@ -778,6 +779,41 @@ class RfqService {
     emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_CANCELLED);
 
     return updated;
+  }
+
+  async deleteRfq(id: string, actor: JWTPayload, ip?: string) {
+    assertAdmin(actor);
+    const rfq = await rfqRepository.findById(id);
+    if (!rfq) throw new AppError("RFQ not found", 404);
+    if (rfq.status !== "DRAFT") {
+      throw new AppError(
+        "Only DRAFT RFQs can be permanently deleted. Cancel published RFQs instead.",
+        400,
+      );
+    }
+
+    const poCount = await prisma.purchaseOrder.count({ where: { rfqId: id } });
+    if (poCount > 0) {
+      throw new AppError(
+        "Cannot delete RFQ that has purchase orders",
+        400,
+      );
+    }
+
+    emitRfqSocketEvent(id, rfq, SOCKET_EVENTS.RFQ_DELETED);
+
+    const deleted = await rfqRepository.deleteHard(id);
+
+    auditFire({
+      entityType: "Rfq",
+      entityId: id,
+      action: AUDIT.RFQ_DELETED,
+      performedByUserId: actor.sub,
+      description: `${rfq.rfqCode} permanently deleted by ${actor.name}`,
+      ipAddress: ip,
+    });
+
+    return deleted;
   }
 
   async inviteVendor(

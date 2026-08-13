@@ -3,7 +3,7 @@ import { Navigate, Routes, Route } from "react-router-dom";
 import { useSelector } from "react-redux";
 import routes from "./routes";
 import NoMatch from "@views/NoMatch";
-import { getLoginPathForRole } from "@utils/auth/roles";
+import { getHomePathForRole, getLoginPathForRole } from "@utils/auth/roles";
 
 function Navigation() {
   const { accessToken, user } = useSelector((state) => state.auth);
@@ -21,7 +21,7 @@ function Navigation() {
                   token={accessToken}
                   userRole={user?.role}
                   requiredRole={Page.role}
-                  path={Page.loginPath ?? "/auth/buyer-login"}
+                  loginPath={Page.loginPath ?? "/auth/buyer-login"}
                 >
                   <Page.component />
                 </ProtectedRoute>
@@ -40,15 +40,14 @@ function Navigation() {
 
 export default Navigation;
 
-const ProtectedRoute = ({ children, token, userRole, requiredRole, path }) => {
+const ProtectedRoute = ({ children, token, userRole, requiredRole, loginPath }) => {
   if (!token) {
-    return <Navigate to={path} replace />;
+    return <Navigate to={loginPath} replace />;
   }
 
   if (requiredRole && userRole?.toUpperCase?.() !== requiredRole) {
-    return (
-      <Navigate to={getLoginPathForRole(userRole)} replace />
-    );
+    // Authenticated but wrong portal — send to their own home, not the other login.
+    return <Navigate to={getHomePathForRole(userRole) || getLoginPathForRole(userRole)} replace />;
   }
 
   return children;

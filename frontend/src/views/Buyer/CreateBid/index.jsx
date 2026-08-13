@@ -33,6 +33,7 @@ import dayjs from "dayjs";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import { useNotifier } from "@components/NotificationProvider";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   BUYER_ROUTES,
   RFQ_CATEGORIES,
@@ -698,11 +699,17 @@ export default function CreateBid() {
                   type="text"
                   danger
                   icon={<DeleteOutlined />}
-                  onClick={() =>
+                  onClick={async () => {
+                    const ok = await confirmDeleteSoft({
+                      title: "Remove this line item?",
+                      content: "This line will be removed from the RFQ draft.",
+                      okText: "Remove",
+                    });
+                    if (!ok) return;
                     setLineItems((prev) =>
                       prev.filter((row) => row.key !== item.key),
-                    )
-                  }
+                    );
+                  }}
                 />
               )}
             </Flex>

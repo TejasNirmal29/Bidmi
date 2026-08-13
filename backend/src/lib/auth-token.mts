@@ -15,6 +15,32 @@ export class AuthTokenError extends Error {
   }
 }
 
+/** Short-TTL cache: tokenVersion rarely changes; avoids DB on every request. */
+const TOKEN_VERSION_TTL_MS = 5_000;
+const tokenVersionCache = new Map<
+  string,
+  { version: number | null; expiresAt: number }
+>();
+
+async function getCachedTokenVersion(userId: string): Promise<number | null> {
+  const now = Date.now();
+  const hit = tokenVersionCache.get(userId);
+  if (hit && hit.expiresAt > now) return hit.version;
+
+  const version = await authRepository.getTokenVersion(userId);
+  tokenVersionCache.set(userId, {
+    version,
+    expiresAt: now + TOKEN_VERSION_TTL_MS,
+  });
+  return version;
+}
+
+/** Call after logout / permission change so revocation is immediate. */
+export function invalidateTokenVersionCache(userId?: string): void {
+  if (userId) tokenVersionCache.delete(userId);
+  else tokenVersionCache.clear();
+}
+
 export async function authenticateAccessToken(
   token: string | undefined | null,
 ): Promise<JWTPayload> {
@@ -47,7 +73,7 @@ export async function authenticateAccessToken(
     );
   }
 
-  const dbTokenVersion = await authRepository.getTokenVersion(decoded.sub);
+  const dbTokenVersion = await getCachedTokenVersion(decoded.sub);
   if (dbTokenVersion === null || dbTokenVersion !== decoded.tokenVersion) {
     throw new AuthTokenError(
       "Unauthorized: Session expired or revoked",

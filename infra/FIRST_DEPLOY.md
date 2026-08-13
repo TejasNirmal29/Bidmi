@@ -30,7 +30,11 @@ After the first CI deploy copies nginx scripts:
 cd /opt/bidmi && sudo ./scripts/configure-nginx.sh
 ```
 
-Never expand sudoers for `deploy` to `ALL`. Bidmi is single-slot (fixed ports 3004/8004); no flip sudoers file.
+Do not expand sudoers for `deploy` to `ALL`. Bidmi is single-slot (fixed ports 3004/8004); no flip sudoers file.
+
+## Nginx rate limits
+
+`configure-nginx.sh` installs `nginx/conf.d/bidmi-rate-limits.conf` (zones: `general`, `assets`, `auth`, `api`) required by `sites-available/bidmi.conf`.
 
 ## Secrets hygiene
 

@@ -18,6 +18,7 @@ import {
 import useUpload from "@hooks/useUpload";
 import { VENDOR_DOCUMENT_TYPES } from "@contracts/vendor";
 import { formatDateTime } from "@utils/buyer/format";
+import { confirmDeleteSoft } from "@utils/confirmDelete";
 import { resolveUploadUrl } from "@utils/documents";
 
 const { Dragger } = Upload;
@@ -101,7 +102,14 @@ export default function VendorProfileDocuments({
                       danger
                       icon={<DeleteOutlined />}
                       loading={deletingId === existing.id}
-                      onClick={() => onDelete({ vendorId, id: existing.id })}
+                      onClick={async () => {
+                        const ok = await confirmDeleteSoft({
+                          title: "Remove this document?",
+                          content: `Delete “${existing.displayName}”? This cannot be undone.`,
+                        });
+                        if (!ok) return;
+                        onDelete({ vendorId, id: existing.id });
+                      }}
                     >
                       Remove
                     </Button>

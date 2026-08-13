@@ -109,7 +109,11 @@ export function buildDocumentChecklist(
 
 export function resolveIsTechnicalForDocumentType(
   documentType: string,
-  requirements: DocumentRequirementRow[],
+  requirements: Array<{
+    audience?: string;
+    documentType?: string;
+    isTechnical?: boolean;
+  }>,
 ): boolean {
   const match = requirements.find(
     (r) =>

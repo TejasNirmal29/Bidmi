@@ -19,7 +19,12 @@
   --radius-lg: 20px;
   --text-muted: #666666;
   --border-subtle: #e8edf2;
-  --font-family: "Times New Roman", Times, serif;
+  /* Apple-like serif: New York on Apple devices, Times New Roman elsewhere */
+  --font-family: ui-serif, "New York", "Times New Roman", Times, Georgia, serif;
+  --font-body-size: 16px;
+  --font-body-leading: 1.47;
+  --font-title-tracking: -0.022em;
+  --font-body-tracking: -0.003em;
 }
 
 html,
@@ -28,6 +33,13 @@ body {
   min-height: 100dvh;
   overflow-x: hidden;
   font-family: var(--font-family) !important;
+  font-size: var(--font-body-size);
+  line-height: var(--font-body-leading);
+  letter-spacing: var(--font-body-tracking);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
 html.scroll-locked,
@@ -47,6 +59,21 @@ body {
   padding: 0;
   margin: 0;
   font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+.ant-typography h1,
+.ant-typography h2,
+.ant-typography h3,
+.ant-typography h4,
+.ant-page-header-heading-title {
+  letter-spacing: var(--font-title-tracking);
+  font-weight: 600;
+  text-wrap: balance;
 }
 
 a {

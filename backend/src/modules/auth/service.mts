@@ -271,12 +271,54 @@ class AuthService {
     void AuditService.log({
       action: AUDIT.PASSWORD_RESET_REQUESTED,
       entityType: "User",
-      entityId: member.id,
+      entityId: buyerId,
       performedByUserId,
-      description: `Password reset link sent for ${member.email}`,
+      description: `Password reset / invite link sent to ${member.email}`,
       ipAddress: meta.ip,
       userAgent: meta.ua,
     });
+  }
+
+  async deactivateBuyerTeamMember(
+    buyerId: string,
+    meta: { ip?: string; ua?: string },
+    performedByUserId: string,
+  ) {
+    if (buyerId === performedByUserId) {
+      throw new AppError("You cannot remove your own account", 400);
+    }
+
+    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    if (!member) throw new AppError("Buyer team member not found", 404);
+    if (!member.isActive) {
+      throw new AppError("Team member is already inactive", 400);
+    }
+
+    if (member.buyerPermission === "PROCUREMENT_ADMIN") {
+      const remainingAdmins =
+        await authRepository.countActiveBuyerAdmins(buyerId);
+      if (remainingAdmins < 1) {
+        throw new AppError("At least one active buyer admin is required", 400);
+      }
+    }
+
+    const updated = await authRepository.deactivateBuyerTeamMember(buyerId);
+    const { invalidateTokenVersionCache } = await import(
+      "@/lib/auth-token.mts"
+    );
+    invalidateTokenVersionCache(buyerId);
+
+    void AuditService.log({
+      action: AUDIT.USER_UPDATED,
+      entityType: "User",
+      entityId: buyerId,
+      performedByUserId,
+      description: `Buyer team member deactivated: ${member.email}`,
+      ipAddress: meta.ip,
+      userAgent: meta.ua,
+    });
+
+    return updated;
   }
 
   async buyerLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {

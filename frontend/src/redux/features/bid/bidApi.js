@@ -34,6 +34,15 @@ export const bidApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: "Vendors", id: "LIST" }],
     }),
 
+    deactivateVendor: builder.mutation({
+      query: (vendorId) => ({
+        url: `/bid/vendors/${vendorId}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Vendors", id: "LIST" }],
+    }),
+
     // ── RFQs ──────────────────────────────────────────────────────────────────
     listRfqs: builder.query({
       query: (params = {}) => ({
@@ -154,6 +163,29 @@ export const bidApi = baseApi.injectEndpoints({
       ],
     }),
 
+    deleteRfq: builder.mutation({
+      query: (id) => ({
+        url: `/bid/rfqs/${id}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, id) => [
+        { type: "Rfq", id },
+        { type: "Rfqs", id: "LIST" },
+      ],
+    }),
+
+    deleteRfqAttachment: builder.mutation({
+      query: ({ rfqId, id }) => ({
+        url: `/bid/rfqs/${rfqId}/attachments/${id}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+      ],
+    }),
+
     inviteVendor: builder.mutation({
       query: ({ rfqId, vendorId }) => ({
         url: `/bid/rfqs/${rfqId}/invite-vendor`,
@@ -208,6 +240,20 @@ export const bidApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _err, id) => [
         { type: "PurchaseOrders", id },
+        { type: "Rfqs", id: "LIST" },
+      ],
+    }),
+
+    cancelPurchaseOrder: builder.mutation({
+      query: (id) => ({
+        url: `/bid/purchase-orders/${id}/cancel`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, id) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
         { type: "Rfqs", id: "LIST" },
       ],
     }),
@@ -743,6 +789,7 @@ export const {
   useListVendorsQuery,
   useCreateVendorMutation,
   useSendVendorLoginInviteMutation,
+  useDeactivateVendorMutation,
   useListRfqsQuery,
   useLazyListRfqsQuery,
   useGetRfqQuery,
@@ -754,12 +801,15 @@ export const {
   useCloseRfqMutation,
   useAwardRfqMutation,
   useCancelRfqMutation,
+  useDeleteRfqMutation,
+  useDeleteRfqAttachmentMutation,
   useInviteVendorMutation,
   useAnswerClarificationMutation,
   useGetQuotationQuery,
   useGetPurchaseOrderQuery,
   useGeneratePurchaseOrderMutation,
   useIssuePurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
   useAcknowledgePurchaseOrderMutation,
   useMarkPurchaseOrderDeliveredMutation,
   useListAuditLogsQuery,

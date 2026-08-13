@@ -72,6 +72,7 @@ export const AUDIT = {
   RFQ_PUBLISHED: "Rfq.Published",
   RFQ_OPENED: "Rfq.Opened",
   RFQ_CANCELLED: "Rfq.Cancelled",
+  RFQ_DELETED: "Rfq.Deleted",
   RFQ_AWARDED: "Rfq.Awarded",
   RFQ_CLOSED: "Rfq.Closed",
   RFQ_MOVED_TO_EVALUATION: "Rfq.MovedToEvaluation",
