@@ -34,6 +34,16 @@ export const authApi = baseApi.injectEndpoints({
       invalidatesTags: ["BuyerTeam", "User"],
     }),
 
+    updateBuyerTeamMember: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/auth/buyer-team/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BuyerTeam", "User"],
+    }),
+
     sendBuyerTeamPasswordReset: builder.mutation({
       query: ({ id }) => ({
         url: `/auth/buyer-team/${id}/reset-password`,
@@ -96,6 +106,7 @@ export const {
   useLazyGetMeQuery,
   useGetBuyerTeamQuery,
   useUpdateBuyerTeamPermissionMutation,
+  useUpdateBuyerTeamMemberMutation,
   useSendBuyerTeamPasswordResetMutation,
   useCreateBuyerTeamMemberMutation,
   useDeactivateBuyerTeamMemberMutation,

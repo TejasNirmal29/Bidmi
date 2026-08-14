@@ -29,6 +29,7 @@ export type AggregateRfq = {
 export type RfqAvgAggregateOutputType = {
   negotiationMaxRounds: number | null
   awardedAmount: runtime.Decimal | null
+  budgetAmount: runtime.Decimal | null
   technicalScoreWeight: number | null
   commercialScoreWeight: number | null
   currentBidRound: number | null
@@ -38,6 +39,7 @@ export type RfqAvgAggregateOutputType = {
 export type RfqSumAggregateOutputType = {
   negotiationMaxRounds: number | null
   awardedAmount: runtime.Decimal | null
+  budgetAmount: runtime.Decimal | null
   technicalScoreWeight: number | null
   commercialScoreWeight: number | null
   currentBidRound: number | null
@@ -70,6 +72,7 @@ export type RfqMinAggregateOutputType = {
   commercialUnsealedAt: Date | null
   awardedVendorId: string | null
   awardedAmount: runtime.Decimal | null
+  budgetAmount: runtime.Decimal | null
   awardNotes: string | null
   evaluationCompletedAt: Date | null
   rankingsApprovedAt: Date | null
@@ -79,6 +82,7 @@ export type RfqMinAggregateOutputType = {
   commercialScoreWeight: number | null
   currentBidRound: number | null
   maxBidRounds: number | null
+  leaderboardEnabled: boolean | null
   commercialComparisonMode: string | null
   createdById: string | null
   createdAt: Date | null
@@ -111,6 +115,7 @@ export type RfqMaxAggregateOutputType = {
   commercialUnsealedAt: Date | null
   awardedVendorId: string | null
   awardedAmount: runtime.Decimal | null
+  budgetAmount: runtime.Decimal | null
   awardNotes: string | null
   evaluationCompletedAt: Date | null
   rankingsApprovedAt: Date | null
@@ -120,6 +125,7 @@ export type RfqMaxAggregateOutputType = {
   commercialScoreWeight: number | null
   currentBidRound: number | null
   maxBidRounds: number | null
+  leaderboardEnabled: boolean | null
   commercialComparisonMode: string | null
   createdById: string | null
   createdAt: Date | null
@@ -152,6 +158,7 @@ export type RfqCountAggregateOutputType = {
   commercialUnsealedAt: number
   awardedVendorId: number
   awardedAmount: number
+  budgetAmount: number
   awardNotes: number
   evaluationCompletedAt: number
   rankingsApprovedAt: number
@@ -161,6 +168,7 @@ export type RfqCountAggregateOutputType = {
   commercialScoreWeight: number
   currentBidRound: number
   maxBidRounds: number
+  leaderboardEnabled: number
   commercialComparisonMode: number
   createdById: number
   createdAt: number
@@ -172,6 +180,7 @@ export type RfqCountAggregateOutputType = {
 export type RfqAvgAggregateInputType = {
   negotiationMaxRounds?: true
   awardedAmount?: true
+  budgetAmount?: true
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
@@ -181,6 +190,7 @@ export type RfqAvgAggregateInputType = {
 export type RfqSumAggregateInputType = {
   negotiationMaxRounds?: true
   awardedAmount?: true
+  budgetAmount?: true
   technicalScoreWeight?: true
   commercialScoreWeight?: true
   currentBidRound?: true
@@ -213,6 +223,7 @@ export type RfqMinAggregateInputType = {
   commercialUnsealedAt?: true
   awardedVendorId?: true
   awardedAmount?: true
+  budgetAmount?: true
   awardNotes?: true
   evaluationCompletedAt?: true
   rankingsApprovedAt?: true
@@ -222,6 +233,7 @@ export type RfqMinAggregateInputType = {
   commercialScoreWeight?: true
   currentBidRound?: true
   maxBidRounds?: true
+  leaderboardEnabled?: true
   commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
@@ -254,6 +266,7 @@ export type RfqMaxAggregateInputType = {
   commercialUnsealedAt?: true
   awardedVendorId?: true
   awardedAmount?: true
+  budgetAmount?: true
   awardNotes?: true
   evaluationCompletedAt?: true
   rankingsApprovedAt?: true
@@ -263,6 +276,7 @@ export type RfqMaxAggregateInputType = {
   commercialScoreWeight?: true
   currentBidRound?: true
   maxBidRounds?: true
+  leaderboardEnabled?: true
   commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
@@ -295,6 +309,7 @@ export type RfqCountAggregateInputType = {
   commercialUnsealedAt?: true
   awardedVendorId?: true
   awardedAmount?: true
+  budgetAmount?: true
   awardNotes?: true
   evaluationCompletedAt?: true
   rankingsApprovedAt?: true
@@ -304,6 +319,7 @@ export type RfqCountAggregateInputType = {
   commercialScoreWeight?: true
   currentBidRound?: true
   maxBidRounds?: true
+  leaderboardEnabled?: true
   commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
@@ -423,6 +439,7 @@ export type RfqGroupByOutputType = {
   commercialUnsealedAt: Date | null
   awardedVendorId: string | null
   awardedAmount: runtime.Decimal | null
+  budgetAmount: runtime.Decimal | null
   awardNotes: string | null
   evaluationCompletedAt: Date | null
   rankingsApprovedAt: Date | null
@@ -432,6 +449,7 @@ export type RfqGroupByOutputType = {
   commercialScoreWeight: number
   currentBidRound: number
   maxBidRounds: number | null
+  leaderboardEnabled: boolean
   commercialComparisonMode: string
   createdById: string
   createdAt: Date
@@ -487,6 +505,7 @@ export type RfqWhereInput = {
   commercialUnsealedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   awardedVendorId?: Prisma.StringNullableFilter<"Rfq"> | string | null
   awardedAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.StringNullableFilter<"Rfq"> | string | null
   evaluationCompletedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
@@ -496,6 +515,7 @@ export type RfqWhereInput = {
   commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntFilter<"Rfq"> | number
   maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -545,6 +565,7 @@ export type RfqOrderByWithRelationInput = {
   commercialUnsealedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   awardedVendorId?: Prisma.SortOrderInput | Prisma.SortOrder
   awardedAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   awardNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   evaluationCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingsApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -554,6 +575,7 @@ export type RfqOrderByWithRelationInput = {
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
   maxBidRounds?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaderboardEnabled?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -606,6 +628,7 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   commercialUnsealedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   awardedVendorId?: Prisma.StringNullableFilter<"Rfq"> | string | null
   awardedAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.StringNullableFilter<"Rfq"> | string | null
   evaluationCompletedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
@@ -615,6 +638,7 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntFilter<"Rfq"> | number
   maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -664,6 +688,7 @@ export type RfqOrderByWithAggregationInput = {
   commercialUnsealedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   awardedVendorId?: Prisma.SortOrderInput | Prisma.SortOrder
   awardedAmount?: Prisma.SortOrderInput | Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   awardNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   evaluationCompletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingsApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -673,6 +698,7 @@ export type RfqOrderByWithAggregationInput = {
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
   maxBidRounds?: Prisma.SortOrderInput | Prisma.SortOrder
+  leaderboardEnabled?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -713,6 +739,7 @@ export type RfqScalarWhereWithAggregatesInput = {
   commercialUnsealedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
   awardedVendorId?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   awardedAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.DecimalNullableWithAggregatesFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   evaluationCompletedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
   rankingsApprovedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
@@ -722,6 +749,7 @@ export type RfqScalarWhereWithAggregatesInput = {
   commercialScoreWeight?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
   maxBidRounds?: Prisma.IntNullableWithAggregatesFilter<"Rfq"> | number | null
+  leaderboardEnabled?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   createdById?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Rfq"> | Date | string
@@ -753,6 +781,7 @@ export type RfqCreateInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -761,6 +790,7 @@ export type RfqCreateInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -809,6 +839,7 @@ export type RfqUncheckedCreateInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -818,6 +849,7 @@ export type RfqUncheckedCreateInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -863,6 +895,7 @@ export type RfqUpdateInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -871,6 +904,7 @@ export type RfqUpdateInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -919,6 +953,7 @@ export type RfqUncheckedUpdateInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -928,6 +963,7 @@ export type RfqUncheckedUpdateInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -974,6 +1010,7 @@ export type RfqCreateManyInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -983,6 +1020,7 @@ export type RfqCreateManyInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -1014,6 +1052,7 @@ export type RfqUpdateManyMutationInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1022,6 +1061,7 @@ export type RfqUpdateManyMutationInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1053,6 +1093,7 @@ export type RfqUncheckedUpdateManyInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1062,6 +1103,7 @@ export type RfqUncheckedUpdateManyInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1104,6 +1146,7 @@ export type RfqCountOrderByAggregateInput = {
   commercialUnsealedAt?: Prisma.SortOrder
   awardedVendorId?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrder
   awardNotes?: Prisma.SortOrder
   evaluationCompletedAt?: Prisma.SortOrder
   rankingsApprovedAt?: Prisma.SortOrder
@@ -1113,6 +1156,7 @@ export type RfqCountOrderByAggregateInput = {
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
   maxBidRounds?: Prisma.SortOrder
+  leaderboardEnabled?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1122,6 +1166,7 @@ export type RfqCountOrderByAggregateInput = {
 export type RfqAvgOrderByAggregateInput = {
   negotiationMaxRounds?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrder
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
@@ -1154,6 +1199,7 @@ export type RfqMaxOrderByAggregateInput = {
   commercialUnsealedAt?: Prisma.SortOrder
   awardedVendorId?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrder
   awardNotes?: Prisma.SortOrder
   evaluationCompletedAt?: Prisma.SortOrder
   rankingsApprovedAt?: Prisma.SortOrder
@@ -1163,6 +1209,7 @@ export type RfqMaxOrderByAggregateInput = {
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
   maxBidRounds?: Prisma.SortOrder
+  leaderboardEnabled?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1195,6 +1242,7 @@ export type RfqMinOrderByAggregateInput = {
   commercialUnsealedAt?: Prisma.SortOrder
   awardedVendorId?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrder
   awardNotes?: Prisma.SortOrder
   evaluationCompletedAt?: Prisma.SortOrder
   rankingsApprovedAt?: Prisma.SortOrder
@@ -1204,6 +1252,7 @@ export type RfqMinOrderByAggregateInput = {
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
   maxBidRounds?: Prisma.SortOrder
+  leaderboardEnabled?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1213,6 +1262,7 @@ export type RfqMinOrderByAggregateInput = {
 export type RfqSumOrderByAggregateInput = {
   negotiationMaxRounds?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
+  budgetAmount?: Prisma.SortOrder
   technicalScoreWeight?: Prisma.SortOrder
   commercialScoreWeight?: Prisma.SortOrder
   currentBidRound?: Prisma.SortOrder
@@ -1590,6 +1640,7 @@ export type RfqCreateWithoutCreatedByInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -1598,6 +1649,7 @@ export type RfqCreateWithoutCreatedByInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1645,6 +1697,7 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -1654,6 +1707,7 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1708,6 +1762,7 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -1716,6 +1771,7 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1763,6 +1819,7 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -1771,6 +1828,7 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -1846,6 +1904,7 @@ export type RfqScalarWhereInput = {
   commercialUnsealedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   awardedVendorId?: Prisma.StringNullableFilter<"Rfq"> | string | null
   awardedAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.StringNullableFilter<"Rfq"> | string | null
   evaluationCompletedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
@@ -1855,6 +1914,7 @@ export type RfqScalarWhereInput = {
   commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
   currentBidRound?: Prisma.IntFilter<"Rfq"> | number
   maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -1902,6 +1962,7 @@ export type RfqCreateWithoutAwardedVendorInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -1910,6 +1971,7 @@ export type RfqCreateWithoutAwardedVendorInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1956,6 +2018,7 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -1965,6 +2028,7 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2036,6 +2100,7 @@ export type RfqCreateWithoutLineItemsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2044,6 +2109,7 @@ export type RfqCreateWithoutLineItemsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2091,6 +2157,7 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2100,6 +2167,7 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2160,6 +2228,7 @@ export type RfqUpdateWithoutLineItemsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2168,6 +2237,7 @@ export type RfqUpdateWithoutLineItemsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2215,6 +2285,7 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2224,6 +2295,7 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2268,6 +2340,7 @@ export type RfqCreateWithoutAttachmentsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2276,6 +2349,7 @@ export type RfqCreateWithoutAttachmentsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2323,6 +2397,7 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2332,6 +2407,7 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2392,6 +2468,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2400,6 +2477,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2447,6 +2525,7 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2456,6 +2535,7 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2500,6 +2580,7 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2508,6 +2589,7 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2555,6 +2637,7 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2564,6 +2647,7 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2624,6 +2708,7 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2632,6 +2717,7 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2679,6 +2765,7 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2688,6 +2775,7 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2732,6 +2820,7 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2740,6 +2829,7 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2787,6 +2877,7 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2796,6 +2887,7 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2856,6 +2948,7 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2864,6 +2957,7 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2911,6 +3005,7 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2920,6 +3015,7 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2964,6 +3060,7 @@ export type RfqCreateWithoutBidRoundsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -2972,6 +3069,7 @@ export type RfqCreateWithoutBidRoundsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3019,6 +3117,7 @@ export type RfqUncheckedCreateWithoutBidRoundsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3028,6 +3127,7 @@ export type RfqUncheckedCreateWithoutBidRoundsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -3088,6 +3188,7 @@ export type RfqUpdateWithoutBidRoundsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3096,6 +3197,7 @@ export type RfqUpdateWithoutBidRoundsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3143,6 +3245,7 @@ export type RfqUncheckedUpdateWithoutBidRoundsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3152,6 +3255,7 @@ export type RfqUncheckedUpdateWithoutBidRoundsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3196,6 +3300,7 @@ export type RfqCreateWithoutQuotationsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3204,6 +3309,7 @@ export type RfqCreateWithoutQuotationsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3251,6 +3357,7 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3260,6 +3367,7 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -3320,6 +3428,7 @@ export type RfqUpdateWithoutQuotationsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3328,6 +3437,7 @@ export type RfqUpdateWithoutQuotationsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3375,6 +3485,7 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3384,6 +3495,7 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3428,6 +3540,7 @@ export type RfqCreateWithoutNegotiationsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3436,6 +3549,7 @@ export type RfqCreateWithoutNegotiationsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3483,6 +3597,7 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3492,6 +3607,7 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -3552,6 +3668,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3560,6 +3677,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3607,6 +3725,7 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3616,6 +3735,7 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3660,6 +3780,7 @@ export type RfqCreateWithoutClarificationsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3668,6 +3789,7 @@ export type RfqCreateWithoutClarificationsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3715,6 +3837,7 @@ export type RfqUncheckedCreateWithoutClarificationsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3724,6 +3847,7 @@ export type RfqUncheckedCreateWithoutClarificationsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -3784,6 +3908,7 @@ export type RfqUpdateWithoutClarificationsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3792,6 +3917,7 @@ export type RfqUpdateWithoutClarificationsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3839,6 +3965,7 @@ export type RfqUncheckedUpdateWithoutClarificationsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3848,6 +3975,7 @@ export type RfqUncheckedUpdateWithoutClarificationsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3892,6 +4020,7 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3900,6 +4029,7 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3947,6 +4077,7 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -3956,6 +4087,7 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4016,6 +4148,7 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4024,6 +4157,7 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4071,6 +4205,7 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4080,6 +4215,7 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4124,6 +4260,7 @@ export type RfqCreateWithoutBidRankingsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4132,6 +4269,7 @@ export type RfqCreateWithoutBidRankingsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4179,6 +4317,7 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4188,6 +4327,7 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4248,6 +4388,7 @@ export type RfqUpdateWithoutBidRankingsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4256,6 +4397,7 @@ export type RfqUpdateWithoutBidRankingsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4303,6 +4445,7 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4312,6 +4455,7 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4356,6 +4500,7 @@ export type RfqCreateWithoutBiddingTimerInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4364,6 +4509,7 @@ export type RfqCreateWithoutBiddingTimerInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4411,6 +4557,7 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4420,6 +4567,7 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4480,6 +4628,7 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4488,6 +4637,7 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4535,6 +4685,7 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4544,6 +4695,7 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4588,6 +4740,7 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4596,6 +4749,7 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4643,6 +4797,7 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4652,6 +4807,7 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4712,6 +4868,7 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4720,6 +4877,7 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4767,6 +4925,7 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4776,6 +4935,7 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4820,6 +4980,7 @@ export type RfqCreateWithoutAuditLogsInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4828,6 +4989,7 @@ export type RfqCreateWithoutAuditLogsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4875,6 +5037,7 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -4884,6 +5047,7 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4944,6 +5108,7 @@ export type RfqUpdateWithoutAuditLogsInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4952,6 +5117,7 @@ export type RfqUpdateWithoutAuditLogsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4999,6 +5165,7 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5008,6 +5175,7 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5052,6 +5220,7 @@ export type RfqCreateWithoutActivityFeedInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -5060,6 +5229,7 @@ export type RfqCreateWithoutActivityFeedInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5107,6 +5277,7 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -5116,6 +5287,7 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5176,6 +5348,7 @@ export type RfqUpdateWithoutActivityFeedInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5184,6 +5357,7 @@ export type RfqUpdateWithoutActivityFeedInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5231,6 +5405,7 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5240,6 +5415,7 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5285,6 +5461,7 @@ export type RfqCreateManyCreatedByInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -5294,6 +5471,7 @@ export type RfqCreateManyCreatedByInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5325,6 +5503,7 @@ export type RfqCreateManyRankingsApprovedByInput = {
   commercialUnsealedAt?: Date | string | null
   awardedVendorId?: string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -5333,6 +5512,7 @@ export type RfqCreateManyRankingsApprovedByInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5364,6 +5544,7 @@ export type RfqUpdateWithoutCreatedByInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5372,6 +5553,7 @@ export type RfqUpdateWithoutCreatedByInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5419,6 +5601,7 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5428,6 +5611,7 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5473,6 +5657,7 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5482,6 +5667,7 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5512,6 +5698,7 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5520,6 +5707,7 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5567,6 +5755,7 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5575,6 +5764,7 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5621,6 +5811,7 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5629,6 +5820,7 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5660,6 +5852,7 @@ export type RfqCreateManyAwardedVendorInput = {
   requireTechnicalBid?: boolean
   commercialUnsealedAt?: Date | string | null
   awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: string | null
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
@@ -5669,6 +5862,7 @@ export type RfqCreateManyAwardedVendorInput = {
   commercialScoreWeight?: number
   currentBidRound?: number
   maxBidRounds?: number | null
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5700,6 +5894,7 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5708,6 +5903,7 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5754,6 +5950,7 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5763,6 +5960,7 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5808,6 +6006,7 @@ export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5817,6 +6016,7 @@ export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
   currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
   maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5988,6 +6188,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   commercialUnsealedAt?: boolean
   awardedVendorId?: boolean
   awardedAmount?: boolean
+  budgetAmount?: boolean
   awardNotes?: boolean
   evaluationCompletedAt?: boolean
   rankingsApprovedAt?: boolean
@@ -5997,6 +6198,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
   maxBidRounds?: boolean
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -6047,6 +6249,7 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   commercialUnsealedAt?: boolean
   awardedVendorId?: boolean
   awardedAmount?: boolean
+  budgetAmount?: boolean
   awardNotes?: boolean
   evaluationCompletedAt?: boolean
   rankingsApprovedAt?: boolean
@@ -6056,6 +6259,7 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
   maxBidRounds?: boolean
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -6091,6 +6295,7 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   commercialUnsealedAt?: boolean
   awardedVendorId?: boolean
   awardedAmount?: boolean
+  budgetAmount?: boolean
   awardNotes?: boolean
   evaluationCompletedAt?: boolean
   rankingsApprovedAt?: boolean
@@ -6100,6 +6305,7 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
   maxBidRounds?: boolean
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -6135,6 +6341,7 @@ export type RfqSelectScalar = {
   commercialUnsealedAt?: boolean
   awardedVendorId?: boolean
   awardedAmount?: boolean
+  budgetAmount?: boolean
   awardNotes?: boolean
   evaluationCompletedAt?: boolean
   rankingsApprovedAt?: boolean
@@ -6144,13 +6351,14 @@ export type RfqSelectScalar = {
   commercialScoreWeight?: boolean
   currentBidRound?: boolean
   maxBidRounds?: boolean
+  leaderboardEnabled?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "allowClarifications" | "isBlindBidding" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "technicalScoreWeight" | "commercialScoreWeight" | "currentBidRound" | "maxBidRounds" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
+export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "allowClarifications" | "isBlindBidding" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "budgetAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "technicalScoreWeight" | "commercialScoreWeight" | "currentBidRound" | "maxBidRounds" | "leaderboardEnabled" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
 export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
@@ -6233,6 +6441,10 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     commercialUnsealedAt: Date | null
     awardedVendorId: string | null
     awardedAmount: runtime.Decimal | null
+    /**
+     * Buyer-only planned budget for this RFQ. Hidden from vendors.
+     */
+    budgetAmount: runtime.Decimal | null
     awardNotes: string | null
     evaluationCompletedAt: Date | null
     rankingsApprovedAt: Date | null
@@ -6248,6 +6460,11 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
      * Cap on how many bid rounds (including round 1). NULL = unlimited.
      */
     maxBidRounds: number | null
+    /**
+     * When true, vendors can see the ranking leaderboard after it is published.
+     * Buyers always see rankings regardless of this flag.
+     */
+    leaderboardEnabled: boolean
     /**
      * GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
      */
@@ -6720,6 +6937,7 @@ export interface RfqFieldRefs {
   readonly commercialUnsealedAt: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly awardedVendorId: Prisma.FieldRef<"Rfq", 'String'>
   readonly awardedAmount: Prisma.FieldRef<"Rfq", 'Decimal'>
+  readonly budgetAmount: Prisma.FieldRef<"Rfq", 'Decimal'>
   readonly awardNotes: Prisma.FieldRef<"Rfq", 'String'>
   readonly evaluationCompletedAt: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly rankingsApprovedAt: Prisma.FieldRef<"Rfq", 'DateTime'>
@@ -6729,6 +6947,7 @@ export interface RfqFieldRefs {
   readonly commercialScoreWeight: Prisma.FieldRef<"Rfq", 'Int'>
   readonly currentBidRound: Prisma.FieldRef<"Rfq", 'Int'>
   readonly maxBidRounds: Prisma.FieldRef<"Rfq", 'Int'>
+  readonly leaderboardEnabled: Prisma.FieldRef<"Rfq", 'Boolean'>
   readonly commercialComparisonMode: Prisma.FieldRef<"Rfq", 'String'>
   readonly createdById: Prisma.FieldRef<"Rfq", 'String'>
   readonly createdAt: Prisma.FieldRef<"Rfq", 'DateTime'>

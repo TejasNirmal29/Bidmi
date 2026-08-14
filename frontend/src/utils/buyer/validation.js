@@ -26,6 +26,11 @@ export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
   if (title.length < 5) errors.push("RFQ title must be at least 5 characters");
   if (!form.submissionDeadline) errors.push("Submission deadline is required");
 
+  const budget = Number(form.budgetAmount);
+  if (form.budgetAmount == null || form.budgetAmount === "" || Number.isNaN(budget) || budget < 0) {
+    errors.push("RFQ budget is required");
+  }
+
   if (form.submissionDeadline && dayjs(form.submissionDeadline).isBefore(dayjs())) {
     errors.push("Submission deadline must be in the future");
   }
@@ -33,9 +38,11 @@ export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
   if (
     form.submissionDeadline &&
     form.expectedDelivery &&
-    !dayjs(form.expectedDelivery).isAfter(dayjs(form.submissionDeadline))
+    dayjs(form.expectedDelivery)
+      .startOf("day")
+      .isBefore(dayjs(form.submissionDeadline).startOf("day"))
   ) {
-    errors.push("Expected delivery must be after the submission deadline");
+    errors.push("Expected delivery must be on or after the submission deadline date");
   }
 
   const rfqType = String(form.rfqType ?? RfqType.PRIVATE).toUpperCase();

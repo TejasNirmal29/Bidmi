@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Empty } from "antd";
+import { Card, Button, Empty } from "antd";
+import { EyeOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -54,8 +55,26 @@ export default function VendorPurchaseOrders() {
         key: "status",
         render: (status) => <StatusBadge status={status} />,
       },
+      {
+        title: "Actions",
+        key: "actions",
+        width: 100,
+        render: (_, record) => (
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={(event) => {
+              event.stopPropagation();
+              navigate(VENDOR_ROUTES.purchaseOrderDetail(record.id));
+            }}
+          >
+            View
+          </Button>
+        ),
+      },
     ],
-    [],
+    [navigate],
   );
 
   return (

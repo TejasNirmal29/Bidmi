@@ -176,7 +176,6 @@ function FileIcon({ name }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontSize: 9,
         fontWeight: 700,
         color: info.color,
         flexShrink: 0,
@@ -232,7 +231,7 @@ function TypeUploadZone({ onFiles }) {
       >
         <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
       </svg>
-      <span style={{ fontSize: 12, color: dragging ? T.brand : T.inkSub }}>
+      <span style={{ color: dragging ? T.brand : T.inkSub }}>
         Drop files or{" "}
         <span style={{ color: T.brand, fontWeight: 600 }}>browse</span>
         <span style={{ color: T.inkHint }}>
@@ -626,13 +625,12 @@ export default function DocumentUploads({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontWeight: 600, fontSize: 14, color: T.ink }}>
+          <span style={{ fontWeight: 600, color: T.ink }}>
             {label}
           </span>
           {requiredDocTypes.length > 0 && (
             <span
               style={{
-                fontSize: 11,
                 padding: "2px 8px",
                 borderRadius: 20,
                 background: missing.length > 0 ? T.dangerLight : T.successLight,
@@ -653,7 +651,6 @@ export default function DocumentUploads({
               alignItems: "center",
               gap: 6,
               cursor: "pointer",
-              fontSize: 12,
               color: T.inkSub,
             }}
           >
@@ -698,7 +695,6 @@ export default function DocumentUploads({
             border: `1px solid ${T.danger}30`,
             borderRadius: T.radiusSm,
             padding: "8px 12px",
-            fontSize: 12,
             color: T.danger,
             marginBottom: 12,
             display: "flex",
@@ -777,7 +773,7 @@ export default function DocumentUploads({
                       title="Required"
                     />
                   )}
-                  <span style={{ fontWeight: 600, fontSize: 13, color: T.ink }}>
+                  <span style={{ fontWeight: 600, color: T.ink }}>
                     {type}
                     {isRequired ? (
                       <span style={{ color: T.danger, marginLeft: 2 }}>*</span>
@@ -786,7 +782,6 @@ export default function DocumentUploads({
                   {isRequired && (
                     <span
                       style={{
-                        fontSize: 10,
                         color: isMissing ? T.danger : T.success,
                         fontWeight: 600,
                       }}
@@ -798,7 +793,7 @@ export default function DocumentUploads({
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {hasUploading && (
                     <span
-                      style={{ fontSize: 11, color: T.brand, fontWeight: 600 }}
+                      style={{ color: T.brand, fontWeight: 600 }}
                     >
                       Uploading…
                     </span>
@@ -806,7 +801,6 @@ export default function DocumentUploads({
                   {!hasUploading && files.length > 0 && (
                     <span
                       style={{
-                        fontSize: 11,
                         color: T.success,
                         fontWeight: 600,
                       }}
@@ -837,7 +831,6 @@ export default function DocumentUploads({
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div
                           style={{
-                            fontSize: 12,
                             fontWeight: 500,
                             color: T.ink,
                             overflow: "hidden",
@@ -849,7 +842,6 @@ export default function DocumentUploads({
                         </div>
                         <div
                           style={{
-                            fontSize: 11,
                             color: f.error ? T.danger : T.inkSub,
                           }}
                         >
@@ -904,7 +896,7 @@ export default function DocumentUploads({
               >
                 <TypeUploadZone onFiles={(fl) => handleFiles(type, fl)} />
                 {uploadErrors[type] && (
-                  <div style={{ fontSize: 11, color: T.danger, marginTop: 4 }}>
+                  <div style={{ color: T.danger, marginTop: 4 }}>
                     {uploadErrors[type]}
                   </div>
                 )}
@@ -944,7 +936,6 @@ export default function DocumentUploads({
         <input
           style={{
             flex: 1,
-            fontSize: 13,
             border: "none",
             background: "transparent",
             color: T.ink,
@@ -960,7 +951,6 @@ export default function DocumentUploads({
           onClick={addCustom}
           disabled={!customLabel.trim()}
           style={{
-            fontSize: 12,
             fontWeight: 600,
             padding: "5px 14px",
             borderRadius: T.radiusSm,

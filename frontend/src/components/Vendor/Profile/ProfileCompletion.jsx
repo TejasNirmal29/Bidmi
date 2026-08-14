@@ -36,7 +36,7 @@ export default function ProfileCompletion({ profileCompletion }) {
           <Text type="secondary">Missing to reach a complete profile:</Text>
           {groupedMissing.map((section) => (
             <div key={section.sectionKey} style={{ marginTop: 12 }}>
-              <Text strong style={{ fontSize: 12 }}>
+              <Text strong>
                 {section.sectionLabel}
               </Text>
               <List

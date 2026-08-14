@@ -25,6 +25,7 @@ export default function AuthPageShell({
     <Flex
       align="center"
       justify="center"
+      className="app-typography"
       style={{
         minHeight: "100vh",
         background: `radial-gradient(circle at 50% 0%, ${BRAND} 0%, ${AUTH_DARK} 100%)`,
@@ -47,7 +48,6 @@ export default function AuthPageShell({
             <Text
               style={{
                 color: "#888",
-                fontSize: 13,
                 marginTop: 4,
                 textAlign: "center",
               }}
@@ -61,7 +61,7 @@ export default function AuthPageShell({
 
         {footer && (
           <Flex justify="center" style={{ marginTop: 24 }}>
-            <Text style={{ color: "#bbb", fontSize: 11 }}>
+            <Text style={{ color: "#bbb" }}>
               Powered by <strong>Iravya</strong>
             </Text>
           </Flex>

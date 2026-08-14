@@ -1,29 +1,29 @@
 import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Button,
   Card,
-  Col,
   Empty,
   Flex,
-  Form,
-  Input,
-  InputNumber,
   Popconfirm,
-  Row,
-  Select,
   Space,
   Typography,
 } from "antd";
-import { MailOutlined, PlusOutlined, DownloadOutlined, DeleteOutlined } from "@ant-design/icons";
+import {
+  MailOutlined,
+  PlusOutlined,
+  DownloadOutlined,
+  DeleteOutlined,
+  UploadOutlined,
+  EditOutlined,
+  EyeOutlined,
+} from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
-import Modal from "@components/common/Modal";
 import { useNotifier } from "@components/NotificationProvider";
-import validators, { VENDOR_CATEGORIES } from "@services/validators";
 import { BUYER_ROUTES } from "@constants/buyer";
 import {
-  useCreateVendorMutation,
   useDeactivateVendorMutation,
   useListVendorsQuery,
   useSendVendorLoginInviteMutation,
@@ -37,6 +37,7 @@ import {
   getSendInviteLabel,
   isVendorActive,
 } from "@utils/onboarding.jsx";
+import { formatCurrency } from "@utils/buyer/format";
 import { downloadVendorsExport } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
 
@@ -52,23 +53,18 @@ function vendorBusinessValue(vendor) {
   return Number.isFinite(value) ? value : 0;
 }
 
-function buildFieldErrors(errors) {
-  return Object.entries(errors || {}).map(([name, error]) => ({
-    name,
-    errors: [error],
-  }));
-}
-
 export default function BuyerVendors() {
   const notify = useNotifier();
+  const navigate = useNavigate();
   const { skipQuery, canManageVendors, canAdminRfqActions } = useBuyerAuth();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
-  const { data: vendorData, isLoading: vendorsLoading, refetch } =
-    useListVendorsQuery({ page, limit }, { skip: skipQuery });
+  const { data: vendorData, isLoading: vendorsLoading } = useListVendorsQuery(
+    { page, limit },
+    { skip: skipQuery },
+  );
   const vendors = vendorData?.data ?? [];
 
-  const [createVendor, { isLoading: creating }] = useCreateVendorMutation();
   const [sendLoginInvite, { isLoading: inviting }] =
     useSendVendorLoginInviteMutation();
   const [deactivateVendor, { isLoading: deactivating }] =
@@ -77,9 +73,6 @@ export default function BuyerVendors() {
     successMessage: "Vendor directory exported",
     successDescription: "Excel file includes contact, status, and PO metrics.",
   });
-
-  const [open, setOpen] = useState(false);
-  const [form] = Form.useForm();
 
   const handleDeactivate = async (record) => {
     const ok = await confirmDeleteSoft({
@@ -91,7 +84,6 @@ export default function BuyerVendors() {
     try {
       await deactivateVendor(record.id).unwrap();
       notify("success", { message: "Vendor removed" });
-      refetch();
     } catch (error) {
       notify("error", {
         message: "Failed to remove vendor",
@@ -114,6 +106,11 @@ export default function BuyerVendors() {
     ];
   }, [vendors]);
 
+  const openView = (record) => {
+    if (!record?.id) return;
+    navigate(BUYER_ROUTES.viewVendor(record.id));
+  };
+
   const handleSendInvite = async (vendorId) => {
     try {
       await sendLoginInvite(vendorId).unwrap();
@@ -121,7 +118,6 @@ export default function BuyerVendors() {
         message: "Login invite sent",
         description: "The vendor will receive an email to set their password.",
       });
-      refetch();
     } catch (error) {
       notify("error", {
         message: "Failed to send invite",
@@ -136,174 +132,148 @@ export default function BuyerVendors() {
         title: "Vendor",
         dataIndex: "name",
         key: "name",
+        ellipsis: true,
+        width: 280,
         render: (value, record) => (
-          <Space direction="vertical" size={0}>
-            <Text strong>{toDisplayValue(value || record.tradingName)}</Text>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {toDisplayValue(record.legalName)}
-            </Text>
-          </Space>
+          <Text strong ellipsis>
+            {toDisplayValue(value || record.tradingName)}
+          </Text>
         ),
       },
       {
         title: "Category",
         dataIndex: "category",
         key: "category",
+        ellipsis: true,
+        width: 140,
         render: (value, record) =>
           toDisplayValue(value || record.supplyCategory),
       },
       {
         title: "Contact",
         key: "contact",
-        render: (_, record) => (
-          <Space direction="vertical" size={0}>
-            <Text>
-              {toDisplayValue(
-                record.contactPerson || record.primaryContactName,
-              )}
-            </Text>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {toDisplayValue(record.email || record.primaryEmail)}
-            </Text>
-          </Space>
-        ),
+        ellipsis: true,
+        width: 140,
+        render: (_, record) =>
+          toDisplayValue(record.contactPerson || record.primaryContactName),
+      },
+      {
+        title: "Email",
+        key: "email",
+        ellipsis: true,
+        width: 200,
+        render: (_, record) =>
+          toDisplayValue(record.email || record.primaryEmail),
       },
       {
         title: "Location",
         key: "location",
+        ellipsis: true,
+        width: 130,
         render: (_, record) => toDisplayValue(record.location || record.city),
       },
       {
         title: "Status",
         key: "status",
+        width: 130,
         render: (_, record) => <InviteStatusTag record={record} />,
       },
       {
         title: "Rating",
         dataIndex: "rating",
         key: "rating",
+        width: 80,
         render: (value) =>
           value || value === 0 ? Number(value).toFixed(1) : "—",
       },
       {
-        title: "Invoices",
-        dataIndex: "invoices",
-        key: "invoices",
-        render: (_, record) =>
-          toDisplayValue(record.totalPoCount ?? record.invoices),
-      },
-      {
-        title: "Total Business",
+        title: "Business",
         dataIndex: "totalBusiness",
         key: "totalBusiness",
+        width: 120,
         render: (_, record) =>
-          toDisplayValue(record.cumulativePoValue ?? record.totalBusiness),
+          formatCurrency(record.cumulativePoValue ?? record.totalBusiness),
       },
-      ...(canManageVendors
-        ? [
-            {
-              title: "Actions",
-              key: "actions",
-              render: (_, record) => (
-                <Space size={4} wrap>
-                  {canShowSendInvite(record) ? (
-                    <Popconfirm
-                      title={
-                        getSendInviteLabel(record) === "Send Invite"
-                          ? "Send login invite?"
-                          : "Resend login invite?"
-                      }
-                      description="Emails a password setup link to the vendor contact."
-                      onConfirm={() => handleSendInvite(record.id)}
-                      okText="Send"
-                      cancelText="Cancel"
-                    >
-                      <Button
-                        size="small"
-                        icon={<MailOutlined />}
-                        loading={inviting}
-                      >
-                        {getSendInviteLabel(record)}
-                      </Button>
-                    </Popconfirm>
-                  ) : null}
-                  {canAdminRfqActions ? (
-                    <Button
-                      size="small"
-                      danger
-                      icon={<DeleteOutlined />}
-                      loading={deactivating}
-                      onClick={() => handleDeactivate(record)}
-                    >
-                      Remove
-                    </Button>
-                  ) : null}
-                  {!canShowSendInvite(record) && !canAdminRfqActions
-                    ? "—"
-                    : null}
-                </Space>
-              ),
-            },
-          ]
-        : []),
+      {
+        title: "Actions",
+        key: "actions",
+        width: canManageVendors ? 300 : 80,
+        render: (_, record) => (
+          <Space size={0} wrap={false}>
+            <Button
+              type="link"
+              size="small"
+              icon={<EyeOutlined />}
+              onClick={(event) => {
+                event.stopPropagation();
+                openView(record);
+              }}
+            >
+              View
+            </Button>
+            {canManageVendors ? (
+              <Button
+                type="link"
+                size="small"
+                icon={<EditOutlined />}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  navigate(BUYER_ROUTES.editVendor(record.id));
+                }}
+              >
+                Edit
+              </Button>
+            ) : null}
+            {canManageVendors && canShowSendInvite(record) ? (
+              <Popconfirm
+                title={
+                  getSendInviteLabel(record) === "Send Invite"
+                    ? "Send login invite?"
+                    : "Resend login invite?"
+                }
+                description="Emails a password setup link to the vendor contact."
+                onConfirm={() => handleSendInvite(record.id)}
+                okText="Send"
+                cancelText="Cancel"
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<MailOutlined />}
+                  loading={inviting}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  Invite
+                </Button>
+              </Popconfirm>
+            ) : null}
+            {canManageVendors && canAdminRfqActions ? (
+              <Button
+                type="link"
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                loading={deactivating}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  handleDeactivate(record);
+                }}
+              >
+                Remove
+              </Button>
+            ) : null}
+          </Space>
+        ),
+      },
     ],
     [
       canManageVendors,
       canAdminRfqActions,
       inviting,
       deactivating,
+      navigate,
     ],
   );
-
-  const handleOpen = () => {
-    form.resetFields();
-    setOpen(true);
-  };
-
-  const handleClose = () => {
-    setOpen(false);
-    form.resetFields();
-  };
-
-  const handleSubmit = async () => {
-    try {
-      const data = form.getFieldsValue(true);
-      const { errors } = validators.vendorForm(data);
-      const fieldErrors = buildFieldErrors(errors);
-
-      if (fieldErrors.length) {
-        form.setFields(fieldErrors);
-        return;
-      }
-
-      await createVendor({
-        name: data.name.trim(),
-        legalName: data.legalName.trim(),
-        gst: data.gst.trim(),
-        pan: data.pan.trim(),
-        category: data.category,
-        contactPerson: data.contactPerson.trim(),
-        email: data.email.trim(),
-        phone: data.phone.trim(),
-        website: data.website?.trim() || undefined,
-        address: data.address.trim(),
-        location: data.location.trim(),
-        bank: data.bank?.trim() || undefined,
-      }).unwrap();
-
-      notify("success", {
-        message: "Vendor added",
-        description: "Profile saved with Pending status. Send an invite when ready.",
-      });
-      handleClose();
-      refetch();
-    } catch (error) {
-      notify("error", {
-        message: "Failed to add vendor",
-        description: Helpers.errorHandler(error?.data ?? error),
-      });
-    }
-  };
 
   return (
     <AppLayout>
@@ -321,7 +291,7 @@ export default function BuyerVendors() {
                   size="small"
                   style={{ minWidth: 180, borderRadius: 14 }}
                 >
-                  <Text type="secondary" style={{ fontSize: 12 }}>
+                  <Text type="secondary">
                     {stat.label}
                   </Text>
                   <Title level={3} style={{ margin: "4px 0 0" }}>
@@ -342,9 +312,23 @@ export default function BuyerVendors() {
                 Export Excel
               </Button>
               {canManageVendors && (
-                <Button type="primary" icon={<PlusOutlined />} onClick={handleOpen}>
-                  Add Vendor
-                </Button>
+                <>
+                  <Button
+                    icon={<UploadOutlined />}
+                    onClick={() =>
+                      navigate(`${BUYER_ROUTES.createVendor}?tab=bulk`)
+                    }
+                  >
+                    Bulk Upload
+                  </Button>
+                  <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => navigate(BUYER_ROUTES.createVendor)}
+                  >
+                    Add Vendor
+                  </Button>
+                </>
               )}
             </Space>
           </Flex>
@@ -355,6 +339,10 @@ export default function BuyerVendors() {
               columns={columns}
               dataSource={vendors}
               loading={vendorsLoading}
+              onRow={(record) => ({
+                onClick: () => openView(record),
+                style: { cursor: "pointer" },
+              })}
               meta={{
                 page: vendorData?.page ?? 1,
                 limit: vendorData?.limit ?? (vendors.length || 10),
@@ -370,92 +358,6 @@ export default function BuyerVendors() {
             />
           </Card>
         </Flex>
-
-        <Modal
-          open={open}
-          onCancel={handleClose}
-          onOk={handleSubmit}
-          okText="Add Vendor"
-          confirmLoading={creating}
-          width={640}
-          title="Add Vendor"
-          destroyOnClose
-        >
-          <Form form={form} layout="vertical">
-            <Row gutter={16}>
-              <Col xs={24} md={12}>
-                <Form.Item name="name" label="Name" rules={[]}>
-                  <Input placeholder="Vendor name" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="legalName" label="Legal Name" rules={[]}>
-                  <Input placeholder="Registered legal name" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="gst" label="GST" rules={[]}>
-                  <Input placeholder="22ABCDE1234F1Z5" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="pan" label="PAN" rules={[]}>
-                  <Input placeholder="ABCDE1234F" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="category" label="Category" rules={[]}>
-                  <Select
-                    placeholder="Select category"
-                    options={VENDOR_CATEGORIES.map((item) => ({
-                      value: item,
-                      label: item,
-                    }))}
-                  />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item
-                  name="contactPerson"
-                  label="Contact Person"
-                  rules={[]}
-                >
-                  <Input placeholder="Primary contact person" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="email" label="Email" rules={[]}>
-                  <Input placeholder="contact@vendor.com" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="phone" label="Phone" rules={[]}>
-                  <Input placeholder="+91-98765-43210" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="website" label="Website" rules={[]}>
-                  <Input placeholder="https://example.com" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="bank" label="Bank" rules={[]}>
-                  <Input placeholder="Bank name" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item name="location" label="Location" rules={[]}>
-                  <Input placeholder="City, State" />
-                </Form.Item>
-              </Col>
-              <Col xs={24}>
-                <Form.Item name="address" label="Address" rules={[]}>
-                  <Input.TextArea rows={2} placeholder="Full address" />
-                </Form.Item>
-              </Col>
-            </Row>
-          </Form>
-        </Modal>
       </PageShell>
     </AppLayout>
   );

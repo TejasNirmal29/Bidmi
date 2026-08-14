@@ -100,6 +100,12 @@ export async function downloadVendorsExport() {
   });
 }
 
+export async function downloadVendorBulkTemplate() {
+  return downloadExcelExport("/bid/vendors/bulk-template", {
+    fallbackFilename: "bidmi-vendor-bulk-template.xlsx",
+  });
+}
+
 export async function downloadBuyerTeamExport() {
   return downloadExcelExport("/auth/buyer-team/export", {
     fallbackFilename: `bidmi-buyer-team-${new Date().toISOString().slice(0, 10)}.xlsx`,

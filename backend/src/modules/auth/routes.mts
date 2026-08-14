@@ -17,6 +17,7 @@ import {
   validateChangePassword,
   validateUpdateBuyerPermission,
   validateCreateBuyerTeamMember,
+  validateUpdateBuyerTeamMember,
   validateMfaVerify,
   validateMfaInitPublic,
   validateMfaSetupConfirm,
@@ -140,6 +141,13 @@ router.patch(
   requireAdmin,
   validateUpdateBuyerPermission,
   authController.updateBuyerTeamPermission,
+);
+router.patch(
+  "/buyer-team/:id",
+  authenticate,
+  requireAdmin,
+  validateUpdateBuyerTeamMember,
+  authController.updateBuyerTeamMember,
 );
 router.post(
   "/buyer-team/:id/reset-password",

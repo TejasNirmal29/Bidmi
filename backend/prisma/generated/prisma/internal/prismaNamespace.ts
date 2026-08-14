@@ -414,7 +414,9 @@ export const ModelName = {
   RfqActivityEvent: 'RfqActivityEvent',
   Notification: 'Notification',
   EntityCounter: 'EntityCounter',
-  PlatformConfig: 'PlatformConfig'
+  PlatformConfig: 'PlatformConfig',
+  DepartmentBudget: 'DepartmentBudget',
+  DepartmentBudgetLine: 'DepartmentBudgetLine'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -430,7 +432,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "bidRound" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "clarification" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "platformConfig"
+    modelProps: "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "bidRound" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "clarification" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "platformConfig" | "departmentBudget" | "departmentBudgetLine"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2728,6 +2730,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    DepartmentBudget: {
+      payload: Prisma.$DepartmentBudgetPayload<ExtArgs>
+      fields: Prisma.DepartmentBudgetFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DepartmentBudgetFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DepartmentBudgetFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>
+        }
+        findFirst: {
+          args: Prisma.DepartmentBudgetFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DepartmentBudgetFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>
+        }
+        findMany: {
+          args: Prisma.DepartmentBudgetFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>[]
+        }
+        create: {
+          args: Prisma.DepartmentBudgetCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>
+        }
+        createMany: {
+          args: Prisma.DepartmentBudgetCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DepartmentBudgetCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>[]
+        }
+        delete: {
+          args: Prisma.DepartmentBudgetDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>
+        }
+        update: {
+          args: Prisma.DepartmentBudgetUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>
+        }
+        deleteMany: {
+          args: Prisma.DepartmentBudgetDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DepartmentBudgetUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DepartmentBudgetUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>[]
+        }
+        upsert: {
+          args: Prisma.DepartmentBudgetUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetPayload>
+        }
+        aggregate: {
+          args: Prisma.DepartmentBudgetAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDepartmentBudget>
+        }
+        groupBy: {
+          args: Prisma.DepartmentBudgetGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DepartmentBudgetGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DepartmentBudgetCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DepartmentBudgetCountAggregateOutputType> | number
+        }
+      }
+    }
+    DepartmentBudgetLine: {
+      payload: Prisma.$DepartmentBudgetLinePayload<ExtArgs>
+      fields: Prisma.DepartmentBudgetLineFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DepartmentBudgetLineFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DepartmentBudgetLineFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>
+        }
+        findFirst: {
+          args: Prisma.DepartmentBudgetLineFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DepartmentBudgetLineFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>
+        }
+        findMany: {
+          args: Prisma.DepartmentBudgetLineFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>[]
+        }
+        create: {
+          args: Prisma.DepartmentBudgetLineCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>
+        }
+        createMany: {
+          args: Prisma.DepartmentBudgetLineCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DepartmentBudgetLineCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>[]
+        }
+        delete: {
+          args: Prisma.DepartmentBudgetLineDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>
+        }
+        update: {
+          args: Prisma.DepartmentBudgetLineUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>
+        }
+        deleteMany: {
+          args: Prisma.DepartmentBudgetLineDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DepartmentBudgetLineUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DepartmentBudgetLineUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>[]
+        }
+        upsert: {
+          args: Prisma.DepartmentBudgetLineUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DepartmentBudgetLinePayload>
+        }
+        aggregate: {
+          args: Prisma.DepartmentBudgetLineAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDepartmentBudgetLine>
+        }
+        groupBy: {
+          args: Prisma.DepartmentBudgetLineGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DepartmentBudgetLineGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DepartmentBudgetLineCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DepartmentBudgetLineCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2816,6 +2966,7 @@ export const VendorScalarFieldEnum = {
   description: 'description',
   primaryContactName: 'primaryContactName',
   primaryEmail: 'primaryEmail',
+  secondaryEmail: 'secondaryEmail',
   primaryPhone: 'primaryPhone',
   addressLine1: 'addressLine1',
   addressLine2: 'addressLine2',
@@ -2947,6 +3098,7 @@ export const RfqScalarFieldEnum = {
   commercialUnsealedAt: 'commercialUnsealedAt',
   awardedVendorId: 'awardedVendorId',
   awardedAmount: 'awardedAmount',
+  budgetAmount: 'budgetAmount',
   awardNotes: 'awardNotes',
   evaluationCompletedAt: 'evaluationCompletedAt',
   rankingsApprovedAt: 'rankingsApprovedAt',
@@ -2956,6 +3108,7 @@ export const RfqScalarFieldEnum = {
   commercialScoreWeight: 'commercialScoreWeight',
   currentBidRound: 'currentBidRound',
   maxBidRounds: 'maxBidRounds',
+  leaderboardEnabled: 'leaderboardEnabled',
   commercialComparisonMode: 'commercialComparisonMode',
   createdById: 'createdById',
   createdAt: 'createdAt',
@@ -3337,10 +3490,38 @@ export const PlatformConfigScalarFieldEnum = {
   defaultNegotiationMaxRounds: 'defaultNegotiationMaxRounds',
   requireMfaBuyers: 'requireMfaBuyers',
   requireMfaVendors: 'requireMfaVendors',
+  rfqCategories: 'rfqCategories',
+  departments: 'departments',
+  departmentCategories: 'departmentCategories',
   updatedAt: 'updatedAt'
 } as const
 
 export type PlatformConfigScalarFieldEnum = (typeof PlatformConfigScalarFieldEnum)[keyof typeof PlatformConfigScalarFieldEnum]
+
+
+export const DepartmentBudgetScalarFieldEnum = {
+  id: 'id',
+  department: 'department',
+  year: 'year',
+  month: 'month',
+  periodType: 'periodType',
+  currency: 'currency',
+  createdById: 'createdById',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DepartmentBudgetScalarFieldEnum = (typeof DepartmentBudgetScalarFieldEnum)[keyof typeof DepartmentBudgetScalarFieldEnum]
+
+
+export const DepartmentBudgetLineScalarFieldEnum = {
+  id: 'id',
+  budgetId: 'budgetId',
+  category: 'category',
+  amount: 'amount'
+} as const
+
+export type DepartmentBudgetLineScalarFieldEnum = (typeof DepartmentBudgetLineScalarFieldEnum)[keyof typeof DepartmentBudgetLineScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3769,6 +3950,20 @@ export type ListEnumPurchaseOrderStatusFieldRefInput<$PrismaModel> = FieldRefInp
 
 
 /**
+ * Reference to a field of type 'BudgetPeriodType'
+ */
+export type EnumBudgetPeriodTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BudgetPeriodType'>
+    
+
+
+/**
+ * Reference to a field of type 'BudgetPeriodType[]'
+ */
+export type ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BudgetPeriodType[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3922,6 +4117,8 @@ export type GlobalOmitConfig = {
   notification?: Prisma.NotificationOmit
   entityCounter?: Prisma.EntityCounterOmit
   platformConfig?: Prisma.PlatformConfigOmit
+  departmentBudget?: Prisma.DepartmentBudgetOmit
+  departmentBudgetLine?: Prisma.DepartmentBudgetLineOmit
 }
 
 /* Types for Logging */

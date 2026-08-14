@@ -184,6 +184,12 @@ enum VendorSelectionMode {
   SEALED
 }
 
+enum BudgetPeriodType {
+  YEAR
+  MONTH
+  BOTH
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // USER
 // ─────────────────────────────────────────────────────────────────────────────
@@ -258,6 +264,7 @@ model Vendor {
 
   primaryContactName String?
   primaryEmail       String  @unique
+  secondaryEmail     String? @unique
   primaryPhone       String?
   addressLine1       String?
   addressLine2       String?
@@ -430,6 +437,8 @@ model Rfq {
 
   awardedVendorId String?
   awardedAmount   Decimal? @db.Decimal(15, 2)
+  /// Buyer-only planned budget for this RFQ. Hidden from vendors.
+  budgetAmount    Decimal? @db.Decimal(15, 2)
   awardNotes      String?
 
   evaluationCompletedAt  DateTime?
@@ -442,6 +451,9 @@ model Rfq {
   currentBidRound        Int @default(1)
   /// Cap on how many bid rounds (including round 1). NULL = unlimited.
   maxBidRounds           Int?
+  /// When true, vendors can see the ranking leaderboard after it is published.
+  /// Buyers always see rankings regardless of this flag.
+  leaderboardEnabled     Boolean @default(true)
   /// GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
   commercialComparisonMode String @default("GRAND_TOTAL")
 
@@ -1005,7 +1017,41 @@ model PlatformConfig {
   defaultNegotiationMaxRounds Int      @default(3)
   requireMfaBuyers            Boolean  @default(false)
   requireMfaVendors           Boolean  @default(false)
+  rfqCategories               String[] @default(["IT Hardware", "IT Services", "Software", "Office Supplies", "Logistics", "Consulting", "Furniture", "Marketing", "HR Services"])
+  departments                 String[] @default(["IT", "Finance", "Admin", "Operations", "HR", "Strategy", "Marketing", "Procurement"])
+  /// Categories keyed by department name. rfqCategories is the flattened unique list.
+  departmentCategories        Json     @default("{}")
   updatedAt                   DateTime @updatedAt
 
   @@map("platform_config")
+}
+
+model DepartmentBudget {
+  id          String           @id @default(cuid())
+  department  String
+  year        Int
+  /// 0 = year-level budget (no month). 1–12 = calendar month.
+  month       Int              @default(0)
+  periodType  BudgetPeriodType
+  currency    String           @default("INR")
+  createdById String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  lines       DepartmentBudgetLine[]
+
+  @@unique([department, year, month])
+  @@index([year, month])
+  @@index([department])
+  @@map("department_budgets")
+}
+
+model DepartmentBudgetLine {
+  id       String            @id @default(cuid())
+  budgetId String
+  category String
+  amount   Decimal           @db.Decimal(15, 2)
+  budget   DepartmentBudget  @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetId, category])
+  @@map("department_budget_lines")
 }

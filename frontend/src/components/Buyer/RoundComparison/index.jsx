@@ -1,6 +1,7 @@
 import React from "react";
-import { Card, Table, Tag, Typography } from "antd";
+import { Card, Tag, Typography } from "antd";
 import EmptyState from "@components/common/EmptyState";
+import AppTable from "@components/common/AppTable";
 import { formatCurrency } from "@utils/buyer/format";
 
 const { Text } = Typography;
@@ -33,7 +34,7 @@ export default function RoundComparison({ data, loading, currency = "INR" }) {
         <div>
           <div>{formatCurrency(entry.quotedAmount, currency)}</div>
           {entry.rankLabel ? (
-            <Text type="secondary" style={{ fontSize: 11 }}>
+            <Text type="secondary">
               {entry.rankLabel}
             </Text>
           ) : null}
@@ -41,7 +42,6 @@ export default function RoundComparison({ data, loading, currency = "INR" }) {
             <div>
               <Text
                 type={entry.deltaPercent <= 0 ? "success" : "danger"}
-                style={{ fontSize: 11 }}
               >
                 {formatDelta(entry.deltaPercent)}
               </Text>
@@ -100,7 +100,7 @@ export default function RoundComparison({ data, loading, currency = "INR" }) {
         <EmptyState description="Round comparison appears after a second bidding round" />
       ) : (
         <>
-          <Table
+          <AppTable
             rowKey="vendorId"
             size="small"
             pagination={false}
@@ -112,7 +112,7 @@ export default function RoundComparison({ data, loading, currency = "INR" }) {
             ]}
             scroll={{ x: true }}
           />
-          <Table
+          <AppTable
             rowKey="roundNumber"
             size="small"
             pagination={false}

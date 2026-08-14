@@ -1,4 +1,18 @@
 import { prisma } from "@/lib/prisma.mts";
+import {
+  DEPARTMENTS,
+  RFQ_CATEGORIES,
+} from "@/constants/rfq-options.mts";
+import {
+  flattenCategories,
+  parseDepartmentCategoryMap,
+  resolveDepartmentCategories,
+  type DepartmentCategoryMap,
+} from "@/modules/shared/lib/rfq-lists.mts";
+
+function withFallback(values: string[] | null | undefined, fallback: readonly string[]) {
+  return values?.length ? values : [...fallback];
+}
 
 export const platformConfigRepository = {
   async ensureRow() {
@@ -50,6 +64,50 @@ export const platformConfigRepository = {
       select: {
         requireMfaBuyers: true,
         requireMfaVendors: true,
+      },
+    });
+  },
+
+  async getRfqLists() {
+    const row = await prisma.platformConfig.findUnique({
+      where: { id: 1 },
+      select: {
+        rfqCategories: true,
+        departments: true,
+        departmentCategories: true,
+      },
+    });
+    const departments = withFallback(row?.departments, DEPARTMENTS);
+    const departmentCategories = resolveDepartmentCategories(
+      departments,
+      parseDepartmentCategoryMap(row?.departmentCategories),
+    );
+    const rfqCategories = flattenCategories(departmentCategories);
+    return {
+      rfqCategories: rfqCategories.length
+        ? rfqCategories
+        : withFallback(row?.rfqCategories, RFQ_CATEGORIES),
+      departments,
+      departmentCategories,
+    };
+  },
+
+  async updateRfqLists(data: {
+    rfqCategories: string[];
+    departments: string[];
+    departmentCategories: DepartmentCategoryMap;
+  }) {
+    return prisma.platformConfig.upsert({
+      where: { id: 1 },
+      update: data,
+      create: {
+        id: 1,
+        ...data,
+      },
+      select: {
+        rfqCategories: true,
+        departments: true,
+        departmentCategories: true,
       },
     });
   },

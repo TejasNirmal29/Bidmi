@@ -1,5 +1,6 @@
 import React from "react";
-import { Card, Table } from "antd";
+import { Card } from "antd";
+import AppTable from "@components/common/AppTable";
 
 export default function ReportTable({ title, columns, dataSource, rowKey, exportable, onExport }) {
   return (
@@ -24,7 +25,7 @@ export default function ReportTable({ title, columns, dataSource, rowKey, export
         ) : null
       }
     >
-      <Table
+      <AppTable
         size="small"
         rowKey={rowKey}
         columns={columns}

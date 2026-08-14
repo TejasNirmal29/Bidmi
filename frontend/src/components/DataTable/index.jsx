@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
-import { Table, ConfigProvider, Grid, Tooltip, Typography } from "antd";
+import { Table, Grid, Typography } from "antd";
+import { withEllipsisColumns } from "@components/common/EllipsisCell";
 
 const { useBreakpoint } = Grid;
 const { Text } = Typography;
@@ -23,24 +24,13 @@ const DataTable = ({
 
   const processedColumns = useMemo(
     () =>
-      columns.map((col, index) => ({
-        ...col,
-        ellipsis: true,
-        responsive:
-          col.responsive || (isMobile && index > 1 ? ["md"] : undefined),
-        render: (text, record, idx) => {
-          const content = col.render ? col.render(text, record, idx) : text;
-
-          if (typeof content === "string" && content.length > 15) {
-            return (
-              <Tooltip title={content} placement="topLeft">
-                <span style={{ cursor: "pointer" }}>{content}</span>
-              </Tooltip>
-            );
-          }
-          return content;
-        },
-      })),
+      withEllipsisColumns(
+        (columns ?? []).map((col, index) => ({
+          ...col,
+          responsive:
+            col.responsive || (isMobile && index > 1 ? ["md"] : undefined),
+        })),
+      ),
     [columns, isMobile],
   );
 
@@ -56,8 +46,7 @@ const DataTable = ({
   };
 
   return (
-    <ConfigProvider>
-      <Table
+    <Table
         {...restTableProps}
         rowKey={rowKey}
         columns={processedColumns}
@@ -103,12 +92,11 @@ const DataTable = ({
                       style={{
                         width: "100px",
                         flexShrink: 0,
-                        fontSize: "12px",
                       }}
                     >
                       {col.title}:
                     </Text>
-                    <Text style={{ fontSize: "12px", fontWeight: 500 }}>
+                    <Text style={{ fontWeight: 500 }}>
                       {val || "-"}
                     </Text>
                   </div>
@@ -118,12 +106,12 @@ const DataTable = ({
           ),
         }}
         size={size || (isMobile ? "small" : "middle")}
-        scroll={scroll || (isMobile ? { x: "max-content" } : undefined)}
+        tableLayout="fixed"
+        scroll={scroll || { x: "max-content" }}
         style={{ background: "#fff", borderRadius: 16 }}
         onRow={onRow}
         bordered={bordered}
       />
-    </ConfigProvider>
   );
 };
 

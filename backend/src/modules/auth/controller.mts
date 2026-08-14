@@ -195,6 +195,18 @@ class AuthController {
     },
   );
 
+  updateBuyerTeamMember = asyncHandler(async (req: Request, res: Response) => {
+    const user = getAuthUser(req);
+    const buyerId = req.params.id as string;
+    const member = await authService.updateBuyerTeamMember(
+      buyerId,
+      req.body,
+      getMeta(req),
+      user.sub,
+    );
+    HttpResponse.ok(res, member, "Team member updated successfully");
+  });
+
   sendBuyerTeamPasswordReset = asyncHandler(
     async (req: Request, res: Response) => {
       const user = getAuthUser(req);

@@ -61,6 +61,8 @@ export type RfqVisibilityShape = {
 
   awardedAmount?: unknown;
 
+  budgetAmount?: unknown;
+
   awardNotes?: string | null;
 
   quotesSealed?: boolean;
@@ -105,7 +107,17 @@ export const VendorSelectionMode = {
 
 
 
-const UNSEALED_STATUSES = new Set(["CLOSED", "EVALUATION", "AWARDED"]);
+const UNSEALED_STATUSES = new Set([
+  "CLOSED",
+  "EVALUATION",
+  "NEGOTIATION",
+  "FINAL_EVALUATION",
+  "AWARD_RECOMMENDATION",
+  "RE_EVALUATION",
+  "AWARDED",
+  "CONTRACTING",
+  "COMPLETED",
+]);
 
 const SUBMITTED_STATUSES = new Set(["SUBMITTED", "REVISED"]);
 
@@ -505,7 +517,7 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
   if (rfq.awardedVendorId === vendorId) vendorOutcome = "Awarded";
 
-  else if (["AWARDED", "CLOSED", "CANCELLED"].includes(String(rfq.status ?? ""))) {
+  else if (["AWARDED", "CONTRACTING", "COMPLETED", "CANCELLED"].includes(String(rfq.status ?? ""))) {
 
     vendorOutcome = "Not Selected";
 
@@ -536,6 +548,8 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
     awardedVendorId: rfq.awardedVendorId === vendorId ? rfq.awardedVendorId : null,
 
     awardedAmount: rfq.awardedVendorId === vendorId ? rfq.awardedAmount : null,
+
+    budgetAmount: undefined,
 
     awardNotes: undefined,
 

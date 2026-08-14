@@ -94,7 +94,7 @@ export default function AuditLogs() {
         <div>
           <Text>{record.entityType}</Text>
           <br />
-          <Text type="secondary" style={{ fontSize: 12 }}>
+          <Text type="secondary">
             {record.entityId}
           </Text>
         </div>

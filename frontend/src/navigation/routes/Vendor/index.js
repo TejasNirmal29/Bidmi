@@ -5,6 +5,7 @@ import vendorAwardedRoutes from "./awarded";
 import vendorProfileRoutes from "./profile";
 import vendorPurchaseOrderRoutes from "./purchaseOrders";
 import vendorReportRoutes from "./reports";
+import vendorHelpRoutes from "./help";
 
 const vendorRoutes = [
   ...vendorHomeRoutes,
@@ -14,6 +15,7 @@ const vendorRoutes = [
   ...vendorPurchaseOrderRoutes,
   ...vendorProfileRoutes,
   ...vendorReportRoutes,
+  ...vendorHelpRoutes,
 ];
 
 export default vendorRoutes;

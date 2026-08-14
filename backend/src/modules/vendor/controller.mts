@@ -52,6 +52,39 @@ export const vendorDirectoryController = {
     HttpResponse.created(res, data, "Vendor created successfully");
   }),
 
+  getById: asyncHandler(async (req, res) => {
+    const data = await vendorService.getById(req.params.id as string, actor(req));
+    HttpResponse.ok(res, data, "Vendor fetched successfully");
+  }),
+
+  update: asyncHandler(async (req, res) => {
+    const data = await vendorService.update(
+      req.params.id as string,
+      req.body,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Vendor updated successfully");
+  }),
+
+  bulkTemplate: asyncHandler(async (req, res) => {
+    const buffer = await vendorService.bulkTemplate(actor(req));
+    sendExcelAttachment(res, buffer, "bidmi-vendor-bulk-template.xlsx");
+  }),
+
+  bulkCreate: asyncHandler(async (req, res) => {
+    const file = req.file;
+    if (!file?.buffer) {
+      throw new AppError("Upload a .csv or .xlsx file", 400);
+    }
+    const data = await vendorService.bulkCreate(
+      { buffer: file.buffer, originalname: file.originalname },
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Vendor bulk upload processed");
+  }),
+
   sendLoginInvite: asyncHandler(async (req, res) => {
     const vendorId = req.params.id as string;
     const data = await vendorService.sendLoginInvite(vendorId, actor(req), req.ip);

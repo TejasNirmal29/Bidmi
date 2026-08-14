@@ -14,6 +14,7 @@ import type { VendorInvitationsQueryDtoType } from "@/modules/vendor/dto.mts";
 
 const VENDOR_PAST_STATUSES: RfqStatus[] = [
   RfqStatus.AWARDED,
+  RfqStatus.CONTRACTING,
   RfqStatus.COMPLETED,
   RfqStatus.CANCELLED,
 ];
@@ -97,6 +98,7 @@ function vendorInvitationSelect(vendorId: string) {
     isBlindBidding: true,
     awardedVendorId: true,
     currentBidRound: true,
+    leaderboardEnabled: true,
     biddingTimer: { select: TIMER_SELECT },
     invitedVendors: {
       where: { vendorId },
@@ -151,6 +153,7 @@ function mapVendorInvitationRow(
     isBlindBidding: boolean;
     awardedVendorId: string | null;
     currentBidRound: number | null;
+    leaderboardEnabled?: boolean;
     biddingTimer: unknown;
     invitedVendors: Array<{ invitedAt: Date | null }>;
     quotations: Array<{
@@ -192,15 +195,16 @@ function mapVendorInvitationRow(
     r.bidRankings.find((b) => (b.bidRoundNumber ?? 1) === round) ??
     r.bidRankings[0];
   const rankingsPublished = Boolean(
-    ranking?.publishedAt ||
-      r.awardedVendorId ||
-      (
-        [
-          RfqStatus.AWARDED,
-          RfqStatus.COMPLETED,
-          RfqStatus.CONTRACTING,
-        ] as RfqStatus[]
-      ).includes(r.status),
+    r.leaderboardEnabled !== false &&
+      (ranking?.publishedAt ||
+        r.awardedVendorId ||
+        (
+          [
+            RfqStatus.AWARDED,
+            RfqStatus.COMPLETED,
+            RfqStatus.CONTRACTING,
+          ] as RfqStatus[]
+        ).includes(r.status)),
   );
 
   return {
@@ -222,6 +226,7 @@ function mapVendorInvitationRow(
     currentBidRound: round,
     biddingTimer: r.biddingTimer,
     vendorOutcome,
+    leaderboardEnabled: r.leaderboardEnabled !== false,
     evaluationRank: rankingsPublished ? (ranking?.rankPosition ?? null) : null,
     evaluationRankLabel: rankingsPublished ? (ranking?.rankLabel ?? null) : null,
     evaluationTotalScore: rankingsPublished ? (ranking?.totalScore ?? null) : null,
@@ -602,7 +607,10 @@ export const rfqRepository = {
   async moveToEvaluation(id: string) {
     return prisma.rfq.update({
       where: { id },
-      data: { status: "EVALUATION" },
+      data: {
+        status: "EVALUATION",
+        commercialUnsealedAt: new Date(),
+      },
       select: RFQ_DETAIL_SELECT,
     });
   },
@@ -738,11 +746,15 @@ export const rfqRepository = {
   async findVendorInviteTargets(vendorIds: string[]) {
     if (!vendorIds.length) return [];
     return prisma.vendor.findMany({
-      where: { id: { in: vendorIds }, status: "ACTIVE" },
+      where: {
+        id: { in: vendorIds },
+        status: { in: ["ACTIVE", "PENDING"] },
+      },
       select: {
         id: true,
         tradingName: true,
         primaryEmail: true,
+        secondaryEmail: true,
         members: { select: { user: { select: { email: true, name: true } } } },
       },
     });

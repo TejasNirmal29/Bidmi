@@ -56,10 +56,12 @@ import {
   attachmentsToDocumentsValue,
   buildCreateRfqPayload,
   buildUpdateRfqPayload,
+  formatCurrency,
 } from "@utils/buyer/format";
 import { buildDefaultVendorRequirements } from "@utils/documents";
 import { canEditDraftRfq } from "@utils/auth/roles";
 import { validateCreateRfqForm } from "@utils/buyer/validation";
+import { categoriesForDepartment, toSelectOptions } from "@utils/buyer/rfqLists";
 import Helpers from "@helpers/common";
 import DocumentUploads, {
   BUYER_DOC_TYPES,
@@ -109,6 +111,7 @@ export default function CreateBid() {
   const [rfqOptions, setRfqOptions] = useState({
     departments: [],
     categories: [],
+    departmentCategories: {},
     currencies: [],
     uomOptions: [],
     timerUnits: [],
@@ -124,6 +127,7 @@ export default function CreateBid() {
     requestingDept: "",
     projectReference: "",
     currency: "INR",
+    budgetAmount: null,
     deliveryLocation: "",
     submissionDeadline: null,
     expectedDelivery: null,
@@ -135,6 +139,7 @@ export default function CreateBid() {
     isMultiRoundNegotiation: false,
     negotiationMaxRounds: 3,
     requireTechnicalBid: false,
+    leaderboardEnabled: true,
     technicalScoreWeight: 40,
     commercialScoreWeight: 60,
     maxBidRounds: 3,
@@ -159,6 +164,7 @@ export default function CreateBid() {
       const [
         departments,
         categories,
+        departmentCategories,
         currencies,
         uomOptions,
         timerUnits,
@@ -170,6 +176,7 @@ export default function CreateBid() {
       ] = await Promise.all([
         rfqOptionsAPI.getDepartments(),
         rfqOptionsAPI.getCategories(),
+        rfqOptionsAPI.getDepartmentCategories(),
         rfqOptionsAPI.getCurrencies(),
         rfqOptionsAPI.getUomOptions(),
         rfqOptionsAPI.getTimerUnits(),
@@ -183,6 +190,7 @@ export default function CreateBid() {
       setRfqOptions({
         departments,
         categories,
+        departmentCategories,
         currencies,
         uomOptions,
         timerUnits,
@@ -192,13 +200,23 @@ export default function CreateBid() {
         defaultVendorRequired,
       });
       setSelectionModes(modes);
-      setForm((prev) => ({
-        ...prev,
-        requestingDept:
-          prev.requestingDept || departments[0]?.value || prev.requestingDept,
-        category: prev.category || categories[0]?.value || prev.category,
-        currency: prev.currency || currencies[0]?.value || prev.currency,
-      }));
+      setForm((prev) => {
+        const department =
+          prev.requestingDept || departments[0]?.value || prev.requestingDept;
+        const deptCategories = categoriesForDepartment(
+          departmentCategories,
+          department,
+        );
+        const category = deptCategories.includes(prev.category)
+          ? prev.category
+          : deptCategories[0] || prev.category;
+        return {
+          ...prev,
+          requestingDept: department,
+          category,
+          currency: prev.currency || currencies[0]?.value || prev.currency,
+        };
+      });
     })();
     return () => {
       active = false;
@@ -240,6 +258,10 @@ export default function CreateBid() {
       requestingDept: existingRfq.requestingDept ?? "",
       projectReference: existingRfq.projectReference ?? "",
       currency: existingRfq.currency ?? "INR",
+      budgetAmount:
+        existingRfq.budgetAmount == null
+          ? null
+          : Number(existingRfq.budgetAmount),
       deliveryLocation: existingRfq.deliveryLocation ?? "",
       submissionDeadline: existingRfq.submissionDeadline
         ? dayjs(existingRfq.submissionDeadline)
@@ -256,6 +278,7 @@ export default function CreateBid() {
       isMultiRoundNegotiation: existingRfq.isMultiRoundNegotiation ?? false,
       negotiationMaxRounds: existingRfq.negotiationMaxRounds ?? 3,
       requireTechnicalBid: existingRfq.requireTechnicalBid ?? false,
+      leaderboardEnabled: existingRfq.leaderboardEnabled !== false,
       technicalScoreWeight: existingRfq.technicalScoreWeight ?? 40,
       commercialScoreWeight: existingRfq.commercialScoreWeight ?? 60,
       maxBidRounds: existingRfq.maxBidRounds ?? 3,
@@ -462,6 +485,17 @@ export default function CreateBid() {
 
   const vendors = vendorList;
 
+  const departmentCategoryOptions = useMemo(
+    () =>
+      toSelectOptions(
+        categoriesForDepartment(
+          rfqOptions.departmentCategories,
+          form.requestingDept,
+        ),
+      ),
+    [rfqOptions.departmentCategories, form.requestingDept],
+  );
+
   const setField = (key, value) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -587,7 +621,7 @@ export default function CreateBid() {
             { label: "Public", value: RfqType.PUBLIC },
           ]}
         />
-        <Text type="secondary" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
+        <Text type="secondary" style={{ display: "block", marginTop: 8 }}>
           {form.rfqType === RfqType.PRIVATE
             ? "Only invited vendors will ever see this RFQ."
             : "All vendors can discover and respond to this RFQ."}
@@ -615,20 +649,38 @@ export default function CreateBid() {
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Category" required>
+          <Form.Item label="Department" required>
             <Select
-              value={form.category}
-              onChange={(v) => setField("category", v)}
-              options={rfqOptions.categories}
+              value={form.requestingDept}
+              onChange={(department) => {
+                const cats = categoriesForDepartment(
+                  rfqOptions.departmentCategories,
+                  department,
+                );
+                setForm((prev) => ({
+                  ...prev,
+                  requestingDept: department,
+                  category: cats.includes(prev.category)
+                    ? prev.category
+                    : cats[0] || "",
+                }));
+              }}
+              options={rfqOptions.departments}
             />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Department" required>
+          <Form.Item label="Category" required>
             <Select
-              value={form.requestingDept}
-              onChange={(v) => setField("requestingDept", v)}
-              options={rfqOptions.departments}
+              value={form.category || undefined}
+              onChange={(v) => setField("category", v)}
+              options={departmentCategoryOptions}
+              placeholder={
+                form.requestingDept
+                  ? "Select a category of this department"
+                  : "Select a department first"
+              }
+              disabled={!form.requestingDept}
             />
           </Form.Item>
         </Col>
@@ -638,6 +690,17 @@ export default function CreateBid() {
               value={form.currency}
               onChange={(v) => setField("currency", v)}
               options={rfqOptions.currencies}
+            />
+          </Form.Item>
+        </Col>
+        <Col xs={24} md={8}>
+          <Form.Item label={`RFQ Budget (${form.currency})`} required>
+            <InputNumber
+              min={0}
+              style={{ width: "100%" }}
+              value={form.budgetAmount}
+              onChange={(v) => setField("budgetAmount", v)}
+              placeholder="Enter budget"
             />
           </Form.Item>
         </Col>
@@ -661,6 +724,8 @@ export default function CreateBid() {
           <Form.Item label="Submission Deadline" required>
             <DatePicker
               style={{ width: "100%" }}
+              showTime={{ format: "HH:mm" }}
+              format="DD MMM YYYY, HH:mm"
               value={form.submissionDeadline}
               onChange={(v) => setField("submissionDeadline", v)}
               disabledDate={(d) => d && d < dayjs().startOf("day")}
@@ -671,8 +736,16 @@ export default function CreateBid() {
           <Form.Item label="Expected Delivery">
             <DatePicker
               style={{ width: "100%" }}
+              format="DD MMM YYYY"
               value={form.expectedDelivery}
               onChange={(v) => setField("expectedDelivery", v)}
+              disabledDate={(d) => {
+                if (!d) return false;
+                const min = form.submissionDeadline
+                  ? dayjs(form.submissionDeadline).startOf("day")
+                  : dayjs().startOf("day");
+                return d < min;
+              }}
             />
           </Form.Item>
         </Col>
@@ -709,7 +782,7 @@ export default function CreateBid() {
               <Radio key={mode.value} value={mode.value}>
                 <Text strong>{mode.label}</Text>
                 <br />
-                <Text type="secondary" style={{ fontSize: 12 }}>
+                <Text type="secondary">
                   {mode.description}
                 </Text>
               </Radio>
@@ -789,7 +862,7 @@ export default function CreateBid() {
                       <div>
                         <Text strong>{vendor.tradingName ?? vendor.name}</Text>
                         <br />
-                        <Text type="secondary" style={{ fontSize: 12 }}>
+                        <Text type="secondary">
                           {vendor.vendorCode} · {vendor.supplyCategory}
                           {vendor.city ? ` · ${vendor.city}` : ""}
                         </Text>
@@ -974,6 +1047,25 @@ export default function CreateBid() {
             </Flex>
           </Col>
         ))}
+        <Col xs={24}>
+          <Flex justify="space-between" align="flex-start" gap={16} wrap="wrap">
+            <div>
+              <Text>Leaderboard</Text>
+              <div>
+                <Text type="secondary">
+                  Buyers always see rankings. Vendors see the leaderboard only
+                  when this is Active.
+                </Text>
+              </div>
+            </div>
+            <Switch
+              checked={form.leaderboardEnabled}
+              checkedChildren="Active"
+              unCheckedChildren="Not Active"
+              onChange={(value) => setField("leaderboardEnabled", value)}
+            />
+          </Flex>
+        </Col>
         {form.isMultiRoundNegotiation && (
           <Col xs={24} md={12}>
             <Form.Item
@@ -1089,7 +1181,7 @@ export default function CreateBid() {
           type="info"
           showIcon
           title={
-            <Text style={{ fontSize: 12 }}>
+            <Text>
               Mark which buyer package types are required before publish. Required
               types must have at least one file uploaded.
             </Text>
@@ -1170,7 +1262,7 @@ export default function CreateBid() {
                 {row.isTechnical && <Tag color="blue">Technical envelope</Tag>}
               </Space>
               <Space>
-                <Text type="secondary" style={{ fontSize: 12 }}>
+                <Text type="secondary">
                   Required
                 </Text>
                 <Switch
@@ -1237,6 +1329,18 @@ export default function CreateBid() {
             </div>
           </Col>
           <Col span={8}>
+            <Text type="secondary">Currency</Text>
+            <div>{form.currency}</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">RFQ Budget</Text>
+            <div>
+              {form.budgetAmount == null
+                ? "—"
+                : formatCurrency(form.budgetAmount, form.currency)}
+            </div>
+          </Col>
+          <Col span={8}>
             <Text type="secondary">Vendors</Text>
             <div>
               {currentModeMeta?.requiresVendorList
@@ -1247,6 +1351,10 @@ export default function CreateBid() {
           <Col span={8}>
             <Text type="secondary">Line items</Text>
             <div>{lineItems.filter((i) => i.name?.trim()).length} items</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Leaderboard</Text>
+            <div>{form.leaderboardEnabled ? "Active" : "Not Active"}</div>
           </Col>
           <Col span={8}>
             <Text type="secondary">Documents</Text>

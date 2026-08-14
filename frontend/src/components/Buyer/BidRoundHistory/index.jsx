@@ -1,7 +1,8 @@
 import React from "react";
-import { Card, Descriptions, Table, Tag } from "antd";
+import { Card, Descriptions, Tag } from "antd";
 import EmptyState from "@components/common/EmptyState";
-import { formatDate, formatDateTime } from "@utils/buyer/format";
+import AppTable from "@components/common/AppTable";
+import { formatDateTime } from "@utils/buyer/format";
 import { getCurrentRound } from "@utils/rfq/lifecycle";
 
 const STATUS_COLORS = {
@@ -21,7 +22,7 @@ export default function BidRoundHistory({ rfq, rounds = [], loading }) {
       style={{ borderRadius: 12 }}
       loading={loading}
     >
-      <Table
+      <AppTable
         rowKey="id"
         size="small"
         pagination={false}
@@ -67,7 +68,7 @@ export default function BidRoundHistory({ rfq, rounds = [], loading }) {
           {
             title: "Deadline",
             dataIndex: "submissionDeadline",
-            render: (v) => (v ? formatDate(v) : "—"),
+            render: (v) => (v ? formatDateTime(v) : "—"),
           },
           {
             title: "Reason",

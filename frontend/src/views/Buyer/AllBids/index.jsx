@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Button,
@@ -30,7 +30,6 @@ import {
   BUYER_ROUTES,
   ONGOING_STATUSES,
   PAST_STATUSES,
-  RFQ_CATEGORIES,
   RFQ_STATUS,
 } from "@constants/buyer";
 import {
@@ -39,7 +38,7 @@ import {
   useDeleteRfqMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
-import { formatDate } from "@utils/buyer/format";
+import { RfqCountdowns } from "@components/common/DeadlineCountdown";
 import { canDeleteRfq } from "@utils/rfq/lifecycle";
 import { canEditDraftRfq } from "@utils/auth/roles";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
@@ -47,6 +46,7 @@ import Helpers from "@helpers/common";
 import { useNotifier } from "@components/NotificationProvider";
 import { downloadAllBidsExport } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
+import rfqOptionsAPI from "@services/rfqOptionsApi";
 
 const { Text } = Typography;
 
@@ -65,7 +65,21 @@ export default function AllBids() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(undefined);
   const [categoryFilter, setCategoryFilter] = useState(undefined);
+  const [categoryOptions, setCategoryOptions] = useState([]);
   const [deleteRfq, { isLoading: deleting }] = useDeleteRfqMutation();
+
+  useEffect(() => {
+    let active = true;
+    rfqOptionsAPI.getCategories().then((rows) => {
+      if (!active) return;
+      setCategoryOptions(rows ?? []);
+    }).catch(() => {
+      if (active) setCategoryOptions([]);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleDebouncedSearch = useCallback((value) => {
     setSearch(value);
@@ -141,10 +155,7 @@ export default function AllBids() {
         dataIndex: "rfqCode",
         key: "rfqCode",
         render: (value) => (
-          <Text
-            strong
-            style={{ fontFamily: "monospace", color: "var(--primary)" }}
-          >
+          <Text style={{ color: "var(--primary)" }}>
             {value}
           </Text>
         ),
@@ -153,11 +164,25 @@ export default function AllBids() {
         title: "Title",
         dataIndex: "title",
         key: "title",
+        width: 320,
+        ellipsis: false,
         render: (value, record) => (
-          <div>
-            <Text strong>{value}</Text>
-            <br />
-            <Text type="secondary" style={{ fontSize: 12 }}>
+          <div className="table-ellipsis-wrap">
+            <Text
+              ellipsis={{ tooltip: { title: value, placement: "topLeft" } }}
+            >
+              {value}
+            </Text>
+            <Text
+              type="secondary"
+              style={{ display: "block" }}
+              ellipsis={{
+                tooltip: {
+                  title: record.requestingDept,
+                  placement: "topLeft",
+                },
+              }}
+            >
               {record.requestingDept}
             </Text>
           </div>
@@ -172,7 +197,9 @@ export default function AllBids() {
         title: "Deadline",
         dataIndex: "submissionDeadline",
         key: "submissionDeadline",
-        render: (value) => formatDate(value),
+        render: (_, record) => (
+          <RfqCountdowns rfq={record} variant="inline" />
+        ),
       },
       {
         title: "Vendors",
@@ -193,9 +220,9 @@ export default function AllBids() {
       {
         title: "Actions",
         key: "actions",
-        width: 160,
+        width: 300,
         render: (_, record) => (
-          <Space size={4}>
+          <Space size={4} wrap={false}>
             <Button
               type="link"
               size="small"
@@ -277,7 +304,7 @@ export default function AllBids() {
                 setCategoryFilter(value);
                 setPage(1);
               }}
-              options={RFQ_CATEGORIES.map((c) => ({ value: c, label: c }))}
+              options={categoryOptions}
             />
           </Space>
           <Space>

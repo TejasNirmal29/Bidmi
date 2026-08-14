@@ -12,6 +12,9 @@ import PasswordService from "../src/lib/brcypt.mts";
 import {
   defaultDocumentRequirements,
   DocumentRequirementAudience,
+  DEPARTMENT_CATEGORIES,
+  DEPARTMENTS,
+  RFQ_CATEGORIES,
 } from "../src/constants/rfq-options.mts";
 
 import dotenv from "dotenv";
@@ -756,6 +759,14 @@ async function main() {
       quotationCodePrefix: "QUO",
       submissionReminderLeadHours: 24,
       allowVendorSelfRegistration: false,
+      departments: [...DEPARTMENTS],
+      rfqCategories: [...RFQ_CATEGORIES],
+      departmentCategories: Object.fromEntries(
+        Object.entries(DEPARTMENT_CATEGORIES).map(([key, value]) => [
+          key,
+          [...value],
+        ]),
+      ),
     },
   });
 

@@ -5,6 +5,14 @@ import {
   FORGOT_PASSWORD_RATE_LIMIT_MAX,
 } from "@constants/main.mts";
 
+const isDevelopment = (process.env.NODE_ENV ?? "development") === "development";
+
+const GLOBAL_WINDOW_MS = parseInt(
+  process.env.RATE_LIMIT_WINDOW_MS ?? String(60 * 1000),
+  10,
+);
+const GLOBAL_MAX = parseInt(process.env.RATE_LIMIT_MAX ?? "300", 10);
+
 const rateLimitHandler = (_req: any, res: any) => {
   res.status(429).json({
     success: false,
@@ -37,12 +45,13 @@ export const strictRateLimit = rateLimit({
 });
 
 export const globalRateLimiter = rateLimit({
-  windowMs: AUTH_RATE_LIMIT_WINDOW_MS,
-  max: 100, 
+  windowMs: GLOBAL_WINDOW_MS,
+  max: GLOBAL_MAX,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Too many requests, please try again later.",
-  },
+  skip: (req) =>
+    isDevelopment ||
+    req.path.includes("/health") ||
+    req.path.includes("/notifications/unread-count"),
+  handler: rateLimitHandler,
 });

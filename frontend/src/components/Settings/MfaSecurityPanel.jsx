@@ -66,7 +66,7 @@ function BackupCodesModal({ codes, open, onClose }) {
       />
       <Space orientation="vertical" style={{ width: "100%" }}>
         {codes.map((code) => (
-          <Text key={code} code style={{ fontSize: 16 }}>
+          <Text key={code} code>
             {code}
           </Text>
         ))}

@@ -17,6 +17,10 @@ export function validateProductionEnv(): void {
     "CORS_ORIGIN",
     "FRONTEND_URL",
     "DATABASE_URL",
+    "SMTP_HOST",
+    "SMTP_USER",
+    "SMTP_PASS",
+    "MAIL_FROM_ADDRESS",
   ] as const;
 
   const missing = required.filter((key) => !process.env[key]?.trim());
@@ -56,13 +60,6 @@ export function validateProductionEnv(): void {
   if (!uploadBaseDir.startsWith("/")) {
     throw new Error(
       "[env] UPLOAD_BASE_DIR must be an absolute path in production.",
-    );
-  }
-
-  const smtpHost = process.env.SMTP_HOST?.trim();
-  if (!smtpHost) {
-    console.warn(
-      "[env] SMTP_HOST is not set — password reset and invite emails will fail.",
     );
   }
 }

@@ -7,13 +7,13 @@ import {
   Empty,
   Flex,
   Space,
-  Table,
   Typography,
 } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
+import AppTable from "@components/common/AppTable";
 import { useNotifier } from "@components/NotificationProvider";
 import { VENDOR_ROUTES } from "@constants/vendor";
 import {
@@ -113,7 +113,7 @@ export default function VendorPurchaseOrderDetail() {
           <Card style={{ borderRadius: 12 }}>
             <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
               <StatusBadge status={po.status} />
-              <Text strong style={{ fontSize: 18 }}>
+              <Text strong>
                 {formatCurrency(po.netPayableAmount, po.currency ?? "INR")}
               </Text>
             </Flex>
@@ -132,7 +132,7 @@ export default function VendorPurchaseOrderDetail() {
           </Card>
 
           <Card title="Line items" style={{ borderRadius: 12 }}>
-            <Table
+            <AppTable
               rowKey="id"
               columns={lineColumns}
               dataSource={po.lines ?? []}

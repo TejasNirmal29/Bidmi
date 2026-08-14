@@ -196,3 +196,13 @@ export type EntityCounter = Prisma.EntityCounterModel
  * 
  */
 export type PlatformConfig = Prisma.PlatformConfigModel
+/**
+ * Model DepartmentBudget
+ * 
+ */
+export type DepartmentBudget = Prisma.DepartmentBudgetModel
+/**
+ * Model DepartmentBudgetLine
+ * 
+ */
+export type DepartmentBudgetLine = Prisma.DepartmentBudgetLineModel

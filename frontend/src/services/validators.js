@@ -62,6 +62,7 @@ function vendorForm(data = {}) {
   const category = normalize(data.category);
   const contactPerson = normalize(data.contactPerson);
   const emailValue = normalize(data.email);
+  const secondaryEmail = normalize(data.secondaryEmail);
   const phoneValue = normalize(data.phone);
   const address = normalize(data.address);
   const location = normalize(data.location);
@@ -78,14 +79,19 @@ function vendorForm(data = {}) {
   else if (!PAN_RE.test(pan)) errors.pan = "Enter a valid PAN";
 
   if (!category) errors.category = "This field is required";
-  else if (!VENDOR_CATEGORIES.includes(category)) {
-    errors.category = "Choose a valid category";
-  }
 
   if (!contactPerson) errors.contactPerson = "This field is required";
   if (!emailValue) errors.email = "This field is required";
   else if (!EMAIL_RE.test(emailValue))
     errors.email = "Enter a valid email address";
+
+  if (secondaryEmail) {
+    if (!EMAIL_RE.test(secondaryEmail)) {
+      errors.secondaryEmail = "Enter a valid email address";
+    } else if (emailValue && secondaryEmail.toLowerCase() === emailValue.toLowerCase()) {
+      errors.secondaryEmail = "Must be different from primary email";
+    }
+  }
 
   if (!phoneValue) errors.phone = "This field is required";
   else if (!PHONE_RE.test(phoneValue))

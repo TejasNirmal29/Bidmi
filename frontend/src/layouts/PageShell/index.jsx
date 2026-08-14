@@ -75,7 +75,6 @@ export default function PageShell({
               <Text
                 style={{
                   color: "#666",
-                  fontSize: screens.md ? 14 : 12,
                   marginTop: 2,
                 }}
               >

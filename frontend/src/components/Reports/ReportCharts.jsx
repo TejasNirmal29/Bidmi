@@ -61,6 +61,7 @@ export function BarChartCard({
   color = "#701a40",
   height = 280,
   series,
+  formatValue,
 }) {
   if (!data.length) {
     return (
@@ -72,14 +73,17 @@ export function BarChartCard({
     );
   }
 
+  const tickFormatter = (value) =>
+    formatValue ? formatValue(value) : value;
+
   return (
     <ChartCard title={title} height={height}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
-          <XAxis dataKey="name" hide={data.length > 8} />
-          <YAxis allowDecimals={false} />
-          <Tooltip />
+          <XAxis dataKey="name" interval={0} angle={data.length > 6 ? -30 : 0} height={data.length > 6 ? 56 : 30} textAnchor={data.length > 6 ? "end" : "middle"} />
+          <YAxis allowDecimals={false} tickFormatter={tickFormatter} width={formatValue ? 72 : 48} />
+          <Tooltip formatter={(value) => (formatValue ? formatValue(value) : value)} />
           {series ? <Legend /> : null}
           {series ? (
             series.map((s) => (
@@ -106,6 +110,7 @@ export function LineChartCard({
   dataKey = "value",
   color = "#701a40",
   height = 280,
+  formatValue,
 }) {
   if (!data.length) {
     return (
@@ -117,14 +122,17 @@ export function LineChartCard({
     );
   }
 
+  const tickFormatter = (value) =>
+    formatValue ? formatValue(value) : value;
+
   return (
     <ChartCard title={title} height={height}>
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" />
           <XAxis dataKey="name" />
-          <YAxis allowDecimals={false} />
-          <Tooltip />
+          <YAxis allowDecimals={false} tickFormatter={tickFormatter} width={formatValue ? 72 : 48} />
+          <Tooltip formatter={(value) => (formatValue ? formatValue(value) : value)} />
           <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} dot />
         </LineChart>
       </ResponsiveContainer>
@@ -132,7 +140,12 @@ export function LineChartCard({
   );
 }
 
-export function LeaderboardList({ title, items = [], valueKey = "totalAwardedValue" }) {
+export function LeaderboardList({
+  title,
+  items = [],
+  valueKey = "totalAwardedValue",
+  formatValue,
+}) {
   const medals = ["🥇", "🥈", "🥉"];
 
   return (
@@ -141,23 +154,28 @@ export function LeaderboardList({ title, items = [], valueKey = "totalAwardedVal
         {items.length === 0 ? (
           <div style={{ color: "#94a3b8" }}>No ranked vendors yet</div>
         ) : (
-          items.slice(0, 5).map((item, index) => (
-            <div
-              key={item.vendorId ?? item.name ?? index}
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                gap: 12,
-                padding: "8px 0",
-                borderBottom: "1px solid #f1f5f9",
-              }}
-            >
-              <span>
-                {medals[index] ?? `#${index + 1}`} {item.name}
-              </span>
-              <strong>{item[valueKey] ?? item.winRate ?? item.averageScore ?? "—"}</strong>
-            </div>
-          ))
+          items.slice(0, 5).map((item, index) => {
+            const raw = item[valueKey] ?? item.winRate ?? item.averageScore;
+            const display =
+              raw == null ? "—" : formatValue ? formatValue(raw, item) : raw;
+            return (
+              <div
+                key={item.vendorId ?? item.name ?? index}
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: 12,
+                  padding: "8px 0",
+                  borderBottom: "1px solid #f1f5f9",
+                }}
+              >
+                <span>
+                  {medals[index] ?? `#${index + 1}`} {item.name}
+                </span>
+                <strong>{display}</strong>
+              </div>
+            );
+          })
         )}
       </div>
     </ChartCard>

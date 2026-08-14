@@ -125,6 +125,12 @@ export const AUDIT = {
   VENDOR_DEACTIVATED: "Vendor.Deactivated",
   VENDOR_BLACKLISTED: "Vendor.Blacklisted",
   VENDOR_INVITED: "Vendor.Invited",
+
+  PLATFORM_CONFIG_UPDATED: "PlatformConfig.Updated",
+
+  BUDGET_CREATED: "Budget.Created",
+  BUDGET_UPDATED: "Budget.Updated",
+  BUDGET_DELETED: "Budget.Deleted",
 } as const;
 
 /**

@@ -10,6 +10,7 @@ import {
   MessageOutlined,
   TrophyOutlined,
   ShoppingCartOutlined,
+  ApartmentOutlined,
 } from "@ant-design/icons";
 
 export const NAV_CONFIG = {
@@ -49,6 +50,14 @@ export const NAV_CONFIG = {
         path: "/buyer/team",
         desc: "Internal buyer users",
         color: "#8b5cf6",
+      },
+      {
+        key: "budgetary",
+        label: "Budgetary",
+        desc: "Department and category budgets",
+        icon: <ApartmentOutlined />,
+        path: "/buyer/budgets",
+        color: "#0f766e",
       },
       {
         key: "reports",

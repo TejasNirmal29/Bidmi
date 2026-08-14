@@ -7,15 +7,21 @@ import MailService from "@/utils/mailer.mts";
 import JWTService from "@/lib/jwt.mts";
 import { assertBuyer, assertVendor, assertBuyerCanWrite, assertAdmin } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { AUDIT } from "@/constants/main.mts";
 import AuditService from "@/utils/audit.service.mts";
-import type {
-  CreateVendorDtoType,
-  UpdateVendorProfileDtoType,
-  VendorInvitationsQueryDtoType,
-  VendorListQueryDtoType,
+import {
+  CreateVendorDto,
+  type CreateVendorDtoType,
+  type UpdateVendorProfileDtoType,
+  type VendorInvitationsQueryDtoType,
+  type VendorListQueryDtoType,
 } from "./dto.mts";
+import {
+  parseVendorBulkFile,
+  buildVendorBulkTemplate,
+} from "./bulk.mts";
 import {
   computeProfileCompletion,
   maskBankAccount,
@@ -49,6 +55,7 @@ function mapVendorRow(row: VendorListRow) {
     primaryContactName: row.primaryContactName,
     email: row.primaryEmail,
     primaryEmail: row.primaryEmail,
+    secondaryEmail: row.secondaryEmail ?? null,
     phone: row.primaryPhone,
     primaryPhone: row.primaryPhone,
     location: row.city,
@@ -58,6 +65,8 @@ function mapVendorRow(row: VendorListRow) {
     addressLine1: row.addressLine1,
     bank: row.bankName,
     bankName: row.bankName,
+    gst: row.gstNumber,
+    pan: row.panNumber,
     rating: row.rating ? Number(row.rating) : null,
     cumulativePoValue: row.cumulativePoValue
       ? Number(row.cumulativePoValue)
@@ -99,6 +108,7 @@ function serializeVendorProfile(
     website: row.website,
     corporateEmail: row.corporateEmail ?? row.primaryEmail,
     primaryEmail: row.primaryEmail,
+    secondaryEmail: row.secondaryEmail ?? null,
     primaryPhone: row.primaryPhone,
     primaryContactName: row.primaryContactName,
     gstNumber: row.gstNumber,
@@ -156,6 +166,72 @@ async function sendVendorInviteEmail(user: {
   });
 }
 
+async function assertVendorIdentifiersAvailable(
+  dto: Pick<CreateVendorDtoType, "email" | "secondaryEmail" | "gst" | "pan">,
+  excludeVendorId?: string,
+) {
+  const emails = [dto.email, dto.secondaryEmail].filter(
+    (value): value is string => Boolean(value),
+  );
+  for (const email of emails) {
+    const existingVendor = await vendorRepository.findByEmail(
+      email,
+      excludeVendorId,
+    );
+    if (existingVendor) {
+      throw new AppError("A vendor with this email already exists", 409);
+    }
+    const existingUser = await authRepository.findVendorByEmail(email);
+    if (existingUser) {
+      throw new AppError("A vendor user with this email already exists", 409);
+    }
+    const buyerWithEmail = await authRepository.findBuyerByEmail(email);
+    if (buyerWithEmail) {
+      throw new AppError(
+        "This email is already used by a buyer account. Use a different vendor contact email.",
+        400,
+      );
+    }
+  }
+
+  if (dto.gst) {
+    const existingGst = await vendorRepository.findByGst(dto.gst, excludeVendorId);
+    if (existingGst) {
+      throw new AppError("A vendor with this GST already exists", 409);
+    }
+  }
+  if (dto.pan) {
+    const existingPan = await vendorRepository.findByPan(dto.pan, excludeVendorId);
+    if (existingPan) {
+      throw new AppError("A vendor with this PAN already exists", 409);
+    }
+  }
+}
+
+function bulkFailureReason(err: unknown): string {
+  if (err instanceof AppError) return err.message;
+  if (
+    err &&
+    typeof err === "object" &&
+    "code" in err &&
+    (err as { code?: string }).code === "P2002"
+  ) {
+    return "A vendor with this email, GST, or PAN already exists";
+  }
+  if (err instanceof Error) return err.message;
+  return "Unable to create vendor";
+}
+
+async function assertValidVendorCategory(category: string) {
+  const lists = await platformConfigRepository.getRfqLists();
+  const match = lists.rfqCategories.some(
+    (item) => item.toLowerCase() === category.trim().toLowerCase(),
+  );
+  if (!match) {
+    throw new AppError("Choose a valid category", 400);
+  }
+}
+
 class VendorService {
   async listInvitations(
     params: VendorInvitationsQueryDtoType,
@@ -196,6 +272,29 @@ class VendorService {
       throw new AppError("Invalid IFSC code format", 400);
     }
 
+    if (dto.secondaryEmail !== undefined) {
+      const normalizedSecondary = dto.secondaryEmail
+        ? dto.secondaryEmail.toLowerCase().trim()
+        : null;
+      dto.secondaryEmail = normalizedSecondary;
+      const current = await vendorRepository.findById(vendorId);
+      if (
+        normalizedSecondary &&
+        current?.primaryEmail?.toLowerCase() === normalizedSecondary
+      ) {
+        throw new AppError(
+          "Secondary email must be different from primary email",
+          400,
+        );
+      }
+      if (normalizedSecondary) {
+        await assertVendorIdentifiersAvailable(
+          { email: normalizedSecondary, gst: "", pan: "" },
+          vendorId,
+        );
+      }
+    }
+
     const updated = await vendorRepository.updateProfile(vendorId, dto);
     void AuditService.log({
       action: AUDIT.VENDOR_UPDATED,
@@ -221,16 +320,8 @@ class VendorService {
   async create(dto: CreateVendorDtoType, actor: JWTPayload, ip?: string) {
     assertBuyer(actor);
     assertBuyerCanWrite(actor);
-
-    const existingVendor = await vendorRepository.findByEmail(dto.email);
-    if (existingVendor) {
-      throw new AppError("A vendor with this email already exists", 409);
-    }
-
-    const existing = await authRepository.findVendorByEmail(dto.email);
-    if (existing) {
-      throw new AppError("A vendor user with this email already exists", 409);
-    }
+    await assertVendorIdentifiersAvailable(dto);
+    await assertValidVendorCategory(dto.category);
 
     const vendor = await vendorRepository.create(dto);
     void AuditService.log({
@@ -243,6 +334,110 @@ class VendorService {
       ipAddress: ip,
     });
     return mapVendorRow(vendor);
+  }
+
+  async getById(id: string, actor: JWTPayload) {
+    assertBuyer(actor);
+    const vendor = await vendorRepository.findById(id);
+    if (!vendor) throw new AppError("Vendor not found", 404);
+    return mapVendorRow(vendor);
+  }
+
+  async update(id: string, dto: CreateVendorDtoType, actor: JWTPayload, ip?: string) {
+    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
+    const existing = await vendorRepository.findById(id);
+    if (!existing) throw new AppError("Vendor not found", 404);
+    if (existing.status === "INACTIVE") {
+      throw new AppError("Inactive vendors cannot be edited", 400);
+    }
+
+    await assertVendorIdentifiersAvailable(dto, id);
+    await assertValidVendorCategory(dto.category);
+
+    const vendor = await vendorRepository.updateDirectory(id, dto);
+    if (!vendor) throw new AppError("Vendor not found", 404);
+
+    void AuditService.log({
+      action: AUDIT.VENDOR_UPDATED,
+      entityType: "Vendor",
+      entityId: vendor.id,
+      performedByUserId: actor.sub,
+      vendorId: vendor.id,
+      description: `Vendor profile updated: ${vendor.tradingName}`,
+      ipAddress: ip,
+    });
+    return mapVendorRow(vendor);
+  }
+
+  async bulkTemplate(actor: JWTPayload) {
+    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
+    const lists = await platformConfigRepository.getRfqLists();
+    return buildVendorBulkTemplate(lists.rfqCategories);
+  }
+
+  async bulkCreate(
+    file: { buffer: Buffer; originalname: string },
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
+
+    const parsedRows = await parseVendorBulkFile(file);
+    const results: Array<{
+      row: number;
+      name: string;
+      email: string;
+      status: "created" | "failed";
+      reason?: string;
+      vendorId?: string;
+    }> = [];
+
+    for (const item of parsedRows) {
+      const parsed = CreateVendorDto.safeParse(item.data);
+      if (!parsed.success) {
+        const reason = parsed.error.issues
+          .map((issue) =>
+            issue.path.length
+              ? `${issue.path.join(".")}: ${issue.message}`
+              : issue.message,
+          )
+          .join("; ");
+        results.push({
+          row: item.row,
+          name: item.data.name || "",
+          email: item.data.email || "",
+          status: "failed",
+          reason: reason || "Invalid row",
+        });
+        continue;
+      }
+
+      try {
+        const vendor = await this.create(parsed.data, actor, ip);
+        results.push({
+          row: item.row,
+          name: vendor.name,
+          email: vendor.email,
+          status: "created",
+          vendorId: vendor.id,
+        });
+      } catch (err) {
+        results.push({
+          row: item.row,
+          name: parsed.data.name,
+          email: parsed.data.email,
+          status: "failed",
+          reason: bulkFailureReason(err),
+        });
+      }
+    }
+
+    const created = results.filter((row) => row.status === "created").length;
+    const failed = results.filter((row) => row.status === "failed").length;
+    return { created, failed, total: results.length, results };
   }
 
   async sendLoginInvite(vendorId: string, actor: JWTPayload, ip?: string) {

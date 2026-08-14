@@ -220,3 +220,12 @@ export const VendorSelectionMode = {
 } as const
 
 export type VendorSelectionMode = (typeof VendorSelectionMode)[keyof typeof VendorSelectionMode]
+
+
+export const BudgetPeriodType = {
+  YEAR: 'YEAR',
+  MONTH: 'MONTH',
+  BOTH: 'BOTH'
+} as const
+
+export type BudgetPeriodType = (typeof BudgetPeriodType)[keyof typeof BudgetPeriodType]

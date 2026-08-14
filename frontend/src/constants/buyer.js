@@ -5,7 +5,6 @@ export const RFQ_STATUS = RFQ_STATUS_META;
 
 /** Terminal / archived RFQ statuses shown under Past Bids. */
 export const PAST_STATUSES = [
-  RfqStatus.AWARDED,
   RfqStatus.COMPLETED,
   RfqStatus.CANCELLED,
 ];
@@ -64,9 +63,20 @@ export const BUYER_ROUTES = {
   editBid: (id) => `/buyer/bids/${id}/edit`,
   allBids: "/buyer/all-bids",
   team: "/buyer/team",
+  createTeamMember: "/buyer/team/create",
+  viewTeamMember: (id) => `/buyer/team/${id}`,
+  editTeamMember: (id) => `/buyer/team/${id}/edit`,
   bidDetail: (id) => `/buyer/bids/${id}`,
   vendors: "/buyer/vendors",
+  createVendor: "/buyer/vendors/create",
+  viewVendor: (id) => `/buyer/vendors/${id}`,
+  editVendor: (id) => `/buyer/vendors/${id}/edit`,
+  budgets: "/buyer/budgets",
+  createBudget: "/buyer/budgets/create",
+  viewBudget: (id) => `/buyer/budgets/${id}`,
+  editBudget: (id) => `/buyer/budgets/${id}/edit`,
   reports: "/buyer/reports",
+  help: "/buyer/help",
   settings: "/buyer/settings",
   auditLogs: "/buyer/audit-logs",
 };

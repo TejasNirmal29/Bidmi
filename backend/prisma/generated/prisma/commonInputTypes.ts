@@ -728,6 +728,23 @@ export type EnumPurchaseOrderStatusWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumPurchaseOrderStatusFilter<$PrismaModel>
 }
 
+export type EnumBudgetPeriodTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.BudgetPeriodType | Prisma.EnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBudgetPeriodTypeFilter<$PrismaModel> | $Enums.BudgetPeriodType
+}
+
+export type EnumBudgetPeriodTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BudgetPeriodType | Prisma.EnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBudgetPeriodTypeWithAggregatesFilter<$PrismaModel> | $Enums.BudgetPeriodType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBudgetPeriodTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBudgetPeriodTypeFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1399,6 +1416,23 @@ export type NestedEnumPurchaseOrderStatusWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumPurchaseOrderStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumPurchaseOrderStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumBudgetPeriodTypeFilter<$PrismaModel = never> = {
+  equals?: $Enums.BudgetPeriodType | Prisma.EnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBudgetPeriodTypeFilter<$PrismaModel> | $Enums.BudgetPeriodType
+}
+
+export type NestedEnumBudgetPeriodTypeWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BudgetPeriodType | Prisma.EnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  in?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BudgetPeriodType[] | Prisma.ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBudgetPeriodTypeWithAggregatesFilter<$PrismaModel> | $Enums.BudgetPeriodType
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBudgetPeriodTypeFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBudgetPeriodTypeFilter<$PrismaModel>
 }
 
 

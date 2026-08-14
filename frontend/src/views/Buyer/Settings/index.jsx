@@ -19,6 +19,7 @@ import PageShell from "@layouts/PageShell";
 import { useNotifier } from "@components/NotificationProvider";
 import EmptyState from "@components/common/EmptyState";
 import MfaSecurityPanel from "@components/Settings/MfaSecurityPanel";
+import RfqListsPanel from "@components/Settings/RfqListsPanel";
 import { BUYER_ROUTES, BRAND } from "@constants/buyer";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
@@ -191,6 +192,11 @@ export default function Settings() {
 
   if (canManageMfaPolicy(profile)) {
     tabItems.push({
+      key: "lists",
+      label: "Departments & Categories",
+      children: <RfqListsPanel />,
+    });
+    tabItems.push({
       key: "mfa-policy",
       label: "MFA Policy",
       children: <MfaSecurityPanel showPolicyControls policyOnly />,
@@ -201,7 +207,7 @@ export default function Settings() {
     <AppLayout>
       <PageShell
         title="Settings"
-        subtitle="Manage your profile and account security"
+        subtitle="Manage your profile, lists, and account security"
         backPath={BUYER_ROUTES.home}
       >
         {isError ? (

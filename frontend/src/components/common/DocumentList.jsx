@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, Button, Card, Space, Table, Tag, Typography } from "antd";
+import { Alert, Button, Card, Space, Tag, Typography } from "antd";
 import {
   DeleteOutlined,
   DownloadOutlined,
@@ -16,6 +16,7 @@ import {
   formatFileSize,
   resolveUploadUrl,
 } from "@utils/documents";
+import AppTable from "@components/common/AppTable";
 
 const { Text } = Typography;
 
@@ -99,12 +100,13 @@ export default function DocumentList({
     {
       title: "File",
       key: "file",
+      dataIndex: "displayName",
       render: (_, record) => (
         <Space>
           <FileIcon mimeType={record.mimeType} />
           <div>
             <div>{record.displayName}</div>
-            <Text type="secondary" style={{ fontSize: 12 }}>
+            <Text type="secondary">
               {record.documentType}
             </Text>
           </div>
@@ -194,7 +196,7 @@ export default function DocumentList({
               }
             />
           ) : (
-            <Table
+            <AppTable
               rowKey="id"
               size="small"
               pagination={false}

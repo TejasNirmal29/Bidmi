@@ -49,7 +49,7 @@ export const baseApi = createApi({
     "Negotiations",
     "Notifications",
     "Reports",
-    "Approvals",
+    "Budgets",
     "VendorAwards",
     "VendorEvaluationResults",
   ],

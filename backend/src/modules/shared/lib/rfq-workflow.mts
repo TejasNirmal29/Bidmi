@@ -64,10 +64,19 @@ export function rankingsVisibleToVendor(rfq: {
   status: string;
   awardedVendorId: string | null;
   rankingsPublishedAt: Date | null;
+  leaderboardEnabled?: boolean | null;
 }): boolean {
   return Boolean(
-    rfq.rankingsPublishedAt ||
-      rfq.awardedVendorId ||
-      ["AWARDED", "CLOSED", "COMPLETED", "CONTRACTING"].includes(rfq.status),
+    rfq.leaderboardEnabled !== false &&
+      (rfq.rankingsPublishedAt ||
+        rfq.awardedVendorId ||
+        ["AWARDED", "CLOSED", "COMPLETED", "CONTRACTING"].includes(rfq.status)),
   );
+}
+
+/** Vendors see the ranking leaderboard only when this was Active on create. Buyers always see it. */
+export function isLeaderboardEnabled(rfq: {
+  leaderboardEnabled?: boolean | null;
+}): boolean {
+  return rfq.leaderboardEnabled !== false;
 }

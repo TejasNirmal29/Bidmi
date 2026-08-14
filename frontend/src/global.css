@@ -19,8 +19,8 @@
   --radius-lg: 20px;
   --text-muted: #666666;
   --border-subtle: #e8edf2;
-  /* Apple-like serif: New York on Apple devices, Times New Roman elsewhere */
-  --font-family: ui-serif, "New York", "Times New Roman", Times, Georgia, serif;
+  /* One serif face everywhere */
+  --font-family: "Times New Roman", Times, serif;
   --font-body-size: 16px;
   --font-body-leading: 1.47;
   --font-title-tracking: -0.022em;
@@ -113,6 +113,12 @@ a {
   width: 100%;
   max-width: var(--max-width, 1440px);
   margin: 0 auto;
+}
+
+.home-help-btn.ant-btn,
+.home-help-btn.ant-btn:hover,
+.home-help-btn.ant-btn:focus {
+  color: #ffffff !important;
 }
 .app-footer {
   height: var(--footer-height);
@@ -348,7 +354,7 @@ a {
 
 .settings-side-label {
   display: inline-flex;
-  font-size: 12px;
+  font-size: var(--font-body-size);
   letter-spacing: 1px;
   font-weight: 700;
   text-transform: uppercase;
@@ -468,7 +474,7 @@ a {
 
 .negotiation-inbox__sidebar-head h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--font-body-size);
   font-weight: 700;
   color: #1f2937;
 }
@@ -511,7 +517,7 @@ a {
 
 .negotiation-inbox__thread-name {
   font-weight: 700;
-  font-size: 14px;
+  font-size: var(--font-body-size);
   color: #111827;
   white-space: nowrap;
   overflow: hidden;
@@ -519,7 +525,7 @@ a {
 }
 
 .negotiation-inbox__thread-date {
-  font-size: 12px;
+  font-size: var(--font-body-size);
   color: #94a3b8;
   flex-shrink: 0;
 }
@@ -545,7 +551,7 @@ a {
 }
 
 .negotiation-inbox__thread-snippet {
-  font-size: 13px;
+  font-size: var(--font-body-size);
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -585,14 +591,14 @@ a {
 
 .negotiation-inbox__contact-meta h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-body-size);
   font-weight: 700;
   color: #111827;
 }
 
 .negotiation-inbox__contact-meta p {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: var(--font-body-size);
   color: #94a3b8;
 }
 
@@ -605,7 +611,7 @@ a {
 .negotiation-inbox__tag-row {
   padding: 8px 24px;
   border-bottom: 1px solid #f1f5f9;
-  font-size: 13px;
+  font-size: var(--font-body-size);
   color: #0086ff;
 }
 
@@ -624,7 +630,7 @@ a {
 
 .negotiation-inbox__date-divider {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--font-body-size);
   color: #94a3b8;
   margin: 16px 0;
 }
@@ -663,7 +669,7 @@ a {
   max-width: 100%;
   padding: 12px 16px;
   border-radius: 16px;
-  font-size: 14px;
+  font-size: var(--font-body-size);
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -688,7 +694,7 @@ a {
   justify-content: flex-end;
   gap: 4px;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: var(--font-body-size);
   opacity: 0.85;
 }
 
@@ -748,6 +754,64 @@ a {
   background: #fafbfc;
 }
 
+.table-ellipsis-cell,
+.ant-table-cell-ellipsis .ant-typography {
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  margin-bottom: 0 !important;
+  cursor: default;
+}
+
+.table-ellipsis-wrap {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.table-ellipsis-wrap .ant-typography {
+  display: block !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  margin-bottom: 0 !important;
+}
+
+.ant-table-wrapper .ant-table-cell-ellipsis {
+  overflow: hidden !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  max-width: 0;
+}
+
+.ant-table-wrapper .ant-table-cell-ellipsis .ant-tag,
+.ant-table-wrapper .ant-table-cell-ellipsis .ant-badge,
+.ant-table-wrapper .ant-table-cell-ellipsis .ant-btn {
+  white-space: nowrap;
+}
+
+.table-actions-cell {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  max-width: none !important;
+}
+
+.table-actions-cell .ant-space {
+  flex-wrap: nowrap !important;
+}
+
+.ant-table-wrapper {
+  overflow-x: auto;
+}
+
 @media (max-width: 991px) {
   .negotiation-inbox {
     flex-direction: column;
@@ -761,5 +825,271 @@ a {
     max-height: 280px;
     border-right: none;
     border-bottom: 1px solid #e8edf2;
+  }
+}
+
+/* One body size for text, tables, forms, and labels */
+.app-typography {
+  font-size: var(--font-body-size);
+  line-height: var(--font-body-leading);
+  letter-spacing: var(--font-body-tracking);
+}
+
+.app-typography .ant-typography:not(h1):not(h2):not(h3):not(h4):not(h5),
+.app-typography .ant-table,
+.app-typography .ant-table-thead > tr > th,
+.app-typography .ant-table-tbody > tr > td,
+.app-typography .ant-table-cell,
+.app-typography .ant-btn,
+.app-typography .ant-input,
+.app-typography .ant-input-affix-wrapper,
+.app-typography .ant-input-number,
+.app-typography .ant-input-number-input,
+.app-typography .ant-select,
+.app-typography .ant-select-selector,
+.app-typography .ant-select-selection-item,
+.app-typography .ant-select-item,
+.app-typography .ant-picker,
+.app-typography .ant-picker-input > input,
+.app-typography .ant-form-item-label > label,
+.app-typography .ant-form-item-explain,
+.app-typography .ant-descriptions-item-label,
+.app-typography .ant-descriptions-item-content,
+.app-typography .ant-tabs-tab,
+.app-typography .ant-tabs-tab-btn,
+.app-typography .ant-card-head-title,
+.app-typography .ant-card-body,
+.app-typography .ant-modal-title,
+.app-typography .ant-modal-body,
+.app-typography .ant-drawer-title,
+.app-typography .ant-dropdown-menu-item,
+.app-typography .ant-menu-item,
+.app-typography .ant-tag,
+.app-typography .ant-breadcrumb,
+.app-typography .ant-breadcrumb-link,
+.app-typography .ant-steps-item-title,
+.app-typography .ant-steps-item-description,
+.app-typography .ant-empty-description,
+.app-typography .ant-pagination,
+.app-typography .ant-alert,
+.app-typography .ant-statistic-content,
+.app-typography .ant-checkbox-wrapper,
+.app-typography .ant-radio-wrapper,
+.app-typography .ant-switch,
+.app-typography .ant-segmented,
+.app-typography .ant-list-item,
+.app-typography .ant-collapse-header,
+.app-typography .ant-collapse-content,
+.app-typography .ant-timeline-item-content {
+  font-size: var(--font-body-size) !important;
+  line-height: var(--font-body-leading);
+}
+
+.app-typography h1.ant-typography,
+.app-typography .ant-typography h1 {
+  font-size: 1.75rem !important;
+}
+
+.app-typography h2.ant-typography,
+.app-typography .ant-typography h2 {
+  font-size: 1.5rem !important;
+}
+
+.app-typography h3.ant-typography,
+.app-typography .ant-typography h3 {
+  font-size: 1.35rem !important;
+}
+
+.app-typography h4.ant-typography,
+.app-typography .ant-typography h4 {
+  font-size: 1.2rem !important;
+}
+
+.app-typography h5.ant-typography,
+.app-typography .ant-typography h5 {
+  font-size: 1.1rem !important;
+}
+
+.app-typography .anticon {
+  font-size: inherit;
+}
+
+.app-typography,
+.app-typography *:not(.anticon) {
+  font-family: var(--font-family) !important;
+}
+
+.app-typography .ant-table,
+.app-typography .ant-table-thead > tr > th,
+.app-typography .ant-table-tbody > tr > td,
+.app-typography .ant-table-cell,
+.app-typography .ant-table .ant-typography,
+.app-typography .ant-table .ant-typography strong,
+.app-typography .ant-table b,
+.app-typography .ant-table strong,
+.app-typography .ant-table .ant-tag {
+  font-weight: 400 !important;
+}
+
+.app-typography .ant-select-dropdown,
+.app-typography .ant-picker-dropdown,
+.app-typography .ant-dropdown,
+.app-typography .ant-popover,
+.app-typography .ant-modal,
+.app-typography .ant-modal-content {
+  font-family: var(--font-family) !important;
+  font-size: var(--font-body-size) !important;
+}
+
+.deadline-countdown {
+  min-width: 0;
+}
+
+.deadline-countdown--banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+.deadline-countdown__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.deadline-countdown__label {
+  font-size: var(--font-body-size);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.deadline-countdown__status {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.25;
+}
+
+.deadline-countdown__when {
+  font-size: var(--font-body-size);
+  color: var(--text-muted);
+}
+
+.deadline-countdown__units {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.deadline-countdown__unit {
+  min-width: 64px;
+  padding: 8px 10px 6px;
+  border-radius: 10px;
+  background: #f8f1f5;
+  text-align: center;
+}
+
+.deadline-countdown__digit {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--primary);
+  letter-spacing: 0.04em;
+}
+
+.deadline-countdown__unit-label {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--font-body-size);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.deadline-countdown__sep {
+  align-self: center;
+  padding-bottom: 14px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #c4a4b4;
+}
+
+.deadline-countdown__ended {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.deadline-countdown--inline .deadline-countdown__value {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--font-body-size);
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.2;
+}
+
+.deadline-countdown--inline .deadline-countdown__when {
+  margin-top: 2px;
+}
+
+.deadline-countdown.is-warn .deadline-countdown__status,
+.deadline-countdown.is-warn .deadline-countdown__digit,
+.deadline-countdown.is-warn.deadline-countdown--inline .deadline-countdown__value {
+  color: #b45309;
+}
+
+.deadline-countdown.is-warn .deadline-countdown__unit {
+  background: #fff7ed;
+}
+
+.deadline-countdown.is-urgent .deadline-countdown__status,
+.deadline-countdown.is-urgent .deadline-countdown__digit,
+.deadline-countdown.is-urgent.deadline-countdown--inline .deadline-countdown__value {
+  color: #b91c1c;
+}
+
+.deadline-countdown.is-urgent .deadline-countdown__unit {
+  background: #fef2f2;
+}
+
+.deadline-countdown.is-urgent .deadline-countdown__unit:last-of-type .deadline-countdown__digit {
+  animation: deadline-pulse 1s ease-in-out infinite;
+}
+
+.deadline-countdown.is-ended .deadline-countdown__status,
+.deadline-countdown.is-ended.deadline-countdown--inline .deadline-countdown__value {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+@keyframes deadline-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 640px) {
+  .deadline-countdown__unit {
+    min-width: 52px;
+    padding: 6px 6px 4px;
+  }
+
+  .deadline-countdown__digit {
+    font-size: 1.25rem;
   }
 }

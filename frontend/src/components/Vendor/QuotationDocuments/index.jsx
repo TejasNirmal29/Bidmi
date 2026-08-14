@@ -120,7 +120,7 @@ export default function QuotationDocuments({
           {section.title && (
             <Text
               strong
-              style={{ display: "block", marginBottom: 12, fontSize: 14 }}
+              style={{ display: "block", marginBottom: 12 }}
             >
               {section.title}
             </Text>

@@ -14,3 +14,11 @@ export const SelectionModesQueryDto = z.object({
     .default(RfqType.PRIVATE),
 });
 export type SelectionModesQueryDtoType = z.infer<typeof SelectionModesQueryDto>;
+
+const listItem = z.string().trim().min(1).max(100);
+
+export const UpdateRfqListsDto = z.object({
+  departments: z.array(listItem).min(1).max(50),
+  departmentCategories: z.record(z.string(), z.array(listItem).max(50)),
+});
+export type UpdateRfqListsDtoType = z.infer<typeof UpdateRfqListsDto>;

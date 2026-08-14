@@ -10,12 +10,17 @@ const ACTIVE_RFQ_STATUSES = new Set([
   "RE_EVALUATION",
 ]);
 
-const PENDING_APPROVAL_STATUSES = new Set([
+const BIDDING_OPEN_STATUSES = new Set(["PUBLISHED", "CLARIFICATION", "OPEN"]);
+
+const PENDING_EVALUATION_STATUSES = new Set([
+  "CLOSED",
   "EVALUATION",
+  "NEGOTIATION",
   "FINAL_EVALUATION",
-  "AWARD_RECOMMENDATION",
   "RE_EVALUATION",
 ]);
+
+const COUNTABLE_PO_STATUSES = new Set(["ISSUED", "ACKNOWLEDGED", "DELIVERED"]);
 
 export function toNumber(value: unknown): number {
   if (value == null) return 0;
@@ -59,6 +64,38 @@ export function monthLabel(key: string) {
   return `${names[Number(month) - 1]} ${year}`;
 }
 
+export function yearKey(date: Date | string) {
+  return String(new Date(date).getFullYear());
+}
+
+export function yearLabel(key: string) {
+  return key;
+}
+
+export function periodDate(
+  ...dates: Array<Date | string | null | undefined>
+): Date | string | null {
+  return dates.find((value) => value != null) ?? null;
+}
+
+export function resolveRfqBudgetAmount(rfq: {
+  budgetAmount?: unknown;
+  quotations?: Array<{ grandTotal: unknown }>;
+  bidRankings?: Array<{ quotedAmount: unknown }>;
+  awardedAmount?: unknown;
+}) {
+  if (rfq.budgetAmount != null && rfq.budgetAmount !== "") {
+    return {
+      budgetAmount: toNumber(rfq.budgetAmount),
+      budgetSource: "RFQ_BUDGET" as const,
+    };
+  }
+  return {
+    budgetAmount: estimateBudgetAmount(rfq),
+    budgetSource: "HIGHEST_QUOTE" as const,
+  };
+}
+
 export function bucketCount<T>(
   items: T[],
   keyFn: (item: T) => string | null | undefined,
@@ -98,8 +135,33 @@ export function isActiveRfq(status: string) {
   return ACTIVE_RFQ_STATUSES.has(status);
 }
 
-export function isPendingApproval(status: string) {
-  return PENDING_APPROVAL_STATUSES.has(status);
+export function isBiddingOpen(status: string) {
+  return BIDDING_OPEN_STATUSES.has(status);
+}
+
+export function isPendingEvaluation(status: string) {
+  return PENDING_EVALUATION_STATUSES.has(status);
+}
+
+export function isPendingAward(status: string) {
+  return status === "AWARD_RECOMMENDATION";
+}
+
+export function isCountablePo(status?: string | null) {
+  return Boolean(status && COUNTABLE_PO_STATUSES.has(status));
+}
+
+export function rfqNeedsDecision(rfq: {
+  status: string;
+  rankingsApprovedAt?: Date | string | null;
+  bidRankings?: unknown[];
+}) {
+  if (rfq.status === "AWARD_RECOMMENDATION") return true;
+  return (
+    ["EVALUATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(rfq.status) &&
+    (rfq.bidRankings?.length ?? 0) > 0 &&
+    !rfq.rankingsApprovedAt
+  );
 }
 
 export function estimateBudgetAmount(rfq: {
@@ -153,6 +215,6 @@ export function isClosingToday(deadline?: Date | string | null) {
 
 export function isOverdue(deadline?: Date | string | null, status?: string) {
   if (!deadline || !status) return false;
-  if (!["OPEN", "PUBLISHED", "CLARIFICATION"].includes(status)) return false;
+  if (!isBiddingOpen(status)) return false;
   return new Date(deadline) < new Date();
 }

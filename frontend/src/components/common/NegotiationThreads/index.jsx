@@ -451,7 +451,7 @@ export default function NegotiationThreads({
         <div className="negotiation-inbox__sidebar-head">
           <h2>All conversations</h2>
           {!isConnected && isReconnecting ? (
-            <Text type="secondary" style={{ fontSize: 12 }}>
+            <Text type="secondary">
               Reconnecting…
             </Text>
           ) : null}
@@ -509,7 +509,7 @@ export default function NegotiationThreads({
                       {lastMessage?.messageText ?? "No messages yet"}
                     </span>
                   </div>
-                  <Text type="secondary" style={{ fontSize: 11, marginTop: 4, display: "block" }}>
+                  <Text type="secondary" style={{ marginTop: 4, display: "block" }}>
                     {getThreadSubtitle(thread, role)}
                     {thread.vendorRank ? ` · ${thread.vendorRank}` : ""}
                   </Text>
@@ -621,7 +621,7 @@ export default function NegotiationThreads({
                           <div className="negotiation-inbox__bubble-meta">
                             <span>{dayjs(message.sentAt).format("h:mm A")}</span>
                             {!isPending ? (
-                              <CheckOutlined style={{ fontSize: 11 }} />
+                              <CheckOutlined />
                             ) : null}
                           </div>
                         ) : null}

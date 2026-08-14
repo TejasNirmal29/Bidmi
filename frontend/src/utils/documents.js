@@ -70,7 +70,17 @@ export function normalizeDocument(doc, extras = {}) {
   };
 }
 
-const UNSEALED_STATUSES = new Set(["CLOSED", "EVALUATION", "AWARDED"]);
+const UNSEALED_STATUSES = new Set([
+  "CLOSED",
+  "EVALUATION",
+  "NEGOTIATION",
+  "FINAL_EVALUATION",
+  "AWARD_RECOMMENDATION",
+  "RE_EVALUATION",
+  "AWARDED",
+  "CONTRACTING",
+  "COMPLETED",
+]);
 
 export function commercialEnvelopeUnsealed(rfq) {
   if (!rfq?.requireTechnicalBid) return true;

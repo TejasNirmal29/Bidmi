@@ -15,7 +15,6 @@ import {
   Select,
   Space,
   Spin,
-  Table,
   Tabs,
   Tag,
   Typography,
@@ -26,6 +25,8 @@ import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
+import { RfqCountdowns } from "@components/common/DeadlineCountdown";
+import AppTable from "@components/common/AppTable";
 import RfqLifecycleSteps from "@components/Buyer/RfqLifecycleSteps";
 import BidRoundHistory from "@components/Buyer/BidRoundHistory";
 import RoundComparison from "@components/Buyer/RoundComparison";
@@ -39,7 +40,6 @@ import {
   useCancelRfqMutation,
   useDeleteRfqMutation,
   useDeleteRfqAttachmentMutation,
-  useCloseRfqMutation,
   useEvaluateRfqMutation,
   useGeneratePurchaseOrderMutation,
   useGetBidRankingsQuery,
@@ -59,8 +59,6 @@ import {
   useReopenBiddingMutation,
   useReopenRfqForReevaluationMutation,
   useCompleteRfqMutation,
-  useSaveBidRankingsMutation,
-  useComputeBidRankingsMutation,
   useSendNegotiationMessageMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
@@ -97,6 +95,9 @@ import {
   canAwardRfq,
   canReopenBidding,
   canDeleteRfq,
+  canCloseAndEvaluate,
+  canMarkRfqCompleted,
+  getBidFlowGuidance,
 } from "@utils/rfq/lifecycle";
 import { canEditDraftRfq } from "@utils/auth/roles";
 
@@ -120,6 +121,7 @@ export default function BidDetail() {
   );
   useEntityRoom(id, !skipQuery && Boolean(id));
   const [awardOpen, setAwardOpen] = useState(false);
+  const [awardMode, setAwardMode] = useState("l1");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenRfqOpen, setReopenRfqOpen] = useState(false);
@@ -148,7 +150,6 @@ export default function BidDetail() {
   const [publishRfq, { isLoading: publishing }] = usePublishRfqMutation();
   const [openRfq, { isLoading: opening }] = useOpenRfqMutation();
   const [evaluateRfq, { isLoading: evaluating }] = useEvaluateRfqMutation();
-  const [closeRfq, { isLoading: closing }] = useCloseRfqMutation();
   const [awardRfq, { isLoading: awarding }] = useAwardRfqMutation();
   const [cancelRfq, { isLoading: cancelling }] = useCancelRfqMutation();
   const [deleteRfq, { isLoading: deleting }] = useDeleteRfqMutation();
@@ -165,10 +166,6 @@ export default function BidDetail() {
   const [reopenRfqForReevaluation, { isLoading: reopeningRfq }] =
     useReopenRfqForReevaluationMutation();
   const [completeRfq, { isLoading: completing }] = useCompleteRfqMutation();
-  const [saveRankings, { isLoading: savingRankings }] =
-    useSaveBidRankingsMutation();
-  const [computeRankings, { isLoading: computingRankings }] =
-    useComputeBidRankingsMutation();
   const [openNegotiation, { isLoading: openingNegotiation }] =
     useOpenNegotiationMutation();
   const [sendNegotiationMessage, { isLoading: sendingNegotiation }] =
@@ -237,7 +234,9 @@ export default function BidDetail() {
     return filterQuotationsByRound(rfq?.quotations ?? [], round);
   }, [rfq?.quotations, quoteRoundFilter, rfq?.currentBidRound]);
 
-  const hasPurchaseOrder = (rfq?.purchaseOrders ?? []).length > 0;
+  const hasActivePurchaseOrder = (rfq?.purchaseOrders ?? []).some(
+    (po) => po.status && po.status !== "CANCELLED",
+  );
   const draftPurchaseOrder = (rfq?.purchaseOrders ?? []).find(
     (po) => po.status === "DRAFT",
   );
@@ -249,10 +248,14 @@ export default function BidDetail() {
   const canEditThisDraft = canEditDraftRfq(user, rfq);
   const canGeneratePo =
     canAdminRfqActions &&
-    rfq?.status === "AWARDED" &&
-    !hasPurchaseOrder &&
+    ["AWARDED", "CONTRACTING"].includes(rfq?.status) &&
+    !hasActivePurchaseOrder &&
     Boolean(rfq?.awardedVendorId);
   const canIssuePo = canAdminRfqActions && Boolean(draftPurchaseOrder);
+  const canCreateAndSendPos = canGeneratePo || canIssuePo;
+  const hasIssuedPo = (rfq?.purchaseOrders ?? []).some(
+    (po) => po.status && po.status !== "DRAFT" && po.status !== "CANCELLED",
+  );
 
   const roundFilterOptions = useMemo(() => {
     const rounds = new Set([
@@ -338,6 +341,42 @@ export default function BidDetail() {
     [sortedRankingRows, rfq?.currency],
   );
 
+  const vendorOptions = useMemo(
+    () =>
+      rfq?.invitedVendors?.map((entry) => ({
+        value: entry.vendorId ?? entry.vendor?.id,
+        label: entry.vendor?.tradingName ?? entry.vendorId,
+      })) ?? [],
+    [rfq?.invitedVendors],
+  );
+
+  const otherVendorOptions = useMemo(
+    () =>
+      rankedVendorOptions.filter(
+        (option) => option.value !== l1Ranking?.vendorId,
+      ),
+    [rankedVendorOptions, l1Ranking?.vendorId],
+  );
+
+  const openAwardL1 = (vendorId = l1Ranking?.vendorId) => {
+    if (!vendorId) {
+      notify("warning", {
+        message: "No L1 vendor yet",
+        description: "Rank quotations before awarding L1.",
+      });
+      return;
+    }
+    awardForm.setFieldsValue({ vendorId, awardNotes: "" });
+    setAwardMode("l1");
+    setAwardOpen(true);
+  };
+
+  const openAwardOther = () => {
+    awardForm.resetFields();
+    setAwardMode("other");
+    setAwardOpen(true);
+  };
+
   const { data: auditData, isLoading: auditLoading } = useListRfqAuditLogsQuery(
     { rfqId: id },
     { skip: skipQuery || !id || activeTab !== "audit" },
@@ -360,102 +399,73 @@ export default function BidDetail() {
 
   const workflowGuidance = useMemo(() => {
     if (!rfq || !canAdminRfqActions) return null;
-
-    if (canAwardVendor) {
-      const l1Hint = l1Ranking?.vendorName
-        ? ` ${l1Ranking.vendorName} is ranked L1.`
-        : "";
-      return {
-        type: "info",
-        title: "Next step: Award vendor",
-        description:
-          rfq.status === "AWARD_RECOMMENDATION"
-            ? `Rankings are approved.${l1Hint} Formally award the vendor before generating a purchase order.`
-            : `Complete evaluation and award a vendor.${l1Hint} PO generation is only available after status becomes Awarded.`,
-      };
-    }
-
-    if (canGeneratePo) {
-      return {
-        type: "success",
-        title: "Next step: Generate purchase order",
-        description: `${
-          rfq.awardedVendor?.tradingName ?? "The selected vendor"
-        } has been awarded. Generate a PO to create the draft and move into contracting.`,
-      };
-    }
-
-    if (canIssuePo && draftPurchaseOrder) {
-      return {
-        type: "warning",
-        title: "Next step: Issue purchase order",
-        description: `Draft PO ${draftPurchaseOrder.poCode} is ready. Issue it to notify the vendor.`,
-      };
-    }
-
-    if (rfq.status === "CONTRACTING" && hasPurchaseOrder && !draftPurchaseOrder) {
-      return {
-        type: "info",
-        title: "Contracting in progress",
-        description:
-          "The purchase order has been issued. Track acknowledgement and delivery on the Purchase Orders tab.",
-      };
-    }
-
-    return null;
+    return getBidFlowGuidance({
+      rfq,
+      canAwardVendor,
+      canCreateAndSendPos,
+      draftPurchaseOrder,
+      hasIssuedPo,
+      l1VendorName: l1Ranking?.vendorName,
+    });
   }, [
     rfq,
     canAdminRfqActions,
     canAwardVendor,
-    canGeneratePo,
-    canIssuePo,
+    canCreateAndSendPos,
     draftPurchaseOrder,
-    hasPurchaseOrder,
+    hasIssuedPo,
     l1Ranking?.vendorName,
   ]);
 
-  const handleGeneratePo = async () => {
-    if (rfq?.status !== "AWARDED") {
+  const handleCreateAndSendPos = async () => {
+    if (draftPurchaseOrder) {
+      await runAction("Create & Send POs", () =>
+        issuePo(draftPurchaseOrder.id).unwrap(),
+      );
+      return;
+    }
+
+    if (!["AWARDED", "CONTRACTING"].includes(rfq?.status)) {
       notify("warning", {
         message: "Award required before PO",
         description:
-          "Generate PO is only available when the RFQ status is Awarded. Use Award L1 or Award other vendor first.",
+          "Create & Send POs is only available after a vendor is awarded. Use Award L1 first.",
       });
       return;
     }
     if (!rfq?.awardedVendorId) {
       notify("warning", {
         message: "No awarded vendor",
-        description: "Award a vendor before generating a purchase order.",
+        description: "Award a vendor before creating a purchase order.",
       });
       return;
     }
-    if (hasPurchaseOrder) {
+    if (hasActivePurchaseOrder) {
       notify("info", {
         message: "Purchase order already exists",
-        description: "Open the Purchase Orders tab to issue or review the existing PO.",
+        description: "Open the Purchase Orders tab to send or review the existing PO.",
       });
       return;
     }
 
-    await runAction("Generate PO", () =>
-      generatePo({
+    try {
+      const created = await generatePo({
         rfqId: id,
         paymentTerms: rfq.paymentTerms,
-      }).unwrap(),
-    );
+      }).unwrap();
+      const poId = created?.id;
+      if (poId) {
+        await issuePo(poId).unwrap();
+      }
+      notify("success", { message: "Create & Send POs successful" });
+      refetch();
+    } catch (err) {
+      notify("error", {
+        message: "Create & Send POs failed",
+        description: Helpers.errorHandler(err?.data ?? err),
+      });
+    }
   };
-
-  const handleIssueDraftPo = async () => {
-    if (!draftPurchaseOrder) return;
-    await runAction("Issue PO", () => issuePo(draftPurchaseOrder.id).unwrap());
-  };
-
-  const vendorOptions =
-    rfq?.invitedVendors?.map((entry) => ({
-      value: entry.vendorId ?? entry.vendor?.id,
-      label: entry.vendor?.tradingName ?? entry.vendorId,
-    })) ?? [];
 
   const lifecycleActions =
     canManageLifecycle || canAdminRfqActions ? (
@@ -485,73 +495,28 @@ export default function BidDetail() {
           Open Bidding
         </Button>
       )}
-      {canManageLifecycle && rfq?.status === "CLOSED" && (
+      {canManageLifecycle && canCloseAndEvaluate(rfq?.status) && (
         <Button
           type="primary"
-          loading={evaluating || computingRankings}
-          onClick={async () => {
-            const ok = await runAction("Move to evaluation", () =>
-              evaluateRfq(id).unwrap(),
-            );
-            if (ok) {
-              try {
-                await computeRankings(id).unwrap();
-                refetchRankings();
-              } catch {
-                // No submitted quotes yet
-              }
-            }
-          }}
+          loading={evaluating}
+          onClick={() =>
+            runAction("Close & Evaluate", () => evaluateRfq(id).unwrap())
+          }
         >
-          Move to Evaluation
+          Close & Evaluate
         </Button>
-      )}
-      {canManageLifecycle && rfq?.status === "OPEN" && (
-        <>
-          <Button
-            loading={closing}
-            onClick={() =>
-              runAction("Close bidding", () => closeRfq(id).unwrap())
-            }
-          >
-            Close & Unseal
-          </Button>
-          <Button
-            type="primary"
-            loading={evaluating || computingRankings}
-            onClick={async () => {
-              const ok = await runAction("Move to evaluation", () =>
-                evaluateRfq(id).unwrap(),
-              );
-              if (ok) {
-                try {
-                  await computeRankings(id).unwrap();
-                  refetchRankings();
-                } catch {
-                  // No submitted quotes yet
-                }
-              }
-            }}
-          >
-            Move to Evaluation
-          </Button>
-        </>
       )}
 
       {canAwardVendor && (
         <>
-          <Button
-            type="primary"
-            onClick={() => {
-              if (l1Ranking?.vendorId) {
-                awardForm.setFieldsValue({ vendorId: l1Ranking.vendorId });
-              }
-              setAwardOpen(true);
-            }}
-          >
-            Award L1
-          </Button>
-          <Button onClick={() => setAwardOpen(true)}>Award other vendor</Button>
+          {l1Ranking?.vendorId ? (
+            <Button type="primary" onClick={() => openAwardL1()}>
+              Award L1
+            </Button>
+          ) : null}
+          {otherVendorOptions.length > 0 ? (
+            <Button onClick={openAwardOther}>Award another vendor</Button>
+          ) : null}
         </>
       )}
 
@@ -559,28 +524,28 @@ export default function BidDetail() {
         <Button onClick={() => setReopenOpen(true)}>Reopen Bidding</Button>
       )}
 
-      {canGeneratePo && (
-        <Button type="primary" loading={generatingPo} onClick={handleGeneratePo}>
-          Generate PO
-        </Button>
-      )}
-
-      {canIssuePo && (
-        <Button type="primary" loading={issuingPo} onClick={handleIssueDraftPo}>
-          Issue PO
+      {(canGeneratePo || canIssuePo) && (
+        <Button
+          type="primary"
+          loading={generatingPo || issuingPo}
+          onClick={handleCreateAndSendPos}
+        >
+          Create & Send POs
         </Button>
       )}
 
       {["AWARDED", "CONTRACTING"].includes(rfq?.status) && canAdminRfqActions && (
         <>
-          <Button
-            loading={completing}
-            onClick={() =>
-              runAction("Complete RFQ", () => completeRfq(id).unwrap())
-            }
-          >
-            Mark Completed
-          </Button>
+          {canMarkRfqCompleted(rfq?.status, hasIssuedPo) && (
+            <Button
+              loading={completing}
+              onClick={() =>
+                runAction("Complete RFQ", () => completeRfq(id).unwrap())
+              }
+            >
+              Mark Completed
+            </Button>
+          )}
           <Button onClick={() => setReopenRfqOpen(true)}>Reopen RFQ</Button>
         </>
       )}
@@ -637,8 +602,13 @@ export default function BidDetail() {
             {rfq.requestingDept}
           </Descriptions.Item>
           <Descriptions.Item label="Currency">{rfq.currency}</Descriptions.Item>
+          <Descriptions.Item label="RFQ Budget">
+            {rfq.budgetAmount == null
+              ? "Not set"
+              : formatCurrency(rfq.budgetAmount, rfq.currency ?? "INR")}
+          </Descriptions.Item>
           <Descriptions.Item label="Deadline">
-            {formatDate(rfq.submissionDeadline)}
+            {formatDateTime(rfq.submissionDeadline)}
           </Descriptions.Item>
           <Descriptions.Item label="Delivery">
             {formatDate(rfq.expectedDelivery)}
@@ -683,7 +653,7 @@ export default function BidDetail() {
       />
 
       <Card title="Line Items" style={{ borderRadius: 12 }}>
-        <Table
+        <AppTable
           rowKey="id"
           size="small"
           pagination={false}
@@ -698,7 +668,7 @@ export default function BidDetail() {
       </Card>
 
       <Card title="Invited Vendors" style={{ borderRadius: 12 }}>
-        <Table
+        <AppTable
           rowKey={(row) => row.vendorId ?? row.vendor?.id}
           size="small"
           pagination={false}
@@ -763,7 +733,7 @@ export default function BidDetail() {
           showIcon
           style={{ marginBottom: 16 }}
           title="Sealed bids"
-          description="Quote amounts are hidden until the RFQ is closed. You will see all submissions simultaneously after the deadline."
+          description="Quote amounts are hidden until Close & Evaluate. You will see all submissions at once after bidding closes."
         />
       )}
       {roundFilterOptions.length > 1 ? (
@@ -777,7 +747,7 @@ export default function BidDetail() {
           />
         </Flex>
       ) : null}
-      <Table
+      <AppTable
         rowKey="id"
         size="small"
         dataSource={filteredQuotations}
@@ -817,7 +787,7 @@ export default function BidDetail() {
                 )}
 
                 {showCommercial && (
-                  <Table
+                  <AppTable
                     rowKey="id"
                     size="small"
                     pagination={false}
@@ -927,7 +897,7 @@ export default function BidDetail() {
 
   const clarificationsTab = (
     <Card style={{ borderRadius: 12 }}>
-      <Table
+      <AppTable
         rowKey="id"
         size="small"
         dataSource={rfq?.clarifications ?? []}
@@ -958,21 +928,29 @@ export default function BidDetail() {
 
   const purchaseOrdersTab = (
     <Card style={{ borderRadius: 12 }}>
-      {canGeneratePo ? (
+      {canGeneratePo || canIssuePo ? (
         <Alert
           type="success"
           showIcon
           style={{ marginBottom: 16 }}
-          title="Ready to generate purchase order"
-          description="The vendor has been formally awarded. Generate a PO to create line items from their submitted quotation."
+          title="Ready to create & send purchase orders"
+          description={
+            canIssuePo
+              ? `Draft PO ${draftPurchaseOrder.poCode} is ready. Send it to notify the vendor.`
+              : "The vendor has been formally awarded. Create and send the purchase order from their submitted quotation."
+          }
           action={
-            <Button type="primary" loading={generatingPo} onClick={handleGeneratePo}>
-              Generate PO
+            <Button
+              type="primary"
+              loading={generatingPo || issuingPo}
+              onClick={handleCreateAndSendPos}
+            >
+              Create & Send POs
             </Button>
           }
         />
       ) : null}
-      <Table
+      <AppTable
         rowKey="id"
         size="small"
         dataSource={rfq?.purchaseOrders ?? []}
@@ -1015,10 +993,10 @@ export default function BidDetail() {
                     type="primary"
                     loading={issuingPo}
                     onClick={() =>
-                      runAction("Issue PO", () => issuePo(row.id).unwrap())
+                      runAction("Send PO", () => issuePo(row.id).unwrap())
                     }
                   >
-                    Issue
+                    Send
                   </Button>
                 ) : null}
                 {canAdminRfqActions &&
@@ -1065,7 +1043,7 @@ export default function BidDetail() {
 
   const auditTab = (
     <Card style={{ borderRadius: 12 }} loading={auditLoading}>
-      <Table
+      <AppTable
         rowKey="id"
         size="small"
         dataSource={auditData?.data ?? []}
@@ -1089,7 +1067,7 @@ export default function BidDetail() {
 
   const timelineTab = (
     <Card style={{ borderRadius: 12 }}>
-      <Table
+      <AppTable
         rowKey="id"
         size="small"
         dataSource={rfq?.activityFeed ?? []}
@@ -1115,11 +1093,8 @@ export default function BidDetail() {
       canManage={canManageLifecycle}
       canAdmin={canAdminRfqActions}
       quotationsUnsealed={quotationsUnsealed}
-      onAwardL1={(topRanked) => {
-        awardForm.setFieldsValue({ vendorId: topRanked.vendorId });
-        setAwardOpen(true);
-      }}
-      onAwardOther={() => setAwardOpen(true)}
+      onAwardL1={(topRanked) => openAwardL1(topRanked.vendorId)}
+      onAwardOther={openAwardOther}
     />
   );
 
@@ -1216,6 +1191,7 @@ export default function BidDetail() {
           />
         ) : (
           <>
+            {rfq ? <RfqCountdowns rfq={rfq} variant="banner" /> : null}
             <Flex
               justify="space-between"
               align="center"
@@ -1317,27 +1293,54 @@ export default function BidDetail() {
         )}
 
         <Modal
-          title="Award RFQ"
+          title={awardMode === "l1" ? "Award L1" : "Award another vendor"}
           open={awardOpen}
-          onCancel={() => setAwardOpen(false)}
+          onCancel={() => {
+            setAwardOpen(false);
+            awardForm.resetFields();
+          }}
           onOk={() => awardForm.submit()}
+          okText={awardMode === "l1" ? "Award L1" : "Award vendor"}
           confirmLoading={awarding}
         >
-          {l1Ranking && (
+          {awardMode === "l1" ? (
             <Alert
-              type="info"
+              type="success"
               showIcon
               style={{ marginBottom: 16 }}
-              title="Recommended winner"
-              description={`${l1Ranking.rankLabel} — ${l1Ranking.vendorName} (${formatCurrency(l1Ranking.quotedAmount, rfq?.currency ?? "INR")})`}
+              title={l1Ranking?.vendorName ?? "L1 vendor"}
+              description={`${l1Ranking?.rankLabel ?? "L1"} is the ranked winner${
+                l1Ranking?.quotedAmount != null
+                  ? ` at ${formatCurrency(l1Ranking.quotedAmount, rfq?.currency ?? "INR")}`
+                  : ""
+              }. Confirm to award this vendor.`}
+            />
+          ) : (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              title="Not awarding L1"
+              description={
+                l1Ranking?.vendorName
+                  ? `${l1Ranking.vendorName} is ranked L1. Select a different vendor and explain why.`
+                  : "Select the vendor to award and explain why they are not L1."
+              }
             />
           )}
           <Form
             form={awardForm}
             layout="vertical"
             onFinish={async (values) => {
+              const payload = {
+                vendorId:
+                  awardMode === "l1"
+                    ? (l1Ranking?.vendorId ?? values.vendorId)
+                    : values.vendorId,
+                awardNotes: values.awardNotes,
+              };
               const ok = await runAction("Award", () =>
-                awardRfq({ id, ...values }).unwrap(),
+                awardRfq({ id, ...payload }).unwrap(),
               );
               if (ok) {
                 setAwardOpen(false);
@@ -1345,48 +1348,44 @@ export default function BidDetail() {
               }
             }}
           >
-            <Form.Item
-              name="vendorId"
-              label="Winning vendor"
-              rules={[{ required: true, message: "Select a vendor" }]}
-            >
-              <Select
-                options={
-                  rankedVendorOptions.length
-                    ? rankedVendorOptions
-                    : vendorOptions
-                }
-                placeholder="Select vendor"
-              />
-            </Form.Item>
+            {awardMode === "l1" ? (
+              <Form.Item name="vendorId" hidden>
+                <Input />
+              </Form.Item>
+            ) : (
+              <Form.Item
+                name="vendorId"
+                label="Vendor"
+                rules={[{ required: true, message: "Select a vendor" }]}
+              >
+                <Select
+                  options={otherVendorOptions}
+                  placeholder="Select a vendor other than L1"
+                />
+              </Form.Item>
+            )}
             <Form.Item
               name="awardNotes"
-              label="Award notes"
-              dependencies={["vendorId"]}
-              rules={[
-                ({ getFieldValue }) => ({
-                  validator(_, value) {
-                    const vendorId = getFieldValue("vendorId");
-                    if (
-                      l1Ranking?.vendorId &&
-                      vendorId &&
-                      vendorId !== l1Ranking.vendorId &&
-                      !value?.trim()
-                    ) {
-                      return Promise.reject(
-                        new Error(
-                          "Notes required when awarding a vendor other than L1",
-                        ),
-                      );
-                    }
-                    return Promise.resolve();
-                  },
-                }),
-              ]}
+              label={awardMode === "l1" ? "Notes (optional)" : "Reason"}
+              rules={
+                awardMode === "other"
+                  ? [
+                      {
+                        required: true,
+                        message: "Explain why you are not awarding L1",
+                      },
+                      { min: 5, message: "Reason must be at least 5 characters" },
+                    ]
+                  : []
+              }
             >
               <TextArea
                 rows={3}
-                placeholder="Required if not awarding L1 (lowest bid)"
+                placeholder={
+                  awardMode === "l1"
+                    ? "Optional award notes"
+                    : "Required — why this vendor instead of L1"
+                }
               />
             </Form.Item>
           </Form>

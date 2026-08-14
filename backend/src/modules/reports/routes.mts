@@ -14,7 +14,7 @@ router.get(
   "/reports/buyer/export",
   authenticate,
   requireBuyer,
-  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  requirePermission("PROCUREMENT_STAFF", "VIEWER"),
   validateReportQuery,
   reportsController.exportBuyerReport,
 );
@@ -31,7 +31,7 @@ router.get(
   "/reports/buyer",
   authenticate,
   requireBuyer,
-  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  requirePermission("PROCUREMENT_STAFF", "VIEWER"),
   validateReportQuery,
   reportsController.getBuyerReport,
 );

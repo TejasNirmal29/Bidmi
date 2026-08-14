@@ -11,7 +11,6 @@ import {
   Modal,
   Segmented,
   Space,
-  Table,
   Tag,
   Typography,
 } from "antd";
@@ -24,6 +23,7 @@ import {
   TrophyOutlined,
 } from "@ant-design/icons";
 import EmptyState from "@components/common/EmptyState";
+import AppTable from "@components/common/AppTable";
 import { useNotifier } from "@components/NotificationProvider";
 import {
   useApproveRankingsMutation,
@@ -123,6 +123,15 @@ export default function EvaluationResults({
     "RE_EVALUATION",
     "FINAL_EVALUATION",
   ].includes(rfq?.status);
+  const otherAwardable = useMemo(
+    () =>
+      rankings.filter(
+        (row) =>
+          row.vendorId !== topRanked?.vendorId &&
+          !["REJECTED", "DISQUALIFIED"].includes(row.status),
+      ),
+    [rankings, topRanked?.vendorId],
+  );
   const canAward = canAwardRfq(rfq?.status);
   const isAwarded = rfq?.status === "AWARDED";
 
@@ -132,7 +141,7 @@ export default function EvaluationResults({
         type="info"
         showIcon
         title="Evaluation locked"
-        description="Complete Close & Unseal before viewing evaluation results."
+        description="Complete Close & Evaluate before viewing evaluation results."
       />
     );
   }
@@ -209,11 +218,16 @@ export default function EvaluationResults({
                     }
                     onClick={() =>
                       runAction("Publish rankings", () =>
-                        publishRankings({ rfqId, notifyVendors: true }).unwrap(),
+                        publishRankings({
+                          rfqId,
+                          notifyVendors: rfq?.leaderboardEnabled !== false,
+                        }).unwrap(),
                       )
                     }
                   >
-                    Publish to vendors
+                    {rfq?.leaderboardEnabled === false
+                      ? "Publish rankings"
+                      : "Publish to vendors"}
                   </Button>
                 </>
               )}
@@ -242,10 +256,22 @@ export default function EvaluationResults({
               ? formatDateTime(data.rankingsPublishedAt)
               : "Not published"}
           </Descriptions.Item>
+          <Descriptions.Item label="Vendor leaderboard">
+            {rfq?.leaderboardEnabled === false ? "Not Active" : "Active"}
+          </Descriptions.Item>
           <Descriptions.Item label="Recommended winner">
             {topRanked?.vendor?.tradingName ?? "—"}
           </Descriptions.Item>
         </Descriptions>
+        {rfq?.leaderboardEnabled === false ? (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginTop: 16 }}
+            title="Vendor leaderboard is Not Active"
+            description="Buyers still see this ranking table. Vendors will not see the leaderboard for this RFQ."
+          />
+        ) : null}
       </Card>
 
       {topRanked && isEvaluation && (
@@ -259,7 +285,7 @@ export default function EvaluationResults({
       )}
 
       <Card title="Vendor scorecard" style={{ borderRadius: 12 }}>
-        <Table
+        <AppTable
           rowKey="vendorId"
           size="small"
           loading={isLoading}
@@ -383,11 +409,13 @@ export default function EvaluationResults({
                 icon={<CrownOutlined />}
                 onClick={() => onAwardL1?.(topRanked)}
               >
-                Award {topRanked.rankLabel ?? "Rank 1"}
+                Award L1
               </Button>
             )}
-            {canAward && (
-              <Button onClick={() => onAwardOther?.()}>Award other vendor</Button>
+            {canAward && otherAwardable.length > 0 && (
+              <Button onClick={() => onAwardOther?.()}>
+                Award another vendor
+              </Button>
             )}
             {isAwarded && rfq?.awardedVendor && (
               <Alert

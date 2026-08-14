@@ -24,6 +24,39 @@ export const bidApi = baseApi.injectEndpoints({
       invalidatesTags: [{ type: "Vendors", id: "LIST" }],
     }),
 
+    getVendor: builder.query({
+      query: (id) => ({ url: `/bid/vendors/${id}`, method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, id) => [{ type: "Vendors", id }],
+    }),
+
+    updateVendor: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/vendors/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "Vendors", id: "LIST" },
+        { type: "Vendors", id },
+      ],
+    }),
+
+    bulkCreateVendors: builder.mutation({
+      query: (file) => {
+        const body = new FormData();
+        body.append("file", file);
+        return {
+          url: "/bid/vendors/bulk",
+          method: "POST",
+          body,
+        };
+      },
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Vendors", id: "LIST" }],
+    }),
+
     sendVendorLoginInvite: builder.mutation({
       query: (vendorId) => ({
         url: `/bid/vendors/${vendorId}/send-login-invite`,
@@ -31,7 +64,10 @@ export const bidApi = baseApi.injectEndpoints({
         body: {},
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: [{ type: "Vendors", id: "LIST" }],
+      invalidatesTags: (_result, _err, vendorId) => [
+        { type: "Vendors", id: "LIST" },
+        { type: "Vendors", id: vendorId },
+      ],
     }),
 
     deactivateVendor: builder.mutation({
@@ -40,7 +76,10 @@ export const bidApi = baseApi.injectEndpoints({
         method: "DELETE",
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: [{ type: "Vendors", id: "LIST" }],
+      invalidatesTags: (_result, _err, vendorId) => [
+        { type: "Vendors", id: "LIST" },
+        { type: "Vendors", id: vendorId },
+      ],
     }),
 
     // ── RFQs ──────────────────────────────────────────────────────────────────
@@ -121,6 +160,8 @@ export const bidApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _err, id) => [
         { type: "Rfq", id },
         { type: "Rfqs", id: "LIST" },
+        { type: "Rfq", id: `${id}-rankings` },
+        { type: "Rfq", id: `${id}-evaluation` },
       ],
     }),
 
@@ -238,9 +279,11 @@ export const bidApi = baseApi.injectEndpoints({
         body: {},
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: (_result, _err, id) => [
+      invalidatesTags: (result, _err, id) => [
         { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
         { type: "Rfqs", id: "LIST" },
+        ...(result?.rfqId ? [{ type: "Rfq", id: result.rfqId }] : []),
       ],
     }),
 
@@ -433,18 +476,6 @@ export const bidApi = baseApi.injectEndpoints({
       providesTags: (_result, _err, rfqId) => [
         { type: "Rfq", id: `${rfqId}-round-compare` },
       ],
-    }),
-
-    getApprovalSummary: builder.query({
-      query: () => ({ url: "/bid/approvals/summary", method: "GET" }),
-      transformResponse: unwrapResponse,
-      providesTags: [{ type: "Approvals", id: "SUMMARY" }],
-    }),
-
-    getPendingApprovals: builder.query({
-      query: () => ({ url: "/bid/approvals/pending", method: "GET" }),
-      transformResponse: unwrapResponse,
-      providesTags: [{ type: "Approvals", id: "LIST" }],
     }),
 
     getBidRankings: builder.query({
@@ -782,12 +813,54 @@ export const bidApi = baseApi.injectEndpoints({
         { type: "Notifications", id: "COUNT" },
       ],
     }),
+
+    listBudgets: builder.query({
+      query: (params = {}) => ({
+        url: "/bid/budgets",
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Budgets", id: "LIST" }],
+    }),
+
+    createBudget: builder.mutation({
+      query: (body) => ({
+        url: "/bid/budgets",
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Budgets", id: "LIST" }],
+    }),
+
+    updateBudget: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/budgets/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Budgets", id: "LIST" }],
+    }),
+
+    deleteBudget: builder.mutation({
+      query: (id) => ({
+        url: `/bid/budgets/${id}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "Budgets", id: "LIST" }],
+    }),
   }),
 });
 
 export const {
   useListVendorsQuery,
+  useGetVendorQuery,
   useCreateVendorMutation,
+  useUpdateVendorMutation,
+  useBulkCreateVendorsMutation,
   useSendVendorLoginInviteMutation,
   useDeactivateVendorMutation,
   useListRfqsQuery,
@@ -825,8 +898,6 @@ export const {
   useCompleteRfqMutation,
   useListBidRoundsQuery,
   useCompareBidRoundsQuery,
-  useGetApprovalSummaryQuery,
-  useGetPendingApprovalsQuery,
   useGetBidRankingsQuery,
   useSaveBidRankingsMutation,
   useComputeBidRankingsMutation,
@@ -857,4 +928,8 @@ export const {
   useGetUnreadNotificationCountQuery,
   useMarkNotificationReadMutation,
   useMarkAllNotificationsReadMutation,
+  useListBudgetsQuery,
+  useCreateBudgetMutation,
+  useUpdateBudgetMutation,
+  useDeleteBudgetMutation,
 } = bidApi;

@@ -7,6 +7,7 @@ import { RefreshTokenSchema } from "./dto/refresh-token.dto.mts";
 import { ChangePasswordSchema } from "./dto/change-password.dto.mts";
 import { UpdateBuyerPermissionSchema } from "./dto/buyer-team.dto.mts";
 import { CreateBuyerTeamMemberSchema } from "./dto/buyer-team.dto.mts";
+import { UpdateBuyerTeamMemberSchema } from "./dto/buyer-team.dto.mts";
 import {
   MfaVerifySchema,
   MfaInitPublicSchema,
@@ -28,6 +29,9 @@ export const validateUpdateBuyerPermission = validate(
 );
 export const validateCreateBuyerTeamMember = validate(
   CreateBuyerTeamMemberSchema,
+);
+export const validateUpdateBuyerTeamMember = validate(
+  UpdateBuyerTeamMemberSchema,
 );
 export const validateMfaVerify = validate(MfaVerifySchema);
 export const validateMfaInitPublic = validate(MfaInitPublicSchema);

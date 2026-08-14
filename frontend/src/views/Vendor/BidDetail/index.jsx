@@ -13,16 +13,17 @@ import {
   Modal,
   Select,
   Space,
-  Table,
   Tabs,
   Tag,
   Typography,
 } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
+import AppTable from "@components/common/AppTable";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
 import LoadingState from "@components/common/LoadingState";
+import { RfqCountdowns } from "@components/common/DeadlineCountdown";
 import DocumentList from "@components/common/DocumentList";
 import { useNotifier } from "@components/NotificationProvider";
 import { VENDOR_ROUTES } from "@constants/vendor";
@@ -37,7 +38,7 @@ import {
   useWithdrawQuotationMutation,
 } from "@redux/features/bid/bidApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
-import { formatDate, formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { formatCurrency, formatDate, formatDateTime } from "@utils/buyer/format";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import { RFQ_STATUS_META } from "@contracts/rfq.js";
@@ -94,11 +95,6 @@ export default function VendorBidDetail() {
     "results",
   ]);
   const tabParam = searchParams.get("tab");
-  const activeTab = VENDOR_TAB_KEYS.has(tabParam)
-    ? tabParam === "ranking"
-      ? "results"
-      : tabParam
-    : "overview";
 
   const handleTabChange = (key) => {
     if (key === "overview") {
@@ -116,6 +112,15 @@ export default function VendorBidDetail() {
   } = useGetRfqQuery(id, {
     skip: skipQuery || !id,
   });
+
+  const resolvedTab = tabParam === "ranking" ? "results" : tabParam;
+  const vendorLeaderboardOn = rfq?.leaderboardEnabled !== false;
+  const activeTab =
+    resolvedTab === "results" && !vendorLeaderboardOn
+      ? "overview"
+      : VENDOR_TAB_KEYS.has(resolvedTab)
+        ? resolvedTab
+        : "overview";
 
   const [submitQuotation, { isLoading: submitting }] =
     useSubmitQuotationMutation();
@@ -625,7 +630,6 @@ export default function VendorBidDetail() {
                       ? "secondary"
                       : "success"
                 }
-                style={{ fontSize: 12 }}
               >
                 {saveStatusLabel}
                 {isDirty && saveStatus !== "saving" ? " · Unsaved changes" : ""}
@@ -701,6 +705,7 @@ export default function VendorBidDetail() {
             }
           />
         )}
+        {rfq ? <RfqCountdowns rfq={rfq} variant="banner" /> : null}
         <Tabs
           activeKey={activeTab}
           onChange={handleTabChange}
@@ -735,7 +740,10 @@ export default function VendorBidDetail() {
                         {rfq.requestingDept}
                       </Descriptions.Item>
                       <Descriptions.Item label="Deadline">
-                        {formatDate(rfq.submissionDeadline)}
+                        {formatDateTime(rfq.submissionDeadline)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Expected delivery">
+                        {formatDate(rfq.expectedDelivery)}
                       </Descriptions.Item>
                       <Descriptions.Item label="Currency">
                         {rfq.currency}
@@ -808,7 +816,7 @@ export default function VendorBidDetail() {
                   )}
 
                   <Card title="RFQ Line Items" style={{ borderRadius: 12 }}>
-                    <Table
+                    <AppTable
                       rowKey="id"
                       size="small"
                       pagination={false}
@@ -891,7 +899,7 @@ export default function VendorBidDetail() {
                     </Card>
                   )}
                   <Card title="Your Clarifications" style={{ borderRadius: 12 }}>
-                    <Table
+                    <AppTable
                       rowKey="id"
                       size="small"
                       pagination={false}
@@ -915,11 +923,15 @@ export default function VendorBidDetail() {
                 </Space>
               ),
             },
-            {
-              key: "results",
-              label: "Ranking & Results",
-              children: <VendorRankingResults rfqId={id} />,
-            },
+            ...(vendorLeaderboardOn
+              ? [
+                  {
+                    key: "results",
+                    label: "Ranking & Results",
+                    children: <VendorRankingResults rfqId={id} />,
+                  },
+                ]
+              : []),
           ]}
         />
 

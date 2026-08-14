@@ -1,6 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Flex, Typography, Grid, Card } from "antd";
+import { Button, Flex, Typography, Grid, Card } from "antd";
+import { QuestionCircleOutlined } from "@ant-design/icons";
 
 const { Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -8,7 +9,7 @@ const { useBreakpoint } = Grid;
 const BRAND = "#701a40";
 const GOLD = "#f5b041";
 
-export function HomePageShell({ items }) {
+export function HomePageShell({ items, helpPath }) {
   const screens = useBreakpoint();
   const navigate = useNavigate();
 
@@ -21,6 +22,8 @@ export function HomePageShell({ items }) {
       ? Math.min(count, 2)
       : 1;
 
+  const footerInset = screens.md ? 24 : 16;
+
   return (
     <Flex
       vertical
@@ -29,7 +32,8 @@ export function HomePageShell({ items }) {
       className="full-height"
       style={{
         padding: screens.md ? "" : "40px",
-        position: screens.md ? "" : "relative",
+        paddingBottom: 72,
+        position: "relative",
       }}
     >
       <div
@@ -54,18 +58,34 @@ export function HomePageShell({ items }) {
         ))}
       </div>
 
-      <div
+      <Flex
+        align="center"
+        justify="space-between"
         style={{
           position: "absolute",
-          bottom: screens.md ? 24 : 16,
-          right: screens.md ? 24 : 16,
+          left: footerInset,
+          right: footerInset,
+          bottom: footerInset,
         }}
       >
-        <Text style={{ fontSize: 11, color: "#bfbfbf" }}>
+        {helpPath ? (
+          <Button
+            type="text"
+            className="home-help-btn"
+            icon={<QuestionCircleOutlined />}
+            onClick={() => navigate(helpPath)}
+            style={{ color: "#ffffff", fontWeight: 600, paddingInline: 0 }}
+          >
+            Help & Guidelines
+          </Button>
+        ) : (
+          <span />
+        )}
+        <Text style={{ color: "#bfbfbf" }}>
           Powered by{" "}
           <span style={{ fontWeight: 600, color: GOLD }}>Iravya</span>
         </Text>
-      </div>
+      </Flex>
     </Flex>
   );
 }
@@ -131,7 +151,6 @@ function MenuCard({ item, onClick }) {
           <Text
             strong
             style={{
-              fontSize: 15,
               color: "#1a1a1a",
               display: "block",
               lineHeight: 1.2,
@@ -140,7 +159,7 @@ function MenuCard({ item, onClick }) {
             {item.label}
           </Text>
           {item.desc && (
-            <Text style={{ fontSize: 12, color: "#888" }}>{item.desc}</Text>
+            <Text style={{ color: "#888" }}>{item.desc}</Text>
           )}
         </Flex>
       </Flex>

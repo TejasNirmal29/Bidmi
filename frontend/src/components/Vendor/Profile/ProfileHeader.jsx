@@ -168,7 +168,7 @@ export default function ProfileHeader({
             strokeColor="#7a003c"
             style={{ marginTop: 8 }}
           />
-          <Text type="secondary" style={{ fontSize: 12 }}>
+          <Text type="secondary">
             Last updated {formatDateTime(profile?.updatedAt)}
           </Text>
           {profile?.logoUrl && onRemoveLogo ? (
@@ -183,7 +183,6 @@ export default function ProfileHeader({
                   color: "#64748b",
                   cursor: "pointer",
                   padding: 0,
-                  fontSize: 12,
                 }}
               >
                 Remove logo

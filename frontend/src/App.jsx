@@ -1,4 +1,4 @@
-import React, { Suspense as AppLoading } from "react";
+import React, { Suspense as AppLoading, useEffect } from "react";
 import { Provider } from "react-redux";
 import { store, persistor } from "@redux/store";
 import { PersistGate } from "redux-persist/integration/react";
@@ -10,13 +10,16 @@ import { SocketProvider } from "@contexts/SocketProvider";
 import "./global.css";
 const Navigation = React.lazy(() => import("@navigation"));
 function App() {
+  useEffect(() => {
+    document.body.classList.add("app-typography");
+  }, []);
+
   const themeConfig = {
     token: {
-      fontFamily:
-        'ui-serif, "New York", "Times New Roman", Times, Georgia, serif',
+      fontFamily: '"Times New Roman", Times, serif',
       fontSize: 16,
       lineHeight: 1.47,
-      fontWeightStrong: 600,
+      fontWeightStrong: 400,
     },
     components: {
       Typography: {

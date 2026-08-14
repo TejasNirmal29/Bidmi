@@ -54,6 +54,7 @@ export type VendorMinAggregateOutputType = {
   description: string | null
   primaryContactName: string | null
   primaryEmail: string | null
+  secondaryEmail: string | null
   primaryPhone: string | null
   addressLine1: string | null
   addressLine2: string | null
@@ -101,6 +102,7 @@ export type VendorMaxAggregateOutputType = {
   description: string | null
   primaryContactName: string | null
   primaryEmail: string | null
+  secondaryEmail: string | null
   primaryPhone: string | null
   addressLine1: string | null
   addressLine2: string | null
@@ -148,6 +150,7 @@ export type VendorCountAggregateOutputType = {
   description: number
   primaryContactName: number
   primaryEmail: number
+  secondaryEmail: number
   primaryPhone: number
   addressLine1: number
   addressLine2: number
@@ -218,6 +221,7 @@ export type VendorMinAggregateInputType = {
   description?: true
   primaryContactName?: true
   primaryEmail?: true
+  secondaryEmail?: true
   primaryPhone?: true
   addressLine1?: true
   addressLine2?: true
@@ -265,6 +269,7 @@ export type VendorMaxAggregateInputType = {
   description?: true
   primaryContactName?: true
   primaryEmail?: true
+  secondaryEmail?: true
   primaryPhone?: true
   addressLine1?: true
   addressLine2?: true
@@ -312,6 +317,7 @@ export type VendorCountAggregateInputType = {
   description?: true
   primaryContactName?: true
   primaryEmail?: true
+  secondaryEmail?: true
   primaryPhone?: true
   addressLine1?: true
   addressLine2?: true
@@ -451,6 +457,7 @@ export type VendorGroupByOutputType = {
   description: string | null
   primaryContactName: string | null
   primaryEmail: string
+  secondaryEmail: string | null
   primaryPhone: string | null
   addressLine1: string | null
   addressLine2: string | null
@@ -526,6 +533,7 @@ export type VendorWhereInput = {
   description?: Prisma.StringNullableFilter<"Vendor"> | string | null
   primaryContactName?: Prisma.StringNullableFilter<"Vendor"> | string | null
   primaryEmail?: Prisma.StringFilter<"Vendor"> | string
+  secondaryEmail?: Prisma.StringNullableFilter<"Vendor"> | string | null
   primaryPhone?: Prisma.StringNullableFilter<"Vendor"> | string | null
   addressLine1?: Prisma.StringNullableFilter<"Vendor"> | string | null
   addressLine2?: Prisma.StringNullableFilter<"Vendor"> | string | null
@@ -591,6 +599,7 @@ export type VendorOrderByWithRelationInput = {
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   primaryContactName?: Prisma.SortOrderInput | Prisma.SortOrder
   primaryEmail?: Prisma.SortOrder
+  secondaryEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   primaryPhone?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -650,6 +659,7 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   gstNumber?: string
   panNumber?: string
   primaryEmail?: string
+  secondaryEmail?: string
   AND?: Prisma.VendorWhereInput | Prisma.VendorWhereInput[]
   OR?: Prisma.VendorWhereInput[]
   NOT?: Prisma.VendorWhereInput | Prisma.VendorWhereInput[]
@@ -710,7 +720,7 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   bidRankings?: Prisma.BidRankingListRelationFilter
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
-}, "id" | "vendorCode" | "gstNumber" | "panNumber" | "primaryEmail">
+}, "id" | "vendorCode" | "gstNumber" | "panNumber" | "primaryEmail" | "secondaryEmail">
 
 export type VendorOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -724,6 +734,7 @@ export type VendorOrderByWithAggregationInput = {
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   primaryContactName?: Prisma.SortOrderInput | Prisma.SortOrder
   primaryEmail?: Prisma.SortOrder
+  secondaryEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   primaryPhone?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine1?: Prisma.SortOrderInput | Prisma.SortOrder
   addressLine2?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -784,6 +795,7 @@ export type VendorScalarWhereWithAggregatesInput = {
   description?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   primaryContactName?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   primaryEmail?: Prisma.StringWithAggregatesFilter<"Vendor"> | string
+  secondaryEmail?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   primaryPhone?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   addressLine1?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
   addressLine2?: Prisma.StringNullableWithAggregatesFilter<"Vendor"> | string | null
@@ -836,6 +848,7 @@ export type VendorCreateInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -901,6 +914,7 @@ export type VendorUncheckedCreateInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -966,6 +980,7 @@ export type VendorUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1031,6 +1046,7 @@ export type VendorUncheckedUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1096,6 +1112,7 @@ export type VendorCreateManyInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -1148,6 +1165,7 @@ export type VendorUpdateManyMutationInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1200,6 +1218,7 @@ export type VendorUncheckedUpdateManyInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1260,6 +1279,7 @@ export type VendorCountOrderByAggregateInput = {
   description?: Prisma.SortOrder
   primaryContactName?: Prisma.SortOrder
   primaryEmail?: Prisma.SortOrder
+  secondaryEmail?: Prisma.SortOrder
   primaryPhone?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
@@ -1320,6 +1340,7 @@ export type VendorMaxOrderByAggregateInput = {
   description?: Prisma.SortOrder
   primaryContactName?: Prisma.SortOrder
   primaryEmail?: Prisma.SortOrder
+  secondaryEmail?: Prisma.SortOrder
   primaryPhone?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
@@ -1367,6 +1388,7 @@ export type VendorMinOrderByAggregateInput = {
   description?: Prisma.SortOrder
   primaryContactName?: Prisma.SortOrder
   primaryEmail?: Prisma.SortOrder
+  secondaryEmail?: Prisma.SortOrder
   primaryPhone?: Prisma.SortOrder
   addressLine1?: Prisma.SortOrder
   addressLine2?: Prisma.SortOrder
@@ -1695,6 +1717,7 @@ export type VendorCreateWithoutMembersInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -1759,6 +1782,7 @@ export type VendorUncheckedCreateWithoutMembersInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -1839,6 +1863,7 @@ export type VendorUpdateWithoutMembersInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1903,6 +1928,7 @@ export type VendorUncheckedUpdateWithoutMembersInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1967,6 +1993,7 @@ export type VendorCreateWithoutDocumentsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2031,6 +2058,7 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2111,6 +2139,7 @@ export type VendorUpdateWithoutDocumentsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2175,6 +2204,7 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2239,6 +2269,7 @@ export type VendorCreateWithoutAddressesInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2303,6 +2334,7 @@ export type VendorUncheckedCreateWithoutAddressesInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2383,6 +2415,7 @@ export type VendorUpdateWithoutAddressesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2447,6 +2480,7 @@ export type VendorUncheckedUpdateWithoutAddressesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2511,6 +2545,7 @@ export type VendorCreateWithoutContactsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2575,6 +2610,7 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2655,6 +2691,7 @@ export type VendorUpdateWithoutContactsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2719,6 +2756,7 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2783,6 +2821,7 @@ export type VendorCreateWithoutAwardedRfqsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2847,6 +2886,7 @@ export type VendorUncheckedCreateWithoutAwardedRfqsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -2927,6 +2967,7 @@ export type VendorUpdateWithoutAwardedRfqsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2991,6 +3032,7 @@ export type VendorUncheckedUpdateWithoutAwardedRfqsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3055,6 +3097,7 @@ export type VendorCreateWithoutRfqInvitationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3119,6 +3162,7 @@ export type VendorUncheckedCreateWithoutRfqInvitationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3199,6 +3243,7 @@ export type VendorUpdateWithoutRfqInvitationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3263,6 +3308,7 @@ export type VendorUncheckedUpdateWithoutRfqInvitationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3327,6 +3373,7 @@ export type VendorCreateWithoutQuotationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3391,6 +3438,7 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3471,6 +3519,7 @@ export type VendorUpdateWithoutQuotationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3535,6 +3584,7 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3599,6 +3649,7 @@ export type VendorCreateWithoutNegotiationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3663,6 +3714,7 @@ export type VendorUncheckedCreateWithoutNegotiationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3743,6 +3795,7 @@ export type VendorUpdateWithoutNegotiationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3807,6 +3860,7 @@ export type VendorUncheckedUpdateWithoutNegotiationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3871,6 +3925,7 @@ export type VendorCreateWithoutClarificationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -3935,6 +3990,7 @@ export type VendorUncheckedCreateWithoutClarificationsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4015,6 +4071,7 @@ export type VendorUpdateWithoutClarificationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4079,6 +4136,7 @@ export type VendorUncheckedUpdateWithoutClarificationsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4143,6 +4201,7 @@ export type VendorCreateWithoutPriceRevisionsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4207,6 +4266,7 @@ export type VendorUncheckedCreateWithoutPriceRevisionsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4287,6 +4347,7 @@ export type VendorUpdateWithoutPriceRevisionsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4351,6 +4412,7 @@ export type VendorUncheckedUpdateWithoutPriceRevisionsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4415,6 +4477,7 @@ export type VendorCreateWithoutBidRankingsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4479,6 +4542,7 @@ export type VendorUncheckedCreateWithoutBidRankingsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4559,6 +4623,7 @@ export type VendorUpdateWithoutBidRankingsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4623,6 +4688,7 @@ export type VendorUncheckedUpdateWithoutBidRankingsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4687,6 +4753,7 @@ export type VendorCreateWithoutPurchaseOrdersInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4751,6 +4818,7 @@ export type VendorUncheckedCreateWithoutPurchaseOrdersInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -4831,6 +4899,7 @@ export type VendorUpdateWithoutPurchaseOrdersInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4895,6 +4964,7 @@ export type VendorUncheckedUpdateWithoutPurchaseOrdersInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4959,6 +5029,7 @@ export type VendorCreateWithoutAuditLogsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -5023,6 +5094,7 @@ export type VendorUncheckedCreateWithoutAuditLogsInput = {
   description?: string | null
   primaryContactName?: string | null
   primaryEmail: string
+  secondaryEmail?: string | null
   primaryPhone?: string | null
   addressLine1?: string | null
   addressLine2?: string | null
@@ -5103,6 +5175,7 @@ export type VendorUpdateWithoutAuditLogsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5167,6 +5240,7 @@ export type VendorUncheckedUpdateWithoutAuditLogsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5370,6 +5444,7 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   description?: boolean
   primaryContactName?: boolean
   primaryEmail?: boolean
+  secondaryEmail?: boolean
   primaryPhone?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
@@ -5436,6 +5511,7 @@ export type VendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   description?: boolean
   primaryContactName?: boolean
   primaryEmail?: boolean
+  secondaryEmail?: boolean
   primaryPhone?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
@@ -5488,6 +5564,7 @@ export type VendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   description?: boolean
   primaryContactName?: boolean
   primaryEmail?: boolean
+  secondaryEmail?: boolean
   primaryPhone?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
@@ -5540,6 +5617,7 @@ export type VendorSelectScalar = {
   description?: boolean
   primaryContactName?: boolean
   primaryEmail?: boolean
+  secondaryEmail?: boolean
   primaryPhone?: boolean
   addressLine1?: boolean
   addressLine2?: boolean
@@ -5580,7 +5658,7 @@ export type VendorSelectScalar = {
   updatedAt?: boolean
 }
 
-export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorCode" | "tradingName" | "legalName" | "gstNumber" | "panNumber" | "supplyCategory" | "website" | "description" | "primaryContactName" | "primaryEmail" | "primaryPhone" | "addressLine1" | "addressLine2" | "city" | "state" | "pincode" | "bankName" | "bankAccountNumber" | "bankIfscCode" | "bankAccountHolder" | "bankBranchName" | "bankSwiftCode" | "annualTurnoverBand" | "certifications" | "logoUrl" | "bannerUrl" | "verificationStatus" | "verifiedAt" | "businessType" | "cinNumber" | "msmeNumber" | "taxRegistrationDetails" | "otherRegistrations" | "country" | "corporateEmail" | "productCategories" | "servicesOffered" | "brands" | "manufacturingCapabilities" | "deliveryRegions" | "rating" | "cumulativePoValue" | "totalPoCount" | "status" | "establishedYear" | "employeeCount" | "createdAt" | "updatedAt", ExtArgs["result"]["vendor"]>
+export type VendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "vendorCode" | "tradingName" | "legalName" | "gstNumber" | "panNumber" | "supplyCategory" | "website" | "description" | "primaryContactName" | "primaryEmail" | "secondaryEmail" | "primaryPhone" | "addressLine1" | "addressLine2" | "city" | "state" | "pincode" | "bankName" | "bankAccountNumber" | "bankIfscCode" | "bankAccountHolder" | "bankBranchName" | "bankSwiftCode" | "annualTurnoverBand" | "certifications" | "logoUrl" | "bannerUrl" | "verificationStatus" | "verifiedAt" | "businessType" | "cinNumber" | "msmeNumber" | "taxRegistrationDetails" | "otherRegistrations" | "country" | "corporateEmail" | "productCategories" | "servicesOffered" | "brands" | "manufacturingCapabilities" | "deliveryRegions" | "rating" | "cumulativePoValue" | "totalPoCount" | "status" | "establishedYear" | "employeeCount" | "createdAt" | "updatedAt", ExtArgs["result"]["vendor"]>
 export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   members?: boolean | Prisma.Vendor$membersArgs<ExtArgs>
   documents?: boolean | Prisma.Vendor$documentsArgs<ExtArgs>
@@ -5629,6 +5707,7 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     description: string | null
     primaryContactName: string | null
     primaryEmail: string
+    secondaryEmail: string | null
     primaryPhone: string | null
     addressLine1: string | null
     addressLine2: string | null
@@ -6114,6 +6193,7 @@ export interface VendorFieldRefs {
   readonly description: Prisma.FieldRef<"Vendor", 'String'>
   readonly primaryContactName: Prisma.FieldRef<"Vendor", 'String'>
   readonly primaryEmail: Prisma.FieldRef<"Vendor", 'String'>
+  readonly secondaryEmail: Prisma.FieldRef<"Vendor", 'String'>
   readonly primaryPhone: Prisma.FieldRef<"Vendor", 'String'>
   readonly addressLine1: Prisma.FieldRef<"Vendor", 'String'>
   readonly addressLine2: Prisma.FieldRef<"Vendor", 'String'>

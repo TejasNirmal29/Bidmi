@@ -21,6 +21,20 @@ export async function generatePoCode(): Promise<string> {
   return entityCodeRepository.nextCode("PO", prefix);
 }
 
+function uniqueInviteEmails(
+  ...candidates: Array<string | null | undefined>
+): string[] {
+  const seen = new Set<string>();
+  const emails: string[] = [];
+  for (const raw of candidates) {
+    const email = raw?.trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    emails.push(email);
+  }
+  return emails;
+}
+
 export function inviteEmailFire(
   rfq: { id: string; rfqCode: string; title: string },
   vendorIds: string[],
@@ -35,12 +49,22 @@ export function inviteEmailFire(
       const emailedVendorIds: string[] = [];
 
       for (const vendor of targets) {
-        const email =
-          vendor.members[0]?.user?.email ?? vendor.primaryEmail ?? null;
-        if (!email) continue;
+        const emails = uniqueInviteEmails(
+          ...vendor.members.map((member) => member.user?.email),
+          vendor.primaryEmail,
+          vendor.secondaryEmail,
+        );
+        if (!emails.length) {
+          console.warn(
+            `[invite-email] no email for vendor ${vendor.id} (${vendor.tradingName})`,
+          );
+          continue;
+        }
 
+        const [to, ...cc] = emails;
         await MailService.sendRfqInvitationEmail({
-          to: email,
+          to,
+          cc: cc.length ? cc : undefined,
           vendorName: vendor.members[0]?.user?.name ?? vendor.tradingName,
           rfqCode: rfq.rfqCode,
           rfqTitle: rfq.title,

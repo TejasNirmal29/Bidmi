@@ -16,6 +16,7 @@ import {
   validateUpdateVendorProfile,
 } from "./validation.mts";
 import { validateIdParam } from "@/modules/rfq/validation.mts";
+import { vendorBulkUpload } from "./bulk.mts";
 
 const router = Router();
 
@@ -52,6 +53,19 @@ router.get(
   vendorDirectoryController.export,
 );
 router.get(
+  "/vendors/bulk-template",
+  authenticate,
+  requireBuyer,
+  vendorDirectoryController.bulkTemplate,
+);
+router.post(
+  "/vendors/bulk",
+  authenticate,
+  requireBuyer,
+  vendorBulkUpload,
+  vendorDirectoryController.bulkCreate,
+);
+router.get(
   "/vendors",
   authenticate,
   requireBuyer,
@@ -64,6 +78,21 @@ router.post(
   requireBuyer,
   validateCreateVendor,
   vendorDirectoryController.create,
+);
+router.get(
+  "/vendors/:id",
+  authenticate,
+  requireBuyer,
+  validateIdParam,
+  vendorDirectoryController.getById,
+);
+router.patch(
+  "/vendors/:id",
+  authenticate,
+  requireBuyer,
+  validateIdParam,
+  validateCreateVendor,
+  vendorDirectoryController.update,
 );
 router.post(
   "/vendors/:id/send-login-invite",

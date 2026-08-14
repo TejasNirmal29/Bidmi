@@ -130,9 +130,6 @@ const AppHeader = () => {
               <Text
                 style={{
                   color: BRAND,
-                  fontWeight: 600,
-                  fontSize: 14,
-                  fontFamily: "Times New Roman, serif",
                 }}
               >
                 {displayName}
@@ -194,7 +191,7 @@ const AppHeader = () => {
           <Title level={5} style={{ margin: 0 }}>
             {displayName}
           </Title>
-          <Text type="secondary" style={{ fontSize: 12 }}>
+          <Text type="secondary">
             {displayRole}
           </Text>
         </div>

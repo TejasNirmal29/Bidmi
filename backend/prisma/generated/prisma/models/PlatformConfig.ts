@@ -91,6 +91,9 @@ export type PlatformConfigCountAggregateOutputType = {
   defaultNegotiationMaxRounds: number
   requireMfaBuyers: number
   requireMfaVendors: number
+  rfqCategories: number
+  departments: number
+  departmentCategories: number
   updatedAt: number
   _all: number
 }
@@ -161,6 +164,9 @@ export type PlatformConfigCountAggregateInputType = {
   defaultNegotiationMaxRounds?: true
   requireMfaBuyers?: true
   requireMfaVendors?: true
+  rfqCategories?: true
+  departments?: true
+  departmentCategories?: true
   updatedAt?: true
   _all?: true
 }
@@ -266,6 +272,9 @@ export type PlatformConfigGroupByOutputType = {
   defaultNegotiationMaxRounds: number
   requireMfaBuyers: boolean
   requireMfaVendors: boolean
+  rfqCategories: string[]
+  departments: string[]
+  departmentCategories: runtime.JsonValue
   updatedAt: Date
   _count: PlatformConfigCountAggregateOutputType | null
   _avg: PlatformConfigAvgAggregateOutputType | null
@@ -307,6 +316,9 @@ export type PlatformConfigWhereInput = {
   defaultNegotiationMaxRounds?: Prisma.IntFilter<"PlatformConfig"> | number
   requireMfaBuyers?: Prisma.BoolFilter<"PlatformConfig"> | boolean
   requireMfaVendors?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  rfqCategories?: Prisma.StringNullableListFilter<"PlatformConfig">
+  departments?: Prisma.StringNullableListFilter<"PlatformConfig">
+  departmentCategories?: Prisma.JsonFilter<"PlatformConfig">
   updatedAt?: Prisma.DateTimeFilter<"PlatformConfig"> | Date | string
 }
 
@@ -325,6 +337,9 @@ export type PlatformConfigOrderByWithRelationInput = {
   defaultNegotiationMaxRounds?: Prisma.SortOrder
   requireMfaBuyers?: Prisma.SortOrder
   requireMfaVendors?: Prisma.SortOrder
+  rfqCategories?: Prisma.SortOrder
+  departments?: Prisma.SortOrder
+  departmentCategories?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -346,6 +361,9 @@ export type PlatformConfigWhereUniqueInput = Prisma.AtLeast<{
   defaultNegotiationMaxRounds?: Prisma.IntFilter<"PlatformConfig"> | number
   requireMfaBuyers?: Prisma.BoolFilter<"PlatformConfig"> | boolean
   requireMfaVendors?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  rfqCategories?: Prisma.StringNullableListFilter<"PlatformConfig">
+  departments?: Prisma.StringNullableListFilter<"PlatformConfig">
+  departmentCategories?: Prisma.JsonFilter<"PlatformConfig">
   updatedAt?: Prisma.DateTimeFilter<"PlatformConfig"> | Date | string
 }, "id">
 
@@ -364,6 +382,9 @@ export type PlatformConfigOrderByWithAggregationInput = {
   defaultNegotiationMaxRounds?: Prisma.SortOrder
   requireMfaBuyers?: Prisma.SortOrder
   requireMfaVendors?: Prisma.SortOrder
+  rfqCategories?: Prisma.SortOrder
+  departments?: Prisma.SortOrder
+  departmentCategories?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PlatformConfigCountOrderByAggregateInput
   _avg?: Prisma.PlatformConfigAvgOrderByAggregateInput
@@ -390,6 +411,9 @@ export type PlatformConfigScalarWhereWithAggregatesInput = {
   defaultNegotiationMaxRounds?: Prisma.IntWithAggregatesFilter<"PlatformConfig"> | number
   requireMfaBuyers?: Prisma.BoolWithAggregatesFilter<"PlatformConfig"> | boolean
   requireMfaVendors?: Prisma.BoolWithAggregatesFilter<"PlatformConfig"> | boolean
+  rfqCategories?: Prisma.StringNullableListFilter<"PlatformConfig">
+  departments?: Prisma.StringNullableListFilter<"PlatformConfig">
+  departmentCategories?: Prisma.JsonWithAggregatesFilter<"PlatformConfig">
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PlatformConfig"> | Date | string
 }
 
@@ -408,6 +432,9 @@ export type PlatformConfigCreateInput = {
   defaultNegotiationMaxRounds?: number
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: Prisma.PlatformConfigCreaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -426,6 +453,9 @@ export type PlatformConfigUncheckedCreateInput = {
   defaultNegotiationMaxRounds?: number
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: Prisma.PlatformConfigCreaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -444,6 +474,9 @@ export type PlatformConfigUpdateInput = {
   defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
   requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
   requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.PlatformConfigUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -462,6 +495,9 @@ export type PlatformConfigUncheckedUpdateInput = {
   defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
   requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
   requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.PlatformConfigUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -480,6 +516,9 @@ export type PlatformConfigCreateManyInput = {
   defaultNegotiationMaxRounds?: number
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: Prisma.PlatformConfigCreaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Date | string
 }
 
@@ -498,6 +537,9 @@ export type PlatformConfigUpdateManyMutationInput = {
   defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
   requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
   requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.PlatformConfigUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -516,6 +558,9 @@ export type PlatformConfigUncheckedUpdateManyInput = {
   defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
   requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
   requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.PlatformConfigUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.PlatformConfigUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -534,6 +579,9 @@ export type PlatformConfigCountOrderByAggregateInput = {
   defaultNegotiationMaxRounds?: Prisma.SortOrder
   requireMfaBuyers?: Prisma.SortOrder
   requireMfaVendors?: Prisma.SortOrder
+  rfqCategories?: Prisma.SortOrder
+  departments?: Prisma.SortOrder
+  departmentCategories?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
@@ -587,6 +635,24 @@ export type PlatformConfigSumOrderByAggregateInput = {
   defaultNegotiationMaxRounds?: Prisma.SortOrder
 }
 
+export type PlatformConfigCreaterfqCategoriesInput = {
+  set: string[]
+}
+
+export type PlatformConfigCreatedepartmentsInput = {
+  set: string[]
+}
+
+export type PlatformConfigUpdaterfqCategoriesInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type PlatformConfigUpdatedepartmentsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
 
 
 export type PlatformConfigSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -604,6 +670,9 @@ export type PlatformConfigSelect<ExtArgs extends runtime.Types.Extensions.Intern
   defaultNegotiationMaxRounds?: boolean
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: boolean
+  departments?: boolean
+  departmentCategories?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformConfig"]>
 
@@ -622,6 +691,9 @@ export type PlatformConfigSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   defaultNegotiationMaxRounds?: boolean
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: boolean
+  departments?: boolean
+  departmentCategories?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformConfig"]>
 
@@ -640,6 +712,9 @@ export type PlatformConfigSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   defaultNegotiationMaxRounds?: boolean
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: boolean
+  departments?: boolean
+  departmentCategories?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["platformConfig"]>
 
@@ -658,10 +733,13 @@ export type PlatformConfigSelectScalar = {
   defaultNegotiationMaxRounds?: boolean
   requireMfaBuyers?: boolean
   requireMfaVendors?: boolean
+  rfqCategories?: boolean
+  departments?: boolean
+  departmentCategories?: boolean
   updatedAt?: boolean
 }
 
-export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "updatedAt", ExtArgs["result"]["platformConfig"]>
+export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "updatedAt", ExtArgs["result"]["platformConfig"]>
 
 export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PlatformConfig"
@@ -687,6 +765,12 @@ export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.Inte
     defaultNegotiationMaxRounds: number
     requireMfaBuyers: boolean
     requireMfaVendors: boolean
+    rfqCategories: string[]
+    departments: string[]
+    /**
+     * Categories keyed by department name. rfqCategories is the flattened unique list.
+     */
+    departmentCategories: runtime.JsonValue
     updatedAt: Date
   }, ExtArgs["result"]["platformConfig"]>
   composites: {}
@@ -1125,6 +1209,9 @@ export interface PlatformConfigFieldRefs {
   readonly defaultNegotiationMaxRounds: Prisma.FieldRef<"PlatformConfig", 'Int'>
   readonly requireMfaBuyers: Prisma.FieldRef<"PlatformConfig", 'Boolean'>
   readonly requireMfaVendors: Prisma.FieldRef<"PlatformConfig", 'Boolean'>
+  readonly rfqCategories: Prisma.FieldRef<"PlatformConfig", 'String[]'>
+  readonly departments: Prisma.FieldRef<"PlatformConfig", 'String[]'>
+  readonly departmentCategories: Prisma.FieldRef<"PlatformConfig", 'Json'>
   readonly updatedAt: Prisma.FieldRef<"PlatformConfig", 'DateTime'>
 }
     

@@ -1,17 +1,5 @@
 /** Static dropdown values for Create RFQ — served via /bid/options/rfq-form. */
 
-export const RFQ_CATEGORIES = [
-  "IT Hardware",
-  "IT Services",
-  "Software",
-  "Office Supplies",
-  "Logistics",
-  "Consulting",
-  "Furniture",
-  "Marketing",
-  "HR Services",
-] as const;
-
 export const DEPARTMENTS = [
   "IT",
   "Finance",
@@ -21,6 +9,22 @@ export const DEPARTMENTS = [
   "Strategy",
   "Marketing",
   "Procurement",
+] as const;
+
+/** Categories belong to a department. Same name may appear under more than one department. */
+export const DEPARTMENT_CATEGORIES: Record<(typeof DEPARTMENTS)[number], readonly string[]> = {
+  IT: ["IT Hardware", "IT Services", "Software"],
+  Finance: ["Consulting"],
+  Admin: ["Office Supplies", "Furniture"],
+  Operations: ["Logistics"],
+  HR: ["HR Services"],
+  Strategy: ["Consulting"],
+  Marketing: ["Marketing"],
+  Procurement: ["Office Supplies", "Logistics"],
+};
+
+export const RFQ_CATEGORIES = [
+  ...new Set(Object.values(DEPARTMENT_CATEGORIES).flat()),
 ] as const;
 
 export const CURRENCIES = ["INR", "USD", "EUR", "GBP"] as const;

@@ -1,4 +1,14 @@
 import { z } from "zod";
+import {
+  validateGstNumber,
+  validatePanNumber,
+} from "@/modules/shared/lib/vendor-profile.mts";
+
+function emptyToUndefined(value: unknown) {
+  if (value === null || value === undefined) return undefined;
+  if (typeof value === "string" && !value.trim()) return undefined;
+  return value;
+}
 
 export const VendorListQueryDto = z
   .object({
@@ -22,20 +32,54 @@ export type VendorInvitationsQueryDtoType = z.infer<
   typeof VendorInvitationsQueryDto
 >;
 
-export const CreateVendorDto = z.object({
-  name: z.string().min(1).max(200).trim(),
-  legalName: z.string().min(1).max(200).trim(),
-  gst: z.string().min(1).max(20).trim(),
-  pan: z.string().min(1).max(15).trim(),
-  category: z.string().min(1).max(100).trim(),
-  contactPerson: z.string().min(1).max(120).trim(),
-  email: z.string().email().max(200).trim(),
-  phone: z.string().min(1).max(30).trim(),
-  bank: z.string().max(120).trim().optional(),
-  location: z.string().min(1).max(120).trim(),
-  website: z.string().max(500).trim().optional(),
-  address: z.string().min(1).max(500).trim(),
-});
+export const CreateVendorDto = z
+  .object({
+    name: z.string().min(1).max(200).trim(),
+    legalName: z.string().min(1).max(200).trim(),
+    gst: z.string().min(1).max(20).trim(),
+    pan: z.string().min(1).max(15).trim(),
+    category: z.string().min(1).max(100).trim(),
+    contactPerson: z.string().min(1).max(120).trim(),
+    email: z.string().email().max(200).trim().toLowerCase(),
+    secondaryEmail: z.preprocess(
+      emptyToUndefined,
+      z.string().email().max(200).trim().toLowerCase().optional(),
+    ),
+    phone: z.string().min(1).max(30).trim(),
+    bank: z.preprocess(
+      emptyToUndefined,
+      z.string().max(120).trim().optional(),
+    ),
+    location: z.string().min(1).max(120).trim(),
+    website: z.preprocess(
+      emptyToUndefined,
+      z.string().max(500).trim().optional(),
+    ),
+    address: z.string().min(1).max(500).trim(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.secondaryEmail && data.secondaryEmail === data.email) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["secondaryEmail"],
+        message: "Secondary email must be different from primary email",
+      });
+    }
+    if (!validateGstNumber(data.gst)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["gst"],
+        message: "Enter a valid GST number",
+      });
+    }
+    if (!validatePanNumber(data.pan)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["pan"],
+        message: "Enter a valid PAN",
+      });
+    }
+  });
 export type CreateVendorDtoType = z.infer<typeof CreateVendorDto>;
 
 const VendorAddressInputDto = z.object({
@@ -81,6 +125,10 @@ export const UpdateVendorProfileDto = z.object({
   annualTurnoverBand: z.string().max(100).trim().nullable().optional(),
   website: z.string().max(500).trim().nullable().optional(),
   corporateEmail: z.string().email().max(200).trim().nullable().optional(),
+  secondaryEmail: z.preprocess(
+    (value) => (typeof value === "string" && !value.trim() ? null : value),
+    z.string().email().max(200).trim().nullable().optional(),
+  ),
   primaryPhone: z.string().max(30).trim().nullable().optional(),
   gstNumber: z.string().max(20).trim().nullable().optional(),
   panNumber: z.string().max(15).trim().nullable().optional(),

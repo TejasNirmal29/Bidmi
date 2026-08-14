@@ -9,21 +9,36 @@ interface PasswordResetMailOptions {
 }
 
 interface RfqInvitationMailOptions {
-  to: string;
+  to: string | string[];
+  cc?: string | string[];
   vendorName: string;
   rfqCode: string;
   rfqTitle: string;
   portalUrl: string;
 }
 
+function mailFromAddress(): string {
+  return (
+    process.env.MAIL_FROM_ADDRESS?.trim() ||
+    process.env.SMTP_USER?.trim() ||
+    "noreply@bidmi.com"
+  );
+}
+
 function createTransporter(): Transporter {
+  const pass = process.env.SMTP_PASS ?? "";
+  if (process.env.SMTP_HOST?.trim() && !pass) {
+    console.warn(
+      "[mail] SMTP_PASS is empty. If the password starts with #, quote it in the env file: SMTP_PASS=\"#yourpassword\"",
+    );
+  }
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT),
     secure: process.env.SMTP_SECURE === "true",
     auth: {
       user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      pass,
     },
   });
 }
@@ -88,7 +103,7 @@ class MailService {
   static async sendPasswordResetEmail(
     opts: PasswordResetMailOptions,
   ): Promise<void> {
-    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@bidmi.com"}>`;
+    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${mailFromAddress()}>`;
 
     await sendMailSafe(MailService.transporter, {
       from,
@@ -117,11 +132,12 @@ class MailService {
   static async sendRfqInvitationEmail(
     opts: RfqInvitationMailOptions,
   ): Promise<void> {
-    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${process.env.MAIL_FROM_ADDRESS ?? "noreply@bidmi.com"}>`;
+    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${mailFromAddress()}>`;
 
     await sendMailSafe(MailService.transporter, {
       from,
       to: opts.to,
+      ...(opts.cc ? { cc: opts.cc } : {}),
       subject: `RFQ Invitation: ${opts.rfqCode}`,
       html: `
         <div style="font-family: sans-serif; max-width: 520px;">

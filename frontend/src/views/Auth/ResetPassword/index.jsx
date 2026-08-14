@@ -66,7 +66,6 @@ export default function ResetPassword() {
         <Text
           style={{
             color: "#52c41a",
-            fontSize: 12,
             display: "block",
             textAlign: "center",
             marginBottom: 16,
@@ -79,7 +78,6 @@ export default function ResetPassword() {
         <Text
           style={{
             color: "#ff4d4f",
-            fontSize: 12,
             display: "block",
             textAlign: "center",
             marginBottom: 16,

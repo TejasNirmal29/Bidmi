@@ -89,18 +89,30 @@ export function visibleToVendor(rfq, vendorId) {
   return invited.includes(vendorId);
 }
 
-/** Buyer can see quote amounts once RFQ is closed (sealed unseal) or later. */
+/** Buyer can see quote amounts once bidding is closed or later. */
 export function quotesUnsealedForBuyer(rfq) {
   if (!isSealedMode(rfq)) return true;
-  return ["CLOSED", "EVALUATION", "AWARDED"].includes(String(rfq?.status ?? ""));
+  if (rfq?.commercialUnsealedAt) return true;
+  return [
+    "CLOSED",
+    "EVALUATION",
+    "NEGOTIATION",
+    "FINAL_EVALUATION",
+    "AWARD_RECOMMENDATION",
+    "RE_EVALUATION",
+    "AWARDED",
+    "CONTRACTING",
+    "COMPLETED",
+  ].includes(String(rfq?.status ?? ""));
 }
 
 export function vendorOutcomeLabel(rfq, vendorId) {
   if (!rfq || !vendorId) return "Unknown";
   if (rfq.awardedVendorId === vendorId) return "Awarded";
-  if (["AWARDED", "CLOSED", "CANCELLED"].includes(String(rfq.status ?? ""))) {
+  if (["AWARDED", "CONTRACTING", "COMPLETED"].includes(String(rfq.status ?? ""))) {
     return "Not Selected";
   }
+  if (String(rfq.status ?? "") === "CANCELLED") return "Cancelled";
   const meta = RFQ_STATUS_META[rfq.status];
   return meta?.label ?? rfq.status ?? "In Progress";
 }

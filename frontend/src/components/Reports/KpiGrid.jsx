@@ -18,10 +18,10 @@ export default function KpiGrid({ items = [] }) {
             value={item.value}
             suffix={item.suffix}
             prefix={item.prefix}
-            valueStyle={{ color: item.color ?? "#701a40", fontSize: 24 }}
+            valueStyle={{ color: item.color ?? "#701a40" }}
           />
           {item.hint ? (
-            <div style={{ marginTop: 4, fontSize: 12, color: "#64748b" }}>
+            <div style={{ marginTop: 4, color: "#64748b" }}>
               {item.hint}
             </div>
           ) : null}

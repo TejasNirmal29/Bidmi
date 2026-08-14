@@ -57,7 +57,7 @@ export default function NoMatch() {
               Back to Dashboard
             </Button>
 
-            <Text type="secondary" style={{ fontSize: "14px" }}>
+            <Text type="secondary">
               Redirecting you home in{" "}
               <Text
                 strong

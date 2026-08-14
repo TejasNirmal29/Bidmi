@@ -1,9 +1,14 @@
 import { Router } from "express";
-import { authenticate, requireBuyer } from "@/middlewares/authMiddleware.mts";
+import {
+  authenticate,
+  requireBuyer,
+  requirePermission,
+} from "@/middlewares/authMiddleware.mts";
 import { optionsController } from "./controller.mts";
 import {
   validateSelectionModesQuery,
   validateVendorSearchQuery,
+  validateUpdateRfqLists,
 } from "./validation.mts";
 
 const router = Router();
@@ -29,6 +34,14 @@ router.get(
   authenticate,
   requireBuyer,
   optionsController.getRfqFormOptions,
+);
+router.patch(
+  "/options/rfq-lists",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateUpdateRfqLists,
+  optionsController.updateRfqLists,
 );
 
 export default router;

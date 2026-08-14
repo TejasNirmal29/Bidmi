@@ -27,7 +27,16 @@ export const optionsController = {
   }),
 
   getRfqFormOptions: asyncHandler(async (req, res) => {
-    const data = optionsService.getRfqFormOptions(actor(req));
+    const data = await optionsService.getRfqFormOptions(actor(req));
     HttpResponse.ok(res, data, "RFQ form options fetched");
+  }),
+
+  updateRfqLists: asyncHandler(async (req, res) => {
+    const data = await optionsService.updateRfqLists(
+      req.body,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Category and department lists updated");
   }),
 };

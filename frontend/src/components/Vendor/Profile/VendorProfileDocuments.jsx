@@ -135,7 +135,7 @@ export default function VendorProfileDocuments({
                   existing ? (
                     <Space orientation="vertical" size={0}>
                       <Text>{existing.displayName}</Text>
-                      <Text type="secondary" style={{ fontSize: 12 }}>
+                      <Text type="secondary">
                         Uploaded {formatDateTime(existing.uploadedAt)}
                         {existing.expiresAt
                           ? ` · Expires ${formatDateTime(existing.expiresAt)}`

@@ -1,24 +1,35 @@
 import type { JWTPayload } from "@/modules/auth/interface.mts";
-import { assertBuyer } from "@/modules/shared/lib/guards.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import { assertBuyer, assertAdmin } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
+import { AUDIT } from "@/constants/main.mts";
+import AuditService from "@/utils/audit.service.mts";
 import {
   BUYER_DOCUMENT_TYPES,
   BUYER_DOCUMENT_REQUIRED_DEFAULTS,
   CURRENCIES,
-  DEPARTMENTS,
   getModesForRfqType,
   PAYMENT_TERMS,
   PRICE_REVISION_REASONS,
-  RFQ_CATEGORIES,
   TIMER_UNITS,
   UOM_OPTIONS,
   VENDOR_DOCUMENT_REQUIRED_DEFAULTS,
   VENDOR_DOCUMENT_TYPES,
 } from "@/constants/rfq-options.mts";
+import {
+  flattenCategories,
+  uniqueList,
+} from "@/modules/shared/lib/rfq-lists.mts";
 import type {
   SelectionModesQueryDtoType,
+  UpdateRfqListsDtoType,
   VendorSearchQueryDtoType,
 } from "./dto.mts";
+
+function toOptions(values: string[]) {
+  return values.map((value) => ({ value, label: value }));
+}
 
 class OptionsService {
   getVendorSelectionModes(params: SelectionModesQueryDtoType) {
@@ -36,11 +47,13 @@ class OptionsService {
     }));
   }
 
-  getRfqFormOptions(_actor: JWTPayload) {
+  async getRfqFormOptions(_actor: JWTPayload) {
     assertBuyer(_actor);
+    const lists = await platformConfigRepository.getRfqLists();
     return {
-      departments: DEPARTMENTS.map((value) => ({ value, label: value })),
-      categories: RFQ_CATEGORIES.map((value) => ({ value, label: value })),
+      departments: toOptions(lists.departments),
+      categories: toOptions(lists.rfqCategories),
+      departmentCategories: lists.departmentCategories,
       currencies: CURRENCIES.map((value) => ({ value, label: value })),
       uomOptions: UOM_OPTIONS.map((value) => ({ value, label: value })),
       timerUnits: TIMER_UNITS,
@@ -63,6 +76,69 @@ class OptionsService {
         { value: "PROCUREMENT_ADMIN", label: "Admin" },
         { value: "PROCUREMENT_STAFF", label: "Procurement Officer" },
       ],
+    };
+  }
+
+  async getRfqLists(actor: JWTPayload) {
+    assertBuyer(actor);
+    return platformConfigRepository.getRfqLists();
+  }
+
+  async updateRfqLists(
+    dto: UpdateRfqListsDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertBuyer(actor);
+    assertAdmin(actor);
+
+    const departments = uniqueList(dto.departments);
+    if (!departments.length) {
+      throw new AppError("Add at least one department", 400);
+    }
+
+    const departmentCategories: Record<string, string[]> = {};
+    for (const department of departments) {
+      const raw =
+        dto.departmentCategories[department] ??
+        Object.entries(dto.departmentCategories).find(
+          ([key]) => key.toLowerCase() === department.toLowerCase(),
+        )?.[1] ??
+        [];
+      const categories = uniqueList(raw);
+      if (!categories.length) {
+        throw new AppError(
+          `Add at least one category for department "${department}"`,
+          400,
+        );
+      }
+      departmentCategories[department] = categories;
+    }
+
+    const rfqCategories = flattenCategories(departmentCategories);
+    if (!rfqCategories.length) {
+      throw new AppError("Add at least one category", 400);
+    }
+
+    const updated = await platformConfigRepository.updateRfqLists({
+      rfqCategories,
+      departments,
+      departmentCategories,
+    });
+
+    void AuditService.log({
+      action: AUDIT.PLATFORM_CONFIG_UPDATED,
+      entityType: "PlatformConfig",
+      entityId: "1",
+      performedByUserId: actor.sub,
+      description: `RFQ lists updated — ${departments.length} departments, ${rfqCategories.length} categories`,
+      ipAddress: ip,
+    });
+
+    return {
+      rfqCategories: updated.rfqCategories,
+      departments: updated.departments,
+      departmentCategories,
     };
   }
 }

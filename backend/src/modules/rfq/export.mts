@@ -29,6 +29,13 @@ function rfqOverviewRows(rfq: NonNullable<RfqExportRow>) {
     { field: "Department", value: rfq.requestingDept },
     { field: "Project Reference", value: rfq.projectReference ?? "—" },
     { field: "Currency", value: rfq.currency },
+    {
+      field: "RFQ Budget",
+      value:
+        rfq.budgetAmount == null
+          ? "—"
+          : fmtMoney(rfq.budgetAmount, rfq.currency),
+    },
     { field: "Delivery Location", value: rfq.deliveryLocation ?? "—" },
     { field: "Description", value: rfq.description ?? "—" },
     { field: "RFQ Type", value: rfq.rfqType },
@@ -39,6 +46,10 @@ function rfqOverviewRows(rfq: NonNullable<RfqExportRow>) {
     { field: "Published At", value: fmtDate(rfq.publishedAt) },
     { field: "Evaluation Completed", value: fmtDate(rfq.evaluationCompletedAt) },
     { field: "Rankings Published", value: fmtDate(rfq.rankingsPublishedAt) },
+    {
+      field: "Leaderboard",
+      value: rfq.leaderboardEnabled === false ? "Not Active" : "Active",
+    },
     { field: "Awarded At", value: fmtDate(rfq.awardedAt) },
     {
       field: "Awarded Vendor",

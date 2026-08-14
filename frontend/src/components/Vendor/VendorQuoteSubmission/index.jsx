@@ -73,7 +73,7 @@ function LinePricingCard({
       <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ marginBottom: 12 }}>
         <div>
           <Text strong>{item.name}</Text>
-          <Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>
+          <Text type="secondary" style={{ marginLeft: 8 }}>
             {item.lineCode} · Qty {line.quantity} {item.uom}
           </Text>
         </div>
@@ -367,7 +367,7 @@ export default function VendorQuoteSubmission({
         style={{ paddingTop: 12, borderTop: "1px solid #f0f0f0", marginBottom: 16 }}
       >
         <Text strong>Grand total</Text>
-        <Text strong style={{ fontSize: 18, color: "var(--primary)" }}>
+        <Text strong style={{ color: "var(--primary)" }}>
           {formatCurrency(ownQuotation?.grandTotal ?? totals.grandTotal, currency)}
         </Text>
       </Flex>
@@ -428,7 +428,7 @@ export default function VendorQuoteSubmission({
             </Button>
           )}
           {lastSavedAt && (
-            <Text type="secondary" style={{ fontSize: 12, textAlign: "center" }}>
+            <Text type="secondary" style={{ textAlign: "center" }}>
               Last saved {lastSavedAt}
             </Text>
           )}
@@ -553,7 +553,7 @@ export default function VendorQuoteSubmission({
               docConfig.requiredTypes.length > 0 ? (
                 <span>
                   Quotation documents{" "}
-                  <Text type="danger" style={{ fontSize: 12, fontWeight: 400 }}>
+                  <Text type="danger" style={{ fontWeight: 400 }}>
                     * required types marked below
                   </Text>
                 </span>

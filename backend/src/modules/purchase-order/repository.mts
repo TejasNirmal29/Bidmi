@@ -55,7 +55,7 @@ export const purchaseOrderRepository = {
 
   async findByVendor(vendorId: string) {
     return prisma.purchaseOrder.findMany({
-      where: { vendorId },
+      where: { vendorId, status: { not: "DRAFT" } },
       select: {
         id: true,
         poCode: true,
@@ -97,9 +97,10 @@ export const purchaseOrderRepository = {
       lineTotal: number;
       warrantyMonths?: number;
     }>;
-  }) {
+  }, client?: { purchaseOrder: typeof prisma.purchaseOrder }) {
     const { lineItems, ...poData } = data;
-    return prisma.purchaseOrder.create({
+    const db = client ?? prisma;
+    return db.purchaseOrder.create({
       data: { ...poData, status: "DRAFT", lineItems: { create: lineItems } },
       select: {
         id: true,
@@ -121,7 +122,7 @@ export const purchaseOrderRepository = {
     return prisma.purchaseOrder.update({
       where: { id },
       data: { status: "ISSUED", issuedAt: new Date() },
-      select: { id: true, status: true, issuedAt: true },
+      select: { id: true, rfqId: true, status: true, issuedAt: true },
     });
   },
 

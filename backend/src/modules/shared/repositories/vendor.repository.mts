@@ -49,9 +49,33 @@ export const vendorRepository = {
     });
   },
 
-  async findByEmail(email: string) {
+  async findByEmail(email: string, excludeId?: string) {
+    const normalized = email.toLowerCase().trim();
     return prisma.vendor.findFirst({
-      where: { primaryEmail: email.toLowerCase().trim() },
+      where: {
+        OR: [{ primaryEmail: normalized }, { secondaryEmail: normalized }],
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+  },
+
+  async findByGst(gst: string, excludeId?: string) {
+    return prisma.vendor.findFirst({
+      where: {
+        gstNumber: { equals: gst.trim(), mode: "insensitive" },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+  },
+
+  async findByPan(pan: string, excludeId?: string) {
+    return prisma.vendor.findFirst({
+      where: {
+        panNumber: { equals: pan.trim(), mode: "insensitive" },
+        ...(excludeId ? { id: { not: excludeId } } : {}),
+      },
       select: { id: true },
     });
   },
@@ -68,6 +92,9 @@ export const vendorRepository = {
         supplyCategory: data.category,
         primaryContactName: data.contactPerson,
         primaryEmail: data.email.toLowerCase().trim(),
+        secondaryEmail: data.secondaryEmail
+          ? data.secondaryEmail.toLowerCase().trim()
+          : null,
         primaryPhone: data.phone,
         bankName: data.bank || null,
         website: data.website || null,
@@ -76,6 +103,60 @@ export const vendorRepository = {
         status: "PENDING",
       },
       select: VENDOR_LIST_SELECT,
+    });
+  },
+
+  async updateDirectory(id: string, data: CreateVendorDtoType) {
+    const nextEmail = data.email.toLowerCase().trim();
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.vendor.findUnique({
+        where: { id },
+        select: { primaryEmail: true },
+      });
+      if (!existing) return null;
+
+      const vendor = await tx.vendor.update({
+        where: { id },
+        data: {
+          tradingName: data.name,
+          legalName: data.legalName,
+          gstNumber: data.gst,
+          panNumber: data.pan,
+          supplyCategory: data.category,
+          primaryContactName: data.contactPerson,
+          primaryEmail: nextEmail,
+          secondaryEmail: data.secondaryEmail
+            ? data.secondaryEmail.toLowerCase().trim()
+            : null,
+          primaryPhone: data.phone,
+          bankName: data.bank || null,
+          website: data.website || null,
+          addressLine1: data.address,
+          city: data.location,
+        },
+        select: VENDOR_LIST_SELECT,
+      });
+
+      if (existing.primaryEmail !== nextEmail || data.contactPerson) {
+        const members = await tx.vendorMember.findMany({
+          where: { vendorId: id },
+          select: { userId: true, user: { select: { email: true } } },
+        });
+        const match =
+          members.find((m) => m.user.email === existing.primaryEmail) ??
+          members[0];
+        if (match) {
+          await tx.user.update({
+            where: { id: match.userId },
+            data: {
+              name: data.contactPerson,
+              ...(existing.primaryEmail !== nextEmail ? { email: nextEmail } : {}),
+            },
+          });
+        }
+      }
+
+      return vendor;
     });
   },
 
@@ -148,6 +229,12 @@ export const vendorRepository = {
               },
               {
                 primaryEmail: {
+                  contains: search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                secondaryEmail: {
                   contains: search,
                   mode: "insensitive" as const,
                 },

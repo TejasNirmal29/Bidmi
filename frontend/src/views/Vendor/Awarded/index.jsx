@@ -1,7 +1,7 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Flex, Space, Tag } from "antd";
-import { TrophyOutlined } from "@ant-design/icons";
+import { Card, Tag, Button, Typography } from "antd";
+import { EyeOutlined, TrophyOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -12,6 +12,8 @@ import { useGetVendorAwardStatusQuery } from "@redux/features/bid/bidApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import { formatDate, formatCurrency } from "@utils/buyer/format";
 
+const { Text } = Typography;
+
 export default function VendorAwarded() {
   const navigate = useNavigate();
   const { skipQuery } = useVendorAuth();
@@ -20,19 +22,38 @@ export default function VendorAwarded() {
 
   const rows = Array.isArray(data) ? data : data?.data ?? [];
 
+  const openView = (record) => {
+    if (record.id) navigate(VENDOR_ROUTES.bidDetail(record.id));
+  };
+
   const columns = [
-    { title: "RFQ Code", dataIndex: "rfqCode", key: "rfqCode" },
-    { title: "Title", dataIndex: "title", key: "title" },
+    {
+      title: "RFQ Code",
+      dataIndex: "rfqCode",
+      key: "rfqCode",
+      width: 140,
+      render: (value) => (
+        <Text style={{ color: "var(--primary)" }}>{value}</Text>
+      ),
+    },
+    {
+      title: "Title",
+      dataIndex: "title",
+      key: "title",
+      ellipsis: true,
+    },
     {
       title: "Awarded On",
       dataIndex: "awardedAt",
       key: "awardedAt",
+      width: 140,
       render: (value) => formatDate(value),
     },
     {
       title: "Amount",
       dataIndex: "awardedAmount",
       key: "awardedAmount",
+      width: 160,
       render: (value, record) =>
         value != null
           ? formatCurrency(value, record.currency ?? "INR")
@@ -42,12 +63,32 @@ export default function VendorAwarded() {
       title: "Status",
       dataIndex: "status",
       key: "status",
+      width: 140,
       render: (status) => <StatusBadge status={status} />,
     },
     {
       title: "Outcome",
       key: "outcome",
+      width: 120,
       render: () => <Tag color="success">Awarded</Tag>,
+    },
+    {
+      title: "Actions",
+      key: "actions",
+      width: 100,
+      render: (_, record) => (
+        <Button
+          type="link"
+          size="small"
+          icon={<EyeOutlined />}
+          onClick={(event) => {
+            event.stopPropagation();
+            openView(record);
+          }}
+        >
+          View
+        </Button>
+      ),
     },
   ];
 
@@ -68,9 +109,7 @@ export default function VendorAwarded() {
             error={error}
             onRetry={refetch}
             onRow={(record) => ({
-              onClick: () => {
-                if (record.id) navigate(VENDOR_ROUTES.bidDetail(record.id));
-              },
+              onClick: () => openView(record),
               style: { cursor: "pointer" },
             })}
             locale={{

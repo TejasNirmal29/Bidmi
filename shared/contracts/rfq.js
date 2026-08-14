@@ -15,7 +15,7 @@ export const RFQ_STATUS_META = {
     color: "lime",
   },
   [RfqStatus.AWARDED]: { label: "Awarded", color: "purple" },
-  [RfqStatus.CONTRACTING]: { label: "Contracting", color: "magenta" },
+  [RfqStatus.CONTRACTING]: { label: "Purchase Orders", color: "magenta" },
   [RfqStatus.COMPLETED]: { label: "Completed", color: "success" },
   [RfqStatus.RE_EVALUATION]: { label: "Re-Evaluation", color: "warning" },
   [RfqStatus.CANCELLED]: { label: "Cancelled", color: "red" },

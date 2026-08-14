@@ -15,6 +15,7 @@ import { userRepository } from "@/modules/shared/repositories/user.repository.mt
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { syncBidRoundForRfqStatus } from "@/modules/rfq/bid-round-analytics.mts";
+import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
 import { negotiationRepository } from "./repository.mts";
@@ -94,6 +95,7 @@ class NegotiationService {
     const full = await negotiationRepository.findById(negotiation.id);
 
     if (rfq.status !== "NEGOTIATION") {
+      assertRfqTransition(rfq.status, "NEGOTIATION", "open negotiation");
       await prisma.rfq.update({
         where: { id: rfqId },
         data: { status: "NEGOTIATION" },

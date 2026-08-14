@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Col, Row, Spin, Tabs, Typography } from "antd";
+import { Col, Row, Spin, Tabs } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import EmptyState from "@components/common/EmptyState";
@@ -15,15 +15,54 @@ import {
 import { BUYER_ROUTES, RFQ_STATUS } from "@constants/buyer";
 import { useGetBuyerReportQuery } from "@redux/features/reports/reportsApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
-import { formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { formatCurrency, formatDate, formatDateTime } from "@utils/buyer/format";
 import { exportSectionToCsv } from "@utils/reports/export";
 import { downloadBuyerReportExport } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
 
-const { Text } = Typography;
-
 function labelStatus(name) {
   return RFQ_STATUS[name]?.label ?? name;
+}
+
+function labelNegotiation(status) {
+  if (!status) return "—";
+  return status
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function budgetSourceLabel(source) {
+  return source === "RFQ_BUDGET" ? "RFQ budget" : "Highest quote";
+}
+
+function moneyCol(title, dataIndex, currency) {
+  return {
+    title,
+    dataIndex,
+    render: (v, record) => formatCurrency(v, record.currency || currency),
+  };
+}
+
+function percentCol(dataIndex = "savingsPercent") {
+  return {
+    title: "Savings %",
+    dataIndex,
+    render: (v) => `${v ?? 0}%`,
+  };
+}
+
+function compactMoney(value, currency = "INR") {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(Number(value) || 0);
+  } catch {
+    return formatCurrency(value, currency);
+  }
 }
 
 export default function BuyerReports() {
@@ -48,6 +87,12 @@ export default function BuyerReports() {
   const executive = data?.executive;
   const kpis = executive?.kpis ?? {};
   const charts = executive?.charts ?? {};
+  const reportCurrency = kpis.currency || "INR";
+  const moneyHint = kpis.currencyMixed
+    ? "Mixed currencies — row amounts use each RFQ currency"
+    : undefined;
+  const formatMoney = (value) => formatCurrency(value, reportCurrency);
+  const formatCompact = (value) => compactMoney(value, reportCurrency);
 
   const kpiItems = [
     { key: "total", label: "Total RFQs", value: kpis.totalRfqs ?? 0 },
@@ -57,18 +102,23 @@ export default function BuyerReports() {
     {
       key: "spend",
       label: "Total Spend",
-      value: formatCurrency(kpis.totalSpend),
-      hint: "Awarded value",
+      value: formatMoney(kpis.totalSpend),
+      hint: moneyHint || "Awarded value",
     },
     {
       key: "savings",
       label: "Savings Achieved",
-      value: formatCurrency(kpis.savingsAchieved),
-      hint: `${kpis.savingsPercent ?? 0}% vs highest quote`,
+      value: formatMoney(kpis.savingsAchieved),
+      hint: `${kpis.savingsPercent ?? 0}% vs budget`,
       color: "#059669",
     },
     { key: "vendors", label: "Active Vendors", value: kpis.activeVendors ?? 0 },
-    { key: "newVendors", label: "New Vendors", value: kpis.newVendors ?? 0 },
+    {
+      key: "newVendors",
+      label: "New Vendors",
+      value: kpis.newVendors ?? 0,
+      hint: kpis.newVendorsHint,
+    },
     {
       key: "cycle",
       label: "Avg RFQ Cycle",
@@ -77,7 +127,7 @@ export default function BuyerReports() {
     },
     {
       key: "approvals",
-      label: "Pending Approvals",
+      label: "Pending Decisions",
       value: kpis.pendingApprovals ?? 0,
       color: "#f97316",
     },
@@ -91,12 +141,17 @@ export default function BuyerReports() {
       label: "Awaiting Vendor Responses",
       value: data?.widgets?.awaitingVendorResponses ?? 0,
     },
-    { label: "Pending Approvals", value: data?.widgets?.pendingApprovals ?? 0 },
+    { label: "Pending Decisions", value: data?.widgets?.pendingApprovals ?? 0 },
     { label: "Overdue RFQs", value: data?.widgets?.overdueRfqs ?? 0 },
   ];
 
   const savingsSummary = data?.savings?.summary ?? {};
-  const savingsItems = data?.savings?.items ?? [];
+  const savingsItems = data?.savings?.byRfq ?? data?.savings?.items ?? [];
+  const savingsByMonth = data?.savings?.byMonth ?? [];
+  const savingsByYear = data?.savings?.byYear ?? [];
+  const spendItems = data?.spend?.byRfq ?? [];
+  const spendByMonth = data?.spend?.byMonth ?? [];
+  const spendByYear = data?.spend?.byYear ?? [];
 
   const tabItems = [
     {
@@ -105,24 +160,10 @@ export default function BuyerReports() {
       children: (
         <>
           <KpiGrid items={kpiItems} />
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginBottom: 16 }}
-            title="Real-time widgets"
-            description={
-              <Row gutter={[12, 8]}>
-                {widgetItems.map((w) => (
-                  <Col xs={12} md={8} lg={4} key={w.label}>
-                    <Text strong>{w.value}</Text> · {w.label}
-                  </Col>
-                ))}
-              </Row>
-            }
-          />
+          <KpiGrid items={widgetItems} />
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
-              <LineChartCard title="Monthly Spend Trend" data={charts.monthlySpend} />
+              <LineChartCard title="Monthly Spend Trend" data={charts.monthlySpend} formatValue={formatCompact} />
             </Col>
             <Col xs={24} lg={12}>
               <LineChartCard title="RFQ Volume Trend" data={charts.rfqVolume} color="#2563eb" />
@@ -135,10 +176,10 @@ export default function BuyerReports() {
               />
             </Col>
             <Col xs={24} lg={12}>
-              <LineChartCard title="Savings Trend" data={charts.savingsTrend} color="#059669" />
+              <LineChartCard title="Savings Trend" data={charts.savingsTrend} color="#059669" formatValue={formatCompact} />
             </Col>
             <Col span={24}>
-              <BarChartCard title="Category Spend Breakdown" data={charts.categorySpend} />
+              <BarChartCard title="Category Spend Breakdown" data={charts.categorySpend} formatValue={formatCompact} />
             </Col>
           </Row>
         </>
@@ -191,7 +232,7 @@ export default function BuyerReports() {
               exportSectionToCsv("rfq-aging", data?.rfq?.agingReport, [
                 { title: "RFQ", dataIndex: "rfqCode" },
                 { title: "Title", dataIndex: "title" },
-                { title: "Status", dataIndex: "status" },
+                { title: "Status", dataIndex: "status", render: (v) => labelStatus(v) },
                 { title: "Age (days)", dataIndex: "ageDays" },
                 { title: "Department", dataIndex: "department" },
               ])
@@ -199,7 +240,7 @@ export default function BuyerReports() {
             columns={[
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Title", dataIndex: "title", ellipsis: true },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (v) => labelStatus(v) },
               { title: "Age (days)", dataIndex: "ageDays" },
               { title: "Department", dataIndex: "department" },
             ]}
@@ -211,7 +252,7 @@ export default function BuyerReports() {
             columns={[
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Title", dataIndex: "title" },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (v) => labelStatus(v) },
               { title: "Round", dataIndex: "bidRound" },
             ]}
           />
@@ -228,6 +269,7 @@ export default function BuyerReports() {
               <LeaderboardList
                 title="Top Vendors by Award Value"
                 items={data?.vendorPerformance?.leaderboard?.topVendors ?? []}
+                formatValue={formatMoney}
               />
             </Col>
             <Col xs={24} lg={8}>
@@ -242,6 +284,7 @@ export default function BuyerReports() {
                 title="Most Responsive Vendors"
                 items={data?.vendorPerformance?.leaderboard?.mostResponsive ?? []}
                 valueKey="averageResponseHours"
+                formatValue={(v) => `${v}h`}
               />
             </Col>
           </Row>
@@ -270,7 +313,7 @@ export default function BuyerReports() {
               {
                 title: "Awarded Value",
                 dataIndex: "totalAwardedValue",
-                render: (v) => formatCurrency(v),
+                render: (v) => formatMoney(v),
               },
             ]}
           />
@@ -286,16 +329,16 @@ export default function BuyerReports() {
             items={[
               {
                 label: "Budget Reference",
-                value: formatCurrency(savingsSummary.totalBudget),
-                hint: "Highest submitted quote per awarded RFQ",
+                value: formatMoney(savingsSummary.totalBudget),
+                hint: "RFQ budget when set, otherwise highest submitted quote",
               },
               {
                 label: "Awarded Amount",
-                value: formatCurrency(savingsSummary.totalAwarded),
+                value: formatMoney(savingsSummary.totalAwarded),
               },
               {
                 label: "Total Savings",
-                value: formatCurrency(savingsSummary.totalSavings),
+                value: formatMoney(savingsSummary.totalSavings),
                 color: "#059669",
               },
               {
@@ -306,26 +349,35 @@ export default function BuyerReports() {
               },
             ]}
           />
-          <Row gutter={[16, 16]}>
+          <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
             <Col xs={24} lg={12}>
-              <BarChartCard title="Category Savings" data={data?.savings?.byCategory} color="#059669" />
+              <BarChartCard
+                title="Category Savings"
+                data={data?.savings?.byCategory}
+                color="#059669"
+                formatValue={formatCompact}
+              />
             </Col>
             <Col xs={24} lg={12}>
               <BarChartCard
                 title="Department Savings"
                 data={data?.savings?.byDepartment}
                 color="#059669"
+                formatValue={formatCompact}
               />
             </Col>
           </Row>
           <ReportTable
-            title="Savings Detail"
+            title="RFQ-wise Savings"
             rowKey="rfqId"
             dataSource={savingsItems}
             exportable
             onExport={() =>
-              exportSectionToCsv("savings-detail", savingsItems, [
+              exportSectionToCsv("savings-rfq-wise", savingsItems, [
                 { title: "RFQ", dataIndex: "rfqCode" },
+                { title: "Title", dataIndex: "title" },
+                { title: "Category", dataIndex: "category" },
+                { title: "Department", dataIndex: "department" },
                 { title: "Budget", dataIndex: "budgetAmount" },
                 { title: "Awarded", dataIndex: "awardedAmount" },
                 { title: "Savings", dataIndex: "savings" },
@@ -336,22 +388,87 @@ export default function BuyerReports() {
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Title", dataIndex: "title", ellipsis: true },
               { title: "Category", dataIndex: "category" },
+              { title: "Department", dataIndex: "department" },
+              moneyCol("Budget", "budgetAmount", reportCurrency),
+              moneyCol("Awarded", "awardedAmount", reportCurrency),
+              moneyCol("Savings", "savings", reportCurrency),
+              percentCol(),
               {
-                title: "Budget",
-                dataIndex: "budgetAmount",
-                render: (v) => formatCurrency(v),
+                title: "Budget source",
+                dataIndex: "budgetSource",
+                render: budgetSourceLabel,
               },
               {
-                title: "Awarded",
-                dataIndex: "awardedAmount",
-                render: (v) => formatCurrency(v),
+                title: "Awarded on",
+                dataIndex: "awardedAt",
+                render: (v) => formatDate(v),
               },
-              {
-                title: "Savings",
-                dataIndex: "savings",
-                render: (v) => formatCurrency(v),
-              },
-              { title: "Savings %", dataIndex: "savingsPercent", render: (v) => `${v}%` },
+            ]}
+          />
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <LineChartCard
+                title="Month-wise Savings"
+                data={savingsByMonth}
+                color="#059669"
+                formatValue={formatCompact}
+              />
+            </Col>
+            <Col xs={24} lg={12}>
+              <BarChartCard
+                title="Yearly Savings"
+                data={savingsByYear}
+                color="#059669"
+                formatValue={formatCompact}
+              />
+            </Col>
+          </Row>
+          <ReportTable
+            title="Month-wise Savings"
+            rowKey="key"
+            dataSource={savingsByMonth}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("savings-month-wise", savingsByMonth, [
+                { title: "Month", dataIndex: "name" },
+                { title: "RFQs", dataIndex: "rfqCount" },
+                { title: "Budget", dataIndex: "budgetAmount" },
+                { title: "Awarded", dataIndex: "awardedAmount" },
+                { title: "Savings", dataIndex: "value" },
+                { title: "Savings %", dataIndex: "savingsPercent" },
+              ])
+            }
+            columns={[
+              { title: "Month", dataIndex: "name" },
+              { title: "RFQs", dataIndex: "rfqCount" },
+              moneyCol("Budget", "budgetAmount", reportCurrency),
+              moneyCol("Awarded", "awardedAmount", reportCurrency),
+              moneyCol("Savings", "value", reportCurrency),
+              percentCol(),
+            ]}
+          />
+          <ReportTable
+            title="Yearly Savings"
+            rowKey="key"
+            dataSource={savingsByYear}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("savings-yearly", savingsByYear, [
+                { title: "Year", dataIndex: "name" },
+                { title: "RFQs", dataIndex: "rfqCount" },
+                { title: "Budget", dataIndex: "budgetAmount" },
+                { title: "Awarded", dataIndex: "awardedAmount" },
+                { title: "Savings", dataIndex: "value" },
+                { title: "Savings %", dataIndex: "savingsPercent" },
+              ])
+            }
+            columns={[
+              { title: "Year", dataIndex: "name" },
+              { title: "RFQs", dataIndex: "rfqCount" },
+              moneyCol("Budget", "budgetAmount", reportCurrency),
+              moneyCol("Awarded", "awardedAmount", reportCurrency),
+              moneyCol("Savings", "value", reportCurrency),
+              percentCol(),
             ]}
           />
         </>
@@ -362,27 +479,91 @@ export default function BuyerReports() {
       label: "Spend Analytics",
       children: (
         <>
-          <Row gutter={[16, 16]}>
+          <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
             <Col xs={24} lg={12}>
-              <BarChartCard title="Spend by Vendor" data={data?.spend?.byVendor} />
+              <BarChartCard title="Spend by Vendor" data={data?.spend?.byVendor} formatValue={formatCompact} />
             </Col>
             <Col xs={24} lg={12}>
-              <BarChartCard title="Spend by Category" data={data?.spend?.byCategory} color="#2563eb" />
+              <BarChartCard title="Spend by Category" data={data?.spend?.byCategory} color="#2563eb" formatValue={formatCompact} />
             </Col>
             <Col xs={24} lg={12}>
-              <BarChartCard title="Spend by Department" data={data?.spend?.byDepartment} color="#7c3aed" />
+              <BarChartCard title="Spend by Department" data={data?.spend?.byDepartment} color="#7c3aed" formatValue={formatCompact} />
             </Col>
             <Col xs={24} lg={12}>
-              <LineChartCard title="Spend by Month" data={data?.spend?.byMonth} />
+              <BarChartCard title="Top Categories" data={data?.spend?.topCategories} color="#0f766e" formatValue={formatCompact} />
             </Col>
           </Row>
           <ReportTable
-            title="Top Categories"
-            rowKey="name"
-            dataSource={data?.spend?.topCategories ?? []}
+            title="RFQ-wise Spend"
+            rowKey="rfqId"
+            dataSource={spendItems}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("spend-rfq-wise", spendItems, [
+                { title: "RFQ", dataIndex: "rfqCode" },
+                { title: "Title", dataIndex: "title" },
+                { title: "Vendor", dataIndex: "vendor" },
+                { title: "Category", dataIndex: "category" },
+                { title: "Department", dataIndex: "department" },
+                { title: "Spend", dataIndex: "spend" },
+              ])
+            }
             columns={[
-              { title: "Category", dataIndex: "name" },
-              { title: "Spend", dataIndex: "value", render: (v) => formatCurrency(v) },
+              { title: "RFQ", dataIndex: "rfqCode" },
+              { title: "Title", dataIndex: "title", ellipsis: true },
+              { title: "Vendor", dataIndex: "vendor" },
+              { title: "Category", dataIndex: "category" },
+              { title: "Department", dataIndex: "department" },
+              moneyCol("Spend", "spend", reportCurrency),
+              {
+                title: "Awarded on",
+                dataIndex: "awardedAt",
+                render: (v) => formatDate(v),
+              },
+            ]}
+          />
+          <Row gutter={[16, 16]}>
+            <Col xs={24} lg={12}>
+              <LineChartCard title="Month-wise Spend" data={spendByMonth} formatValue={formatCompact} />
+            </Col>
+            <Col xs={24} lg={12}>
+              <BarChartCard title="Yearly Spend" data={spendByYear} formatValue={formatCompact} />
+            </Col>
+          </Row>
+          <ReportTable
+            title="Month-wise Spend"
+            rowKey="key"
+            dataSource={spendByMonth}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("spend-month-wise", spendByMonth, [
+                { title: "Month", dataIndex: "name" },
+                { title: "RFQs", dataIndex: "rfqCount" },
+                { title: "Spend", dataIndex: "value" },
+              ])
+            }
+            columns={[
+              { title: "Month", dataIndex: "name" },
+              { title: "RFQs", dataIndex: "rfqCount" },
+              moneyCol("Spend", "value", reportCurrency),
+            ]}
+          />
+          <ReportTable
+            title="Yearly Spend"
+            rowKey="key"
+            dataSource={spendByYear}
+            exportable
+            onExport={() =>
+              exportSectionToCsv("spend-yearly", spendByYear, [
+                { title: "Year", dataIndex: "name" },
+                { title: "RFQs", dataIndex: "rfqCount" },
+                { title: "Spend", dataIndex: "value" },
+              ])
+            }
+            columns={[
+              { title: "Year", dataIndex: "name" },
+              { title: "RFQs", dataIndex: "rfqCount" },
+              moneyCol("Spend", "value", reportCurrency),
             ]}
           />
         </>
@@ -398,7 +579,7 @@ export default function BuyerReports() {
               { label: "Total Awards", value: data?.awards?.summary?.totalAwards ?? 0 },
               {
                 label: "Award Value",
-                value: formatCurrency(data?.awards?.summary?.awardValue),
+                value: formatMoney(data?.awards?.summary?.awardValue),
               },
               {
                 label: "Award Success Rate",
@@ -409,10 +590,10 @@ export default function BuyerReports() {
           />
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
-              <BarChartCard title="Awards by Vendor" data={data?.awards?.byVendor} />
+              <BarChartCard title="Awards by Vendor" data={data?.awards?.byVendor} formatValue={formatCompact} />
             </Col>
             <Col xs={24} lg={12}>
-              <LineChartCard title="Award Trends" data={data?.awards?.trends} color="#10b981" />
+              <LineChartCard title="Award Trends" data={data?.awards?.trends} color="#10b981" formatValue={formatCompact} />
             </Col>
           </Row>
         </>
@@ -441,7 +622,7 @@ export default function BuyerReports() {
             columns={[
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Vendor", dataIndex: "vendor" },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (v) => labelNegotiation(v) },
               { title: "Messages", dataIndex: "messages" },
               {
                 title: "Started",
@@ -466,14 +647,13 @@ export default function BuyerReports() {
             { title: "RFQs Managed", dataIndex: "rfqsManaged" },
             { title: "RFQs Awarded", dataIndex: "rfqsAwarded" },
             {
-              label: "Avg Cycle",
               title: "Avg Cycle (days)",
               dataIndex: "avgCycleDays",
             },
             {
               title: "Savings Generated",
               dataIndex: "savingsGenerated",
-              render: (v) => formatCurrency(v),
+              render: (v) => formatMoney(v),
             },
           ]}
         />
@@ -489,7 +669,7 @@ export default function BuyerReports() {
               { label: "Audit Events", value: data?.compliance?.auditTrailCount ?? 0 },
               { label: "Reopened RFQs", value: data?.compliance?.reopenedCount ?? 0 },
               {
-                label: "Pending Approvals",
+                label: "Pending Decisions",
                 value: data?.compliance?.approvalPendingCount ?? 0,
               },
             ]}
@@ -539,7 +719,7 @@ export default function BuyerReports() {
     <AppLayout>
       <PageShell
         title="Procurement Reporting & Analytics"
-        subtitle="Executive insights, spend visibility, vendor performance, and compliance"
+        subtitle="Procurement insights with RFQ, month, and yearly savings and spend"
         backPath={BUYER_ROUTES.home}
       >
         <ReportToolbar
@@ -559,7 +739,7 @@ export default function BuyerReports() {
           />
         ) : (
           <Spin spinning={isLoading}>
-            <Tabs items={tabItems} />
+            <Tabs destroyOnHidden items={tabItems} />
           </Spin>
         )}
       </PageShell>

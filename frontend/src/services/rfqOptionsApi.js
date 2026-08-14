@@ -6,6 +6,10 @@ function unwrap(payload) {
 
 let cachedFormOptions = null;
 
+export function clearRfqFormOptionsCache() {
+  cachedFormOptions = null;
+}
+
 async function loadFormOptions() {
   if (cachedFormOptions) return cachedFormOptions;
   const res = await https.get("/bid/options/rfq-form");
@@ -18,9 +22,25 @@ export async function getDepartments() {
   return form.departments ?? [];
 }
 
-export async function getCategories() {
+export async function getCategories(department) {
   const form = await loadFormOptions();
+  if (department) {
+    const map = form.departmentCategories ?? {};
+    const names = Array.isArray(map[department])
+      ? map[department]
+      : Object.entries(map).find(
+          ([key]) => key.toLowerCase() === String(department).toLowerCase(),
+        )?.[1];
+    if (Array.isArray(names)) {
+      return names.map((value) => ({ value, label: value }));
+    }
+  }
   return form.categories ?? [];
+}
+
+export async function getDepartmentCategories() {
+  const form = await loadFormOptions();
+  return form.departmentCategories ?? {};
 }
 
 export async function getCurrencies() {
@@ -73,9 +93,16 @@ export async function getDefaultVendorRequired() {
   return form.defaultVendorRequired ?? [];
 }
 
+export async function updateRfqLists(payload) {
+  const res = await https.patch("/bid/options/rfq-lists", payload);
+  clearRfqFormOptionsCache();
+  return unwrap(res) ?? payload;
+}
+
 export const rfqOptionsAPI = {
   getDepartments,
   getCategories,
+  getDepartmentCategories,
   getCurrencies,
   getUomOptions,
   getTimerUnits,
@@ -86,6 +113,8 @@ export const rfqOptionsAPI = {
   getVendorDocumentTypes,
   getDefaultBuyerRequired,
   getDefaultVendorRequired,
+  updateRfqLists,
+  clearRfqFormOptionsCache,
 };
 
 export default rfqOptionsAPI;

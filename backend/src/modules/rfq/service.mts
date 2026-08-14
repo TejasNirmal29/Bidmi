@@ -37,6 +37,8 @@ import {
   syncBidRoundForRfqStatus,
 } from "./bid-round-analytics.mts";
 import { rfqRepository } from "./repository.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
+import { assertCategoryForDepartment } from "@/modules/shared/lib/rfq-lists.mts";
 import {
   canReopenBidding,
   canReopenRfq,
@@ -139,6 +141,13 @@ class RfqService {
       );
     }
 
+    const lists = await platformConfigRepository.getRfqLists();
+    assertCategoryForDepartment(
+      lists.departmentCategories,
+      dto.requestingDept,
+      dto.category,
+    );
+
     const vendorIdsToValidate =
       dto.invitedVendorIds.length > 0 ? dto.invitedVendorIds : [];
     const vendorChecks = await Promise.all(
@@ -175,9 +184,11 @@ class RfqService {
       isMultiRoundNegotiation: dto.isMultiRoundNegotiation,
       negotiationMaxRounds: dto.negotiationMaxRounds,
       requireTechnicalBid: dto.requireTechnicalBid,
+      leaderboardEnabled: dto.leaderboardEnabled ?? true,
       rfqType: dto.rfqType,
       vendorSelectionMode: dto.vendorSelectionMode,
       invitedVendorIds: dto.invitedVendorIds,
+      budgetAmount: dto.budgetAmount,
       lineItems: dto.lineItems,
       attachments: dto.attachments,
       documentRequirements: dto.documentRequirements,
@@ -284,6 +295,17 @@ class RfqService {
           400,
         );
       }
+    }
+
+    const nextDept = dto.requestingDept ?? rfq.requestingDept;
+    const nextCategory = dto.category ?? rfq.category;
+    if (dto.requestingDept !== undefined || dto.category !== undefined) {
+      const lists = await platformConfigRepository.getRfqLists();
+      assertCategoryForDepartment(
+        lists.departmentCategories,
+        nextDept,
+        nextCategory,
+      );
     }
 
     const updated = await rfqRepository.update(id, dto);
@@ -529,10 +551,27 @@ class RfqService {
     assertBuyerCanAward(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!["AWARDED", "CONTRACTING"].includes(rfq.status)) {
-      throw new AppError("Only awarded or contracting RFQs can be completed", 400);
+    if (rfq.status !== "CONTRACTING") {
+      throw new AppError(
+        "Create and send purchase orders before completing the RFQ",
+        400,
+      );
     }
     assertRfqTransition(rfq.status, "COMPLETED", "complete");
+
+    const issuedPo = await prisma.purchaseOrder.findFirst({
+      where: {
+        rfqId: id,
+        status: { notIn: ["DRAFT", "CANCELLED"] },
+      },
+      select: { id: true },
+    });
+    if (!issuedPo) {
+      throw new AppError(
+        "Send a purchase order to the vendor before completing the RFQ",
+        400,
+      );
+    }
 
     const updated = await prisma.rfq.update({
       where: { id },
@@ -613,6 +652,11 @@ class RfqService {
       rfqRepository.moveToEvaluation(id),
       rfqRepository.closeTimer(id),
     ]);
+
+    if (rfq.status === "OPEN") {
+      activityFire(id, "Bidding closed", actor.name);
+      activityFire(id, "Commercial envelope unsealed", actor.name);
+    }
 
     await syncBidRoundForRfqStatus(
       id,

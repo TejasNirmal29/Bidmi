@@ -176,6 +176,21 @@ class AuthRepository {
     }) as Promise<BuyerTeamRecord | null>;
   }
 
+  async updateBuyerTeamMember(
+    id: string,
+    data: {
+      name?: string;
+      jobTitle?: string | null;
+      buyerPermission?: BuyerPermission;
+    },
+  ) {
+    return prisma.user.update({
+      where: { id },
+      data,
+      select: buyerTeamSelect,
+    });
+  }
+
   async updateBuyerPermission(
     id: string,
     buyerPermission: BuyerPermission,
@@ -341,7 +356,7 @@ class AuthRepository {
     name: string;
     passwordHash: string;
     buyerPermission: BuyerPermission;
-    jobTitle?: string;
+    jobTitle?: string | null;
   }) {
     return prisma.user.create({
       data: {

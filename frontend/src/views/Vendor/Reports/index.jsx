@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Col, Row, Spin, Tabs } from "antd";
+import { Col, Row, Spin, Tabs } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import EmptyState from "@components/common/EmptyState";
@@ -12,12 +12,38 @@ import {
   PieChartCard,
 } from "@components/Reports/ReportCharts";
 import { VENDOR_ROUTES } from "@constants/vendor";
+import { RFQ_STATUS } from "@constants/buyer";
 import { useGetVendorReportQuery } from "@redux/features/reports/reportsApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
-import { formatCurrency, formatDateTime } from "@utils/buyer/format";
+import { formatCurrency, formatDateTime, getStatusMeta } from "@utils/buyer/format";
 import { exportSectionToCsv } from "@utils/reports/export";
 import { downloadVendorReportExport } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
+
+function labelStatus(name) {
+  return RFQ_STATUS[name]?.label ?? name;
+}
+
+function compactMoney(value, currency = "INR") {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(Number(value) || 0);
+  } catch {
+    return formatCurrency(value, currency);
+  }
+}
+
+function titleCaseStatus(status) {
+  if (!status) return "—";
+  return String(status)
+    .toLowerCase()
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 export default function VendorReports() {
   const { skipQuery } = useVendorAuth();
@@ -40,6 +66,9 @@ export default function VendorReports() {
 
   const kpis = data?.executive?.kpis ?? {};
   const charts = data?.executive?.charts ?? {};
+  const reportCurrency = kpis.currency || "INR";
+  const formatMoney = (value) => formatCurrency(value, reportCurrency);
+  const formatCompact = (value) => compactMoney(value, reportCurrency);
 
   const kpiItems = [
     { label: "RFQs Invited", value: kpis.rfqsInvited ?? 0 },
@@ -50,11 +79,12 @@ export default function VendorReports() {
     { label: "Response Rate", value: kpis.responseRate ?? 0, suffix: "%" },
     {
       label: "Awarded Value",
-      value: formatCurrency(kpis.totalAwardedValue),
+      value: formatMoney(kpis.totalAwardedValue),
+      hint: kpis.currencyMixed ? "Mixed currencies" : undefined,
     },
     {
       label: "PO Value",
-      value: formatCurrency(kpis.poValue),
+      value: formatMoney(kpis.poValue),
     },
     {
       label: "Avg Ranking",
@@ -80,16 +110,16 @@ export default function VendorReports() {
       children: (
         <>
           <KpiGrid items={kpiItems} />
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginBottom: 16 }}
-            title="Live activity"
-            description={widgetItems.map((w) => `${w.label}: ${w.value}`).join(" · ")}
-          />
+          <KpiGrid items={widgetItems} />
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
-              <PieChartCard title="Invitations by Status" data={charts.invitationsByStatus} />
+              <PieChartCard
+                title="Invitations by Status"
+                data={(charts.invitationsByStatus ?? []).map((d) => ({
+                  ...d,
+                  name: labelStatus(d.name),
+                }))}
+              />
             </Col>
             <Col xs={24} lg={12}>
               <BarChartCard title="Invitations by Category" data={charts.invitationsByCategory} />
@@ -102,7 +132,7 @@ export default function VendorReports() {
               />
             </Col>
             <Col xs={24} lg={12}>
-              <LineChartCard title="Awards Trend" data={charts.monthlyAwards} color="#10b981" />
+              <LineChartCard title="Awards Trend" data={charts.monthlyAwards} color="#10b981" formatValue={formatCompact} />
             </Col>
           </Row>
         </>
@@ -134,7 +164,7 @@ export default function VendorReports() {
               {
                 title: "Awarded",
                 dataIndex: "awardedAmount",
-                render: (v) => formatCurrency(v),
+                render: (v, record) => formatCurrency(v, record.currency || reportCurrency),
               },
               {
                 title: "Awarded At",
@@ -152,7 +182,7 @@ export default function VendorReports() {
               { title: "Title", dataIndex: "title", ellipsis: true },
               { title: "Rank", dataIndex: "rankLabel" },
               { title: "Score", dataIndex: "totalScore" },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (v) => titleCaseStatus(v) },
             ]}
           />
         </>
@@ -165,10 +195,10 @@ export default function VendorReports() {
         <>
           <Row gutter={[16, 16]}>
             <Col xs={24} lg={12}>
-              <BarChartCard title="Spend by Category" data={data?.spend?.byCategory} />
+              <BarChartCard title="Spend by Category" data={data?.spend?.byCategory} formatValue={formatCompact} />
             </Col>
             <Col xs={24} lg={12}>
-              <LineChartCard title="Spend by Month" data={data?.spend?.byMonth} />
+              <LineChartCard title="Spend by Month" data={data?.spend?.byMonth} formatValue={formatCompact} />
             </Col>
           </Row>
           <ReportTable
@@ -181,9 +211,9 @@ export default function VendorReports() {
               {
                 title: "Amount",
                 dataIndex: "amount",
-                render: (v) => formatCurrency(v),
+                render: (v, record) => formatCurrency(v, record.currency || reportCurrency),
               },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (v) => getStatusMeta(v).label },
               {
                 title: "Issued",
                 dataIndex: "issuedAt",
@@ -216,7 +246,7 @@ export default function VendorReports() {
             columns={[
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Title", dataIndex: "title" },
-              { title: "Status", dataIndex: "status" },
+              { title: "Status", dataIndex: "status", render: (v) => titleCaseStatus(v) },
               { title: "Messages", dataIndex: "messages" },
             ]}
           />
@@ -260,7 +290,7 @@ export default function VendorReports() {
           />
         ) : (
           <Spin spinning={isLoading}>
-            <Tabs items={tabItems} />
+            <Tabs destroyOnHidden items={tabItems} />
           </Spin>
         )}
       </PageShell>

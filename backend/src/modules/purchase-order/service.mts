@@ -36,9 +36,9 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (rfq.status !== "AWARDED") {
+    if (!["AWARDED", "CONTRACTING"].includes(rfq.status)) {
       throw new AppError(
-        `Purchase orders can only be generated for AWARDED RFQs (current status: ${rfq.status}). Award the vendor first, then generate the PO.`,
+        `Purchase orders can only be generated after award (current status: ${rfq.status}). Award the vendor first, then create and send the PO.`,
         400,
       );
     }
@@ -46,9 +46,10 @@ class PurchaseOrderService {
       throw new AppError("RFQ has no awarded vendor", 400);
 
     const existingPos = await purchaseOrderRepository.findByRfq(rfqId);
-    if (existingPos.length > 0) {
+    const activePos = existingPos.filter((po) => po.status !== "CANCELLED");
+    if (activePos.length > 0) {
       throw new AppError(
-        "A purchase order already exists for this RFQ. Issue or cancel the existing PO before generating another.",
+        "A purchase order already exists for this RFQ. Send or cancel the existing PO before generating another.",
         409,
       );
     }
@@ -89,7 +90,11 @@ class PurchaseOrderService {
     const totalGstAmount = Number(fullQuotation.totalGstAmount);
     const netPayableAmount = Number(fullQuotation.grandTotal);
 
-    const po = await purchaseOrderRepository.create({
+    if (rfq.status !== "CONTRACTING") {
+      assertRfqTransition(rfq.status, "CONTRACTING", "generate purchase order");
+    }
+
+    const poPayload = {
       poCode,
       rfqId,
       vendorId: rfq.awardedVendorId,
@@ -101,22 +106,27 @@ class PurchaseOrderService {
       internalNotes: dto.internalNotes,
       expectedDeliveryDate: dto.expectedDeliveryDate,
       lineItems,
+    };
+
+    const po = await prisma.$transaction(async (tx) => {
+      const created = await purchaseOrderRepository.create(poPayload, tx);
+      if (rfq.status !== "CONTRACTING") {
+        await tx.rfq.update({
+          where: { id: rfqId },
+          data: { status: "CONTRACTING" },
+        });
+      }
+      return created;
     });
 
-    assertRfqTransition(rfq.status, "CONTRACTING", "generate purchase order");
-
-    // Move RFQ to contracting phase (PO workflow)
-    await prisma.rfq.update({
-      where: { id: rfqId },
-      data: { status: "CONTRACTING" },
-    });
-
-    await syncBidRoundForRfqStatus(
-      rfqId,
-      rfq.currentBidRound ?? 1,
-      "CONTRACTING",
-      { awardedVendorId: rfq.awardedVendorId ?? undefined },
-    );
+    if (rfq.status !== "CONTRACTING") {
+      await syncBidRoundForRfqStatus(
+        rfqId,
+        rfq.currentBidRound ?? 1,
+        "CONTRACTING",
+        { awardedVendorId: rfq.awardedVendorId ?? undefined },
+      );
+    }
 
     activityFire(rfqId, `Purchase Order ${poCode} generated`, actor.name);
     auditFire({
@@ -136,8 +146,10 @@ class PurchaseOrderService {
   async getPurchaseOrder(id: string, actor: JWTPayload) {
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-    if (actor.actorType === "VENDOR" && po.vendorId !== actor.vendorId) {
-      throw new AppError("Forbidden", 403);
+    if (actor.actorType === "VENDOR") {
+      if (po.vendorId !== actor.vendorId || po.status === "DRAFT") {
+        throw new AppError("Forbidden", 403);
+      }
     }
     return po;
   }

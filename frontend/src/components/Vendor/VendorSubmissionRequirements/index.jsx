@@ -78,7 +78,7 @@ export default function VendorSubmissionRequirements({
       />
 
       {showUploadStatus && requiredMissing.length > 0 && (
-        <Text type="danger" style={{ display: "block", marginTop: 8, fontSize: 12 }}>
+        <Text type="danger" style={{ display: "block", marginTop: 8 }}>
           Still required: {requiredMissing.join(", ")}
         </Text>
       )}

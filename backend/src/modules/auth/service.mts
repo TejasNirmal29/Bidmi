@@ -22,6 +22,7 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import { AUDIT } from "@/constants/main.mts";
 import type { UpdateBuyerPermissionDto } from "./dto/buyer-team.dto.mts";
 import type { CreateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
+import type { UpdateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { MfaService } from "./mfa.service.mts";
@@ -189,7 +190,7 @@ class AuthService {
       name: dto.name,
       passwordHash: placeholderHash,
       buyerPermission: dto.buyerPermission,
-      jobTitle: dto.department,
+      jobTitle: dto.department?.trim() || null,
     });
 
     await sendPasswordResetLink({
@@ -251,6 +252,64 @@ class AuthService {
       ipAddress: meta.ip,
       userAgent: meta.ua,
     });
+  }
+
+  async updateBuyerTeamMember(
+    buyerId: string,
+    dto: UpdateBuyerTeamMemberDto,
+    meta: { ip?: string; ua?: string },
+    performedByUserId: string,
+  ) {
+    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    if (!member) throw new AppError("Buyer team member not found", 404);
+    if (buyerId === performedByUserId) {
+      throw new AppError("You cannot edit your own team profile here", 400);
+    }
+
+    if (
+      dto.buyerPermission &&
+      member.buyerPermission === "PROCUREMENT_ADMIN" &&
+      dto.buyerPermission !== "PROCUREMENT_ADMIN"
+    ) {
+      const remainingAdmins =
+        await authRepository.countActiveBuyerAdmins(buyerId);
+      if (remainingAdmins < 1) {
+        throw new AppError("At least one active buyer admin is required", 400);
+      }
+    }
+
+    const permissionChanged =
+      Boolean(dto.buyerPermission) &&
+      dto.buyerPermission !== member.buyerPermission;
+
+    const updated = await authRepository.updateBuyerTeamMember(buyerId, {
+      ...(dto.name ? { name: dto.name } : {}),
+      ...(dto.department !== undefined
+        ? { jobTitle: dto.department.trim() || null }
+        : {}),
+      ...(dto.buyerPermission ? { buyerPermission: dto.buyerPermission } : {}),
+    });
+
+    if (permissionChanged) {
+      await authRepository.incrementTokenVersion(buyerId);
+      await authRepository.deleteAllSessions(buyerId);
+    }
+
+    void AuditService.log({
+      action: AUDIT.USER_UPDATED,
+      entityType: "User",
+      entityId: buyerId,
+      performedByUserId,
+      description: `Buyer team member updated: ${updated.email}`,
+      ipAddress: meta.ip,
+      userAgent: meta.ua,
+    });
+
+    return {
+      ...updated,
+      inviteStatus: updated.lastLoginAt ? "Active" : "Invited",
+      canSendInvite: !updated.lastLoginAt,
+    };
   }
 
   async sendBuyerTeamPasswordResetLink(

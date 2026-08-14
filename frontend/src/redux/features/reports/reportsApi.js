@@ -1,6 +1,5 @@
 import { baseApi } from "@redux/api/baseApi";
-
-const unwrapResponse = (response) => response?.data?.data ?? response?.data;
+import { unwrapResponse } from "@redux/api/helpers";
 
 export const reportsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({

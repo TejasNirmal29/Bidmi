@@ -21,10 +21,12 @@ export interface CreateRfqPayload {
   technicalScoreWeight?: number;
   commercialScoreWeight?: number;
   maxBidRounds?: number;
+  leaderboardEnabled?: boolean;
   commercialComparisonMode?: string;
   rfqType: "PUBLIC" | "PRIVATE";
   vendorSelectionMode: "OPEN" | "SPECIFIC" | "CATEGORY" | "SEALED";
   invitedVendorIds: string[];
+  budgetAmount: number;
   timerDurationValue?: number;
   timerDurationUnit?: "HOURS" | "DAYS";
   lineItems: CreateRfqLineItemPayload[];
@@ -79,10 +81,12 @@ export interface UpdateRfqPayload {
   technicalScoreWeight?: number;
   commercialScoreWeight?: number;
   maxBidRounds?: number | null;
+  leaderboardEnabled?: boolean;
   commercialComparisonMode?: string;
   rfqType?: "PUBLIC" | "PRIVATE";
   vendorSelectionMode?: "OPEN" | "SPECIFIC" | "CATEGORY" | "SEALED";
   invitedVendorIds?: string[];
+  budgetAmount?: number | null;
   timerDurationValue?: number;
   timerDurationUnit?: "HOURS" | "DAYS";
   lineItems?: CreateRfqLineItemPayload[];

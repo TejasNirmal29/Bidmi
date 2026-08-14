@@ -114,10 +114,10 @@ app.get(
     const db = await getDbStatus();
 
     if (db.status === "unhealthy") {
+      console.error("[health] Database unhealthy");
       res.status(503).json({
         success: false,
         message: "Service unhealthy",
-        db,
       });
       return;
     }
@@ -151,6 +151,8 @@ app.use(globalErrorHandler);
 // Server start
 // ─────────────────────────────────────────────────────────────────────────────
 
+let realtimeServer: ReturnType<typeof initRealtimeServer> | undefined;
+
 const server = app.listen(PORT, async () => {
   console.log(`[server] Listening on http://localhost:${PORT}`);
   console.log(`[server] Environment: ${env}`);
@@ -160,7 +162,7 @@ const server = app.listen(PORT, async () => {
     console.error("[server] PlatformConfig bootstrap failed:", err);
   }
   void MailService.verifyConnection();
-  initRealtimeServer(server, corsOrigin);
+  realtimeServer = initRealtimeServer(server, corsOrigin);
   startBiddingTimerJob();
   startPriceRevisionExpiryJob();
 });
@@ -203,6 +205,15 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
   forceExit.unref();
 
   try {
+    await new Promise<void>((resolve) => {
+      if (!realtimeServer) {
+        resolve();
+        return;
+      }
+      void realtimeServer.close(() => resolve());
+    });
+    console.log("[system] Realtime server closed.");
+
     // Step 1 — Stop accepting new HTTP connections.
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));

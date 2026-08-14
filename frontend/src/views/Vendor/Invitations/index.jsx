@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Flex, Space, Tabs, Tag } from "antd";
+import { Button, Card, Flex, Tabs, Tag, Typography } from "antd";
+import { EyeOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import DataTable from "@components/DataTable";
@@ -10,12 +11,15 @@ import DebouncedSearch from "@components/common/DebouncedSearch";
 import { VENDOR_ROUTES, VENDOR_PAST_STATUSES } from "@constants/vendor";
 import { useListVendorInvitationsQuery } from "@redux/features/bid/bidApi";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
-import { formatDate, formatCurrency } from "@utils/buyer/format";
+import { formatCurrency } from "@utils/buyer/format";
+import { RfqCountdowns } from "@components/common/DeadlineCountdown";
 import {
   EvaluationStatusTag,
   RankMedalTag,
   formatScore,
 } from "@utils/evaluation/display";
+
+const { Text } = Typography;
 
 export default function VendorInvitations() {
   const navigate = useNavigate();
@@ -48,28 +52,78 @@ export default function VendorInvitations() {
     total: data?.total ?? 0,
   };
 
+  const openView = useCallback(
+    (record) => {
+      if (!record?.rfqId) return;
+      const path = VENDOR_ROUTES.bidDetail(record.rfqId);
+      navigate(
+        record.leaderboardEnabled !== false &&
+        (record.evaluationRank != null || record.rankingsPublished)
+          ? `${path}?tab=results`
+          : path,
+      );
+    },
+    [navigate],
+  );
+
   const columns = useMemo(
     () => [
-      { title: "Code", dataIndex: "rfqCode", key: "rfqCode" },
-      { title: "Title", dataIndex: "title", key: "title" },
-      { title: "Category", dataIndex: "category", key: "category" },
+      {
+        title: "RFQ Code",
+        dataIndex: "rfqCode",
+        key: "rfqCode",
+        width: 140,
+        render: (value) => (
+          <Text style={{ color: "var(--primary)" }}>{value}</Text>
+        ),
+      },
+      {
+        title: "Title",
+        dataIndex: "title",
+        key: "title",
+        width: 280,
+        ellipsis: false,
+        render: (value, record) => (
+          <div className="table-ellipsis-wrap">
+            <Text ellipsis={{ tooltip: { title: value, placement: "topLeft" } }}>
+              {value}
+            </Text>
+            <Text
+              type="secondary"
+              style={{ display: "block" }}
+              ellipsis={{
+                tooltip: {
+                  title: record.category,
+                  placement: "topLeft",
+                },
+              }}
+            >
+              {record.category}
+            </Text>
+          </div>
+        ),
+      },
       {
         title: "Deadline",
         dataIndex: "submissionDeadline",
         key: "submissionDeadline",
-        render: (value) => formatDate(value),
+        width: 180,
+        render: (_, record) => (
+          <RfqCountdowns rfq={record} variant="inline" />
+        ),
       },
       {
         title: "Status",
         dataIndex: "status",
         key: "status",
+        width: 140,
         render: (status) => <StatusBadge status={status} />,
       },
       {
         title: "Round",
         dataIndex: "currentBidRound",
         key: "currentBidRound",
-        width: 72,
+        width: 80,
         render: (round) => (round != null ? `R${round}` : "R1"),
       },
       {
@@ -77,6 +131,16 @@ export default function VendorInvitations() {
         key: "rank",
         width: 120,
         render: (_, record) => {
+          if (record.leaderboardEnabled === false) {
+            if (record.vendorOutcome) {
+              return (
+                <Tag color={record.vendorOutcome === "Awarded" ? "success" : "default"}>
+                  {record.vendorOutcome}
+                </Tag>
+              );
+            }
+            return "—";
+          }
           if (record.evaluationRank != null) {
             return (
               <RankMedalTag
@@ -107,13 +171,16 @@ export default function VendorInvitations() {
         key: "score",
         width: 80,
         render: (_, record) =>
-          record.evaluationTotalScore != null
-            ? formatScore(record.evaluationTotalScore)
-            : "—",
+          record.leaderboardEnabled === false
+            ? "—"
+            : record.evaluationTotalScore != null
+              ? formatScore(record.evaluationTotalScore)
+              : "—",
       },
       {
         title: "Your Quote",
         key: "quote",
+        width: 180,
         render: (_, record) => {
           if (record.quotationStatus === "REVISED") {
             return record.quotationGrandTotal != null
@@ -141,8 +208,26 @@ export default function VendorInvitations() {
           return "Awaiting quote";
         },
       },
+      {
+        title: "Actions",
+        key: "actions",
+        width: 100,
+        render: (_, record) => (
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={(event) => {
+              event.stopPropagation();
+              openView(record);
+            }}
+          >
+            View
+          </Button>
+        ),
+      },
     ],
-    [],
+    [openView],
   );
 
   return (
@@ -199,12 +284,7 @@ export default function VendorInvitations() {
                 ),
               }}
               onRow={(record) => ({
-                onClick: () =>
-                  navigate(
-                    record.evaluationRank != null || record.rankingsPublished
-                      ? `${VENDOR_ROUTES.bidDetail(record.rfqId)}?tab=results`
-                      : VENDOR_ROUTES.bidDetail(record.rfqId),
-                  ),
+                onClick: () => openView(record),
                 style: { cursor: "pointer" },
               })}
             />

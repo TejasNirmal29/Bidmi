@@ -75,6 +75,7 @@ function profileToFormValues(profile) {
     annualTurnoverBand: profile.annualTurnoverBand,
     website: profile.website,
     corporateEmail: profile.corporateEmail,
+    secondaryEmail: profile.secondaryEmail,
     primaryPhone,
     gstNumber: profile.gstNumber,
     panNumber: profile.panNumber,
@@ -107,6 +108,10 @@ function formValuesToProfilePayload(values, profile) {
 
   if (!payload.bankAccountNumber?.trim() && profile?.bankAccountNumberMasked) {
     delete payload.bankAccountNumber;
+  }
+
+  if (!payload.secondaryEmail?.trim()) {
+    payload.secondaryEmail = null;
   }
 
   if (Array.isArray(payload.contacts) && payload.contacts.length > 0) {
@@ -362,6 +367,11 @@ export default function VendorProfilePage() {
                   <Col xs={24} md={12}>
                     <Form.Item name="corporateEmail" label="Corporate email">
                       <Input type="email" />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} md={12}>
+                    <Form.Item name="secondaryEmail" label="Secondary email">
+                      <Input type="email" placeholder="Optional alternate email" />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>

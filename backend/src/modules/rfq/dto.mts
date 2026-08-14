@@ -82,6 +82,7 @@ export const CreateRfqDto = z
     technicalScoreWeight: z.number().int().min(0).max(100).default(40),
     commercialScoreWeight: z.number().int().min(0).max(100).default(60),
     maxBidRounds: z.number().int().min(1).max(10).optional(),
+    leaderboardEnabled: z.boolean().default(true),
     commercialComparisonMode: z
       .enum(["GRAND_TOTAL", "LANDED_COST"])
       .default("GRAND_TOTAL"),
@@ -92,6 +93,8 @@ export const CreateRfqDto = z
       .default("SPECIFIC"),
 
     invitedVendorIds: z.array(cuidField("vendorId")).default([]),
+
+    budgetAmount: z.coerce.number().min(0).max(1_000_000_000_000),
 
     timerDurationValue: z.number().int().positive().optional(),
     timerDurationUnit: z.enum(["HOURS", "DAYS"]).default("DAYS"),
@@ -195,11 +198,13 @@ export const UpdateRfqDto = z
     commercialScoreWeight: z.number().int().min(0).max(100).optional(),
     commercialComparisonMode: z.enum(["GRAND_TOTAL", "LANDED_COST"]).optional(),
     maxBidRounds: z.number().int().min(1).max(10).nullable().optional(),
+    leaderboardEnabled: z.boolean().optional(),
     rfqType: z.enum(["PUBLIC", "PRIVATE"]).optional(),
     vendorSelectionMode: z
       .enum(["OPEN", "SPECIFIC", "CATEGORY", "SEALED"])
       .optional(),
     invitedVendorIds: z.array(cuidField("vendorId")).optional(),
+    budgetAmount: z.coerce.number().min(0).max(1_000_000_000_000).optional(),
     timerDurationValue: z.number().int().positive().optional(),
     timerDurationUnit: z.enum(["HOURS", "DAYS"]).optional(),
     lineItems: z.array(RfqLineItemInputDto).min(1).optional(),

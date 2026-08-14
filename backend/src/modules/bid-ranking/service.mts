@@ -19,6 +19,7 @@ import {
   canReopenBidding,
   canReopenRfq,
   rankingsVisibleToVendor,
+  isLeaderboardEnabled,
 } from "@/modules/shared/lib/rfq-workflow.mts";
 import { getL1Ranking } from "@/modules/shared/lib/bid-ranking.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
@@ -204,13 +205,17 @@ class BidRankingService {
     if (!rfq) throw new AppError("RFQ not found", 404);
 
     const round = this.currentRound(rfq);
-    let ranking = await bidRankingRepository.findPublishedForVendor(
-      rfqId,
-      vendorId,
-      round,
-    );
-    if (!ranking && rankingsVisibleToVendor(rfq)) {
-      ranking = await bidRankingRepository.findForVendor(rfqId, vendorId, round);
+    const leaderboardEnabled = isLeaderboardEnabled(rfq);
+    let ranking = null;
+    if (leaderboardEnabled) {
+      ranking = await bidRankingRepository.findPublishedForVendor(
+        rfqId,
+        vendorId,
+        round,
+      );
+      if (!ranking && rankingsVisibleToVendor(rfq)) {
+        ranking = await bidRankingRepository.findForVendor(rfqId, vendorId, round);
+      }
     }
 
     let evaluationStatus: VendorEvaluationStatus =
@@ -244,7 +249,8 @@ class BidRankingService {
       currentBidRound: round,
       evaluationStatus,
       awardStatus,
-      rankingsPublishedAt: rfq.rankingsPublishedAt,
+      leaderboardEnabled,
+      rankingsPublishedAt: leaderboardEnabled ? rfq.rankingsPublishedAt : null,
       result: ranking
         ? {
             rankPosition: ranking.rankPosition,
@@ -516,7 +522,7 @@ class BidRankingService {
       data: { rankingsPublishedAt: publishedAt },
     });
 
-    if (dto.notifyVendors !== false) {
+    if (dto.notifyVendors !== false && isLeaderboardEnabled(rfq)) {
       const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
       const vendorUserIds =
         await vendorMemberRepository.findUserIdsByVendorIds(vendorIds);
@@ -545,6 +551,7 @@ class BidRankingService {
     const rows = await prisma.bidRanking.findMany({
       where: {
         vendorId,
+        rfq: { leaderboardEnabled: true },
         OR: [
           { publishedAt: { not: null } },
           { rfq: { awardedVendorId: { not: null } } },

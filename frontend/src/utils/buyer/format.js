@@ -17,6 +17,21 @@ export function formatDateTime(value) {
   return dayjs(value).format("DD MMM YYYY, HH:mm");
 }
 
+export function currencySymbol(currency = "INR") {
+  try {
+    const part = new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+    })
+      .formatToParts(0)
+      .find((item) => item.type === "currency");
+    return part?.value ?? currency;
+  } catch {
+    return currency;
+  }
+}
+
 export function formatCurrency(amount, currency = "INR") {
   if (amount == null || Number.isNaN(Number(amount))) return "—";
   return new Intl.NumberFormat("en-IN", {
@@ -96,7 +111,7 @@ export function buildCreateRfqPayload(
       ? dayjs(form.submissionDeadline).toISOString()
       : undefined,
     expectedDelivery: form.expectedDelivery
-      ? dayjs(form.expectedDelivery).toISOString()
+      ? dayjs(form.expectedDelivery).startOf("day").toISOString()
       : undefined,
     allowQuotationRevisions: form.allowQuotationRevisions,
     allowClarifications: form.allowClarifications,
@@ -109,6 +124,7 @@ export function buildCreateRfqPayload(
       ? form.negotiationMaxRounds
       : undefined,
     requireTechnicalBid: form.requireTechnicalBid,
+    leaderboardEnabled: form.leaderboardEnabled !== false,
     technicalScoreWeight: form.technicalScoreWeight ?? 40,
     commercialScoreWeight: form.commercialScoreWeight ?? 60,
     maxBidRounds: form.maxBidRounds ?? undefined,
@@ -116,6 +132,7 @@ export function buildCreateRfqPayload(
     rfqType: form.rfqType ?? "PRIVATE",
     vendorSelectionMode: form.vendorSelectionMode ?? "SPECIFIC",
     invitedVendorIds,
+    budgetAmount: Number(form.budgetAmount),
     timerDurationValue: form.timerDurationValue || undefined,
     timerDurationUnit: form.timerDurationUnit,
     lineItems: lineItems.map((item, index) => ({

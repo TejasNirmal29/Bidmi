@@ -42,6 +42,9 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
   const [markAllRead, { isLoading: markingAll }] = useMarkAllNotificationsReadMutation();
   const { data: unreadData } = useGetUnreadNotificationCountQuery(undefined, {
     skip: !enabled,
+    refetchOnMountOrArgChange: false,
+    refetchOnFocus: false,
+    refetchOnReconnect: false,
   });
 
   const apiNotifications = listData?.data ?? [];
@@ -178,15 +181,15 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
           >
             <Flex vertical gap={2} style={{ width: "100%" }}>
               <Flex justify="space-between" align="flex-start" gap={8}>
-                <Text strong={!item.isRead} style={{ fontSize: 13 }}>
+                <Text strong={!item.isRead}>
                   {item.title}
                 </Text>
                 {!item.isRead && <Badge color={BRAND} />}
               </Flex>
-              <Text type="secondary" style={{ fontSize: 12 }}>
+              <Text type="secondary">
                 {item.bodyText}
               </Text>
-              <Text type="secondary" style={{ fontSize: 11 }}>
+              <Text type="secondary">
                 {formatDateTime(item.createdAt)}
               </Text>
             </Flex>

@@ -4,6 +4,7 @@ dotenv.config({
   path: envFile,
 });
 
+
 import("./app.mts")
   .then((res) => {
     // DO SOMETHING
