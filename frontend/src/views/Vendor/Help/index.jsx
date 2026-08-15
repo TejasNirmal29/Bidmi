@@ -10,6 +10,7 @@ const FLOW = {
   alwaysAvailable: [
     "Home",
     "Company Profile",
+    "Purchase Orders",
     "Reports",
     "Settings",
     "Help & Guidelines",
@@ -22,10 +23,13 @@ const FLOW = {
       shortTitle: "Invited",
       description:
         "The buyer published an RFQ and invited your company. You can open it from All Bids, but quoting is not open yet.",
-      youDo: "Read the requirement and documents. Wait until status is Open to submit a quote.",
+      youDo: "Read Overview and RFQ documents. Ask clarifications if needed. Wait until status is Open to submit a quote.",
       who: "Vendor",
-      available: ["All Bids (view)", "Bid Detail overview", "Buyer documents"],
-      later: ["Submit quotation", "Clarifications", "Negotiations", "Purchase orders"],
+      available: [
+        "All Bids (view)",
+        "Bid Detail — Overview, RFQ documents, Clarifications",
+      ],
+      later: ["Submit quotation", "Ranking & Results", "Negotiations", "Purchase orders"],
     },
     {
       key: "OPEN",
@@ -34,14 +38,15 @@ const FLOW = {
       shortTitle: "Open",
       description:
         "This is the window to submit (and revise, if allowed) your quotation for the current bid round. If the buyer reopened bidding, this is a new round — prior-round quotes are read-only.",
-      youDo: "Submit a complete quote for the current round with line prices and required documents before the countdown ends.",
+      youDo:
+        "Open the Quotation tab and submit a complete quote for the current round with line prices and required documents before the countdown ends. Use Save draft while you work. After submit, use Submit revision for a new official version, or Save changes for quiet edits.",
       who: "Vendor",
       available: [
-        "Submit / revise quotation (current round)",
-        "Required documents",
-        "Clarifications",
-        "Countdown",
-        "See current round number",
+        "Overview, Quotation, RFQ documents, Clarifications tabs",
+        "Submit quotation / Submit revision / Submit revised pricing",
+        "Save draft / Save changes",
+        "Countdown (live while Open)",
+        "Current bid round number",
       ],
       later: ["Leaderboard", "Negotiations", "Awarded", "Issued POs"],
     },
@@ -74,8 +79,9 @@ const FLOW = {
       title: "Award",
       shortTitle: "Award",
       description:
-        "If you won, the RFQ appears under Awarded. If not, it moves to Past. Draft POs are still hidden.",
-      youDo: "If you won, wait for the buyer to issue the purchase order. It will show under Purchase Orders.",
+        "If you won, the RFQ appears under Awarded. If the buyer selected someone else, it moves to Past as Not Selected. If the buyer cancelled the RFQ, it shows as Cancelled — that is not a lost evaluation. Draft POs stay hidden.",
+      youDo:
+        "If you won, wait for the buyer to confirm Send to vendor. The purchase order appears under Purchase Orders only after it is issued.",
       who: "Vendor",
       available: ["Awarded (if won)", "Past bids (if not selected)", "Published ranking if enabled"],
       later: ["Issued purchase order"],
@@ -86,8 +92,9 @@ const FLOW = {
       title: "Purchase order issued",
       shortTitle: "POs",
       description:
-        "You only see POs after the buyer issues them. Drafts stay with the buyer.",
-      youDo: "Open Purchase Orders, review the issued PO, and follow status (Issued → Acknowledged → Delivered).",
+        "You only see POs after the buyer confirms Send to vendor (Issued, Acknowledged, or Delivered). Drafts, pending approval, and unsent ready POs stay with the buyer.",
+      youDo:
+        "Open Purchase Orders, review the issued PO and vendor pack, then click Acknowledge order when you accept it. The buyer marks Delivered later.",
       who: "Vendor",
       available: ["Purchase Orders", "PO detail & documents", "Awarded RFQ"],
       later: [],
@@ -134,7 +141,7 @@ const FLOW = {
     },
     {
       feature: "Clarifications",
-      INVITED: later,
+      INVITED: yes,
       OPEN: yes,
       EVALUATION: no,
       AWARDED: no,
@@ -177,6 +184,15 @@ const FLOW = {
       PO: yes,
       DONE: yes,
     },
+    {
+      feature: "Acknowledge PO",
+      INVITED: no,
+      OPEN: no,
+      EVALUATION: no,
+      AWARDED: no,
+      PO: yes,
+      DONE: no,
+    },
   ],
 };
 
@@ -195,12 +211,12 @@ const SECTIONS = [
       {
         title: "Check status and countdown",
         detail:
-          "Open status means you can still quote for the current bid round. The list also shows the round number. Watch the countdown. After the deadline, new quotes for that round are not accepted unless the buyer reopens a new round.",
+          "Open status means you can still quote for the current bid round. The list also shows the round number. The countdown runs live only while bidding is Open. After the deadline, new quotes for that round are not accepted unless the buyer reopens a new round.",
       },
       {
         title: "Open the bid",
         detail:
-          "Click View / the RFQ row to read the requirement, line items, buyer documents, and submission rules.",
+          "Click View / the RFQ row. Bid Detail uses tabs: Overview, Quotation, RFQ documents, Clarifications, and Ranking & Results (only if the buyer enabled the leaderboard on that RFQ).",
       },
     ],
   },
@@ -208,17 +224,17 @@ const SECTIONS = [
     key: "quote",
     title: "Submit a quotation",
     intro:
-      "Quote only while the RFQ is open for the current bid round (or when a price revision is requested). Complete every required field before submit.",
+      "Quote only while the RFQ is open for the current bid round (or when a price revision is requested). Work on the Quotation tab. Complete every required field before submit.",
     steps: [
       {
         title: "Read the RFQ and documents",
         detail:
-          "Download buyer attachments (BOQ, specifications). Note currency, quantities, and any mandatory vendor documents.",
+          "Use Overview for the requirement and RFQ documents for the buyer’s package (BOQ, specifications). Upload your bid files on the Quotation tab, not on RFQ documents.",
       },
       {
         title: "Fill line prices",
         detail:
-          "Enter a price for every line item. The grand total is calculated from your lines. Incomplete lines block submit.",
+          "Enter a price for every line item. The grand total is calculated from your lines. Incomplete lines block submit. Quote the current round only — a Round 1 quote does not carry into Round 2.",
       },
       {
         title: "Add commercial terms and documents",
@@ -226,14 +242,19 @@ const SECTIONS = [
           "Complete warranty, support, payment terms, and upload every document type the buyer marked as required.",
       },
       {
-        title: "Submit",
+        title: "Save draft while you work",
         detail:
-          "Submit the quotation. If the RFQ allows revisions, you can update it while bidding is still open. Withdrawn quotes cannot be used for award.",
+          "Save draft stores an incomplete quote. Autosave also runs while the quotation is still a draft. Drafts are not visible as a submitted bid.",
       },
       {
-        title: "Respond to a price revision if asked",
+        title: "Submit quotation or Submit revision",
         detail:
-          "If the buyer requests a revision, Bid Detail shows an alert with the reason and respond-by date. Submit the revised prices before that time.",
+          "The primary button is Submit quotation the first time. After a submitted quote, it becomes Submit revision (or Submit revised pricing if the buyer requested a price revision). That is the official new version the buyer ranks.",
+      },
+      {
+        title: "Save changes after you have submitted",
+        detail:
+          "Save changes quietly updates the live quote without changing status back to draft. Use Submit revision when you want a clear revised submission. Withdrawn quotes cannot be used for award.",
       },
       {
         title: "If the buyer opens a new round",
@@ -241,7 +262,7 @@ const SECTIONS = [
           "You will be notified that Bid Round 2 (or later) is open. Prior-round quotes stay on file but are read-only. Submit a fresh quotation for the new round before the new deadline. A BAFO round means this is intended as the last pricing round.",
       },
     ],
-    note: "Quote amounts stay sealed from other vendors. You will not see competing prices unless the buyer later publishes a leaderboard.",
+    note: "Quote amounts stay sealed from other vendors. Competitor counts stay hidden while bidding is sealed. You will not see competing prices unless the buyer later publishes rankings.",
   },
   {
     key: "rounds",
@@ -257,7 +278,7 @@ const SECTIONS = [
       {
         title: "Open the bid and submit for the current round",
         detail:
-          "All Bids and Bid Detail show the current round. Fill lines and documents again for that round.",
+          "All Bids and Bid Detail show the current round. Fill lines and documents again for that round. Awaiting Quote can show again even if you quoted in Round 1.",
       },
       {
         title: "If the buyer re-evaluates without a new round",
@@ -269,17 +290,36 @@ const SECTIONS = [
   {
     key: "clarifications",
     title: "Clarifications",
-    intro: "Ask questions on the RFQ instead of emailing the buyer.",
+    intro:
+      "Ask questions on the RFQ instead of emailing the buyer. Questions are allowed while the RFQ is Published or Open, if the buyer enabled clarifications.",
     steps: [
       {
-        title: "Open the bid while it is live",
+        title: "Open the Clarifications tab",
         detail:
-          "Use the clarifications section on Bid Detail if the buyer allowed questions.",
+          "On Bid Detail, use Clarifications. You can ask before bidding opens (Published) and while it is Open. After close, you can still read answers.",
       },
       {
         title: "Ask a clear question",
         detail:
           "Reference the line item or document. The buyer answers on the same thread so all invited vendors may see the clarification, depending on RFQ settings.",
+      },
+    ],
+  },
+  {
+    key: "ranking",
+    title: "Ranking & Results",
+    intro:
+      "This tab appears only when the buyer enabled the leaderboard on the RFQ. It is not a public scoreboard of every vendor.",
+    steps: [
+      {
+        title: "Wait until the buyer publishes rankings",
+        detail:
+          "Until then the tab shows that results are not published. A closed round is not the same as Not Selected.",
+      },
+      {
+        title: "Read your outcome",
+        detail:
+          "When published, you see your rank and award status. Awarded means you won. Not Selected means another vendor was awarded. Cancelled means the buyer cancelled the RFQ — it is not a lost evaluation.",
       },
     ],
   },
@@ -319,7 +359,7 @@ const SECTIONS = [
       {
         title: "Open the RFQ for details",
         detail:
-          "Confirm award amount and next steps. Rankings appear here and on the bid only if the buyer enabled and published the leaderboard.",
+          "Confirm award amount and next steps. Rankings appear on Ranking & Results only if the buyer enabled and published the leaderboard.",
       },
     ],
   },
@@ -327,7 +367,7 @@ const SECTIONS = [
     key: "pos",
     title: "Purchase Orders",
     intro:
-      "Only issued purchase orders appear. The buyer’s draft POs stay hidden until they send the order.",
+      "Only issued purchase orders appear. The buyer’s drafts stay hidden until they confirm Send to vendor. Amounts use the RFQ currency.",
     steps: [
       {
         title: "Open Purchase Orders from Home",
@@ -337,7 +377,12 @@ const SECTIONS = [
       {
         title: "Open a PO",
         detail:
-          "Review lines and documents. Follow the status the buyer updates as the order progresses.",
+          "Review lines, Terms of Purchase, the official PDF, and files the buyer marked for the vendor pack.",
+      },
+      {
+        title: "Acknowledge the order",
+        detail:
+          "Click Acknowledge order when you accept it. Status moves to Acknowledged. The buyer later marks Delivered. If the buyer creates a revision after send, a new issued PO appears — treat that as the current order.",
       },
     ],
   },
@@ -355,7 +400,7 @@ const SECTIONS = [
       {
         title: "Keep documents current",
         detail:
-          "Upload and renew compliance documents (tax, registrations, and other types the buyer expects).",
+          "Upload and renew compliance documents (tax, registrations, and other types the buyer expects). Keep GSTIN accurate — the buyer cannot send a live PO without vendor GSTIN.",
       },
       {
         title: "Save",
@@ -411,7 +456,7 @@ export default function VendorHelp() {
       title="Help & Guidelines"
       subtitle="Step-by-step guide to every vendor portal feature"
       backPath={VENDOR_ROUTES.home}
-      intro="Start on Home. The first tab shows which features unlock at each bid step. The second tab is a how-to for every menu item."
+      intro="Start on Home. The first tab shows which features unlock at each bid step. The second tab is a how-to for quoting, clarifications, rankings, and purchase orders."
       flow={FLOW}
       sections={SECTIONS}
     />

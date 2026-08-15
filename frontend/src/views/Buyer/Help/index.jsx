@@ -11,6 +11,7 @@ const FLOW = {
     "Home",
     "Vendors directory",
     "Budgetary",
+    "Purchase Orders (list & file old PO)",
     "Reports",
     "Settings",
     "Help & Guidelines",
@@ -51,7 +52,12 @@ const FLOW = {
         "Invited vendors are notified. They can see the RFQ in All Bids but cannot submit a quote until you open bidding.",
       youDo: "Click Open bidding on Bid Detail when you are ready for quotes.",
       who: "Staff & Admin",
-      available: ["Bid Detail overview", "Invited vendor list", "Open bidding"],
+      available: [
+        "Bid Detail overview",
+        "Invited vendor list",
+        "Clarifications (answer questions)",
+        "Open bidding",
+      ],
       later: [
         "Vendor quotations",
         "Close & Evaluate",
@@ -66,7 +72,7 @@ const FLOW = {
       title: "Open — quotes & clarifications",
       shortTitle: "Open",
       description:
-        "Vendors submit quotations and may ask clarifications. Quote amounts stay sealed until you close.",
+        "Vendors submit quotations and may ask clarifications (they can also ask while Published). Quote amounts stay sealed until you close.",
       youDo: "Watch the countdown. When submissions are in, click Close & Evaluate.",
       who: "Staff & Admin",
       available: [
@@ -106,7 +112,7 @@ const FLOW = {
       description:
         "A winner is selected. The RFQ moves to purchase orders next. Rankings can be published to vendors if the leaderboard was enabled.",
       youDo:
-        "Click Create PO (Admin) to draft the order from the winning bid. The vendor is not notified until you approve and confirm Send to vendor. To collect new quotes instead, Reopen Bidding. To keep existing quotes and clear the award, Reopen RFQ.",
+        "Click Create PO (Admin) to draft the order from the winning bid. Saving never notifies the vendor. Submit for approval, then confirm Send to vendor. To collect new quotes instead, Reopen Bidding. To keep existing quotes and clear the award, Reopen RFQ (cancel any active PO first).",
       who: "Admin",
       available: [
         "Evaluation results (read)",
@@ -124,17 +130,21 @@ const FLOW = {
       title: "Purchase orders",
       shortTitle: "POs",
       description:
-        "Draft POs stay on the buyer side. Review Terms of Purchase on the draft, then submit for approval. You can still edit a ready PO until it is sent. After Send to vendor, changes need a revision.",
-      youDo: "Review Terms of Purchase, attach annexures if needed, submit for approval if required, then send to the vendor. Mark Completed after at least one PO is sent.",
+        "Draft POs stay on the buyer side. Complete bill-to / ship-to, vendor GSTIN, expected delivery, and Terms of Purchase, then submit for approval. You can still edit a ready PO until it is sent. After Send to vendor, changes need a revision.",
+      youDo:
+        "Review the draft, submit for approval, approve, then confirm Send to vendor. Mark Completed only after at least one PO is Issued, Acknowledged, or Delivered.",
       who: "Admin",
       available: [
-        "Purchase Orders tab",
+        "Purchase Orders list",
         "Create PO (draft)",
+        "Bill-to / ship-to addresses",
         "Review Terms of Purchase",
         "Official PO PDF and vendor pack files",
-        "Approve / Send to vendor",
+        "Submit for approval / Approve / Reject",
+        "Send to vendor (confirm)",
+        "Create revision (after send)",
         "Mark Completed (after sent PO)",
-        "Reopen RFQ (re-evaluation)",
+        "Reopen RFQ (after cancelling active PO)",
       ],
       later: [],
     },
@@ -185,7 +195,7 @@ const FLOW = {
     {
       feature: "Clarifications",
       DRAFT: no,
-      PUBLISHED: later,
+      PUBLISHED: yes,
       OPEN: yes,
       EVALUATION: no,
       AWARDED: no,
@@ -239,6 +249,26 @@ const FLOW = {
       OPEN: no,
       EVALUATION: later,
       AWARDED: yes,
+      CONTRACTING: yes,
+      COMPLETED: no,
+    },
+    {
+      feature: "Send PO to vendor",
+      DRAFT: no,
+      PUBLISHED: no,
+      OPEN: no,
+      EVALUATION: no,
+      AWARDED: later,
+      CONTRACTING: yes,
+      COMPLETED: no,
+    },
+    {
+      feature: "Create PO revision",
+      DRAFT: no,
+      PUBLISHED: no,
+      OPEN: no,
+      EVALUATION: no,
+      AWARDED: no,
       CONTRACTING: yes,
       COMPLETED: no,
     },
@@ -315,7 +345,7 @@ const SECTIONS = [
       {
         title: "Open bidding",
         detail:
-          "Click Open bidding so vendors can submit quotations and ask clarifications. The countdown runs until the submission deadline you set on the RFQ.",
+          "Click Open bidding so vendors can submit quotations. Clarifications can already be asked while the RFQ is Published. The countdown runs only while bidding is Open, using the submission deadline you set. There is no separate bidding-timer field.",
       },
       {
         title: "Close & Evaluate",
@@ -330,15 +360,15 @@ const SECTIONS = [
       {
         title: "Create purchase order",
         detail:
-          "After award, click Create PO. Default Terms of Purchase are copied from Settings → Purchase orders. Review them on the draft before approval. Attach annexures and mark which files go in the vendor pack. The official PDF is generated by Bidmi. After you send, the vendor receives that PO. Saving never notifies the vendor.",
+          "After award, click Create PO. The draft is created from the awarded vendor’s current-round quotation (or latest submitted quote if needed). Default Terms of Purchase come from Settings → Purchase orders. Complete bill-to / ship-to, expected delivery, and vendor GSTIN. Attach annexures and mark which files go in the vendor pack. Submit for approval, then confirm Send to vendor. Saving never notifies the vendor.",
       },
       {
         title: "Mark Completed",
         detail:
-          "When a sent PO is in place, click Mark Completed. This closes procurement for that RFQ. You cannot complete an RFQ that still has only a draft or unsent PO.",
+          "When a PO is Issued, Acknowledged, or Delivered, click Mark Completed and confirm. This closes procurement for that RFQ. You cannot complete an RFQ that still has only a draft, pending, or ready (unsent) PO.",
       },
     ],
-    note: "Cancelled RFQs leave the live flow. Admins can Reopen Bidding to start a new quote round (counts toward Max bid rounds), or Reopen RFQ after award to re-evaluate existing quotes without a new round.",
+    note: "Cancelled RFQs leave the live flow and are not treated as a lost evaluation. Admins can Reopen Bidding to start a new quote round (counts toward Max bid rounds), or Reopen RFQ after award to re-evaluate existing quotes without a new round — cancel any active PO first.",
   },
   {
     key: "create",
@@ -364,7 +394,7 @@ const SECTIONS = [
       {
         title: "Set options",
         detail:
-          "Set the submission deadline (when vendors must quote), expected delivery, max bid rounds, quotation revisions, clarifications, sealed/blind bidding, multi-round negotiation, technical scoring, and whether vendors see the leaderboard.",
+          "Set the submission deadline (this is the only countdown vendors see), expected delivery (same calendar day as the deadline is allowed), max bid rounds, quotation revisions, clarifications, sealed/blind bidding, multi-round negotiation, technical scoring, and whether vendors see the Ranking & Results tab.",
       },
       {
         title: "Attach documents",
@@ -397,12 +427,30 @@ const SECTIONS = [
       {
         title: "Use the action that matches the step",
         detail:
-          "Publish, Open bidding, Close & Evaluate, Award L1, Award another vendor, Reopen Bidding, Reopen RFQ, Create PO, or Mark Completed — only the valid action for the current status is shown.",
+          "Publish, Open bidding, Close & Evaluate, Award L1, Award another vendor, Reopen Bidding, Reopen RFQ, Create PO / Open PO, or Mark Completed — only the valid action for the current status is shown. Viewers see the bid but cannot answer clarifications, open negotiations, or export.",
       },
       {
         title: "Edit or delete only when allowed",
         detail:
           "Drafts can be edited (admins any draft; staff only their own). Delete is limited to early or cancelled statuses. Awarded and contracting bids are managed with the lifecycle actions, not deleted.",
+      },
+    ],
+  },
+  {
+    key: "clarifications",
+    title: "Clarifications",
+    intro:
+      "Vendors can ask questions while the RFQ is Published or Open, if you enabled clarifications on Create Bid.",
+    steps: [
+      {
+        title: "Read questions on Bid Detail",
+        detail:
+          "Open the Clarifications tab. Answer so invited vendors can proceed. Staff and admins can answer; viewers cannot.",
+      },
+      {
+        title: "Keep answers on the portal",
+        detail:
+          "Do not switch to email. A shared answer may be visible to other invited vendors depending on RFQ settings.",
       },
     ],
   },
@@ -430,10 +478,10 @@ const SECTIONS = [
       {
         title: "Award L1 or another vendor",
         detail:
-          "Award L1 confirms the top-ranked vendor with a simple confirmation. Award another vendor only if L1 is not selected — pick the vendor and give a reason. Hidden when only one vendor remains.",
+          "Award L1 confirms the top-ranked vendor with a simple confirmation. Award another vendor only if L1 is not selected — pick the vendor and give a reason. Hidden when only one vendor remains. The award and later PO use the vendor’s current-round submitted quotation.",
       },
     ],
-    note: "Procurement Admin awards, reopens, and issues POs. Staff can create and evaluate but cannot award, reopen, or send POs.",
+    note: "Procurement Admin awards, reopens, and sends POs. Staff can create and evaluate but cannot award, reopen, or send POs. Viewers are read-only.",
   },
   {
     key: "reopen",
@@ -464,10 +512,49 @@ const SECTIONS = [
       {
         title: "Reopen RFQ (re-evaluation) — Admin",
         detail:
-          "After Award or during Purchase orders, Reopen RFQ clears the award and recalculates rankings from existing submissions. It does not start a new bidding round and vendors do not submit new quotes.",
+          "After Award or during Purchase orders, Reopen RFQ clears the award and recalculates rankings from existing submissions. It does not start a new bidding round and vendors do not submit new quotes. Cancel or reject any active purchase order first — Reopen RFQ is blocked while a live PO exists.",
       },
     ],
-    note: "Reopen Bidding = new round + new quotes. Reopen RFQ = same quotes, award undone, rankings recomputed.",
+    note: "Reopen Bidding = new round + new quotes. Reopen RFQ = same quotes, award undone, rankings recomputed. Open bidding is only for Published RFQs that have not started quoting yet.",
+  },
+  {
+    key: "purchase-orders",
+    title: "Purchase orders",
+    intro:
+      "POs are never sent automatically. Draft, review, approve, then confirm Send to vendor. The vendor sees the order only after that confirmation.",
+    steps: [
+      {
+        title: "Create a draft from the awarded RFQ",
+        detail:
+          "On Bid Detail, click Create PO (Admin). Lines and prices come from the awarded vendor’s current-round quotation. Open PO if a draft already exists. The RFQ moves to Purchase orders once the draft is created.",
+      },
+      {
+        title: "Complete the draft before approval",
+        detail:
+          "Fill bill-to and ship-to, expected delivery, payment terms, and Terms of Purchase. Vendor GSTIN must be on the vendor profile (not the buyer billing GSTIN). Add at least one line. Attach annexures and tick which files go in the vendor pack. Bidmi generates the official PDF from letterhead in Settings.",
+      },
+      {
+        title: "Submit for approval, then send",
+        detail:
+          "Submit for approval. If Settings require approval (on by default, threshold ₹0), an admin must Approve. If approval is turned off, submit still runs first and auto-approves, then you send. Click Send to vendor and confirm. The vendor is emailed only on that confirm. Status becomes Issued.",
+      },
+      {
+        title: "After send: acknowledge, deliver, or revise",
+        detail:
+          "The vendor can Acknowledge the order. You mark Delivered when goods or services arrive. To change a sent PO, use Create revision — the original stays on file as the parent. Do not edit a sent PO in place.",
+      },
+      {
+        title: "File an old (legacy) PO",
+        detail:
+          "From Purchase Orders, click File old PO. Choose the vendor, amount, and upload the original file (document type Original PO). Legacy orders do not need a linked RFQ. The original file is shared with the vendor only after you confirm Send to vendor.",
+      },
+      {
+        title: "What the vendor can see",
+        detail:
+          "Vendors see only Issued, Acknowledged, and Delivered POs, plus the official PDF and files marked for the vendor pack. Draft, pending approval, and ready (unsent) POs stay hidden.",
+      },
+    ],
+    note: "Spend reports count issued POs, not drafts. Mark Completed needs at least one Issued, Acknowledged, or Delivered PO.",
   },
   {
     key: "vendors",
@@ -493,7 +580,7 @@ const SECTIONS = [
       {
         title: "View or edit",
         detail:
-          "View opens the full profile. Edit updates details and documents. Keep contacts current so RFQ emails reach the right people.",
+          "View opens the full profile. Edit updates details and documents. Keep GSTIN and contacts current — a missing vendor GSTIN blocks sending a live PO.",
       },
       {
         title: "Export or remove",
@@ -516,7 +603,7 @@ const SECTIONS = [
       {
         title: "Add a team member",
         detail:
-          "Click Add, enter name, email, job title, and permission: Procurement Admin (full control), Procurement Staff (create and evaluate), or Viewer (read-only, including reports).",
+          "Click Add, enter name, email, job title, and permission: Procurement Admin (award, reopen, send POs), Procurement Staff (create and evaluate), or Viewer (read-only — cannot answer clarifications, open negotiation, or export).",
       },
       {
         title: "They receive access",
@@ -580,7 +667,7 @@ const SECTIONS = [
   {
     key: "settings",
     title: "Settings",
-    intro: "Settings is your account and, for admins, platform lists used on Create Bid.",
+    intro: "Settings is your account and, for admins, platform lists and purchase-order letterhead.",
     steps: [
       {
         title: "Open Settings from Home or the header menu",
@@ -601,6 +688,11 @@ const SECTIONS = [
         title: "Maintain RFQ lists (admin)",
         detail:
           "Admins can edit departments, categories, currencies, and other dropdown values used when creating RFQs and budgets.",
+      },
+      {
+        title: "Purchase orders (admin)",
+        detail:
+          "On the Purchase orders tab, upload letterhead and optional footer for the official PDF, set default Terms of Purchase (copied onto new drafts), and choose whether POs need approval. Approval is on by default with threshold ₹0, so every complete PO needs an approve step unless you turn Require approval off.",
       },
     ],
   },
@@ -629,7 +721,7 @@ export default function BuyerHelp() {
       title="Help & Guidelines"
       subtitle="Step-by-step guide to every buyer portal feature"
       backPath={BUYER_ROUTES.home}
-      intro="Start on Home. Use the first tab to see which bid features unlock at each step. Use the second tab for how-to steps on every menu item. Help & Guidelines stays on the bottom-left of Home."
+      intro="Start on Home. Use the first tab to see which bid features unlock at each step. Use the second tab for how-to steps on every menu item, including purchase orders, bid rounds, and Settings. Help & Guidelines stays on the bottom-left of Home."
       flow={FLOW}
       sections={SECTIONS}
     />
