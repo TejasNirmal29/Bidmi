@@ -97,21 +97,15 @@ interface PrismaKnownError {
 }
 
 function isPrismaKnownError(err: unknown): err is PrismaKnownError {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    typeof (err as any).code === "string" &&
-    (err as any).code.startsWith("P")
-  );
+  if (typeof err !== "object" || err === null) return false;
+  if (!("code" in err)) return false;
+  const code = (err as { code: unknown }).code;
+  return typeof code === "string" && code.startsWith("P");
 }
 
 function isPrismaValidationError(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    (err as any).name === "PrismaClientValidationError"
-  );
+  if (typeof err !== "object" || err === null) return false;
+  return (err as { name?: unknown }).name === "PrismaClientValidationError";
 }
 
 function isBodyParserError(err: unknown): boolean {

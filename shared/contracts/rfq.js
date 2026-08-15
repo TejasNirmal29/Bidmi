@@ -24,10 +24,13 @@ export const RFQ_STATUS_META = {
 /** Purchase order status display metadata. */
 export const PO_STATUS_META = {
   DRAFT: { label: "Draft", color: "default" },
-  ISSUED: { label: "Issued", color: "blue" },
+  PENDING_APPROVAL: { label: "Pending approval", color: "orange" },
+  APPROVED: { label: "PO Ready", color: "gold" },
+  ISSUED: { label: "Sent", color: "blue" },
   ACKNOWLEDGED: { label: "Acknowledged", color: "cyan" },
   DELIVERED: { label: "Delivered", color: "success" },
   CANCELLED: { label: "Cancelled", color: "red" },
+  SUPERSEDED: { label: "Superseded", color: "default" },
 };
 
 /** Quotation status display metadata. */
@@ -64,9 +67,10 @@ export const CREATE_RFQ_FIELDS = [
   "requireTechnicalBid",
   "technicalScoreWeight",
   "commercialScoreWeight",
+  "maxBidRounds",
+  "leaderboardEnabled",
+  "commercialComparisonMode",
   "invitedVendorIds",
-  "timerDurationValue",
-  "timerDurationUnit",
   "lineItems",
   "attachments",
   "documentRequirements",

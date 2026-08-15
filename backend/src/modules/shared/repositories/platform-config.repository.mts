@@ -27,6 +27,13 @@ export const platformConfigRepository = {
     return prisma.platformConfig.findUnique({
       where: { id: 1 },
       select: {
+        companyName: true,
+        companyLogoUrl: true,
+        poLetterheadUrl: true,
+        poFooterImageUrl: true,
+        poRequireApproval: true,
+        poApprovalThreshold: true,
+        poDefaultTerms: true,
         rfqCodePrefix: true,
         poCodePrefix: true,
         vendorCodePrefix: true,
@@ -108,6 +115,54 @@ export const platformConfigRepository = {
         rfqCategories: true,
         departments: true,
         departmentCategories: true,
+      },
+    });
+  },
+
+  async getPoBranding() {
+    const row = await prisma.platformConfig.findUnique({
+      where: { id: 1 },
+      select: {
+        companyName: true,
+        companyLogoUrl: true,
+        poLetterheadUrl: true,
+        poFooterImageUrl: true,
+        poRequireApproval: true,
+        poApprovalThreshold: true,
+        poDefaultTerms: true,
+      },
+    });
+    return {
+      companyName: row?.companyName ?? "My Company",
+      companyLogoUrl: row?.companyLogoUrl ?? null,
+      poLetterheadUrl: row?.poLetterheadUrl ?? null,
+      poFooterImageUrl: row?.poFooterImageUrl ?? null,
+      poRequireApproval: row?.poRequireApproval ?? true,
+      poApprovalThreshold: Number(row?.poApprovalThreshold ?? 0),
+      poDefaultTerms: row?.poDefaultTerms ?? null,
+    };
+  },
+
+  async updatePoBranding(data: {
+    companyLogoUrl?: string | null;
+    poLetterheadUrl?: string | null;
+    poFooterImageUrl?: string | null;
+    poRequireApproval?: boolean;
+    poApprovalThreshold?: number;
+    poDefaultTerms?: string | null;
+  }) {
+    return prisma.platformConfig.upsert({
+      where: { id: 1 },
+      update: data,
+      create: { id: 1, ...data },
+      select: {
+        companyName: true,
+        companyLogoUrl: true,
+        poLetterheadUrl: true,
+        poFooterImageUrl: true,
+        poRequireApproval: true,
+        poApprovalThreshold: true,
+        poDefaultTerms: true,
       },
     });
   },

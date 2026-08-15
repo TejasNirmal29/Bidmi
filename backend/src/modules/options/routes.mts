@@ -9,6 +9,7 @@ import {
   validateSelectionModesQuery,
   validateVendorSearchQuery,
   validateUpdateRfqLists,
+  validateUpdatePoBranding,
 } from "./validation.mts";
 
 const router = Router();
@@ -42,6 +43,21 @@ router.patch(
   requirePermission("PROCUREMENT_ADMIN"),
   validateUpdateRfqLists,
   optionsController.updateRfqLists,
+);
+
+router.get(
+  "/options/po-branding",
+  authenticate,
+  requireBuyer,
+  optionsController.getPoBranding,
+);
+router.patch(
+  "/options/po-branding",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateUpdatePoBranding,
+  optionsController.updatePoBranding,
 );
 
 export default router;

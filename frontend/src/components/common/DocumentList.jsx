@@ -86,6 +86,9 @@ export default function DocumentList({
   canDeleteDocument,
   /** async (record) => void */
   onDeleteDocument,
+  extraColumns = [],
+  /** Skip the outer Card when this list already sits inside another card */
+  embedded = false,
 }) {
   const total = sections.reduce(
     (sum, section) => sum + (section.documents?.length ?? 0),
@@ -143,6 +146,7 @@ export default function DocumentList({
       width: 160,
       render: (v) => formatDateTime(v),
     },
+    ...extraColumns,
     {
       title: "Actions",
       key: "actions",
@@ -160,6 +164,48 @@ export default function DocumentList({
       ),
     },
   ];
+
+  const table = (section) =>
+    section.sealed ? (
+      <Alert
+        type="info"
+        showIcon
+        title="Documents sealed"
+        description={
+          section.sealedCount
+            ? `${section.sealedCount} vendor file(s) will be visible after the RFQ is closed.`
+            : "Vendor submission documents are hidden until bidding closes."
+        }
+      />
+    ) : (
+      <AppTable
+        rowKey="id"
+        size="small"
+        pagination={false}
+        dataSource={section.documents ?? []}
+        locale={{
+          emptyText: <EmptyState description="No files in this section" />,
+        }}
+        columns={columns}
+      />
+    );
+
+  if (embedded) {
+    return (
+      <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+        {sections.map((section) => (
+          <div key={section.key}>
+            {section.description ? (
+              <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
+                {section.description}
+              </Text>
+            ) : null}
+            {table(section)}
+          </div>
+        ))}
+      </Space>
+    );
+  }
 
   return (
     <Space orientation="vertical" size={16} style={{ width: "100%" }}>
@@ -184,29 +230,7 @@ export default function DocumentList({
               {section.description}
             </Text>
           )}
-          {section.sealed ? (
-            <Alert
-              type="info"
-              showIcon
-              title="Documents sealed"
-              description={
-                section.sealedCount
-                  ? `${section.sealedCount} vendor file(s) will be visible after the RFQ is closed.`
-                  : "Vendor submission documents are hidden until bidding closes."
-              }
-            />
-          ) : (
-            <AppTable
-              rowKey="id"
-              size="small"
-              pagination={false}
-              dataSource={section.documents ?? []}
-              locale={{
-                emptyText: <EmptyState description="No files in this section" />,
-              }}
-              columns={columns}
-            />
-          )}
+          {table(section)}
         </Card>
       ))}
     </Space>

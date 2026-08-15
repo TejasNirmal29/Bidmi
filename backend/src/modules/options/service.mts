@@ -24,6 +24,7 @@ import {
 import type {
   SelectionModesQueryDtoType,
   UpdateRfqListsDtoType,
+  UpdatePoBrandingDtoType,
   VendorSearchQueryDtoType,
 } from "./dto.mts";
 
@@ -140,6 +141,57 @@ class OptionsService {
       departments: updated.departments,
       departmentCategories,
     };
+  }
+
+  async getPoBranding(actor: JWTPayload) {
+    assertBuyer(actor);
+    return platformConfigRepository.getPoBranding();
+  }
+
+  async updatePoBranding(
+    dto: UpdatePoBrandingDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertBuyer(actor);
+    assertAdmin(actor);
+    const emptyToNull = (value?: string | null) => {
+      if (value == null || value.trim() === "") return null;
+      return value;
+    };
+    const updated = await platformConfigRepository.updatePoBranding({
+      ...(dto.companyLogoUrl !== undefined
+        ? { companyLogoUrl: emptyToNull(dto.companyLogoUrl) }
+        : {}),
+      ...(dto.poLetterheadUrl !== undefined
+        ? { poLetterheadUrl: emptyToNull(dto.poLetterheadUrl) }
+        : {}),
+      ...(dto.poFooterImageUrl !== undefined
+        ? { poFooterImageUrl: emptyToNull(dto.poFooterImageUrl) }
+        : {}),
+      ...(dto.poRequireApproval !== undefined
+        ? { poRequireApproval: dto.poRequireApproval }
+        : {}),
+      ...(dto.poApprovalThreshold !== undefined
+        ? { poApprovalThreshold: dto.poApprovalThreshold }
+        : {}),
+      ...(dto.poDefaultTerms !== undefined
+        ? { poDefaultTerms: emptyToNull(dto.poDefaultTerms) }
+        : {}),
+    });
+
+    void AuditService.log({
+      action: AUDIT.PLATFORM_CONFIG_UPDATED,
+      entityType: "PlatformConfig",
+      entityId: "1",
+      performedByUserId: actor.sub,
+      description: dto.poDefaultTerms !== undefined
+        ? "Purchase order Terms of Purchase updated"
+        : "Purchase order PDF header and footer branding updated",
+      ipAddress: ip,
+    });
+
+    return updated;
   }
 }
 

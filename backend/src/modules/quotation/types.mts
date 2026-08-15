@@ -20,6 +20,7 @@ export interface CreateQuotationPayload {
 export interface ReviseQuotationPayload {
   lines: QuotationLinePayload[];
   asDraft?: boolean;
+  currentStatus?: string;
   warrantyMonths?: number;
   supportMonths?: number;
   paymentTerms?: string;

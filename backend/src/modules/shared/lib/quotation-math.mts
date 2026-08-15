@@ -1,3 +1,5 @@
+import type { Decimalish } from "./decimalish.mts";
+
 export type LineInput = {
   rfqLineItemId: string;
   quantity: number;
@@ -58,9 +60,9 @@ export type CommercialComparisonMode = "GRAND_TOTAL" | "LANDED_COST";
 /** Amount used for L1 / commercial comparison (incl. or ex-GST landed). */
 export function computeComparableCommercialAmount(
   quote: {
-    grandTotal?: unknown;
-    subtotalAmount?: unknown;
-    lines?: Array<{ freightAmount?: unknown }>;
+    grandTotal?: Decimalish;
+    subtotalAmount?: Decimalish;
+    lines?: Array<{ freightAmount?: Decimalish }>;
   },
   mode: CommercialComparisonMode | string = "GRAND_TOTAL",
 ): number {

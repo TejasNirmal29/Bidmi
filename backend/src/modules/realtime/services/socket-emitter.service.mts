@@ -20,6 +20,10 @@ import type {
 } from "@/modules/realtime/types/events.mts";
 import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 
+type EventPayload<E extends ServerToClientEvent> = Parameters<
+  ServerToClientEvents[E]
+>[0];
+
 class SocketEmitterService {
   private io: Server<ServerToClientEvents> | null = null;
 
@@ -46,9 +50,7 @@ class SocketEmitterService {
   ): void {
     if (!this.io) return;
     try {
-      this.getIo()
-        .to(room)
-        .emit(event, payload as never);
+      this.getIo().to(room).emit(event, payload as never);
       realtimeLogger.info("Event emitted", { room, event });
     } catch (err) {
       realtimeLogger.error("Event emission failed", {
@@ -59,18 +61,18 @@ class SocketEmitterService {
     }
   }
 
-  emitToUser(
+  emitToUser<E extends ServerToClientEvent>(
     userId: string,
-    event: ServerToClientEvent,
-    payload: unknown,
+    event: E,
+    payload: EventPayload<E>,
   ): void {
     this.emitSafe(userRoom(userId), event, payload);
   }
 
-  emitToUsers(
+  emitToUsers<E extends ServerToClientEvent>(
     userIds: string[],
-    event: ServerToClientEvent,
-    payload: unknown,
+    event: E,
+    payload: EventPayload<E>,
   ): void {
     const unique = [...new Set(userIds)];
     for (const userId of unique) {
@@ -78,31 +80,34 @@ class SocketEmitterService {
     }
   }
 
-  emitToRfq(
+  emitToRfq<E extends ServerToClientEvent>(
     rfqId: string,
-    event: ServerToClientEvent,
-    payload: unknown,
+    event: E,
+    payload: EventPayload<E>,
   ): void {
     this.emitSafe(rfqRoom(rfqId), event, payload);
   }
 
-  emitToNegotiation(
+  emitToNegotiation<E extends ServerToClientEvent>(
     negotiationId: string,
-    event: ServerToClientEvent,
-    payload: unknown,
+    event: E,
+    payload: EventPayload<E>,
   ): void {
     this.emitSafe(negotiationRoom(negotiationId), event, payload);
   }
 
-  emitToVendorOrg(
+  emitToVendorOrg<E extends ServerToClientEvent>(
     vendorId: string,
-    event: ServerToClientEvent,
-    payload: unknown,
+    event: E,
+    payload: EventPayload<E>,
   ): void {
     this.emitSafe(vendorRoom(vendorId), event, payload);
   }
 
-  emitToBuyerOrg(event: ServerToClientEvent, payload: unknown): void {
+  emitToBuyerOrg<E extends ServerToClientEvent>(
+    event: E,
+    payload: EventPayload<E>,
+  ): void {
     this.emitSafe(buyerOrgRoom(), event, payload);
   }
 

@@ -60,6 +60,14 @@ export const NAV_CONFIG = {
         color: "#0f766e",
       },
       {
+        key: "purchase-orders",
+        label: "Purchase Orders",
+        desc: "Track issued POs",
+        icon: <ShoppingCartOutlined />,
+        path: "/buyer/purchase-orders",
+        color: "#0ea5e9",
+      },
+      {
         key: "reports",
         label: "Reports",
         desc: "Procurement analytics & insights",

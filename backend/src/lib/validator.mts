@@ -4,8 +4,8 @@ import { ZodType } from "zod";
 declare global {
   namespace Express {
     interface Request {
-      parsedQuery?: any;
-      parsedParams?: any;
+      parsedQuery?: unknown;
+      parsedParams?: unknown;
     }
   }
 }

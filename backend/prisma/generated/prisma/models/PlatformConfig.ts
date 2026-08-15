@@ -28,6 +28,7 @@ export type AggregatePlatformConfig = {
 
 export type PlatformConfigAvgAggregateOutputType = {
   id: number | null
+  poApprovalThreshold: runtime.Decimal | null
   defaultGstPercent: runtime.Decimal | null
   submissionReminderLeadHours: number | null
   defaultNegotiationMaxRounds: number | null
@@ -35,6 +36,7 @@ export type PlatformConfigAvgAggregateOutputType = {
 
 export type PlatformConfigSumAggregateOutputType = {
   id: number | null
+  poApprovalThreshold: runtime.Decimal | null
   defaultGstPercent: runtime.Decimal | null
   submissionReminderLeadHours: number | null
   defaultNegotiationMaxRounds: number | null
@@ -44,6 +46,11 @@ export type PlatformConfigMinAggregateOutputType = {
   id: number | null
   companyName: string | null
   companyLogoUrl: string | null
+  poLetterheadUrl: string | null
+  poFooterImageUrl: string | null
+  poRequireApproval: boolean | null
+  poApprovalThreshold: runtime.Decimal | null
+  poDefaultTerms: string | null
   defaultCurrency: string | null
   defaultGstPercent: runtime.Decimal | null
   rfqCodePrefix: string | null
@@ -62,6 +69,11 @@ export type PlatformConfigMaxAggregateOutputType = {
   id: number | null
   companyName: string | null
   companyLogoUrl: string | null
+  poLetterheadUrl: string | null
+  poFooterImageUrl: string | null
+  poRequireApproval: boolean | null
+  poApprovalThreshold: runtime.Decimal | null
+  poDefaultTerms: string | null
   defaultCurrency: string | null
   defaultGstPercent: runtime.Decimal | null
   rfqCodePrefix: string | null
@@ -80,6 +92,11 @@ export type PlatformConfigCountAggregateOutputType = {
   id: number
   companyName: number
   companyLogoUrl: number
+  poLetterheadUrl: number
+  poFooterImageUrl: number
+  poRequireApproval: number
+  poApprovalThreshold: number
+  poDefaultTerms: number
   defaultCurrency: number
   defaultGstPercent: number
   rfqCodePrefix: number
@@ -101,6 +118,7 @@ export type PlatformConfigCountAggregateOutputType = {
 
 export type PlatformConfigAvgAggregateInputType = {
   id?: true
+  poApprovalThreshold?: true
   defaultGstPercent?: true
   submissionReminderLeadHours?: true
   defaultNegotiationMaxRounds?: true
@@ -108,6 +126,7 @@ export type PlatformConfigAvgAggregateInputType = {
 
 export type PlatformConfigSumAggregateInputType = {
   id?: true
+  poApprovalThreshold?: true
   defaultGstPercent?: true
   submissionReminderLeadHours?: true
   defaultNegotiationMaxRounds?: true
@@ -117,6 +136,11 @@ export type PlatformConfigMinAggregateInputType = {
   id?: true
   companyName?: true
   companyLogoUrl?: true
+  poLetterheadUrl?: true
+  poFooterImageUrl?: true
+  poRequireApproval?: true
+  poApprovalThreshold?: true
+  poDefaultTerms?: true
   defaultCurrency?: true
   defaultGstPercent?: true
   rfqCodePrefix?: true
@@ -135,6 +159,11 @@ export type PlatformConfigMaxAggregateInputType = {
   id?: true
   companyName?: true
   companyLogoUrl?: true
+  poLetterheadUrl?: true
+  poFooterImageUrl?: true
+  poRequireApproval?: true
+  poApprovalThreshold?: true
+  poDefaultTerms?: true
   defaultCurrency?: true
   defaultGstPercent?: true
   rfqCodePrefix?: true
@@ -153,6 +182,11 @@ export type PlatformConfigCountAggregateInputType = {
   id?: true
   companyName?: true
   companyLogoUrl?: true
+  poLetterheadUrl?: true
+  poFooterImageUrl?: true
+  poRequireApproval?: true
+  poApprovalThreshold?: true
+  poDefaultTerms?: true
   defaultCurrency?: true
   defaultGstPercent?: true
   rfqCodePrefix?: true
@@ -261,6 +295,11 @@ export type PlatformConfigGroupByOutputType = {
   id: number
   companyName: string
   companyLogoUrl: string | null
+  poLetterheadUrl: string | null
+  poFooterImageUrl: string | null
+  poRequireApproval: boolean
+  poApprovalThreshold: runtime.Decimal
+  poDefaultTerms: string | null
   defaultCurrency: string
   defaultGstPercent: runtime.Decimal
   rfqCodePrefix: string
@@ -305,6 +344,11 @@ export type PlatformConfigWhereInput = {
   id?: Prisma.IntFilter<"PlatformConfig"> | number
   companyName?: Prisma.StringFilter<"PlatformConfig"> | string
   companyLogoUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  poLetterheadUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  poFooterImageUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  poRequireApproval?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  poApprovalThreshold?: Prisma.DecimalFilter<"PlatformConfig"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   defaultCurrency?: Prisma.StringFilter<"PlatformConfig"> | string
   defaultGstPercent?: Prisma.DecimalFilter<"PlatformConfig"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
@@ -326,6 +370,11 @@ export type PlatformConfigOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  poLetterheadUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  poRequireApproval?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
+  poDefaultTerms?: Prisma.SortOrderInput | Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   rfqCodePrefix?: Prisma.SortOrder
@@ -350,6 +399,11 @@ export type PlatformConfigWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.PlatformConfigWhereInput | Prisma.PlatformConfigWhereInput[]
   companyName?: Prisma.StringFilter<"PlatformConfig"> | string
   companyLogoUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  poLetterheadUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  poFooterImageUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  poRequireApproval?: Prisma.BoolFilter<"PlatformConfig"> | boolean
+  poApprovalThreshold?: Prisma.DecimalFilter<"PlatformConfig"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   defaultCurrency?: Prisma.StringFilter<"PlatformConfig"> | string
   defaultGstPercent?: Prisma.DecimalFilter<"PlatformConfig"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringFilter<"PlatformConfig"> | string
@@ -371,6 +425,11 @@ export type PlatformConfigOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  poLetterheadUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  poRequireApproval?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
+  poDefaultTerms?: Prisma.SortOrderInput | Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   rfqCodePrefix?: Prisma.SortOrder
@@ -400,6 +459,11 @@ export type PlatformConfigScalarWhereWithAggregatesInput = {
   id?: Prisma.IntWithAggregatesFilter<"PlatformConfig"> | number
   companyName?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
   companyLogoUrl?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  poLetterheadUrl?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  poFooterImageUrl?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  poRequireApproval?: Prisma.BoolWithAggregatesFilter<"PlatformConfig"> | boolean
+  poApprovalThreshold?: Prisma.DecimalWithAggregatesFilter<"PlatformConfig"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
   defaultCurrency?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
   defaultGstPercent?: Prisma.DecimalWithAggregatesFilter<"PlatformConfig"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
@@ -421,6 +485,11 @@ export type PlatformConfigCreateInput = {
   id?: number
   companyName?: string
   companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: string
@@ -442,6 +511,11 @@ export type PlatformConfigUncheckedCreateInput = {
   id?: number
   companyName?: string
   companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: string
@@ -463,6 +537,11 @@ export type PlatformConfigUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
@@ -484,6 +563,11 @@ export type PlatformConfigUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
@@ -505,6 +589,11 @@ export type PlatformConfigCreateManyInput = {
   id?: number
   companyName?: string
   companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: string
@@ -526,6 +615,11 @@ export type PlatformConfigUpdateManyMutationInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
@@ -547,6 +641,11 @@ export type PlatformConfigUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
@@ -568,6 +667,11 @@ export type PlatformConfigCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
+  poLetterheadUrl?: Prisma.SortOrder
+  poFooterImageUrl?: Prisma.SortOrder
+  poRequireApproval?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
+  poDefaultTerms?: Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   rfqCodePrefix?: Prisma.SortOrder
@@ -587,6 +691,7 @@ export type PlatformConfigCountOrderByAggregateInput = {
 
 export type PlatformConfigAvgOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   defaultNegotiationMaxRounds?: Prisma.SortOrder
@@ -596,6 +701,11 @@ export type PlatformConfigMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
+  poLetterheadUrl?: Prisma.SortOrder
+  poFooterImageUrl?: Prisma.SortOrder
+  poRequireApproval?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
+  poDefaultTerms?: Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   rfqCodePrefix?: Prisma.SortOrder
@@ -614,6 +724,11 @@ export type PlatformConfigMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
+  poLetterheadUrl?: Prisma.SortOrder
+  poFooterImageUrl?: Prisma.SortOrder
+  poRequireApproval?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
+  poDefaultTerms?: Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   rfqCodePrefix?: Prisma.SortOrder
@@ -630,6 +745,7 @@ export type PlatformConfigMinOrderByAggregateInput = {
 
 export type PlatformConfigSumOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  poApprovalThreshold?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
   submissionReminderLeadHours?: Prisma.SortOrder
   defaultNegotiationMaxRounds?: Prisma.SortOrder
@@ -659,6 +775,11 @@ export type PlatformConfigSelect<ExtArgs extends runtime.Types.Extensions.Intern
   id?: boolean
   companyName?: boolean
   companyLogoUrl?: boolean
+  poLetterheadUrl?: boolean
+  poFooterImageUrl?: boolean
+  poRequireApproval?: boolean
+  poApprovalThreshold?: boolean
+  poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
   rfqCodePrefix?: boolean
@@ -680,6 +801,11 @@ export type PlatformConfigSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   id?: boolean
   companyName?: boolean
   companyLogoUrl?: boolean
+  poLetterheadUrl?: boolean
+  poFooterImageUrl?: boolean
+  poRequireApproval?: boolean
+  poApprovalThreshold?: boolean
+  poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
   rfqCodePrefix?: boolean
@@ -701,6 +827,11 @@ export type PlatformConfigSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   id?: boolean
   companyName?: boolean
   companyLogoUrl?: boolean
+  poLetterheadUrl?: boolean
+  poFooterImageUrl?: boolean
+  poRequireApproval?: boolean
+  poApprovalThreshold?: boolean
+  poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
   rfqCodePrefix?: boolean
@@ -722,6 +853,11 @@ export type PlatformConfigSelectScalar = {
   id?: boolean
   companyName?: boolean
   companyLogoUrl?: boolean
+  poLetterheadUrl?: boolean
+  poFooterImageUrl?: boolean
+  poRequireApproval?: boolean
+  poApprovalThreshold?: boolean
+  poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
   rfqCodePrefix?: boolean
@@ -739,7 +875,7 @@ export type PlatformConfigSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "updatedAt", ExtArgs["result"]["platformConfig"]>
+export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "updatedAt", ExtArgs["result"]["platformConfig"]>
 
 export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PlatformConfig"
@@ -748,6 +884,11 @@ export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.Inte
     id: number
     companyName: string
     companyLogoUrl: string | null
+    poLetterheadUrl: string | null
+    poFooterImageUrl: string | null
+    poRequireApproval: boolean
+    poApprovalThreshold: runtime.Decimal
+    poDefaultTerms: string | null
     defaultCurrency: string
     defaultGstPercent: runtime.Decimal
     rfqCodePrefix: string
@@ -1198,6 +1339,11 @@ export interface PlatformConfigFieldRefs {
   readonly id: Prisma.FieldRef<"PlatformConfig", 'Int'>
   readonly companyName: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly companyLogoUrl: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly poLetterheadUrl: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly poFooterImageUrl: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly poRequireApproval: Prisma.FieldRef<"PlatformConfig", 'Boolean'>
+  readonly poApprovalThreshold: Prisma.FieldRef<"PlatformConfig", 'Decimal'>
+  readonly poDefaultTerms: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly defaultCurrency: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly defaultGstPercent: Prisma.FieldRef<"PlatformConfig", 'Decimal'>
   readonly rfqCodePrefix: Prisma.FieldRef<"PlatformConfig", 'String'>

@@ -126,10 +126,20 @@ export const quotationRepository = {
       computedTotals: { subtotal: number; totalGst: number; grand: number };
     },
   ) {
-    const { lines, asDraft, computedTotals, ...terms } = payload;
-    const newVersion = currentVersion + 1;
-    const status = asDraft ? "DRAFT" : "REVISED";
+    const { lines, asDraft, computedTotals, currentStatus, ...terms } = payload;
+    const submittedAlready =
+      currentStatus === "SUBMITTED" || currentStatus === "REVISED";
+    const status = asDraft
+      ? submittedAlready
+        ? currentStatus
+        : "DRAFT"
+      : currentStatus === "DRAFT" || !currentStatus
+        ? "SUBMITTED"
+        : "REVISED";
+    const quietSave = Boolean(asDraft && submittedAlready);
+    const newVersion = quietSave ? currentVersion : currentVersion + 1;
     const linesCreate = mapLinesToCreate(lines);
+    const officialSubmit = !asDraft;
 
     return prisma.$transaction(async (tx) => {
       await tx.quotationLine.deleteMany({ where: { quotationId: id } });
@@ -143,14 +153,14 @@ export const quotationRepository = {
           totalGstAmount: computedTotals.totalGst,
           grandTotal: computedTotals.grand,
           ...terms,
-          submittedAt: status !== "DRAFT" ? new Date() : undefined,
+          submittedAt: officialSubmit ? new Date() : undefined,
           lines: { create: linesCreate },
-          ...(status !== "DRAFT"
+          ...(officialSubmit
             ? {
                 snapshots: {
                   create: {
                     version: newVersion,
-                    status: status as "REVISED",
+                    status: status as "SUBMITTED" | "REVISED",
                     grandTotal: computedTotals.grand,
                     snapshotPayload: { lines: linesCreate, ...terms } as object,
                   },

@@ -66,6 +66,7 @@ export function normalizeDocument(doc, extras = {}) {
     mimeType: doc.mimeType ?? null,
     uploadedAt: doc.uploadedAt ?? null,
     isTechnical: Boolean(doc.isTechnical),
+    sendToVendor: Boolean(doc.sendToVendor),
     ...extras,
   };
 }
@@ -307,8 +308,20 @@ export function buildRfqDocumentSections(rfq, options = {}) {
   const poDocs = [];
   for (const po of rfq?.purchaseOrders ?? []) {
     if (vendorId && po.vendorId !== vendorId) continue;
+    if (vendorId && !["ISSUED", "ACKNOWLEDGED", "DELIVERED"].includes(po.status)) {
+      continue;
+    }
     const vendorName = po.vendor?.tradingName ?? po.vendorId;
     for (const doc of po.documents ?? []) {
+      if (
+        vendorId &&
+        doc.documentType !== "Generated PO" &&
+        doc.documentType !== "Original PO" &&
+        doc.documentType !== "PO Copy" &&
+        !doc.sendToVendor
+      ) {
+        continue;
+      }
       poDocs.push(
         normalizeDocument(doc, {
           source: "Purchase Order",

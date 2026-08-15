@@ -129,6 +129,48 @@ class MailService {
     });
   }
 
+  static async sendPurchaseOrderIssuedEmail(opts: {
+    to: string | string[];
+    cc?: string | string[];
+    vendorName: string;
+    poCode: string;
+    rfqCode: string;
+    rfqTitle: string;
+    amountLabel: string;
+    portalUrl: string;
+    attachments?: Array<{
+      filename: string;
+      content: Buffer;
+      contentType?: string;
+    }>;
+  }): Promise<void> {
+    const from = `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${mailFromAddress()}>`;
+
+    await sendMailSafe(MailService.transporter, {
+      from,
+      to: opts.to,
+      ...(opts.cc ? { cc: opts.cc } : {}),
+      ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
+      subject: `Purchase Order ${opts.poCode}`,
+      html: `
+        <div style="font-family: sans-serif; max-width: 520px;">
+          <h2>Purchase Order Issued</h2>
+          <p>Hi ${opts.vendorName},</p>
+          <p>A purchase order has been issued to you:</p>
+          <p><strong>${opts.poCode}</strong>${opts.rfqCode ? ` — ${opts.rfqCode}` : ""}${opts.rfqTitle ? `<br>${opts.rfqTitle}` : ""}</p>
+          <p>Amount: <strong>${opts.amountLabel}</strong></p>
+          <p>The purchase order PDF is attached. You can also open it in your vendor portal.</p>
+          <p style="margin: 24px 0;">
+            <a href="${opts.portalUrl}"
+               style="background:#701a40;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;">
+              View purchase order
+            </a>
+          </p>
+        </div>
+      `,
+    });
+  }
+
   static async sendRfqInvitationEmail(
     opts: RfqInvitationMailOptions,
   ): Promise<void> {

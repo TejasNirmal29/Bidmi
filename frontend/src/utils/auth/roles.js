@@ -92,14 +92,17 @@ export function canAccessAuditLogs(user) {
 /** Filter buyer home nav cards by role. */
 export function filterBuyerNavItems(items = [], user) {
   const permission = getBuyerPermission(user);
+  const hidden = new Set();
 
-  if (permission === "PROCUREMENT_STAFF") {
-    return items.filter(
-      (item) => !["teamManagement", "audit-logs"].includes(item.key),
-    );
+  if (permission === "PROCUREMENT_STAFF" || permission === "VIEWER") {
+    hidden.add("teamManagement");
+    hidden.add("audit-logs");
   }
-
-  return items;
+  if (permission === "VIEWER") {
+    hidden.add("create-bid");
+  }
+  if (!hidden.size) return items;
+  return items.filter((item) => !hidden.has(item.key));
 }
 
 export function getSelectedNavKey(pathname, navItems = []) {

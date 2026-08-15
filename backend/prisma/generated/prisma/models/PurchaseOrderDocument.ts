@@ -44,6 +44,7 @@ export type PurchaseOrderDocumentMinAggregateOutputType = {
   mimeType: string | null
   uploadedByUserId: string | null
   uploadedAt: Date | null
+  sendToVendor: boolean | null
 }
 
 export type PurchaseOrderDocumentMaxAggregateOutputType = {
@@ -56,6 +57,7 @@ export type PurchaseOrderDocumentMaxAggregateOutputType = {
   mimeType: string | null
   uploadedByUserId: string | null
   uploadedAt: Date | null
+  sendToVendor: boolean | null
 }
 
 export type PurchaseOrderDocumentCountAggregateOutputType = {
@@ -68,6 +70,7 @@ export type PurchaseOrderDocumentCountAggregateOutputType = {
   mimeType: number
   uploadedByUserId: number
   uploadedAt: number
+  sendToVendor: number
   _all: number
 }
 
@@ -90,6 +93,7 @@ export type PurchaseOrderDocumentMinAggregateInputType = {
   mimeType?: true
   uploadedByUserId?: true
   uploadedAt?: true
+  sendToVendor?: true
 }
 
 export type PurchaseOrderDocumentMaxAggregateInputType = {
@@ -102,6 +106,7 @@ export type PurchaseOrderDocumentMaxAggregateInputType = {
   mimeType?: true
   uploadedByUserId?: true
   uploadedAt?: true
+  sendToVendor?: true
 }
 
 export type PurchaseOrderDocumentCountAggregateInputType = {
@@ -114,6 +119,7 @@ export type PurchaseOrderDocumentCountAggregateInputType = {
   mimeType?: true
   uploadedByUserId?: true
   uploadedAt?: true
+  sendToVendor?: true
   _all?: true
 }
 
@@ -213,6 +219,7 @@ export type PurchaseOrderDocumentGroupByOutputType = {
   mimeType: string | null
   uploadedByUserId: string | null
   uploadedAt: Date
+  sendToVendor: boolean
   _count: PurchaseOrderDocumentCountAggregateOutputType | null
   _avg: PurchaseOrderDocumentAvgAggregateOutputType | null
   _sum: PurchaseOrderDocumentSumAggregateOutputType | null
@@ -248,6 +255,7 @@ export type PurchaseOrderDocumentWhereInput = {
   mimeType?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
+  sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
   purchaseOrder?: Prisma.XOR<Prisma.PurchaseOrderScalarRelationFilter, Prisma.PurchaseOrderWhereInput>
 }
 
@@ -261,6 +269,7 @@ export type PurchaseOrderDocumentOrderByWithRelationInput = {
   mimeType?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  sendToVendor?: Prisma.SortOrder
   purchaseOrder?: Prisma.PurchaseOrderOrderByWithRelationInput
 }
 
@@ -277,6 +286,7 @@ export type PurchaseOrderDocumentWhereUniqueInput = Prisma.AtLeast<{
   mimeType?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
+  sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
   purchaseOrder?: Prisma.XOR<Prisma.PurchaseOrderScalarRelationFilter, Prisma.PurchaseOrderWhereInput>
 }, "id">
 
@@ -290,6 +300,7 @@ export type PurchaseOrderDocumentOrderByWithAggregationInput = {
   mimeType?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  sendToVendor?: Prisma.SortOrder
   _count?: Prisma.PurchaseOrderDocumentCountOrderByAggregateInput
   _avg?: Prisma.PurchaseOrderDocumentAvgOrderByAggregateInput
   _max?: Prisma.PurchaseOrderDocumentMaxOrderByAggregateInput
@@ -310,6 +321,7 @@ export type PurchaseOrderDocumentScalarWhereWithAggregatesInput = {
   mimeType?: Prisma.StringNullableWithAggregatesFilter<"PurchaseOrderDocument"> | string | null
   uploadedByUserId?: Prisma.StringNullableWithAggregatesFilter<"PurchaseOrderDocument"> | string | null
   uploadedAt?: Prisma.DateTimeWithAggregatesFilter<"PurchaseOrderDocument"> | Date | string
+  sendToVendor?: Prisma.BoolWithAggregatesFilter<"PurchaseOrderDocument"> | boolean
 }
 
 export type PurchaseOrderDocumentCreateInput = {
@@ -321,6 +333,7 @@ export type PurchaseOrderDocumentCreateInput = {
   mimeType?: string | null
   uploadedByUserId?: string | null
   uploadedAt?: Date | string
+  sendToVendor?: boolean
   purchaseOrder: Prisma.PurchaseOrderCreateNestedOneWithoutDocumentsInput
 }
 
@@ -334,6 +347,7 @@ export type PurchaseOrderDocumentUncheckedCreateInput = {
   mimeType?: string | null
   uploadedByUserId?: string | null
   uploadedAt?: Date | string
+  sendToVendor?: boolean
 }
 
 export type PurchaseOrderDocumentUpdateInput = {
@@ -345,6 +359,7 @@ export type PurchaseOrderDocumentUpdateInput = {
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseOrder?: Prisma.PurchaseOrderUpdateOneRequiredWithoutDocumentsNestedInput
 }
 
@@ -358,6 +373,7 @@ export type PurchaseOrderDocumentUncheckedUpdateInput = {
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PurchaseOrderDocumentCreateManyInput = {
@@ -370,6 +386,7 @@ export type PurchaseOrderDocumentCreateManyInput = {
   mimeType?: string | null
   uploadedByUserId?: string | null
   uploadedAt?: Date | string
+  sendToVendor?: boolean
 }
 
 export type PurchaseOrderDocumentUpdateManyMutationInput = {
@@ -381,6 +398,7 @@ export type PurchaseOrderDocumentUpdateManyMutationInput = {
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PurchaseOrderDocumentUncheckedUpdateManyInput = {
@@ -393,6 +411,7 @@ export type PurchaseOrderDocumentUncheckedUpdateManyInput = {
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PurchaseOrderDocumentListRelationFilter = {
@@ -415,6 +434,7 @@ export type PurchaseOrderDocumentCountOrderByAggregateInput = {
   mimeType?: Prisma.SortOrder
   uploadedByUserId?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  sendToVendor?: Prisma.SortOrder
 }
 
 export type PurchaseOrderDocumentAvgOrderByAggregateInput = {
@@ -431,6 +451,7 @@ export type PurchaseOrderDocumentMaxOrderByAggregateInput = {
   mimeType?: Prisma.SortOrder
   uploadedByUserId?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  sendToVendor?: Prisma.SortOrder
 }
 
 export type PurchaseOrderDocumentMinOrderByAggregateInput = {
@@ -443,6 +464,7 @@ export type PurchaseOrderDocumentMinOrderByAggregateInput = {
   mimeType?: Prisma.SortOrder
   uploadedByUserId?: Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  sendToVendor?: Prisma.SortOrder
 }
 
 export type PurchaseOrderDocumentSumOrderByAggregateInput = {
@@ -500,6 +522,7 @@ export type PurchaseOrderDocumentCreateWithoutPurchaseOrderInput = {
   mimeType?: string | null
   uploadedByUserId?: string | null
   uploadedAt?: Date | string
+  sendToVendor?: boolean
 }
 
 export type PurchaseOrderDocumentUncheckedCreateWithoutPurchaseOrderInput = {
@@ -511,6 +534,7 @@ export type PurchaseOrderDocumentUncheckedCreateWithoutPurchaseOrderInput = {
   mimeType?: string | null
   uploadedByUserId?: string | null
   uploadedAt?: Date | string
+  sendToVendor?: boolean
 }
 
 export type PurchaseOrderDocumentCreateOrConnectWithoutPurchaseOrderInput = {
@@ -552,6 +576,7 @@ export type PurchaseOrderDocumentScalarWhereInput = {
   mimeType?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
+  sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
 }
 
 export type PurchaseOrderDocumentCreateManyPurchaseOrderInput = {
@@ -563,6 +588,7 @@ export type PurchaseOrderDocumentCreateManyPurchaseOrderInput = {
   mimeType?: string | null
   uploadedByUserId?: string | null
   uploadedAt?: Date | string
+  sendToVendor?: boolean
 }
 
 export type PurchaseOrderDocumentUpdateWithoutPurchaseOrderInput = {
@@ -574,6 +600,7 @@ export type PurchaseOrderDocumentUpdateWithoutPurchaseOrderInput = {
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PurchaseOrderDocumentUncheckedUpdateWithoutPurchaseOrderInput = {
@@ -585,6 +612,7 @@ export type PurchaseOrderDocumentUncheckedUpdateWithoutPurchaseOrderInput = {
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PurchaseOrderDocumentUncheckedUpdateManyWithoutPurchaseOrderInput = {
@@ -596,6 +624,7 @@ export type PurchaseOrderDocumentUncheckedUpdateManyWithoutPurchaseOrderInput = 
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 
@@ -610,6 +639,7 @@ export type PurchaseOrderDocumentSelect<ExtArgs extends runtime.Types.Extensions
   mimeType?: boolean
   uploadedByUserId?: boolean
   uploadedAt?: boolean
+  sendToVendor?: boolean
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderDocument"]>
 
@@ -623,6 +653,7 @@ export type PurchaseOrderDocumentSelectCreateManyAndReturn<ExtArgs extends runti
   mimeType?: boolean
   uploadedByUserId?: boolean
   uploadedAt?: boolean
+  sendToVendor?: boolean
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderDocument"]>
 
@@ -636,6 +667,7 @@ export type PurchaseOrderDocumentSelectUpdateManyAndReturn<ExtArgs extends runti
   mimeType?: boolean
   uploadedByUserId?: boolean
   uploadedAt?: boolean
+  sendToVendor?: boolean
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderDocument"]>
 
@@ -649,9 +681,10 @@ export type PurchaseOrderDocumentSelectScalar = {
   mimeType?: boolean
   uploadedByUserId?: boolean
   uploadedAt?: boolean
+  sendToVendor?: boolean
 }
 
-export type PurchaseOrderDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "purchaseOrderId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "uploadedByUserId" | "uploadedAt", ExtArgs["result"]["purchaseOrderDocument"]>
+export type PurchaseOrderDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "purchaseOrderId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "uploadedByUserId" | "uploadedAt" | "sendToVendor", ExtArgs["result"]["purchaseOrderDocument"]>
 export type PurchaseOrderDocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }
@@ -677,6 +710,7 @@ export type $PurchaseOrderDocumentPayload<ExtArgs extends runtime.Types.Extensio
     mimeType: string | null
     uploadedByUserId: string | null
     uploadedAt: Date
+    sendToVendor: boolean
   }, ExtArgs["result"]["purchaseOrderDocument"]>
   composites: {}
 }
@@ -1110,6 +1144,7 @@ export interface PurchaseOrderDocumentFieldRefs {
   readonly mimeType: Prisma.FieldRef<"PurchaseOrderDocument", 'String'>
   readonly uploadedByUserId: Prisma.FieldRef<"PurchaseOrderDocument", 'String'>
   readonly uploadedAt: Prisma.FieldRef<"PurchaseOrderDocument", 'DateTime'>
+  readonly sendToVendor: Prisma.FieldRef<"PurchaseOrderDocument", 'Boolean'>
 }
     
 

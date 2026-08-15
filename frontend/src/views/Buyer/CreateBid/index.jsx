@@ -108,13 +108,13 @@ export default function CreateBid() {
   const [vendorsLoading, setVendorsLoading] = useState(false);
   const [selectionModes, setSelectionModes] = useState([]);
   const [vendorInviteCategory, setVendorInviteCategory] = useState("");
+  const [bidForm] = Form.useForm();
   const [rfqOptions, setRfqOptions] = useState({
     departments: [],
     categories: [],
     departmentCategories: {},
     currencies: [],
     uomOptions: [],
-    timerUnits: [],
     buyerDocumentTypes: [],
     vendorDocumentTypes: [],
     defaultBuyerRequired: [],
@@ -144,8 +144,6 @@ export default function CreateBid() {
     commercialScoreWeight: 60,
     maxBidRounds: 3,
     commercialComparisonMode: "GRAND_TOTAL",
-    timerDurationValue: 7,
-    timerDurationUnit: "DAYS",
   });
 
   const {
@@ -167,7 +165,6 @@ export default function CreateBid() {
         departmentCategories,
         currencies,
         uomOptions,
-        timerUnits,
         modes,
         buyerDocumentTypes,
         vendorDocumentTypes,
@@ -179,7 +176,6 @@ export default function CreateBid() {
         rfqOptionsAPI.getDepartmentCategories(),
         rfqOptionsAPI.getCurrencies(),
         rfqOptionsAPI.getUomOptions(),
-        rfqOptionsAPI.getTimerUnits(),
         vendorOptionsAPI.getSelectionModes(RfqType.PRIVATE),
         rfqOptionsAPI.getBuyerDocumentTypes(),
         rfqOptionsAPI.getVendorDocumentTypes(),
@@ -193,7 +189,6 @@ export default function CreateBid() {
         departmentCategories,
         currencies,
         uomOptions,
-        timerUnits,
         buyerDocumentTypes,
         vendorDocumentTypes,
         defaultBuyerRequired,
@@ -210,12 +205,18 @@ export default function CreateBid() {
         const category = deptCategories.includes(prev.category)
           ? prev.category
           : deptCategories[0] || prev.category;
-        return {
+        const next = {
           ...prev,
           requestingDept: department,
           category,
           currency: prev.currency || currencies[0]?.value || prev.currency,
         };
+        bidForm.setFieldsValue({
+          requestingDept: next.requestingDept,
+          category: next.category,
+          currency: next.currency,
+        });
+        return next;
       });
     })();
     return () => {
@@ -284,8 +285,40 @@ export default function CreateBid() {
       maxBidRounds: existingRfq.maxBidRounds ?? 3,
       commercialComparisonMode:
         existingRfq.commercialComparisonMode ?? "GRAND_TOTAL",
-      timerDurationValue: existingRfq.biddingTimer?.durationValue ?? 7,
-      timerDurationUnit: existingRfq.biddingTimer?.durationUnit ?? "DAYS",
+    });
+    bidForm.setFieldsValue({
+      title: existingRfq.title ?? "",
+      description: existingRfq.description ?? "",
+      category: existingRfq.category ?? RFQ_CATEGORIES[0],
+      requestingDept: existingRfq.requestingDept ?? "",
+      projectReference: existingRfq.projectReference ?? "",
+      currency: existingRfq.currency ?? "INR",
+      budgetAmount:
+        existingRfq.budgetAmount == null
+          ? null
+          : Number(existingRfq.budgetAmount),
+      deliveryLocation: existingRfq.deliveryLocation ?? "",
+      submissionDeadline: existingRfq.submissionDeadline
+        ? dayjs(existingRfq.submissionDeadline)
+        : null,
+      expectedDelivery: existingRfq.expectedDelivery
+        ? dayjs(existingRfq.expectedDelivery)
+        : null,
+      rfqType: existingRfq.rfqType ?? RfqType.PRIVATE,
+      vendorSelectionMode:
+        existingRfq.vendorSelectionMode ?? VendorSelectionMode.SPECIFIC,
+      allowQuotationRevisions: existingRfq.allowQuotationRevisions ?? true,
+      allowClarifications: existingRfq.allowClarifications ?? true,
+      isBlindBidding: existingRfq.isBlindBidding ?? false,
+      isMultiRoundNegotiation: existingRfq.isMultiRoundNegotiation ?? false,
+      negotiationMaxRounds: existingRfq.negotiationMaxRounds ?? 3,
+      requireTechnicalBid: existingRfq.requireTechnicalBid ?? false,
+      leaderboardEnabled: existingRfq.leaderboardEnabled !== false,
+      technicalScoreWeight: existingRfq.technicalScoreWeight ?? 40,
+      commercialScoreWeight: existingRfq.commercialScoreWeight ?? 60,
+      maxBidRounds: existingRfq.maxBidRounds ?? 3,
+      commercialComparisonMode:
+        existingRfq.commercialComparisonMode ?? "GRAND_TOTAL",
     });
 
     const lines = (existingRfq.lineItems ?? []).map((item, index) => ({
@@ -496,8 +529,10 @@ export default function CreateBid() {
     [rfqOptions.departmentCategories, form.requestingDept],
   );
 
-  const setField = (key, value) =>
+  const setField = (key, value) => {
+    bidForm.setFieldValue(key, value);
     setForm((prev) => ({ ...prev, [key]: value }));
+  };
 
   const toggleVendor = (id) => {
     setSelectedVendorIds((prev) =>
@@ -524,7 +559,13 @@ export default function CreateBid() {
         lineItems.some(
           (item) => item.name?.trim() && item.name.trim().length >= 2,
         ),
-      () => true,
+      () =>
+        Number(form.technicalScoreWeight) +
+          Number(form.commercialScoreWeight) ===
+          100 &&
+        Number(form.maxBidRounds) >= 1 &&
+        (!form.isMultiRoundNegotiation ||
+          Number(form.negotiationMaxRounds) >= 1),
       () =>
         missingDocs.length === 0 &&
         enabledVendorRequirements.length > 0,
@@ -543,6 +584,46 @@ export default function CreateBid() {
 
   const canProceed = stepValidators[step]();
 
+  const STEP_FIELDS = [
+    [
+      "title",
+      "requestingDept",
+      "category",
+      "budgetAmount",
+      "submissionDeadline",
+      "expectedDelivery",
+    ],
+    ["vendorSelectionMode"],
+    [],
+    [
+      "technicalScoreWeight",
+      "commercialScoreWeight",
+      "maxBidRounds",
+      "negotiationMaxRounds",
+    ],
+    [],
+    [],
+  ];
+
+  const handleNext = async () => {
+    const names = STEP_FIELDS[step];
+    if (names.length) {
+      try {
+        await bidForm.validateFields(names);
+      } catch {
+        return;
+      }
+    }
+    if (!canProceed) {
+      notify("error", {
+        message: "Complete this step",
+        description: validationErrors[0] || "Fill the required fields before continuing.",
+      });
+      return;
+    }
+    setStep((s) => s + 1);
+  };
+
   const handleCreate = async () => {
     if (!canSave) {
       notify("error", {
@@ -551,6 +632,12 @@ export default function CreateBid() {
           ? "Your account cannot edit RFQs."
           : "Your account cannot create RFQs.",
       });
+      return;
+    }
+
+    try {
+      await bidForm.validateFields();
+    } catch {
       return;
     }
 
@@ -563,9 +650,11 @@ export default function CreateBid() {
     }
 
     try {
+      const values = bidForm.getFieldsValue(true);
+      const merged = { ...form, ...values };
       const payload = isEdit
         ? buildUpdateRfqPayload(
-            form,
+            merged,
             lineItems.filter((item) => item.name?.trim()),
             selectedVendorIds,
             documents,
@@ -576,7 +665,7 @@ export default function CreateBid() {
             },
           )
         : buildCreateRfqPayload(
-            form,
+            merged,
             lineItems.filter((item) => item.name?.trim()),
             selectedVendorIds,
             documents,
@@ -612,68 +701,71 @@ export default function CreateBid() {
 
   const renderBasicInfo = () => (
     <Card title="RFQ Details" style={{ borderRadius: 12 }}>
-      <Form.Item label="RFQ Visibility" style={{ marginBottom: 20 }}>
+      <Form.Item label="RFQ Visibility" name="rfqType" style={{ marginBottom: 20 }}>
         <Segmented
-          value={form.rfqType}
-          onChange={(value) => setField("rfqType", value)}
           options={[
             { label: "Private", value: RfqType.PRIVATE },
             { label: "Public", value: RfqType.PUBLIC },
           ]}
         />
-        <Text type="secondary" style={{ display: "block", marginTop: 8 }}>
-          {form.rfqType === RfqType.PRIVATE
-            ? "Only invited vendors will ever see this RFQ."
-            : "All vendors can discover and respond to this RFQ."}
-        </Text>
       </Form.Item>
+      <Text type="secondary" style={{ display: "block", marginTop: -12, marginBottom: 16 }}>
+        {form.rfqType === RfqType.PRIVATE
+          ? "Only invited vendors will ever see this RFQ."
+          : "All vendors can discover and respond to this RFQ."}
+      </Text>
       <Row gutter={[16, 8]}>
         <Col span={24}>
-          <Form.Item label="RFQ Title" required>
+          <Form.Item
+            label="RFQ Title"
+            name="title"
+            rules={[
+              { required: true, message: "Enter an RFQ title" },
+              { min: 5, message: "Title must be at least 5 characters" },
+            ]}
+          >
             <Input
-              value={form.title}
-              onChange={(e) => setField("title", e.target.value)}
               placeholder="e.g. Server Hardware Procurement Q3 2026"
               size="large"
             />
           </Form.Item>
         </Col>
         <Col span={24}>
-          <Form.Item label="Description">
-            <TextArea
-              rows={3}
-              value={form.description}
-              onChange={(e) => setField("description", e.target.value)}
-              placeholder="Detailed requirements..."
-            />
+          <Form.Item label="Description" name="description">
+            <TextArea rows={3} placeholder="Detailed requirements..." />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Department" required>
+          <Form.Item
+            label="Department"
+            name="requestingDept"
+            rules={[{ required: true, message: "Select a department" }]}
+          >
             <Select
-              value={form.requestingDept}
+              options={rfqOptions.departments}
               onChange={(department) => {
                 const cats = categoriesForDepartment(
                   rfqOptions.departmentCategories,
                   department,
                 );
-                setForm((prev) => ({
-                  ...prev,
+                const nextCategory = cats.includes(form.category)
+                  ? form.category
+                  : cats[0] || "";
+                bidForm.setFieldsValue({
                   requestingDept: department,
-                  category: cats.includes(prev.category)
-                    ? prev.category
-                    : cats[0] || "",
-                }));
+                  category: nextCategory,
+                });
               }}
-              options={rfqOptions.departments}
             />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Category" required>
+          <Form.Item
+            label="Category"
+            name="category"
+            rules={[{ required: true, message: "Select a category" }]}
+          >
             <Select
-              value={form.category || undefined}
-              onChange={(v) => setField("category", v)}
               options={departmentCategoryOptions}
               placeholder={
                 form.requestingDept
@@ -685,60 +777,86 @@ export default function CreateBid() {
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label="Currency">
-            <Select
-              value={form.currency}
-              onChange={(v) => setField("currency", v)}
-              options={rfqOptions.currencies}
-            />
+          <Form.Item label="Currency" name="currency">
+            <Select options={rfqOptions.currencies} />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
-          <Form.Item label={`RFQ Budget (${form.currency})`} required>
-            <InputNumber
-              min={0}
-              style={{ width: "100%" }}
-              value={form.budgetAmount}
-              onChange={(v) => setField("budgetAmount", v)}
-              placeholder="Enter budget"
-            />
+          <Form.Item
+            label={`RFQ Budget (${form.currency})`}
+            name="budgetAmount"
+            rules={[{ required: true, message: "Enter the RFQ budget" }]}
+          >
+            <InputNumber min={0} style={{ width: "100%" }} placeholder="Enter budget" />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item label="Project Reference">
-            <Input
-              value={form.projectReference}
-              onChange={(e) => setField("projectReference", e.target.value)}
-            />
+          <Form.Item label="Project Reference" name="projectReference">
+            <Input />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item label="Delivery Location">
-            <Input
-              value={form.deliveryLocation}
-              onChange={(e) => setField("deliveryLocation", e.target.value)}
-            />
+          <Form.Item label="Delivery Location" name="deliveryLocation">
+            <Input />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item label="Submission Deadline" required>
+          <Form.Item
+            label="Submission Deadline"
+            name="submissionDeadline"
+            extra="Vendors must quote by this date. Opening bidding starts the countdown to this deadline."
+            rules={[
+              { required: true, message: "Set a submission deadline" },
+              {
+                validator: (_, value) => {
+                  if (!value) return Promise.resolve();
+                  if (dayjs(value).isBefore(dayjs())) {
+                    return Promise.reject(
+                      new Error("Deadline must be in the future"),
+                    );
+                  }
+                  return Promise.resolve();
+                },
+              },
+            ]}
+          >
             <DatePicker
               style={{ width: "100%" }}
               showTime={{ format: "HH:mm" }}
               format="DD MMM YYYY, HH:mm"
-              value={form.submissionDeadline}
-              onChange={(v) => setField("submissionDeadline", v)}
               disabledDate={(d) => d && d < dayjs().startOf("day")}
             />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item label="Expected Delivery">
+          <Form.Item
+            label="Expected Delivery"
+            name="expectedDelivery"
+            rules={[
+              {
+                validator: (_, value) => {
+                  if (!value) return Promise.resolve();
+                  const deadline =
+                    bidForm.getFieldValue("submissionDeadline") ||
+                    form.submissionDeadline;
+                  const min = deadline
+                    ? dayjs(deadline).startOf("day")
+                    : dayjs().startOf("day");
+                  if (dayjs(value).startOf("day").isBefore(min)) {
+                    return Promise.reject(
+                      new Error(
+                        "Expected delivery must be on or after the submission deadline",
+                      ),
+                    );
+                  }
+                  return Promise.resolve();
+                },
+              },
+            ]}
+          >
             <DatePicker
               style={{ width: "100%" }}
               format="DD MMM YYYY"
-              value={form.expectedDelivery}
-              onChange={(v) => setField("expectedDelivery", v)}
               disabledDate={(d) => {
                 if (!d) return false;
                 const min = form.submissionDeadline
@@ -766,14 +884,17 @@ export default function CreateBid() {
         )
       }
     >
-      <Form.Item label="Selection mode" style={{ marginBottom: 16 }}>
+      <Form.Item
+        label="Selection mode"
+        name="vendorSelectionMode"
+        style={{ marginBottom: 16 }}
+        rules={[{ required: true, message: "Select how vendors are invited" }]}
+      >
         <Radio.Group
-          value={form.vendorSelectionMode}
           onChange={(event) => {
             const nextMode = event.target.value;
-            setField("vendorSelectionMode", nextMode);
             const meta = selectionModes.find((mode) => mode.value === nextMode);
-            if (meta) setField("rfqType", meta.rfqType);
+            if (meta) bidForm.setFieldsValue({ rfqType: meta.rfqType });
             if (!meta?.requiresVendorList) setSelectedVendorIds([]);
           }}
         >
@@ -941,77 +1062,110 @@ export default function CreateBid() {
             </Flex>
             <Row gutter={[12, 12]}>
               <Col xs={24} md={4}>
-                <Input
-                  placeholder="Code"
-                  value={item.lineCode}
-                  onChange={(e) =>
-                    setLineItems((prev) =>
-                      prev.map((row) =>
-                        row.key === item.key
-                          ? { ...row, lineCode: e.target.value }
-                          : row,
-                      ),
-                    )
-                  }
-                />
+                <Form.Item label="Code" style={{ marginBottom: 0 }}>
+                  <Input
+                    placeholder="Code"
+                    value={item.lineCode}
+                    onChange={(e) =>
+                      setLineItems((prev) =>
+                        prev.map((row) =>
+                          row.key === item.key
+                            ? { ...row, lineCode: e.target.value }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                </Form.Item>
               </Col>
               <Col xs={24} md={8}>
-                <Input
-                  placeholder="Item name *"
-                  value={item.name}
-                  onChange={(e) =>
-                    setLineItems((prev) =>
-                      prev.map((row) =>
-                        row.key === item.key
-                          ? { ...row, name: e.target.value }
-                          : row,
-                      ),
-                    )
+                <Form.Item
+                  label="Item name"
+                  required
+                  style={{ marginBottom: 0 }}
+                  validateStatus={
+                    item.name?.trim().length >= 2
+                      ? undefined
+                      : item.name
+                        ? "error"
+                        : undefined
                   }
-                />
+                  help={
+                    item.name && item.name.trim().length < 2
+                      ? "At least 2 characters"
+                      : undefined
+                  }
+                >
+                  <Input
+                    placeholder="Item name"
+                    value={item.name}
+                    onChange={(e) =>
+                      setLineItems((prev) =>
+                        prev.map((row) =>
+                          row.key === item.key
+                            ? { ...row, name: e.target.value }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                </Form.Item>
               </Col>
               <Col xs={24} md={6}>
-                <InputNumber
-                  min={0.01}
-                  style={{ width: "100%" }}
-                  value={item.quantity}
-                  onChange={(v) =>
-                    setLineItems((prev) =>
-                      prev.map((row) =>
-                        row.key === item.key ? { ...row, quantity: v } : row,
-                      ),
-                    )
+                <Form.Item
+                  label="Quantity"
+                  required
+                  style={{ marginBottom: 0 }}
+                  validateStatus={
+                    Number(item.quantity) > 0 ? undefined : "error"
                   }
-                />
+                >
+                  <InputNumber
+                    min={0.01}
+                    style={{ width: "100%" }}
+                    value={item.quantity}
+                    onChange={(v) =>
+                      setLineItems((prev) =>
+                        prev.map((row) =>
+                          row.key === item.key ? { ...row, quantity: v } : row,
+                        ),
+                      )
+                    }
+                  />
+                </Form.Item>
               </Col>
               <Col xs={24} md={6}>
-                <Select
-                  style={{ width: "100%" }}
-                  value={item.uom}
-                  onChange={(v) =>
-                    setLineItems((prev) =>
-                      prev.map((row) =>
-                        row.key === item.key ? { ...row, uom: v } : row,
-                      ),
-                    )
-                  }
-                  options={rfqOptions.uomOptions}
-                />
+                <Form.Item label="UOM" required style={{ marginBottom: 0 }}>
+                  <Select
+                    style={{ width: "100%" }}
+                    value={item.uom}
+                    onChange={(v) =>
+                      setLineItems((prev) =>
+                        prev.map((row) =>
+                          row.key === item.key ? { ...row, uom: v } : row,
+                        ),
+                      )
+                    }
+                    options={rfqOptions.uomOptions}
+                  />
+                </Form.Item>
               </Col>
               <Col span={24}>
-                <Input
-                  placeholder="Description"
-                  value={item.description}
-                  onChange={(e) =>
-                    setLineItems((prev) =>
-                      prev.map((row) =>
-                        row.key === item.key
-                          ? { ...row, description: e.target.value }
-                          : row,
-                      ),
-                    )
-                  }
-                />
+                <Form.Item label="Description" style={{ marginBottom: 0 }}>
+                  <Input
+                    placeholder="Description"
+                    value={item.description}
+                    onChange={(e) =>
+                      setLineItems((prev) =>
+                        prev.map((row) =>
+                          row.key === item.key
+                            ? { ...row, description: e.target.value }
+                            : row,
+                        ),
+                      )
+                    }
+                  />
+                </Form.Item>
               </Col>
             </Row>
           </Card>
@@ -1043,7 +1197,9 @@ export default function CreateBid() {
           <Col xs={24} md={12} key={key}>
             <Flex justify="space-between" align="center">
               <Text>{label}</Text>
-              <Switch checked={form[key]} onChange={(v) => setField(key, v)} />
+              <Form.Item name={key} valuePropName="checked" noStyle>
+                <Switch />
+              </Form.Item>
             </Flex>
           </Col>
         ))}
@@ -1058,66 +1214,86 @@ export default function CreateBid() {
                 </Text>
               </div>
             </div>
-            <Switch
-              checked={form.leaderboardEnabled}
-              checkedChildren="Active"
-              unCheckedChildren="Not Active"
-              onChange={(value) => setField("leaderboardEnabled", value)}
-            />
+            <Form.Item name="leaderboardEnabled" valuePropName="checked" noStyle>
+              <Switch
+                checkedChildren="Active"
+                unCheckedChildren="Not Active"
+              />
+            </Form.Item>
           </Flex>
         </Col>
         {form.isMultiRoundNegotiation && (
           <Col xs={24} md={12}>
             <Form.Item
               label="Max negotiation rounds"
-              required
+              name="negotiationMaxRounds"
               tooltip="Required when multi-round negotiation is enabled"
+              rules={[
+                { required: true, message: "Enter negotiation rounds" },
+                {
+                  type: "number",
+                  min: 1,
+                  max: 10,
+                  message: "Must be between 1 and 10",
+                },
+              ]}
             >
-              <InputNumber
-                min={1}
-                max={10}
-                style={{ width: "100%" }}
-                value={form.negotiationMaxRounds}
-                onChange={(v) => setField("negotiationMaxRounds", v ?? 3)}
-              />
+              <InputNumber min={1} max={10} style={{ width: "100%" }} />
             </Form.Item>
           </Col>
         )}
         <Col xs={24} md={12}>
           <Form.Item
             label="Technical score weight (%)"
+            name="technicalScoreWeight"
             tooltip="Must sum to 100 with commercial weight"
+            rules={[{ required: true, message: "Enter technical weight" }]}
           >
             <InputNumber
               min={0}
               max={100}
               style={{ width: "100%" }}
-              value={form.technicalScoreWeight}
               onChange={(v) => {
                 const tech = v ?? 40;
-                setForm((prev) => ({
-                  ...prev,
+                bidForm.setFieldsValue({
                   technicalScoreWeight: tech,
                   commercialScoreWeight: 100 - tech,
-                }));
+                });
               }}
             />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item label="Commercial score weight (%)">
+          <Form.Item
+            label="Commercial score weight (%)"
+            name="commercialScoreWeight"
+            rules={[
+              { required: true, message: "Enter commercial weight" },
+              {
+                validator: (_, value) => {
+                  const tech = Number(
+                    bidForm.getFieldValue("technicalScoreWeight") ?? 0,
+                  );
+                  if (Number(value) + tech !== 100) {
+                    return Promise.reject(
+                      new Error("Technical and commercial weights must sum to 100"),
+                    );
+                  }
+                  return Promise.resolve();
+                },
+              },
+            ]}
+          >
             <InputNumber
               min={0}
               max={100}
               style={{ width: "100%" }}
-              value={form.commercialScoreWeight}
               onChange={(v) => {
                 const comm = v ?? 60;
-                setForm((prev) => ({
-                  ...prev,
+                bidForm.setFieldsValue({
                   commercialScoreWeight: comm,
                   technicalScoreWeight: 100 - comm,
-                }));
+                });
               }}
             />
           </Form.Item>
@@ -1125,49 +1301,34 @@ export default function CreateBid() {
         <Col xs={24} md={12}>
           <Form.Item
             label="Max bid rounds"
+            name="maxBidRounds"
             tooltip="Cap on how many bidding rounds can be opened (including reopen)"
+            rules={[
+              { required: true, message: "Enter max bid rounds" },
+              {
+                type: "number",
+                min: 1,
+                max: 10,
+                message: "Must be between 1 and 10",
+              },
+            ]}
           >
-            <InputNumber
-              min={1}
-              max={10}
-              style={{ width: "100%" }}
-              value={form.maxBidRounds}
-              onChange={(v) => setField("maxBidRounds", v ?? 3)}
-            />
+            <InputNumber min={1} max={10} style={{ width: "100%" }} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
           <Form.Item
             label="Commercial comparison"
+            name="commercialComparisonMode"
             tooltip="How vendor quotes are ranked commercially during evaluation"
+            rules={[{ required: true, message: "Select a comparison mode" }]}
           >
             <Select
-              style={{ width: "100%" }}
-              value={form.commercialComparisonMode}
-              onChange={(v) => setField("commercialComparisonMode", v)}
               options={[
                 { value: "GRAND_TOTAL", label: "Grand total (incl. GST)" },
                 { value: "LANDED_COST", label: "Landed cost (ex-GST + freight)" },
               ]}
             />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item label="Bidding timer">
-            <Space.Compact style={{ width: "100%" }}>
-              <InputNumber
-                min={1}
-                value={form.timerDurationValue}
-                onChange={(v) => setField("timerDurationValue", v)}
-                style={{ width: "40%" }}
-              />
-              <Select
-                value={form.timerDurationUnit}
-                onChange={(v) => setField("timerDurationUnit", v)}
-                style={{ width: "60%" }}
-                options={rfqOptions.timerUnits}
-              />
-            </Space.Compact>
           </Form.Item>
         </Col>
       </Row>
@@ -1357,6 +1518,68 @@ export default function CreateBid() {
             <div>{form.leaderboardEnabled ? "Active" : "Not Active"}</div>
           </Col>
           <Col span={8}>
+            <Text type="secondary">Vendor revisions</Text>
+            <div>{form.allowQuotationRevisions ? "Allowed" : "Off"}</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Clarifications</Text>
+            <div>{form.allowClarifications ? "Allowed" : "Off"}</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Blind bidding</Text>
+            <div>
+              {form.vendorSelectionMode === VendorSelectionMode.SEALED ||
+              form.isBlindBidding
+                ? "On"
+                : "Off"}
+            </div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Technical bid</Text>
+            <div>{form.requireTechnicalBid ? "Required" : "Not required"}</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Score weights</Text>
+            <div>
+              Technical {form.technicalScoreWeight}% · Commercial{" "}
+              {form.commercialScoreWeight}%
+            </div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Max bid rounds</Text>
+            <div>{form.maxBidRounds}</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Commercial comparison</Text>
+            <div>
+              {form.commercialComparisonMode === "LANDED_COST"
+                ? "Landed cost (ex-GST + freight)"
+                : "Grand total (incl. GST)"}
+            </div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Expected delivery</Text>
+            <div>
+              {form.expectedDelivery
+                ? dayjs(form.expectedDelivery).format("DD MMM YYYY")
+                : "—"}
+            </div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Submission deadline</Text>
+            <div>
+              {form.submissionDeadline
+                ? dayjs(form.submissionDeadline).format("DD MMM YYYY, HH:mm")
+                : "—"}
+            </div>
+          </Col>
+          {form.isMultiRoundNegotiation ? (
+            <Col span={8}>
+              <Text type="secondary">Negotiation rounds</Text>
+              <div>{form.negotiationMaxRounds}</div>
+            </Col>
+          ) : null}
+          <Col span={8}>
             <Text type="secondary">Documents</Text>
             <div>
               {documents.reduce((sum, d) => sum + (d.files?.length || 0), 0)}{" "}
@@ -1473,43 +1696,48 @@ export default function CreateBid() {
           isEdit ? BUYER_ROUTES.bidDetail(editId) : BUYER_ROUTES.allBids
         }
       >
-        <Steps
-          current={step}
-          items={STEPS}
-          style={{ marginBottom: 24 }}
-          onChange={(s) => s < step && setStep(s)}
-        />
+        <Form
+          form={bidForm}
+          layout="vertical"
+          initialValues={form}
+          onValuesChange={(_, all) => setForm((prev) => ({ ...prev, ...all }))}
+          onFinish={() => {
+            if (step === STEPS.length - 1) handleCreate();
+          }}
+        >
+          <Steps
+            current={step}
+            items={STEPS}
+            style={{ marginBottom: 24 }}
+            onChange={(s) => s < step && setStep(s)}
+          />
 
-        {stepContent[step]()}
+          {stepContent[step]()}
 
-        <Flex justify="space-between" style={{ marginTop: 24 }}>
-          <Button
-            icon={<ArrowLeftOutlined />}
-            disabled={step === 0}
-            onClick={() => setStep((s) => s - 1)}
-          >
-            Previous
-          </Button>
-          {step < STEPS.length - 1 ? (
+          <Flex justify="space-between" style={{ marginTop: 24 }}>
             <Button
-              type="primary"
-              disabled={!canProceed}
-              onClick={() => setStep((s) => s + 1)}
+              icon={<ArrowLeftOutlined />}
+              disabled={step === 0}
+              onClick={() => setStep((s) => s - 1)}
             >
-              Next
+              Previous
             </Button>
-          ) : (
-            <Button
-              type="primary"
-              icon={<CheckOutlined />}
-              loading={saving}
-              disabled={validationErrors.length > 0}
-              onClick={handleCreate}
-            >
-              {isEdit ? "Save Changes" : "Create RFQ"}
-            </Button>
-          )}
-        </Flex>
+            {step < STEPS.length - 1 ? (
+              <Button type="primary" onClick={handleNext}>
+                Next
+              </Button>
+            ) : (
+              <Button
+                type="primary"
+                htmlType="submit"
+                icon={<CheckOutlined />}
+                loading={saving}
+              >
+                {isEdit ? "Save Changes" : "Create RFQ"}
+              </Button>
+            )}
+          </Flex>
+        </Form>
       </PageShell>
     </AppLayout>
   );

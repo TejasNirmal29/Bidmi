@@ -1,3 +1,4 @@
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import {
@@ -15,7 +16,7 @@ import AuditService from "@/utils/audit.service.mts";
 import type { BudgetListQueryDtoType, UpsertBudgetDtoType } from "./dto.mts";
 import { budgetRepository } from "./repository.mts";
 
-function toNumber(value: unknown) {
+function toNumber(value: Decimalish) {
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
 }

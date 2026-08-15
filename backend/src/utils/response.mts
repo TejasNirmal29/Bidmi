@@ -9,7 +9,7 @@ interface SuccessResponse<T> {
 interface ErrorResponse {
   success: false;
   message: string;
-  details?: any;
+  details?: unknown;
 }
 
 class HttpResponse {
@@ -22,12 +22,12 @@ class HttpResponse {
     res.status(200).json(response);
   }
 
-  public static created(
+  public static created<T>(
     res: Response,
-    data: any,
+    data: T,
     message = "Created successfully",
   ): void {
-    const response: SuccessResponse<any> = {
+    const response: SuccessResponse<T> = {
       success: true,
       message,
       data,
@@ -38,12 +38,12 @@ class HttpResponse {
   public static badRequest(
     res: Response,
     message: string,
-    details: any = null,
+    details: unknown = null,
   ): void {
     const response: ErrorResponse = {
       success: false,
       message,
-      ...(details && { details }),
+      ...(details != null ? { details } : {}),
     };
     res.status(400).json(response);
   }
@@ -86,12 +86,12 @@ class HttpResponse {
   public static internalServerError(
     res: Response,
     message: string,
-    details: any = null,
+    details: unknown = null,
   ): void {
     const response: ErrorResponse = {
       success: false,
       message,
-      ...(details && { details }),
+      ...(details != null ? { details } : {}),
     };
     res.status(500).json(response);
   }

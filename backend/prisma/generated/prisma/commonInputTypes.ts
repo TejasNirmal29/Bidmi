@@ -711,11 +711,28 @@ export type EnumTimerStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumTimerStatusFilter<$PrismaModel>
 }
 
+export type EnumPurchaseOrderOriginFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseOrderOrigin | Prisma.EnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseOrderOriginFilter<$PrismaModel> | $Enums.PurchaseOrderOrigin
+}
+
 export type EnumPurchaseOrderStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.PurchaseOrderStatus | Prisma.EnumPurchaseOrderStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PurchaseOrderStatus[] | Prisma.ListEnumPurchaseOrderStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.PurchaseOrderStatus[] | Prisma.ListEnumPurchaseOrderStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumPurchaseOrderStatusFilter<$PrismaModel> | $Enums.PurchaseOrderStatus
+}
+
+export type EnumPurchaseOrderOriginWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseOrderOrigin | Prisma.EnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseOrderOriginWithAggregatesFilter<$PrismaModel> | $Enums.PurchaseOrderOrigin
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPurchaseOrderOriginFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPurchaseOrderOriginFilter<$PrismaModel>
 }
 
 export type EnumPurchaseOrderStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -1401,11 +1418,28 @@ export type NestedEnumTimerStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumTimerStatusFilter<$PrismaModel>
 }
 
+export type NestedEnumPurchaseOrderOriginFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseOrderOrigin | Prisma.EnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseOrderOriginFilter<$PrismaModel> | $Enums.PurchaseOrderOrigin
+}
+
 export type NestedEnumPurchaseOrderStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.PurchaseOrderStatus | Prisma.EnumPurchaseOrderStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PurchaseOrderStatus[] | Prisma.ListEnumPurchaseOrderStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.PurchaseOrderStatus[] | Prisma.ListEnumPurchaseOrderStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumPurchaseOrderStatusFilter<$PrismaModel> | $Enums.PurchaseOrderStatus
+}
+
+export type NestedEnumPurchaseOrderOriginWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.PurchaseOrderOrigin | Prisma.EnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  in?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  notIn?: $Enums.PurchaseOrderOrigin[] | Prisma.ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumPurchaseOrderOriginWithAggregatesFilter<$PrismaModel> | $Enums.PurchaseOrderOrigin
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumPurchaseOrderOriginFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumPurchaseOrderOriginFilter<$PrismaModel>
 }
 
 export type NestedEnumPurchaseOrderStatusWithAggregatesFilter<$PrismaModel = never> = {

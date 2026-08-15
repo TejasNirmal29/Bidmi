@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RfqType } from "@/constants/rfq-options.mts";
+import { isAllowedFileUrl } from "@/utils/fileUrl.mts";
 
 export const VendorSearchQueryDto = z.object({
   search: z.string().trim().optional(),
@@ -22,3 +23,23 @@ export const UpdateRfqListsDto = z.object({
   departmentCategories: z.record(z.string(), z.array(listItem).max(50)),
 });
 export type UpdateRfqListsDtoType = z.infer<typeof UpdateRfqListsDto>;
+
+const brandingUrl = z
+  .string()
+  .max(1000)
+  .trim()
+  .nullable()
+  .optional()
+  .refine((val) => val == null || val === "" || isAllowedFileUrl(val), {
+    message: "Branding image must be an uploaded /uploads/ path",
+  });
+
+export const UpdatePoBrandingDto = z.object({
+  companyLogoUrl: brandingUrl,
+  poLetterheadUrl: brandingUrl,
+  poFooterImageUrl: brandingUrl,
+  poRequireApproval: z.boolean().optional(),
+  poApprovalThreshold: z.coerce.number().nonnegative().optional(),
+  poDefaultTerms: z.string().max(12000).trim().nullable().optional(),
+});
+export type UpdatePoBrandingDtoType = z.infer<typeof UpdatePoBrandingDto>;

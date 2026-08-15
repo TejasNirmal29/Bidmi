@@ -127,7 +127,7 @@ async function completeAuthenticatedLogin(
   vendorId?: string,
 ): Promise<{ tokens: AuthTokens }> {
   const tokens = await issueAuthTokens(userId, payload, meta);
-  void authRepository.updateLastLogin(userId);
+  void authRepository.updateLastLogin(userId).catch(() => {});
 
   void AuditService.log({
     action: AUDIT.USER_LOGIN,
@@ -553,6 +553,36 @@ class AuthService {
       throw new AppError("Invalid admin credentials", 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
 
+    const policy = await platformConfigRepository.getMfaPolicy();
+
+    if (user.mfaEnabled) {
+      return {
+        mfaRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "BUYER",
+          tokenVersion: user.tokenVersion,
+          purpose: "login",
+        }),
+        user: toBuyerAuthUser(user),
+      };
+    }
+
+    if (policy.requireMfaBuyers) {
+      return {
+        mfaSetupRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "BUYER",
+          tokenVersion: user.tokenVersion,
+          purpose: "setup",
+        }),
+        user: toBuyerAuthUser(user),
+      };
+    }
+
     const payload: Omit<JWTPayload, "sessionId"> = {
       sub: user.id,
       email: user.email,
@@ -566,7 +596,7 @@ class AuthService {
     };
 
     const tokens = await issueAuthTokens(user.id, payload, meta);
-    void authRepository.updateLastLogin(user.id);
+    void authRepository.updateLastLogin(user.id).catch(() => {});
 
     void AuditService.log({
       action: AUDIT.USER_LOGIN,

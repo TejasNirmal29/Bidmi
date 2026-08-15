@@ -3373,16 +3373,43 @@ export const PurchaseOrderScalarFieldEnum = {
   poCode: 'poCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  origin: 'origin',
   subtotalAmount: 'subtotalAmount',
   totalGstAmount: 'totalGstAmount',
   netPayableAmount: 'netPayableAmount',
   paymentTerms: 'paymentTerms',
   deliveryTerms: 'deliveryTerms',
+  termsAndConditions: 'termsAndConditions',
   internalNotes: 'internalNotes',
+  billingCompanyName: 'billingCompanyName',
+  billingContactName: 'billingContactName',
+  billingPhone: 'billingPhone',
+  billingAddress: 'billingAddress',
+  billingCity: 'billingCity',
+  billingState: 'billingState',
+  billingPincode: 'billingPincode',
+  billingGstNumber: 'billingGstNumber',
+  shippingSameAsBilling: 'shippingSameAsBilling',
+  shippingCompanyName: 'shippingCompanyName',
+  shippingContactName: 'shippingContactName',
+  shippingPhone: 'shippingPhone',
+  shippingAddress: 'shippingAddress',
+  shippingCity: 'shippingCity',
+  shippingState: 'shippingState',
+  shippingPincode: 'shippingPincode',
+  shippingGstNumber: 'shippingGstNumber',
   expectedDeliveryDate: 'expectedDeliveryDate',
+  validUntil: 'validUntil',
   issuedAt: 'issuedAt',
+  submittedAt: 'submittedAt',
+  approvedAt: 'approvedAt',
+  approvedByUserId: 'approvedByUserId',
   acknowledgedAt: 'acknowledgedAt',
   deliveredAt: 'deliveredAt',
+  rejectionReason: 'rejectionReason',
+  amendmentReason: 'amendmentReason',
+  parentPoId: 'parentPoId',
+  revisionNumber: 'revisionNumber',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -3396,10 +3423,12 @@ export const PurchaseOrderLineScalarFieldEnum = {
   purchaseOrderId: 'purchaseOrderId',
   rfqLineItemId: 'rfqLineItemId',
   itemName: 'itemName',
+  itemDescription: 'itemDescription',
   quantity: 'quantity',
   uom: 'uom',
   unitPrice: 'unitPrice',
   gstPercent: 'gstPercent',
+  discountPercent: 'discountPercent',
   lineTotal: 'lineTotal',
   warrantyMonths: 'warrantyMonths'
 } as const
@@ -3416,7 +3445,8 @@ export const PurchaseOrderDocumentScalarFieldEnum = {
   fileSizeBytes: 'fileSizeBytes',
   mimeType: 'mimeType',
   uploadedByUserId: 'uploadedByUserId',
-  uploadedAt: 'uploadedAt'
+  uploadedAt: 'uploadedAt',
+  sendToVendor: 'sendToVendor'
 } as const
 
 export type PurchaseOrderDocumentScalarFieldEnum = (typeof PurchaseOrderDocumentScalarFieldEnum)[keyof typeof PurchaseOrderDocumentScalarFieldEnum]
@@ -3479,6 +3509,11 @@ export const PlatformConfigScalarFieldEnum = {
   id: 'id',
   companyName: 'companyName',
   companyLogoUrl: 'companyLogoUrl',
+  poLetterheadUrl: 'poLetterheadUrl',
+  poFooterImageUrl: 'poFooterImageUrl',
+  poRequireApproval: 'poRequireApproval',
+  poApprovalThreshold: 'poApprovalThreshold',
+  poDefaultTerms: 'poDefaultTerms',
   defaultCurrency: 'defaultCurrency',
   defaultGstPercent: 'defaultGstPercent',
   rfqCodePrefix: 'rfqCodePrefix',
@@ -3932,6 +3967,20 @@ export type EnumTimerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pris
  * Reference to a field of type 'TimerStatus[]'
  */
 export type ListEnumTimerStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimerStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'PurchaseOrderOrigin'
+ */
+export type EnumPurchaseOrderOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PurchaseOrderOrigin'>
+    
+
+
+/**
+ * Reference to a field of type 'PurchaseOrderOrigin[]'
+ */
+export type ListEnumPurchaseOrderOriginFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PurchaseOrderOrigin[]'>
     
 
 

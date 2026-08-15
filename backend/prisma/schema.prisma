@@ -153,10 +153,18 @@ enum PriceRevisionStatus {
 
 enum PurchaseOrderStatus {
   DRAFT
+  PENDING_APPROVAL
+  APPROVED
   ISSUED
   ACKNOWLEDGED
   DELIVERED
   CANCELLED
+  SUPERSEDED
+}
+
+enum PurchaseOrderOrigin {
+  LIVE
+  LEGACY
 }
 
 enum TimerUnit {
@@ -843,8 +851,9 @@ model BiddingTimer {
 model PurchaseOrder {
   id       String @id @default(cuid())
   poCode   String @unique
-  rfqId    String
+  rfqId    String?
   vendorId String
+  origin   PurchaseOrderOrigin @default(LIVE)
 
   subtotalAmount   Decimal @db.Decimal(15, 2)
   totalGstAmount   Decimal @db.Decimal(15, 2)
@@ -852,19 +861,49 @@ model PurchaseOrder {
 
   paymentTerms  String?
   deliveryTerms String?
+  termsAndConditions String? @db.Text
   internalNotes String?
 
+  billingCompanyName String?
+  billingContactName String?
+  billingPhone       String?
+  billingAddress     String?
+  billingCity        String?
+  billingState       String?
+  billingPincode     String?
+  billingGstNumber   String?
+
+  shippingSameAsBilling Boolean @default(true)
+  shippingCompanyName   String?
+  shippingContactName   String?
+  shippingPhone         String?
+  shippingAddress       String?
+  shippingCity          String?
+  shippingState         String?
+  shippingPincode       String?
+  shippingGstNumber     String?
+
   expectedDeliveryDate DateTime?
+  validUntil           DateTime?
   issuedAt             DateTime?
+  submittedAt          DateTime?
+  approvedAt           DateTime?
+  approvedByUserId     String?
   acknowledgedAt       DateTime?
   deliveredAt          DateTime?
+  rejectionReason      String?
+  amendmentReason      String?
+  parentPoId           String?
+  revisionNumber       Int      @default(1)
 
   status    PurchaseOrderStatus @default(DRAFT)
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
-  rfq    Rfq    @relation(fields: [rfqId], references: [id])
-  vendor Vendor @relation(fields: [vendorId], references: [id])
+  rfq      Rfq?           @relation(fields: [rfqId], references: [id])
+  vendor   Vendor         @relation(fields: [vendorId], references: [id])
+  parentPo PurchaseOrder? @relation("PoAmendments", fields: [parentPoId], references: [id])
+  amendments PurchaseOrder[] @relation("PoAmendments")
 
   lineItems PurchaseOrderLine[]
   documents PurchaseOrderDocument[]
@@ -872,6 +911,8 @@ model PurchaseOrder {
   @@index([rfqId])
   @@index([vendorId])
   @@index([status])
+  @@index([origin])
+  @@index([parentPoId])
   @@map("purchase_orders")
 }
 
@@ -880,10 +921,12 @@ model PurchaseOrderLine {
   purchaseOrderId String
   rfqLineItemId   String?
   itemName        String
+  itemDescription String? @db.Text
   quantity        Decimal @db.Decimal(12, 3)
   uom             String
   unitPrice       Decimal @db.Decimal(12, 2)
   gstPercent      Decimal @default(18) @db.Decimal(5, 2)
+  discountPercent Decimal @default(0) @db.Decimal(5, 2)
   lineTotal       Decimal @db.Decimal(15, 2)
   warrantyMonths  Int?
 
@@ -904,6 +947,7 @@ model PurchaseOrderDocument {
   mimeType         String?
   uploadedByUserId String?
   uploadedAt       DateTime @default(now())
+  sendToVendor     Boolean  @default(false)
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 
@@ -1004,6 +1048,11 @@ model PlatformConfig {
   id                          Int      @id @default(1)
   companyName                 String   @default("My Company")
   companyLogoUrl              String?
+  poLetterheadUrl             String?
+  poFooterImageUrl            String?
+  poRequireApproval           Boolean  @default(true)
+  poApprovalThreshold         Decimal  @default(0) @db.Decimal(15, 2)
+  poDefaultTerms              String?  @db.Text
   defaultCurrency             String   @default("INR")
   defaultGstPercent           Decimal  @default(18) @db.Decimal(5, 2)
   rfqCodePrefix               String   @default("RFQ")

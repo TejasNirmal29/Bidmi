@@ -1,3 +1,4 @@
+import type { Decimalish } from "./decimalish.mts";
 import { minLineWarrantyMonths, computeComparableCommercialAmount } from "./quotation-math.mts";
 
 export const VENDOR_EVALUATION_STATUS = {
@@ -23,12 +24,12 @@ const EXCLUDED_FROM_RANKING = new Set<string>([
 export type EvaluationQuotation = {
   vendorId: string;
   status: string;
-  grandTotal: unknown;
-  subtotalAmount?: unknown;
+  grandTotal: Decimalish;
+  subtotalAmount?: Decimalish;
   deliveryLeadDays?: number | null;
   warrantyMonths?: number | null;
   isTechnicallyCompliant?: boolean | null;
-  lines?: Array<{ warrantyMonths?: number | null; freightAmount?: unknown }>;
+  lines?: Array<{ warrantyMonths?: number | null; freightAmount?: Decimalish }>;
 };
 
 export type ExistingEvaluationRow = {
@@ -36,9 +37,9 @@ export type ExistingEvaluationRow = {
   status?: string | null;
   rankPosition?: number | null;
   rankLabel?: string | null;
-  technicalScore?: unknown;
-  commercialScore?: unknown;
-  totalScore?: unknown;
+  technicalScore?: Decimalish;
+  commercialScore?: Decimalish;
+  totalScore?: Decimalish;
   evaluationNotes?: string | null;
   buyerRemarks?: string | null;
   rejectionReason?: string | null;

@@ -5,15 +5,26 @@ import {
   requireVendor,
   requirePermission,
 } from "@/middlewares/authMiddleware.mts";
-import { uploadMiddleware } from "@/middlewares/upload.mts";
+import {
+  optionalUploadMiddleware,
+  mergeUploadedDocumentUrl,
+} from "@/middlewares/upload.mts";
 import { purchaseOrderController } from "./controller.mts";
 import {
   validateGeneratePurchaseOrder,
+  validateUpdatePurchaseOrder,
   validateAcknowledgePurchaseOrder,
   validateMarkDelivered,
   validateAddPoDocument,
+  validateUpdatePoDocument,
+  validateCreateLegacyPurchaseOrder,
+  validateIssuePurchaseOrder,
+  validateRejectPurchaseOrder,
+  validateAmendPurchaseOrder,
+  validateListPurchaseOrdersQuery,
   validateRfqIdParam,
   validateIdParam,
+  validatePoAndDocIdParam,
 } from "./validation.mts";
 
 const router = Router();
@@ -28,10 +39,75 @@ router.post(
   purchaseOrderController.generatePurchaseOrder,
 );
 router.get(
+  "/purchase-orders",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "VIEWER"),
+  validateListPurchaseOrdersQuery,
+  purchaseOrderController.listBuyerPurchaseOrders,
+);
+router.post(
+  "/purchase-orders/legacy",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateCreateLegacyPurchaseOrder,
+  purchaseOrderController.createLegacyPurchaseOrder,
+);
+router.get(
+  "/purchase-orders/:id/export/pdf",
+  authenticate,
+  validateIdParam,
+  purchaseOrderController.exportPdf,
+);
+router.get(
   "/purchase-orders/:id",
   authenticate,
   validateIdParam,
   purchaseOrderController.getPurchaseOrder,
+);
+router.patch(
+  "/purchase-orders/:id",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  validateUpdatePurchaseOrder,
+  purchaseOrderController.updatePurchaseOrder,
+);
+router.post(
+  "/purchase-orders/:id/submit-approval",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  purchaseOrderController.submitForApproval,
+);
+router.post(
+  "/purchase-orders/:id/approve",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  purchaseOrderController.approvePurchaseOrder,
+);
+router.post(
+  "/purchase-orders/:id/reject",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  validateRejectPurchaseOrder,
+  purchaseOrderController.rejectPurchaseOrder,
+);
+router.post(
+  "/purchase-orders/:id/amend",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validateIdParam,
+  validateAmendPurchaseOrder,
+  purchaseOrderController.amendPurchaseOrder,
 );
 router.post(
   "/purchase-orders/:id/issue",
@@ -39,6 +115,7 @@ router.post(
   requireBuyer,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
+  validateIssuePurchaseOrder,
   purchaseOrderController.issuePurchaseOrder,
 );
 router.post(
@@ -69,10 +146,30 @@ router.post(
 router.post(
   "/purchase-orders/:id/documents",
   authenticate,
-  uploadMiddleware("po"),
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  optionalUploadMiddleware("po"),
+  mergeUploadedDocumentUrl,
   validateIdParam,
   validateAddPoDocument,
   purchaseOrderController.addDocument,
+);
+router.patch(
+  "/purchase-orders/:id/documents/:docId",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validatePoAndDocIdParam,
+  validateUpdatePoDocument,
+  purchaseOrderController.updateDocument,
+);
+router.delete(
+  "/purchase-orders/:id/documents/:docId",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_ADMIN"),
+  validatePoAndDocIdParam,
+  purchaseOrderController.deleteDocument,
 );
 router.get(
   "/vendor/purchase-orders",

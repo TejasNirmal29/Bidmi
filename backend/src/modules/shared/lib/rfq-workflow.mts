@@ -45,7 +45,6 @@ export const RFQ_REOPEN_BIDDING_FROM = [
   "AWARDED",
   "AWARD_RECOMMENDATION",
   "FINAL_EVALUATION",
-  "PUBLISHED",
 ] as const;
 
 export function canReopenRfq(status: string): boolean {
@@ -70,7 +69,7 @@ export function rankingsVisibleToVendor(rfq: {
     rfq.leaderboardEnabled !== false &&
       (rfq.rankingsPublishedAt ||
         rfq.awardedVendorId ||
-        ["AWARDED", "CLOSED", "COMPLETED", "CONTRACTING"].includes(rfq.status)),
+        ["AWARDED", "CONTRACTING", "COMPLETED"].includes(rfq.status)),
   );
 }
 

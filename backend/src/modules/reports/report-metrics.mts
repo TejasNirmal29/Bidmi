@@ -1,3 +1,5 @@
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
+
 const ACTIVE_RFQ_STATUSES = new Set([
   "PUBLISHED",
   "CLARIFICATION",
@@ -22,7 +24,7 @@ const PENDING_EVALUATION_STATUSES = new Set([
 
 const COUNTABLE_PO_STATUSES = new Set(["ISSUED", "ACKNOWLEDGED", "DELIVERED"]);
 
-export function toNumber(value: unknown): number {
+export function toNumber(value: Decimalish): number {
   if (value == null) return 0;
   const n = Number(value);
   return Number.isFinite(n) ? n : 0;
@@ -79,10 +81,10 @@ export function periodDate(
 }
 
 export function resolveRfqBudgetAmount(rfq: {
-  budgetAmount?: unknown;
-  quotations?: Array<{ grandTotal: unknown }>;
-  bidRankings?: Array<{ quotedAmount: unknown }>;
-  awardedAmount?: unknown;
+  budgetAmount?: Decimalish | "";
+  quotations?: Array<{ grandTotal: Decimalish }>;
+  bidRankings?: Array<{ quotedAmount: Decimalish }>;
+  awardedAmount?: Decimalish;
 }) {
   if (rfq.budgetAmount != null && rfq.budgetAmount !== "") {
     return {
@@ -154,7 +156,7 @@ export function isCountablePo(status?: string | null) {
 export function rfqNeedsDecision(rfq: {
   status: string;
   rankingsApprovedAt?: Date | string | null;
-  bidRankings?: unknown[];
+  bidRankings?: unknown[] | null;
 }) {
   if (rfq.status === "AWARD_RECOMMENDATION") return true;
   return (
@@ -165,9 +167,9 @@ export function rfqNeedsDecision(rfq: {
 }
 
 export function estimateBudgetAmount(rfq: {
-  quotations?: Array<{ grandTotal: unknown }>;
-  bidRankings?: Array<{ quotedAmount: unknown }>;
-  awardedAmount?: unknown;
+  quotations?: Array<{ grandTotal: Decimalish }>;
+  bidRankings?: Array<{ quotedAmount: Decimalish }>;
+  awardedAmount?: Decimalish;
 }) {
   const quoteTotals = (rfq.quotations ?? []).map((q) => toNumber(q.grandTotal));
   const rankingTotals = (rfq.bidRankings ?? []).map((r) =>

@@ -12,6 +12,7 @@ import {
 import { userRepository } from "@/modules/shared/repositories/user.repository.mts";
 import { generateQuotationCode } from "@/modules/shared/lib/code-generators.mts";
 import { computeLineTotals } from "@/modules/shared/lib/quotation-math.mts";
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { priceRevisionRepository } from "@/modules/price-revision/repository.mts";
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
@@ -78,7 +79,16 @@ function assertQuotationEditable(
 async function resolveQuotationSubmissionAccess(
   rfqId: string,
   vendorId: string,
-  rfq: { status: string; submissionDeadline: Date | null; biddingTimer?: unknown },
+  rfq: {
+    status: string;
+    submissionDeadline: Date | null;
+    biddingTimer?: {
+      status: string;
+      startedAt: Date | null;
+      durationValue: number;
+      durationUnit: string;
+    } | null;
+  },
 ): Promise<"open" | "price_revision"> {
   const pending = await priceRevisionRepository.findPendingForVendor(
     rfqId,
@@ -94,7 +104,7 @@ async function resolveQuotationSubmissionAccess(
 
 function enrichQuotationLines(
   dtoLines: SubmitQuotationDtoType["lines"],
-  rfqLineItems: Array<{ id: string; quantity: unknown }>,
+  rfqLineItems: Array<{ id: string; quantity: Decimalish }>,
 ) {
   const qtyById = new Map(
     rfqLineItems.map((li) => [li.id, Number(li.quantity)]),
@@ -271,7 +281,7 @@ class QuotationService {
           rfq.rfqCode,
           actor.name,
           false,
-        );
+        ).catch(() => {});
 
         if (
           ["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(
@@ -298,27 +308,38 @@ class QuotationService {
       throw new AppError("Cannot revise a withdrawn quotation", 400);
     }
 
+    const wasDraft = existing.status === "DRAFT";
     const revised = await quotationRepository.revise(
       existing.id,
       existing.version,
       {
         lines: linesWithTotals,
         asDraft: dto.asDraft,
+        currentStatus: existing.status,
         ...terms,
         computedTotals: { subtotal, totalGst, grand },
       },
     );
 
     if (!dto.asDraft) {
-      activityFire(rfqId, `Quotation revised by ${actor.name}`, actor.name);
+      const firstSubmit = wasDraft;
+      activityFire(
+        rfqId,
+        firstSubmit
+          ? `Quotation received from ${actor.name}`
+          : `Quotation revised by ${actor.name}`,
+        actor.name,
+      );
       auditFire({
         entityType: "Quotation",
         entityId: revised.id,
-        action: "Quotation.Revised",
+        action: firstSubmit ? "Quotation.Submitted" : "Quotation.Revised",
         performedByUserId: actor.sub,
         rfqId,
         vendorId,
-        description: `v${revised.version} submitted — ₹${grand}`,
+        description: firstSubmit
+          ? `${revised.quotationCode} submitted — ₹${grand}`
+          : `v${revised.version} submitted — ₹${grand}`,
         ipAddress: ip,
       });
 
@@ -328,7 +349,9 @@ class QuotationService {
         await priceRevisionRepository.markCompleted(pendingRevision.id);
       }
 
-      void notifyBuyersOfQuotation(rfqId, rfq.rfqCode, actor.name, true);
+      void notifyBuyersOfQuotation(rfqId, rfq.rfqCode, actor.name, !firstSubmit).catch(
+        () => {},
+      );
 
       if (
         ["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(

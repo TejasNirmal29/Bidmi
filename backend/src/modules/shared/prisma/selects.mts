@@ -151,6 +151,7 @@ export const DOCUMENT_FILE_SELECT = {
   fileSizeBytes: true,
   mimeType: true,
   uploadedAt: true,
+  sendToVendor: true,
 } as const;
 
 export const NEGOTIATION_MESSAGE_SELECT = {
@@ -344,6 +345,7 @@ export const RFQ_DETAIL_SELECT = {
       netPayableAmount: true,
       status: true,
       issuedAt: true,
+      createdAt: true,
       vendor: { select: VENDOR_SUMMARY_SELECT },
       documents: {
         select: DOCUMENT_FILE_SELECT,

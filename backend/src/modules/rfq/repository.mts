@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma.mts";
 import { RfqStatus } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { defaultDocumentRequirements } from "@/constants/rfq-options.mts";
 import { RFQ_DETAIL_SELECT, TIMER_SELECT } from "@/modules/shared/prisma/selects.mts";
 import type {
@@ -26,17 +27,44 @@ const VENDOR_BIDDING_STATUSES: RfqStatus[] = [
 ];
 
 const SUBMITTED_QUOTATION_STATUSES = ["SUBMITTED", "REVISED"] as const;
+const MAX_INVITATION_ROUND = 20;
+
+function submittedQuoteForRound(
+  vendorId: string,
+  round: number,
+): Prisma.QuotationWhereInput {
+  return {
+    vendorId,
+    status: { in: [...SUBMITTED_QUOTATION_STATUSES] },
+    bidRoundNumber: round,
+  };
+}
+
+function noSubmittedQuoteInCurrentRound(vendorId: string): Prisma.RfqWhereInput {
+  const rounds = Array.from({ length: MAX_INVITATION_ROUND }, (_, i) => i + 1);
+  return {
+    OR: rounds.map((round) => ({
+      currentBidRound: round,
+      quotations: { none: submittedQuoteForRound(vendorId, round) },
+    })),
+  };
+}
+
+function submittedQuoteInCurrentRound(vendorId: string): Prisma.RfqWhereInput {
+  const rounds = Array.from({ length: MAX_INVITATION_ROUND }, (_, i) => i + 1);
+  return {
+    OR: rounds.map((round) => ({
+      currentBidRound: round,
+      quotations: { some: submittedQuoteForRound(vendorId, round) },
+    })),
+  };
+}
 
 function buildVendorInvitationWhere(
   vendorId: string,
   filter: VendorInvitationsQueryDtoType["filter"],
   search?: string,
 ): Prisma.RfqWhereInput {
-  const submittedQuotationWhere = {
-    vendorId,
-    status: { in: [...SUBMITTED_QUOTATION_STATUSES] },
-  };
-
   const andClauses: Prisma.RfqWhereInput[] = [
     {
       OR: [
@@ -56,17 +84,13 @@ function buildVendorInvitationWhere(
   } else if (filter === "pending") {
     andClauses.push(
       { status: { in: VENDOR_BIDDING_STATUSES } },
-      {
-        quotations: {
-          none: submittedQuotationWhere,
-        },
-      },
+      noSubmittedQuoteInCurrentRound(vendorId),
     );
   } else if (filter === "past") {
     andClauses.push({ status: { in: VENDOR_PAST_STATUSES } });
   } else if (filter === "quoted") {
     andClauses.push(
-      { quotations: { some: submittedQuotationWhere } },
+      submittedQuoteInCurrentRound(vendorId),
       { status: { notIn: VENDOR_PAST_STATUSES } },
     );
   }
@@ -154,11 +178,16 @@ function mapVendorInvitationRow(
     awardedVendorId: string | null;
     currentBidRound: number | null;
     leaderboardEnabled?: boolean;
-    biddingTimer: unknown;
+    biddingTimer: {
+      status?: string;
+      startedAt?: Date | null;
+      durationValue?: number;
+      durationUnit?: string;
+    } | null;
     invitedVendors: Array<{ invitedAt: Date | null }>;
     quotations: Array<{
       status: string;
-      grandTotal: unknown;
+      grandTotal: Decimalish;
       version: number;
       bidRoundNumber: number | null;
     }>;
@@ -166,7 +195,7 @@ function mapVendorInvitationRow(
       bidRoundNumber: number | null;
       rankPosition: number | null;
       rankLabel: string | null;
-      totalScore: unknown;
+      totalScore: Decimalish;
       status: string | null;
       publishedAt: Date | null;
       buyerRemarks: string | null;
@@ -183,17 +212,17 @@ function mapVendorInvitationRow(
   let vendorOutcome: string | undefined;
   if (r.awardedVendorId === vendorId) {
     vendorOutcome = "Awarded";
+  } else if (r.status === RfqStatus.CANCELLED) {
+    vendorOutcome = "Cancelled";
   } else if (VENDOR_PAST_STATUSES.includes(r.status)) {
     vendorOutcome = "Not Selected";
   }
 
   const round = r.currentBidRound ?? 1;
   const quotation =
-    r.quotations.find((q) => (q.bidRoundNumber ?? 1) === round) ??
-    r.quotations[0];
+    r.quotations.find((q) => (q.bidRoundNumber ?? 1) === round) ?? null;
   const ranking =
-    r.bidRankings.find((b) => (b.bidRoundNumber ?? 1) === round) ??
-    r.bidRankings[0];
+    r.bidRankings.find((b) => (b.bidRoundNumber ?? 1) === round) ?? null;
   const rankingsPublished = Boolean(
     r.leaderboardEnabled !== false &&
       (ranking?.publishedAt ||
@@ -206,6 +235,11 @@ function mapVendorInvitationRow(
           ] as RfqStatus[]
         ).includes(r.status)),
   );
+  const submittedThisRound = r.quotations.filter(
+    (q) =>
+      (q.bidRoundNumber ?? 1) === round &&
+      (q.status === "SUBMITTED" || q.status === "REVISED"),
+  ).length;
 
   return {
     rfqId: r.id,
@@ -230,13 +264,13 @@ function mapVendorInvitationRow(
     evaluationRank: rankingsPublished ? (ranking?.rankPosition ?? null) : null,
     evaluationRankLabel: rankingsPublished ? (ranking?.rankLabel ?? null) : null,
     evaluationTotalScore: rankingsPublished ? (ranking?.totalScore ?? null) : null,
-    evaluationStatus: ranking?.status ?? null,
+    evaluationStatus: rankingsPublished ? (ranking?.status ?? null) : null,
     rankingsPublished,
     buyerRemarks: rankingsPublished ? (ranking?.buyerRemarks ?? null) : null,
     responseSummary: showResponseSummary
       ? {
           invitedVendorCount: r._count.invitedVendors,
-          quotationsSubmittedCount: r._count.quotations,
+          quotationsSubmittedCount: submittedThisRound,
         }
       : undefined,
   };
@@ -588,20 +622,43 @@ export const rfqRepository = {
     });
   },
 
-  async open(id: string) {
+  async open(
+    id: string,
+    timer?: { durationValue: number; durationUnit: "HOURS" | "DAYS" },
+  ) {
     const now = new Date();
-    const [, updated] = await prisma.$transaction([
-      prisma.biddingTimer.updateMany({
-        where: { rfqId: id },
-        data: { status: "ACTIVE", startedAt: now },
-      }),
-      prisma.rfq.update({
+    return prisma.$transaction(async (tx) => {
+      if (timer) {
+        await tx.biddingTimer.upsert({
+          where: { rfqId: id },
+          create: {
+            rfqId: id,
+            startedAt: now,
+            durationValue: timer.durationValue,
+            durationUnit: timer.durationUnit,
+            status: "ACTIVE",
+          },
+          update: {
+            startedAt: now,
+            durationValue: timer.durationValue,
+            durationUnit: timer.durationUnit,
+            status: "ACTIVE",
+            closedAt: null,
+            pausedAt: null,
+          },
+        });
+      } else {
+        await tx.biddingTimer.updateMany({
+          where: { rfqId: id },
+          data: { status: "ACTIVE", startedAt: now },
+        });
+      }
+      return tx.rfq.update({
         where: { id },
         data: { status: "OPEN" },
         select: RFQ_DETAIL_SELECT,
-      }),
-    ]);
-    return updated;
+      });
+    });
   },
 
   async moveToEvaluation(id: string) {
@@ -881,6 +938,11 @@ export const rfqRepository = {
           closedAt: null,
           pausedAt: null,
         },
+      });
+
+      await tx.priceRevision.updateMany({
+        where: { rfqId, status: "PENDING" },
+        data: { status: "EXPIRED", respondedAt: now },
       });
     });
   },

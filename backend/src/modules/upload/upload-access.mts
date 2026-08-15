@@ -11,6 +11,10 @@ import {
 } from "@/modules/shared/lib/rfq-visibility.mts";
 import { resolveIsTechnicalForDocumentType } from "@/modules/quotation/quotation-document-compliance.mts";
 import { UPLOAD_BASE_DIR } from "@/middlewares/upload.mts";
+import {
+  isVendorVisiblePoDocument,
+} from "@/modules/purchase-order/documents.mts";
+import { isVendorVisiblePoStatus } from "@/modules/purchase-order/completeness.mts";
 
 const RFQ_ACCESS_SELECT = {
   id: true,
@@ -107,6 +111,25 @@ export async function assertUploadFileAccess(
     return;
   }
 
+  if (user.actorType === "BUYER") {
+    const branding = await prisma.platformConfig.findUnique({
+      where: { id: 1 },
+      select: {
+        companyLogoUrl: true,
+        poLetterheadUrl: true,
+        poFooterImageUrl: true,
+      },
+    });
+    const brandingUrls = [
+      branding?.companyLogoUrl,
+      branding?.poLetterheadUrl,
+      branding?.poFooterImageUrl,
+    ]
+      .filter((value): value is string => Boolean(value))
+      .map((value) => normalizeUploadUrl(value));
+    if (brandingUrls.includes(url)) return;
+  }
+
   const [rfqAttachment, quotationDoc, vendorDoc, poDoc, negotiationMsg] =
     await Promise.all([
       prisma.rfqAttachment.findFirst({
@@ -127,7 +150,11 @@ export async function assertUploadFileAccess(
       prisma.purchaseOrderDocument.findFirst({
         where: { fileUrl: url },
         select: {
-          purchaseOrder: { select: { rfqId: true, vendorId: true } },
+          documentType: true,
+          sendToVendor: true,
+          purchaseOrder: {
+            select: { rfqId: true, vendorId: true, status: true },
+          },
         },
       }),
       prisma.negotiationMessage.findFirst({
@@ -151,8 +178,10 @@ export async function assertUploadFileAccess(
     }
 
     if (poDoc?.purchaseOrder) {
+      if (!poDoc.purchaseOrder.rfqId) return;
       const rfq = await loadRfqForAccess(poDoc.purchaseOrder.rfqId);
       if (rfq) return;
+      return;
     }
 
     if (negotiationMsg?.negotiation) {
@@ -181,7 +210,16 @@ export async function assertUploadFileAccess(
 
     // Own vendor files only — never competitor quotation/PO/negotiation attachments.
     if (quotationDoc?.quotation?.vendorId === user.vendorId) return;
-    if (poDoc?.purchaseOrder?.vendorId === user.vendorId) return;
+    if (
+      poDoc?.purchaseOrder?.vendorId === user.vendorId &&
+      isVendorVisiblePoStatus(poDoc.purchaseOrder.status) &&
+      isVendorVisiblePoDocument({
+        documentType: poDoc.documentType,
+        sendToVendor: poDoc.sendToVendor,
+      })
+    ) {
+      return;
+    }
     if (negotiationMsg?.negotiation?.vendorId === user.vendorId) return;
 
     throw new AppError("Forbidden: file access denied", 403);

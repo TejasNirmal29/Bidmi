@@ -119,6 +119,30 @@ export async function downloadBuyerReportExport(params = {}) {
   });
 }
 
+export async function downloadPurchaseOrderPdf(id, fallbackFilename) {
+  const token = store.getState().auth?.accessToken;
+  try {
+    const response = await axios.get(
+      `${apiBaseUrl()}/bid/purchase-orders/${id}/export/pdf`,
+      {
+        responseType: "blob",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      },
+    );
+    const filename =
+      fallbackFilename ??
+      filenameFromResponse(response, `purchase-order-${id}.pdf`);
+    const blob = new Blob([response.data], {
+      type: response.headers["content-type"] ?? "application/pdf",
+    });
+    triggerDownload(blob, filename);
+    return filename;
+  } catch (error) {
+    const message = await parseBlobError(error);
+    throw new Error(message);
+  }
+}
+
 export async function downloadVendorReportExport(params = {}) {
   return downloadExcelExport("/bid/reports/vendor/export", {
     params,

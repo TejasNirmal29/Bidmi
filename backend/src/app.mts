@@ -36,6 +36,11 @@ const corsOrigin =
   process.env.CORS_ORIGIN ??
   (isRuntimeSecureEnv ? undefined : "http://localhost:5173");
 
+function redactAccessTokenInUrl(url?: string): string {
+  if (!url) return "";
+  return url.replace(/([?&]access_token=)[^&]*/gi, "$1[redacted]");
+}
+
 const app = express();
 const { PORT } = Appconfig;
 
@@ -62,7 +67,7 @@ app.use(
       req: (req: any) => ({
         id: req.id,
         method: req.method,
-        url: req.url,
+        url: redactAccessTokenInUrl(req.url),
         ip: req.remoteAddress,
       }),
       res: (res: any) => ({
@@ -73,6 +78,7 @@ app.use(
       paths: [
         "req.headers.authorization",
         "req.headers.cookie",
+        "req.query.access_token",
         "req.body.password",
         "req.body.oldPassword",
         "req.body.token",
@@ -86,9 +92,9 @@ app.use(
     }),
 
     customSuccessMessage: (req: any, res: any) =>
-      `${req.method} ${req.url} → ${res.statusCode}`,
+      `${req.method} ${redactAccessTokenInUrl(req.url)} → ${res.statusCode}`,
     customErrorMessage: (req: any, res: any) =>
-      `${req.method} ${req.url} → ${res.statusCode} FAILED`,
+      `${req.method} ${redactAccessTokenInUrl(req.url)} → ${res.statusCode} FAILED`,
   }),
 );
 

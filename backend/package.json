@@ -5,8 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node23 --packages=external --sourcemap --outfile=dist/index.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node23 --packages=external --outfile=dist/seed.mjs",
-    "build:production": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node23 --packages=external --minify --outfile=dist/index.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node23 --packages=external --minify --outfile=dist/seed.mjs",
+    "build": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node22 --packages=external --sourcemap --outfile=dist/index.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/seed.mjs",
+    "build:production": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node22 --packages=external --minify --outfile=dist/index.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node22 --packages=external --minify --outfile=dist/seed.mjs",
     "typecheck": "tsc --noEmit",
     "dev": "nodemon",
     "start": "node dist/index.mjs",

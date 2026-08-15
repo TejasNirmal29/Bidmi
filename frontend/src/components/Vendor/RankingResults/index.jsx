@@ -49,13 +49,20 @@ export default function VendorRankingResults({ rfqId, compact = false }) {
   const published = Boolean(data?.rankingsPublishedAt || result?.publishedAt);
   const hasFinalOutcome =
     published ||
-    ["AWARDED", "CLOSED"].includes(data?.rfqStatus ?? "") ||
-    ["AWARDED", "NOT_SELECTED", "REJECTED", "DISQUALIFIED"].includes(
-      data?.evaluationStatus ?? "",
-    ) ||
-    ["Awarded", "Not Selected", "Rejected", "Disqualified"].includes(
+    ["Awarded", "Not Selected", "Rejected", "Disqualified", "Cancelled"].includes(
       data?.awardStatus ?? "",
     );
+
+  if (data?.awardStatus === "Cancelled") {
+    return (
+      <Card style={{ borderRadius: 12 }}>
+        <EmptyState
+          title="RFQ cancelled"
+          description="This RFQ was cancelled. It is not a lost evaluation."
+        />
+      </Card>
+    );
+  }
 
   if (!hasFinalOutcome) {
     return (

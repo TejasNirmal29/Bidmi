@@ -64,8 +64,8 @@ export const BID_FLOW_STEPS = [
   },
   {
     key: "CONTRACTING",
-    title: "Create & Send POs",
-    description: "Generate and issue purchase orders",
+    title: "Purchase orders",
+    description: "Draft, approve, then send to vendor",
     statuses: ["CONTRACTING"],
   },
   {
@@ -124,7 +124,6 @@ export const REOPEN_BIDDING_FROM = [
   "AWARDED",
   "AWARD_RECOMMENDATION",
   "FINAL_EVALUATION",
-  "PUBLISHED",
 ];
 
 export function canReopenBidding(status) {
@@ -217,20 +216,35 @@ export function getBidFlowGuidance({
       title: "Next: Award",
       description:
         status === "AWARD_RECOMMENDATION"
-          ? `Rankings are approved.${l1Hint} Award the winner, then create and send the PO.`
+          ? `Rankings are approved.${l1Hint} Award the winner, then create a draft purchase order.`
           : `Rank, negotiate if needed, then award a vendor.${l1Hint}`,
     };
   }
 
   if (canCreateAndSendPos) {
+    const poStatus = draftPurchaseOrder?.status;
+    if (poStatus === "PENDING_APPROVAL") {
+      return {
+        type: "warning",
+        title: "Next: Approve the PO",
+        description: `PO ${draftPurchaseOrder.poCode} is waiting for internal approval. You can still edit or reject it. The vendor is not notified until you send it.`,
+      };
+    }
+    if (poStatus === "APPROVED") {
+      return {
+        type: "success",
+        title: "Next: Send to vendor",
+        description: `PO ${draftPurchaseOrder.poCode} is ready. You can still edit or reject it, or confirm Send to vendor. Nothing is sent until you confirm.`,
+      };
+    }
     return {
       type: draftPurchaseOrder ? "warning" : "success",
-      title: "Next: Create & Send POs",
+      title: draftPurchaseOrder ? "Next: Complete the PO" : "Next: Create PO",
       description: draftPurchaseOrder
-        ? `Draft PO ${draftPurchaseOrder.poCode} is ready. Send it to notify the vendor.`
+        ? `PO ${draftPurchaseOrder.poCode} is a draft. Complete missing information and submit for approval. The vendor is not notified until you send it.`
         : `${
             rfq.awardedVendor?.tradingName ?? "The selected vendor"
-          } has been awarded. Create and send the purchase order.`,
+          } has been awarded. Create a draft purchase order from the winning bid. Do not send until it is approved.`,
     };
   }
 

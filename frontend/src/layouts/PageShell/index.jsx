@@ -11,6 +11,7 @@ export default function PageShell({
   subtitle,
   backPath,
   breadcrumbs = [],
+  extra,
   children,
 }) {
   const navigate = useNavigate();
@@ -39,7 +40,7 @@ export default function PageShell({
         {breadcrumbItems.length > 0 && (
           <Breadcrumb items={breadcrumbItems} style={{ marginBottom: 8 }} />
         )}
-        <Flex align="center" gap={16}>
+        <Flex align="center" gap={16} wrap="wrap">
           {/* --- Back Button --- */}
           {backPath && (
             <Button
@@ -56,7 +57,7 @@ export default function PageShell({
             />
           )}
 
-          <Flex vertical style={{ flex: 1 }}>
+          <Flex vertical style={{ flex: 1, minWidth: 180 }}>
         
 
             <Title
@@ -82,6 +83,7 @@ export default function PageShell({
               </Text>
             )}
           </Flex>
+          {extra ? <div style={{ marginLeft: "auto" }}>{extra}</div> : null}
         </Flex>
       </Flex>
 

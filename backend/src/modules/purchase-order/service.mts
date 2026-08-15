@@ -3,6 +3,8 @@ import type { JWTPayload } from "@/modules/auth/interface.mts";
 import {
   assertBuyer,
   assertBuyerCanAward,
+  assertBuyerCanWrite,
+  assertAdmin,
   assertVendor,
 } from "@/modules/shared/lib/guards.mts";
 import {
@@ -13,18 +15,161 @@ import {
 import { generatePoCode } from "@/modules/shared/lib/code-generators.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { userRepository } from "@/modules/shared/repositories/user.repository.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
+import { rfqRealtimeFire } from "@/modules/shared/lib/realtime-events.mts";
+import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { syncBidRoundForRfqStatus } from "@/modules/rfq/bid-round-analytics.mts";
 import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
+import { computeLineTotals } from "@/modules/shared/lib/quotation-math.mts";
+import { pickSubmittedQuotationForVendor } from "@/modules/shared/lib/rfq-visibility.mts";
+import MailService from "@/utils/mailer.mts";
+import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { purchaseOrderRepository } from "./repository.mts";
+import type { PurchaseOrderDetail } from "./repository.mts";
+import { resolvePoAddresses } from "./addresses.mts";
+import {
+  generatePurchaseOrderPdf,
+  persistGeneratedPoPdf,
+  poPdfFilename,
+  readUploadFile,
+  ORIGINAL_PO_DOC_TYPE,
+} from "./pdf.mts";
 import type {
   GeneratePurchaseOrderDtoType,
+  UpdatePurchaseOrderDtoType,
   AcknowledgePurchaseOrderDtoType,
   MarkDeliveredDtoType,
   AddPoDocumentDtoType,
+  UpdatePoDocumentDtoType,
+  CreateLegacyPurchaseOrderDtoType,
+  IssuePurchaseOrderDtoType,
+  RejectPurchaseOrderDtoType,
+  AmendPurchaseOrderDtoType,
 } from "./dto.mts";
+import {
+  missingPoInformation,
+  approvalRequiredForAmount,
+  isVendorVisiblePoStatus,
+  isEditablePoStatus,
+} from "./completeness.mts";
+import { resolvePoTerms } from "./terms.mts";
+import {
+  allowedUploadTypes,
+  defaultSendToVendor,
+  isOfficialPoDocument,
+  isVendorVisiblePoDocument,
+} from "./documents.mts";
+
+function portalOrigin(): string {
+  return (
+    process.env.VENDOR_PORTAL_URL?.replace(/\/vendor\/?$/, "") ??
+    process.env.FRONTEND_URL ??
+    "http://localhost:5173"
+  );
+}
+
+function formatAmount(amount: number, currency = "INR"): string {
+  try {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 2,
+    }).format(amount);
+  } catch {
+    return `${currency} ${amount}`;
+  }
+}
+
+function vendorVisibleDocuments<
+  T extends { documentType?: string | null; sendToVendor?: boolean | null },
+>(documents: T[]): T[] {
+  return documents.filter((doc) => isVendorVisiblePoDocument(doc));
+}
+
+function forActor(po: PurchaseOrderDetail, actor: JWTPayload): PurchaseOrderDetail {
+  if (actor.actorType === "VENDOR") {
+    const { internalNotes: _hidden, documents, ...rest } = po;
+    return { ...rest, documents: vendorVisibleDocuments(documents), internalNotes: null };
+  }
+  return po;
+}
+
+async function stampTermsIfEmpty<T extends {
+  id: string;
+  termsAndConditions?: string | null;
+}>(po: T, defaultTerms?: string | null): Promise<T> {
+  const next = resolvePoTerms(po.termsAndConditions, defaultTerms);
+  if ((po.termsAndConditions ?? "").trim()) return po;
+  await purchaseOrderRepository.updateDraft(po.id, {
+    termsAndConditions: next,
+  });
+  return { ...po, termsAndConditions: next };
+}
+
+function decorateLineItems(po: PurchaseOrderDetail): PurchaseOrderDetail {
+  return {
+    ...po,
+    lineItems: po.lineItems.map((line) => ({
+      ...line,
+      itemDescription: line.itemDescription ?? line.rfqLineItem?.description ?? null,
+    })),
+  };
+}
+
+function decoratePo(
+  po: PurchaseOrderDetail | null,
+  actor: JWTPayload,
+  config?: {
+    poRequireApproval?: boolean | null;
+    poApprovalThreshold?: Decimalish;
+    poDefaultTerms?: string | null;
+  } | null,
+) {
+  if (!po) return po;
+  const visible = forActor(decorateLineItems(po), actor);
+  const defaultTerms = resolvePoTerms(null, config?.poDefaultTerms);
+  const termsAndConditions = resolvePoTerms(
+    visible.termsAndConditions,
+    defaultTerms,
+  );
+  if (actor.actorType === "VENDOR") {
+    return { ...visible, termsAndConditions };
+  }
+
+  const missing = missingPoInformation({
+    ...po,
+    termsAndConditions,
+  });
+  const amount = Number(po.netPayableAmount ?? 0);
+  const isAdmin = actor.buyerPermission === "PROCUREMENT_ADMIN";
+  const status = String(po.status ?? "");
+  return {
+    ...visible,
+    termsAndConditions,
+    defaultTerms,
+    missingInformation: missing,
+    workflow: {
+      canEdit: isEditablePoStatus(status) && isAdmin,
+      canSubmit: status === "DRAFT" && isAdmin,
+      canApprove: status === "PENDING_APPROVAL" && isAdmin,
+      canReject:
+        isAdmin && (status === "PENDING_APPROVAL" || status === "APPROVED"),
+      canSend:
+        isAdmin &&
+        missing.length === 0 &&
+        (status === "APPROVED" ||
+          (status === "DRAFT" && !approvalRequiredForAmount(amount, config))),
+      canAmend:
+        (status === "ISSUED" || status === "ACKNOWLEDGED") && isAdmin,
+      approvalRequired: approvalRequiredForAmount(amount, config),
+      complete: missing.length === 0,
+    },
+  };
+}
 
 class PurchaseOrderService {
   async generatePurchaseOrder(
@@ -38,7 +183,7 @@ class PurchaseOrderService {
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (!["AWARDED", "CONTRACTING"].includes(rfq.status)) {
       throw new AppError(
-        `Purchase orders can only be generated after award (current status: ${rfq.status}). Award the vendor first, then create and send the PO.`,
+        `Purchase orders can only be generated after award (current status: ${rfq.status}). Award the vendor first, then create a draft PO.`,
         400,
       );
     }
@@ -46,19 +191,21 @@ class PurchaseOrderService {
       throw new AppError("RFQ has no awarded vendor", 400);
 
     const existingPos = await purchaseOrderRepository.findByRfq(rfqId);
-    const activePos = existingPos.filter((po) => po.status !== "CANCELLED");
+    const activePos = existingPos.filter(
+      (po: { status: string }) =>
+        po.status !== "CANCELLED" && po.status !== "SUPERSEDED",
+    );
     if (activePos.length > 0) {
       throw new AppError(
-        "A purchase order already exists for this RFQ. Send or cancel the existing PO before generating another.",
+        "A purchase order already exists for this RFQ. Open the existing PO to edit, submit, or send it. After it is sent, create a revision instead of a new PO.",
         409,
       );
     }
 
-    // Build PO line items from the awarded vendor's submitted quotation
-    const awardedQuotation = rfq.quotations.find(
-      (q) =>
-        q.vendorId === rfq.awardedVendorId &&
-        (q.status === "SUBMITTED" || q.status === "REVISED"),
+    const awardedQuotation = pickSubmittedQuotationForVendor(
+      rfq.quotations,
+      rfq.awardedVendorId,
+      rfq.currentBidRound,
     );
     if (!awardedQuotation) {
       throw new AppError(
@@ -67,21 +214,27 @@ class PurchaseOrderService {
       );
     }
 
-    // Fetch full quotation details for line items
     const fullQuotation = await quotationRepository.findById(
       awardedQuotation.id,
     );
     if (!fullQuotation) throw new AppError("Quotation data not found", 400);
 
     const poCode = await generatePoCode();
+    const config = await platformConfigRepository.get();
+    const addresses = resolvePoAddresses(dto, {
+      companyName: config?.companyName,
+      deliveryLocation: rfq.deliveryLocation,
+    });
 
     const lineItems = fullQuotation.lines.map((l) => ({
       rfqLineItemId: l.rfqLineItemId,
       itemName: l.rfqLineItem.name,
+      itemDescription: l.rfqLineItem.description?.trim() || undefined,
       quantity: Number(l.quantity),
       uom: l.rfqLineItem.uom,
       unitPrice: Number(l.unitPrice),
       gstPercent: Number(l.gstPercent),
+      discountPercent: Number(l.discountPercent ?? 0),
       lineTotal: Number(l.lineTotal),
       warrantyMonths: l.warrantyMonths ?? undefined,
     }));
@@ -98,17 +251,42 @@ class PurchaseOrderService {
       poCode,
       rfqId,
       vendorId: rfq.awardedVendorId,
+      origin: "LIVE" as const,
       subtotalAmount,
       totalGstAmount,
       netPayableAmount,
       paymentTerms: dto.paymentTerms ?? fullQuotation.paymentTerms ?? undefined,
-      deliveryTerms: dto.deliveryTerms,
-      internalNotes: dto.internalNotes,
-      expectedDeliveryDate: dto.expectedDeliveryDate,
+      deliveryTerms:
+        dto.deliveryTerms ??
+        (fullQuotation.deliveryLeadDays
+          ? `Delivery within ${fullQuotation.deliveryLeadDays} day(s)`
+          : undefined),
+      termsAndConditions: resolvePoTerms(
+        dto.termsAndConditions,
+        config?.poDefaultTerms,
+      ),
+      internalNotes: dto.internalNotes ?? undefined,
+      expectedDeliveryDate: dto.expectedDeliveryDate ?? rfq.expectedDelivery ?? undefined,
+      validUntil: dto.validUntil ?? fullQuotation.quoteValidUntil ?? undefined,
+      ...addresses,
       lineItems,
     };
 
     const po = await prisma.$transaction(async (tx) => {
+      const active = await tx.purchaseOrder.findFirst({
+        where: {
+          rfqId,
+          origin: "LIVE",
+          status: { notIn: ["CANCELLED", "SUPERSEDED"] },
+        },
+        select: { id: true },
+      });
+      if (active) {
+        throw new AppError(
+          "A purchase order already exists for this RFQ. Open the existing PO to edit, submit, or send it. After it is sent, create a revision instead of a new PO.",
+          409,
+        );
+      }
       const created = await purchaseOrderRepository.create(poPayload, tx);
       if (rfq.status !== "CONTRACTING") {
         await tx.rfq.update({
@@ -140,35 +318,509 @@ class PurchaseOrderService {
       ipAddress: ip,
     });
 
-    return po;
+    return decoratePo(
+      po,
+      actor,
+      config,
+    );
+  }
+
+  async createLegacyPurchaseOrder(
+    dto: CreateLegacyPurchaseOrderDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertBuyerCanAward(actor);
+    const vendor = await vendorRepository.findById(dto.vendorId);
+    if (!vendor) throw new AppError("Vendor not found", 404);
+
+    const poCode = dto.poCode?.trim() || (await generatePoCode());
+    if (dto.poCode?.trim()) {
+      const clash = await purchaseOrderRepository.findByPoCode(poCode);
+      if (clash) throw new AppError("A purchase order with this number already exists", 409);
+    }
+
+    const config = await platformConfigRepository.get();
+    const addresses = resolvePoAddresses(dto, {
+      companyName: config?.companyName,
+    });
+    const subtotalAmount = dto.subtotalAmount ?? dto.netPayableAmount;
+    const totalGstAmount = dto.totalGstAmount ?? 0;
+    const po = await purchaseOrderRepository.create({
+      poCode,
+      vendorId: dto.vendorId,
+      origin: "LEGACY",
+      status: "DRAFT",
+      subtotalAmount,
+      totalGstAmount,
+      netPayableAmount: dto.netPayableAmount,
+      paymentTerms: dto.paymentTerms,
+      deliveryTerms: dto.deliveryTerms,
+      termsAndConditions: resolvePoTerms(
+        dto.termsAndConditions,
+        config?.poDefaultTerms,
+      ),
+      internalNotes: dto.internalNotes,
+      expectedDeliveryDate: dto.expectedDeliveryDate,
+      ...addresses,
+      lineItems: [],
+    });
+
+    await purchaseOrderRepository.addDocument(po.id, {
+      documentType: ORIGINAL_PO_DOC_TYPE,
+      displayName: dto.displayName,
+      fileUrl: dto.fileUrl,
+      fileSizeBytes: dto.fileSizeBytes,
+      mimeType: dto.mimeType,
+      uploadedByUserId: actor.sub,
+      sendToVendor: true,
+    });
+
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: po.id,
+      action: "PurchaseOrder.LegacyFiled",
+      performedByUserId: actor.sub,
+      vendorId: dto.vendorId,
+      description: `${poCode} filed as a draft old purchase order`,
+      ipAddress: ip,
+    });
+
+    const saved = await purchaseOrderRepository.findById(po.id);
+    return decoratePo(saved, actor, config);
+  }
+
+  async listBuyerPurchaseOrders(actor: JWTPayload, origin?: "LIVE" | "LEGACY") {
+    assertBuyer(actor);
+    return purchaseOrderRepository.findAllForBuyer(origin);
   }
 
   async getPurchaseOrder(id: string, actor: JWTPayload) {
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
     if (actor.actorType === "VENDOR") {
-      if (po.vendorId !== actor.vendorId || po.status === "DRAFT") {
+      if (po.vendorId !== actor.vendorId || !isVendorVisiblePoStatus(po.status)) {
         throw new AppError("Forbidden", 403);
       }
+      const config = await platformConfigRepository.get();
+      return decoratePo(po, actor, config);
     }
-    return po;
+    assertBuyer(actor);
+    const config = await platformConfigRepository.get();
+    return decoratePo(po, actor, config);
   }
 
-  async issuePurchaseOrder(id: string, actor: JWTPayload, ip?: string) {
+  async exportPdf(id: string, actor: JWTPayload) {
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (actor.actorType === "VENDOR") {
+      if (po.vendorId !== actor.vendorId || !isVendorVisiblePoStatus(po.status)) {
+        throw new AppError("Forbidden", 403);
+      }
+    } else {
+      assertBuyer(actor);
+    }
+
+    if (po.origin === "LEGACY") {
+      const original =
+        po.documents.find((doc) => doc.documentType === ORIGINAL_PO_DOC_TYPE) ??
+        po.documents[0];
+      const uploaded = readUploadFile(original?.fileUrl);
+      if (uploaded) {
+        return {
+          buffer: uploaded.buffer,
+          filename: original?.displayName || uploaded.filename,
+          mimeType: original?.mimeType || "application/octet-stream",
+        };
+      }
+    }
+
+    const buffer = await generatePurchaseOrderPdf(po);
+    return {
+      buffer,
+      filename: poPdfFilename(po.poCode),
+      mimeType: "application/pdf",
+    };
+  }
+
+  async updatePurchaseOrder(
+    id: string,
+    dto: UpdatePurchaseOrderDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-    if (po.status !== "DRAFT")
-      throw new AppError("Only DRAFT purchase orders can be issued", 400);
+    if (!isEditablePoStatus(po.status)) {
+      throw new AppError(
+        po.status === "PENDING_APPROVAL"
+          ? "This purchase order is in review. Reject it to draft if you need to edit Terms of Purchase."
+          : "This purchase order has been sent and cannot be edited. Create a revision instead.",
+        400,
+      );
+    }
 
-    const updated = await purchaseOrderRepository.issue(id);
+    const config = await platformConfigRepository.get();
+    const addresses = resolvePoAddresses(
+      { ...po, ...dto },
+      {
+        companyName: po.billingCompanyName,
+        deliveryLocation: po.rfq?.deliveryLocation,
+      },
+    );
+
+    const nextTerms = resolvePoTerms(
+      dto.termsAndConditions === undefined
+        ? po.termsAndConditions
+        : dto.termsAndConditions,
+      config?.poDefaultTerms,
+    );
+    const termsChanged =
+      dto.termsAndConditions !== undefined &&
+      nextTerms !== resolvePoTerms(po.termsAndConditions, config?.poDefaultTerms);
+
+    const header = await purchaseOrderRepository.updateDraft(id, {
+      paymentTerms: dto.paymentTerms ?? po.paymentTerms ?? undefined,
+      deliveryTerms: dto.deliveryTerms ?? po.deliveryTerms ?? undefined,
+      termsAndConditions: nextTerms,
+      internalNotes: dto.internalNotes ?? po.internalNotes ?? undefined,
+      expectedDeliveryDate:
+        dto.expectedDeliveryDate === undefined
+          ? (po.expectedDeliveryDate ?? undefined)
+          : dto.expectedDeliveryDate,
+      validUntil:
+        dto.validUntil === undefined
+          ? (po.validUntil ?? undefined)
+          : dto.validUntil,
+      rejectionReason: null,
+      ...addresses,
+    });
+
+    let updated = header;
+    if (dto.lineItems) {
+      const existing = po.lineItems ?? [];
+      if (dto.lineItems.length !== existing.length) {
+        throw new AppError(
+          "Line items cannot be added or removed. Product name and price stay as awarded.",
+          400,
+        );
+      }
+      const existingById = new Map(existing.map((line) => [line.id, line]));
+
+      const lockedLines = dto.lineItems.map((line) => {
+        const current =
+          (line.id ? existingById.get(line.id) : undefined) ??
+          existing.find((row) => row.rfqLineItemId && row.rfqLineItemId === line.rfqLineItemId);
+        if (!current) {
+          throw new AppError("Line items cannot be added or removed", 400);
+        }
+        return {
+          rfqLineItemId: current.rfqLineItemId ?? undefined,
+          itemName: current.itemName,
+          itemDescription:
+            current.itemDescription ??
+            current.rfqLineItem?.description ??
+            undefined,
+          quantity: line.quantity,
+          uom: current.uom,
+          unitPrice: Number(current.unitPrice),
+          gstPercent: line.gstPercent,
+          discountPercent: line.discountPercent ?? 0,
+          warrantyMonths: line.warrantyMonths ?? current.warrantyMonths ?? undefined,
+        };
+      });
+
+      const totals = computeLineTotals(
+        lockedLines.map((line) => ({
+          rfqLineItemId: line.rfqLineItemId ?? "",
+          quantity: line.quantity,
+          unitPrice: line.unitPrice,
+          gstPercent: line.gstPercent,
+          discountPercent: line.discountPercent ?? 0,
+        })),
+      );
+      updated = await purchaseOrderRepository.replaceLineItems(
+        id,
+        lockedLines.map((line, index) => ({
+          ...line,
+          lineTotal: totals.linesWithTotals[index]?.lineTotal ?? 0,
+        })),
+        {
+          subtotalAmount: totals.subtotal,
+          totalGstAmount: totals.totalGst,
+          netPayableAmount: totals.grand,
+        },
+      );
+    }
+
+    const amountChanged =
+      Number(updated.netPayableAmount) !== Number(po.netPayableAmount);
+    if (
+      po.status === "APPROVED" &&
+      (amountChanged || termsChanged) &&
+      approvalRequiredForAmount(Number(updated.netPayableAmount), config)
+    ) {
+      updated = await purchaseOrderRepository.updateStatus(
+        id,
+        {
+          status: "DRAFT",
+          submittedAt: null,
+          approvedAt: null,
+          approvedByUserId: null,
+        },
+        "APPROVED",
+      ) ?? updated;
+    }
+
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: id,
+      action: "PurchaseOrder.Updated",
+      performedByUserId: actor.sub,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      ipAddress: ip,
+    });
+
+    return decoratePo(
+      updated,
+      actor,
+      config,
+    );
+  }
+
+  async submitForApproval(id: string, actor: JWTPayload, ip?: string) {
+    assertBuyerCanAward(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (po.status !== "DRAFT") {
+      throw new AppError("Only DRAFT purchase orders can be submitted for approval", 400);
+    }
+    const config = await platformConfigRepository.get();
+    const ready = await stampTermsIfEmpty(po, config?.poDefaultTerms);
+    const missing = missingPoInformation(ready);
+    if (missing.length) {
+      throw new AppError(
+        `Complete missing information before submitting: ${missing.map((item) => item.label).join("; ")}`,
+        400,
+      );
+    }
+
+    const needsApproval = approvalRequiredForAmount(
+      Number(ready.netPayableAmount),
+      config,
+    );
+    const nextStatus = needsApproval ? "PENDING_APPROVAL" : "APPROVED";
+    const updated = await purchaseOrderRepository.updateStatus(
+      id,
+      {
+        status: nextStatus,
+        submittedAt: new Date(),
+        approvedAt: needsApproval ? null : new Date(),
+        approvedByUserId: needsApproval ? null : actor.sub,
+        rejectionReason: null,
+      },
+      "DRAFT",
+    );
+    if (!updated) {
+      throw new AppError("This purchase order is no longer a draft", 409);
+    }
+
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: id,
+      action: needsApproval
+        ? "PurchaseOrder.SubmittedForApproval"
+        : "PurchaseOrder.Approved",
+      performedByUserId: actor.sub,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      description: needsApproval
+        ? "Submitted for internal approval"
+        : "Auto-approved under the organization threshold",
+      ipAddress: ip,
+    });
+
+    return decoratePo(
+      updated,
+      actor,
+      config,
+    );
+  }
+
+  async approvePurchaseOrder(id: string, actor: JWTPayload, ip?: string) {
+    assertAdmin(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (po.status !== "PENDING_APPROVAL") {
+      throw new AppError("Only POs pending approval can be approved", 400);
+    }
+    const missing = missingPoInformation(po);
+    if (missing.length) {
+      throw new AppError(
+        `Complete missing information before approval: ${missing.map((item) => item.label).join("; ")}`,
+        400,
+      );
+    }
+
+    const updated = await purchaseOrderRepository.updateStatus(
+      id,
+      {
+        status: "APPROVED",
+        approvedAt: new Date(),
+        approvedByUserId: actor.sub,
+        rejectionReason: null,
+      },
+      "PENDING_APPROVAL",
+    );
+    if (!updated) {
+      throw new AppError("This purchase order is no longer pending approval", 409);
+    }
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: id,
+      action: "PurchaseOrder.Approved",
+      performedByUserId: actor.sub,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      ipAddress: ip,
+    });
+    const config = await platformConfigRepository.get();
+    return decoratePo(
+      updated,
+      actor,
+      config,
+    );
+  }
+
+  async rejectPurchaseOrder(
+    id: string,
+    dto: RejectPurchaseOrderDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertAdmin(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (po.status !== "PENDING_APPROVAL" && po.status !== "APPROVED") {
+      throw new AppError(
+        "Only unsent purchase orders in review or ready can be rejected",
+        400,
+      );
+    }
+
+    const updated = await purchaseOrderRepository.updateStatus(
+      id,
+      {
+        status: "DRAFT",
+        submittedAt: null,
+        approvedAt: null,
+        approvedByUserId: null,
+        rejectionReason: dto.reason,
+      },
+      ["PENDING_APPROVAL", "APPROVED"],
+    );
+    if (!updated) {
+      throw new AppError("This purchase order can no longer be rejected", 409);
+    }
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: id,
+      action: "PurchaseOrder.Rejected",
+      performedByUserId: actor.sub,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      description: dto.reason,
+      ipAddress: ip,
+    });
+    const config = await platformConfigRepository.get();
+    return decoratePo(
+      updated,
+      actor,
+      config,
+    );
+  }
+
+  async issuePurchaseOrder(
+    id: string,
+    dto: IssuePurchaseOrderDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertBuyerCanAward(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (po.status !== "APPROVED") {
+      throw new AppError(
+        "Send to vendor is only available after the purchase order is approved",
+        400,
+      );
+    }
+    if (dto.confirm !== true) {
+      throw new AppError("Confirm send to vendor before issuing the purchase order", 400);
+    }
+    const config = await platformConfigRepository.get();
+    const ready = await stampTermsIfEmpty(po, config?.poDefaultTerms);
+    const missing = missingPoInformation(ready);
+    if (missing.length) {
+      throw new AppError(
+        `Complete missing information before sending: ${missing.map((item) => item.label).join("; ")}`,
+        400,
+      );
+    }
+
+    const amount = Number(ready.netPayableAmount);
+    const updated = await purchaseOrderRepository.issueApprovedWithVendorStats(
+      id,
+      po.vendorId,
+      amount,
+      po.parentPoId,
+    );
+    if (!updated) {
+      throw new AppError("This purchase order was already sent or is no longer approved", 409);
+    }
+
+    let pdfAttachment:
+      | { filename: string; content: Buffer; contentType: string }
+      | undefined;
+    try {
+      if (po.origin === "LEGACY") {
+        const original =
+          po.documents.find((doc) => doc.documentType === ORIGINAL_PO_DOC_TYPE) ??
+          po.documents[0];
+        const uploaded = readUploadFile(original?.fileUrl);
+        if (uploaded) {
+          pdfAttachment = {
+            filename: original?.displayName || uploaded.filename,
+            content: uploaded.buffer,
+            contentType: original?.mimeType || "application/octet-stream",
+          };
+        }
+      } else {
+        const buffer = await generatePurchaseOrderPdf(updated);
+        const stored = await persistGeneratedPoPdf({
+          purchaseOrderId: id,
+          poCode: po.poCode,
+          buffer,
+          uploadedByUserId: actor.sub,
+        });
+        pdfAttachment = {
+          filename: stored.filename,
+          content: buffer,
+          contentType: "application/pdf",
+        };
+      }
+    } catch (err) {
+      console.error("[po] Failed to attach purchase order file", err);
+    }
 
     auditFire({
       entityType: "PurchaseOrder",
       entityId: id,
       action: "PurchaseOrder.Issued",
       performedByUserId: actor.sub,
-      rfqId: po.rfqId,
+      rfqId: po.rfqId ?? undefined,
       vendorId: po.vendorId,
       ipAddress: ip,
     });
@@ -183,28 +835,166 @@ class PurchaseOrderService {
       actionUrl: `/vendor/purchase-orders/${id}`,
     });
 
-    return updated;
+    let emailSent = false;
+    const to = po.vendor?.primaryEmail;
+    if (to) {
+      try {
+        const cc = po.vendor.secondaryEmail
+          ? [po.vendor.secondaryEmail]
+          : undefined;
+        await MailService.sendPurchaseOrderIssuedEmail({
+          to,
+          cc,
+          vendorName: po.vendor.tradingName ?? "Vendor",
+          poCode: po.poCode,
+          rfqCode: po.rfq?.rfqCode ?? "",
+          rfqTitle: po.rfq?.title ?? "",
+          amountLabel: formatAmount(amount, po.rfq?.currency ?? "INR"),
+          portalUrl: `${portalOrigin()}/vendor/purchase-orders/${id}`,
+          attachments: pdfAttachment ? [pdfAttachment] : undefined,
+        });
+        emailSent = true;
+      } catch (err) {
+        console.error("[mail] Failed to send purchase order email", err);
+      }
+    }
+
+    const issued = await purchaseOrderRepository.findById(id);
+    if (po.rfqId) {
+      rfqRealtimeFire(SOCKET_EVENTS.RFQ_UPDATED, { rfqId: po.rfqId });
+    }
+    return {
+      ...decoratePo(issued, actor, config),
+      emailSent,
+    };
+  }
+
+  async amendPurchaseOrder(
+    id: string,
+    dto: AmendPurchaseOrderDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    assertBuyerCanAward(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (!["ISSUED", "ACKNOWLEDGED"].includes(po.status)) {
+      throw new AppError(
+        "Revisions can only be created from a sent purchase order",
+        400,
+      );
+    }
+    const openChild = await purchaseOrderRepository.findOpenChild(id);
+    if (openChild) {
+      throw new AppError(
+        `A revision already exists (${openChild.poCode}). Open that draft instead of creating another.`,
+        409,
+      );
+    }
+
+    const revisionNumber = (po.revisionNumber ?? 1) + 1;
+    const poCode = `${po.poCode.replace(/\/R\d+$/, "")}/R${revisionNumber}`.slice(
+      0,
+      40,
+    );
+    const clash = await purchaseOrderRepository.findByPoCode(poCode);
+    const nextCode = clash ? await generatePoCode() : poCode;
+    const config = await platformConfigRepository.get();
+
+    const created = await purchaseOrderRepository.create({
+      poCode: nextCode,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      origin: po.origin === "LEGACY" ? "LEGACY" : "LIVE",
+      status: "DRAFT",
+      parentPoId: id,
+      revisionNumber,
+      amendmentReason: dto.reason,
+      subtotalAmount: Number(po.subtotalAmount),
+      totalGstAmount: Number(po.totalGstAmount),
+      netPayableAmount: Number(po.netPayableAmount),
+      paymentTerms: po.paymentTerms ?? undefined,
+      deliveryTerms: po.deliveryTerms ?? undefined,
+      termsAndConditions: po.termsAndConditions ?? undefined,
+      internalNotes: po.internalNotes ?? undefined,
+      expectedDeliveryDate: po.expectedDeliveryDate ?? undefined,
+      validUntil: po.validUntil ?? undefined,
+      billingCompanyName: po.billingCompanyName ?? undefined,
+      billingContactName: po.billingContactName ?? undefined,
+      billingPhone: po.billingPhone ?? undefined,
+      billingAddress: po.billingAddress ?? undefined,
+      billingCity: po.billingCity ?? undefined,
+      billingState: po.billingState ?? undefined,
+      billingPincode: po.billingPincode ?? undefined,
+      billingGstNumber: po.billingGstNumber ?? undefined,
+      shippingSameAsBilling: po.shippingSameAsBilling,
+      shippingCompanyName: po.shippingCompanyName ?? undefined,
+      shippingContactName: po.shippingContactName ?? undefined,
+      shippingPhone: po.shippingPhone ?? undefined,
+      shippingAddress: po.shippingAddress ?? undefined,
+      shippingCity: po.shippingCity ?? undefined,
+      shippingState: po.shippingState ?? undefined,
+      shippingPincode: po.shippingPincode ?? undefined,
+      shippingGstNumber: po.shippingGstNumber ?? undefined,
+      lineItems: (po.lineItems ?? []).map((line) => ({
+        rfqLineItemId: line.rfqLineItemId ?? undefined,
+        itemName: line.itemName,
+        itemDescription:
+          line.itemDescription ?? line.rfqLineItem?.description ?? undefined,
+        quantity: Number(line.quantity),
+        uom: line.uom,
+        unitPrice: Number(line.unitPrice),
+        gstPercent: Number(line.gstPercent),
+        discountPercent: Number(line.discountPercent ?? 0),
+        lineTotal: Number(line.lineTotal),
+        warrantyMonths: line.warrantyMonths ?? undefined,
+      })),
+    });
+
+    auditFire({
+      entityType: "PurchaseOrder",
+      entityId: created.id,
+      action: "PurchaseOrder.AmendmentCreated",
+      performedByUserId: actor.sub,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      description: dto.reason,
+      ipAddress: ip,
+    });
+
+    return decoratePo(
+      created,
+      actor,
+      config,
+    );
   }
 
   async cancelPurchaseOrder(id: string, actor: JWTPayload, ip?: string) {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-    if (!["DRAFT", "ISSUED"].includes(po.status)) {
+    if (!["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED"].includes(po.status)) {
       throw new AppError(
-        "Only DRAFT or ISSUED purchase orders can be cancelled",
+        "Only draft, pending, approved, or sent purchase orders can be cancelled",
         400,
       );
     }
 
-    const updated = await purchaseOrderRepository.cancel(id);
+    const updated = await purchaseOrderRepository.cancelCancellableWithVendorStats(
+      id,
+      po.vendorId,
+      Number(po.netPayableAmount),
+    );
+    if (!updated) {
+      throw new AppError("This purchase order can no longer be cancelled", 409);
+    }
 
     auditFire({
       entityType: "PurchaseOrder",
       entityId: id,
       action: "PurchaseOrder.Cancelled",
       performedByUserId: actor.sub,
-      rfqId: po.rfqId,
+      rfqId: po.rfqId ?? undefined,
       vendorId: po.vendorId,
       ipAddress: ip,
     });
@@ -240,13 +1030,16 @@ class PurchaseOrderService {
       );
     }
 
-    const updated = await purchaseOrderRepository.acknowledge(id);
+    const updated = await purchaseOrderRepository.acknowledgeIfIssued(id);
+    if (!updated) {
+      throw new AppError("This purchase order was already acknowledged", 409);
+    }
 
     const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
     notifyFire(buyerUserIds, {
       title: "Purchase order acknowledged",
       bodyText: `Vendor acknowledged purchase order ${po.poCode}`,
-      actionUrl: `/buyer/bids/${po.rfqId}?tab=purchaseOrders`,
+      actionUrl: `/buyer/purchase-orders/${id}`,
     });
 
     auditFire({
@@ -254,7 +1047,7 @@ class PurchaseOrderService {
       entityId: id,
       action: "PurchaseOrder.Acknowledged",
       performedByUserId: actor.sub,
-      rfqId: po.rfqId,
+      rfqId: po.rfqId ?? undefined,
       vendorId: po.vendorId,
       description: dto.note,
       ipAddress: ip,
@@ -269,7 +1062,7 @@ class PurchaseOrderService {
     actor: JWTPayload,
     ip?: string,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
     if (po.status !== "ACKNOWLEDGED") {
@@ -279,14 +1072,17 @@ class PurchaseOrderService {
       );
     }
 
-    const updated = await purchaseOrderRepository.markDelivered(id);
+    const updated = await purchaseOrderRepository.deliverIfAcknowledged(id);
+    if (!updated) {
+      throw new AppError("This purchase order can no longer be marked as delivered", 409);
+    }
 
     auditFire({
       entityType: "PurchaseOrder",
       entityId: id,
       action: "PurchaseOrder.Delivered",
       performedByUserId: actor.sub,
-      rfqId: po.rfqId,
+      rfqId: po.rfqId ?? undefined,
       vendorId: po.vendorId,
       description: dto.note,
       ipAddress: ip,
@@ -298,16 +1094,76 @@ class PurchaseOrderService {
   async addDocument(id: string, dto: AddPoDocumentDtoType, actor: JWTPayload) {
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-
-    if (actor.actorType === "VENDOR" && po.vendorId !== actor.vendorId) {
-      throw new AppError("Forbidden", 403);
+    if (po.status === "CANCELLED" || po.status === "SUPERSEDED") {
+      throw new AppError("Cannot attach documents to this purchase order", 400);
     }
-    if (actor.actorType === "BUYER") assertBuyer(actor);
+
+    if (isOfficialPoDocument(dto.documentType)) {
+      throw new AppError("The official PO file is generated by the system", 400);
+    }
+
+    if (actor.actorType === "VENDOR") {
+      throw new AppError("Vendors cannot attach documents to a purchase order", 403);
+    }
+    assertBuyerCanAward(actor);
+
+    const allowed = allowedUploadTypes({ actor: "BUYER", status: po.status });
+    if (!(allowed as readonly string[]).includes(dto.documentType)) {
+      throw new AppError(
+        `Upload type ${dto.documentType} is not available at this stage`,
+        400,
+      );
+    }
+
+    const sendToVendor = dto.sendToVendor ?? defaultSendToVendor(dto.documentType);
 
     return purchaseOrderRepository.addDocument(id, {
       ...dto,
+      sendToVendor,
       uploadedByUserId: actor.sub,
     });
+  }
+
+  async updateDocument(
+    id: string,
+    documentId: string,
+    dto: UpdatePoDocumentDtoType,
+    actor: JWTPayload,
+  ) {
+    assertBuyerCanAward(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    if (po.status === "CANCELLED" || po.status === "SUPERSEDED") {
+      throw new AppError("Cannot update documents on this purchase order", 400);
+    }
+    const doc = (po.documents ?? []).find((item) => item.id === documentId);
+    if (!doc) throw new AppError("Document not found", 404);
+    if (isOfficialPoDocument(doc.documentType)) {
+      throw new AppError("The official PO file is always sent to the vendor", 400);
+    }
+    const result = await purchaseOrderRepository.updateDocument(id, documentId, {
+      sendToVendor: dto.sendToVendor,
+    });
+    if (result.count === 0) throw new AppError("Document not found", 404);
+    return { id: documentId, sendToVendor: dto.sendToVendor };
+  }
+
+  async deleteDocument(
+    id: string,
+    documentId: string,
+    actor: JWTPayload,
+  ) {
+    assertBuyerCanAward(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    const doc = (po.documents ?? []).find((item) => item.id === documentId);
+    if (!doc) throw new AppError("Document not found", 404);
+    if (isOfficialPoDocument(doc.documentType)) {
+      throw new AppError("The official PO file cannot be removed", 400);
+    }
+    const result = await purchaseOrderRepository.deleteDocument(id, documentId);
+    if (result.count === 0) throw new AppError("Document not found", 404);
+    return { id: documentId };
   }
 
   async listMyPurchaseOrders(actor: JWTPayload) {

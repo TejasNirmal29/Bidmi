@@ -1,6 +1,6 @@
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
-import { assertBuyer, assertVendor } from "@/modules/shared/lib/guards.mts";
+import { assertBuyerCanWrite, assertVendor } from "@/modules/shared/lib/guards.mts";
 import {
   auditFire,
   notifyFire,
@@ -90,7 +90,7 @@ class ClarificationService {
     actor: JWTPayload,
     ip?: string,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const clarification =
       await clarificationRepository.findById(clarificationId);
     if (!clarification) throw new AppError("Clarification not found", 404);

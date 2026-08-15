@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import dayjs from "dayjs";
 import {
   Button,
   Card,
@@ -76,6 +77,11 @@ function LinePricingCard({
           <Text type="secondary" style={{ marginLeft: 8 }}>
             {item.lineCode} · Qty {line.quantity} {item.uom}
           </Text>
+          {item.description ? (
+            <div>
+              <Text type="secondary">{item.description}</Text>
+            </div>
+          ) : null}
         </div>
         <Text strong style={{ color: "var(--primary)" }}>
           {formatCurrency(totals.total, currency)}
@@ -407,26 +413,17 @@ export default function VendorQuoteSubmission({
           >
             {isPriceRevisionMode
               ? "Submit revised pricing"
-              : "Submit quotation"}
+              : ownQuotation &&
+                  ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
+                ? "Submit revision"
+                : "Submit quotation"}
           </Button>
-          {ownQuotation &&
-            ["SUBMITTED", "REVISED"].includes(ownQuotation.status) &&
-            rfq?.allowQuotationRevisions &&
-            !isPriceRevisionMode && (
-              <Button
-                block
-                loading={submitting}
-                disabled={!canSubmitQuote}
-                onClick={onSubmitRevision}
-              >
-                Submit revision
-              </Button>
-            )}
-          {!isPriceRevisionMode && (
-            <Button block loading={submitting} onClick={onSaveDraft}>
-              Save draft
-            </Button>
-          )}
+          <Button block loading={submitting} onClick={onSaveDraft}>
+            {ownQuotation &&
+            ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
+              ? "Save changes"
+              : "Save draft"}
+          </Button>
           {lastSavedAt && (
             <Text type="secondary" style={{ textAlign: "center" }}>
               Last saved {lastSavedAt}
@@ -492,7 +489,21 @@ export default function VendorQuoteSubmission({
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  <Form.Item name="quoteValidUntil" label="Quote valid until">
+                  <Form.Item
+                    name="quoteValidUntil"
+                    label="Quote valid until"
+                    rules={[
+                      {
+                        validator: (_, value) => {
+                          if (!value) return Promise.resolve();
+                          if (dayjs(value).isAfter(dayjs())) return Promise.resolve();
+                          return Promise.reject(
+                            new Error("Quote validity date must be in the future"),
+                          );
+                        },
+                      },
+                    ]}
+                  >
                     <DatePicker style={{ width: "100%" }} />
                   </Form.Item>
                 </Col>

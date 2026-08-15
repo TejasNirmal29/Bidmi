@@ -1,9 +1,10 @@
+import type { Decimalish } from "./decimalish.mts";
 import { minLineWarrantyMonths } from "./quotation-math.mts";
 
 export type QuotationForRanking = {
   vendorId: string;
   status: string;
-  grandTotal: unknown;
+  grandTotal: Decimalish;
   deliveryLeadDays?: number | null;
   warrantyMonths?: number | null;
   lines?: Array<{ warrantyMonths?: number | null }>;
@@ -64,7 +65,7 @@ export function parseRankOrder(rankLabel: string): number {
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
 }
 
-export function sortRankingEntries<T extends { rankLabel?: string; quotedAmount?: unknown }>(
+export function sortRankingEntries<T extends { rankLabel?: string; quotedAmount?: Decimalish }>(
   entries: T[],
 ): T[] {
   return [...entries].sort((a, b) => {
@@ -81,6 +82,6 @@ export function getL1Ranking<
   const l1 = rankings.find((r) => /^L1$/i.test(String(r.rankLabel ?? "")));
   if (l1) return l1;
   return sortRankingEntries(
-    rankings as Array<T & { quotedAmount?: unknown }>,
+    rankings as Array<T & { quotedAmount?: Decimalish }>,
   )[0];
 }

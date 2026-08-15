@@ -27,7 +27,16 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
     pendingRfqIds.clear();
     if (!tags.length) return;
     dispatch(
-      baseApi.util.invalidateTags([...tags, ...RFQ_LIST_TAGS, { type: "Quotations", id: "LIST" }]),
+      baseApi.util.invalidateTags([
+        ...tags,
+        ...tags.map(({ id }) => ({ type: "Rfq", id: `${id}-vendor-result` })),
+        ...RFQ_LIST_TAGS,
+        { type: "Quotations", id: "LIST" },
+        { type: "VendorInvitations", id: "LIST" },
+        { type: "PurchaseOrders", id: "LIST" },
+        { type: "VendorAwards", id: "LIST" },
+        { type: "VendorEvaluationResults", id: "LIST" },
+      ]),
     );
   };
 

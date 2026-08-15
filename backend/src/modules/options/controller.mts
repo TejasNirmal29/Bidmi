@@ -39,4 +39,18 @@ export const optionsController = {
     );
     HttpResponse.ok(res, data, "Category and department lists updated");
   }),
+
+  getPoBranding: asyncHandler(async (req, res) => {
+    const data = await optionsService.getPoBranding(actor(req));
+    HttpResponse.ok(res, data, "Purchase order branding fetched");
+  }),
+
+  updatePoBranding: asyncHandler(async (req, res) => {
+    const data = await optionsService.updatePoBranding(
+      req.body,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Purchase order branding updated");
+  }),
 };

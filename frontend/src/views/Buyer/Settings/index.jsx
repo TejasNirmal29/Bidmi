@@ -20,6 +20,7 @@ import { useNotifier } from "@components/NotificationProvider";
 import EmptyState from "@components/common/EmptyState";
 import MfaSecurityPanel from "@components/Settings/MfaSecurityPanel";
 import RfqListsPanel from "@components/Settings/RfqListsPanel";
+import PoBrandingPanel from "@components/Settings/PoBrandingPanel";
 import { BUYER_ROUTES, BRAND } from "@constants/buyer";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
@@ -27,6 +28,7 @@ import { canManageMfaPolicy } from "@utils/auth/roles";
 import Services from "@services";
 import Helpers from "@helpers/common";
 import { formatDateTime } from "@utils/buyer/format";
+import { useSearchParams } from "react-router-dom";
 
 const { Text, Title } = Typography;
 function ProfileTab({ profile, loading }) {
@@ -163,6 +165,8 @@ function PasswordTab() {
 
 export default function Settings() {
   const { skipQuery } = useBuyerAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get("tab") || "profile";
   const {
     data: profile,
     isLoading,
@@ -197,6 +201,11 @@ export default function Settings() {
       children: <RfqListsPanel />,
     });
     tabItems.push({
+      key: "po-pdf",
+      label: "Purchase orders",
+      children: <PoBrandingPanel />,
+    });
+    tabItems.push({
       key: "mfa-policy",
       label: "MFA Policy",
       children: <MfaSecurityPanel showPolicyControls policyOnly />,
@@ -207,7 +216,7 @@ export default function Settings() {
     <AppLayout>
       <PageShell
         title="Settings"
-        subtitle="Manage your profile, lists, and account security"
+        subtitle="Manage your profile, PO letterhead, lists, and account security"
         backPath={BUYER_ROUTES.home}
       >
         {isError ? (
@@ -218,6 +227,8 @@ export default function Settings() {
           />
         ) : (
           <Tabs
+            activeKey={tabItems.some((item) => item.key === activeTab) ? activeTab : "profile"}
+            onChange={(key) => setSearchParams({ tab: key })}
             items={tabItems}
           />
         )}

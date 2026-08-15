@@ -5,12 +5,6 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      skip_tests:
-        description: "Skip tests"
-        required: false
-        default: "false"
-        type: choice
-        options: ["false", "true"]
       first_deploy:
         description: "First deploy (skip pre-deploy backup check)"
         required: false
@@ -39,7 +33,6 @@ jobs:
     name: Build & Typecheck
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    if: github.event.inputs.skip_tests != 'true'
 
     steps:
       - name: Checkout
@@ -79,7 +72,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     needs: test
-    if: always() && (needs.test.result == 'success' || needs.test.result == 'skipped')
 
     permissions:
       contents: read

@@ -259,6 +259,43 @@ export const bidApi = baseApi.injectEndpoints({
       providesTags: (_result, _err, id) => [{ type: "PurchaseOrders", id }],
     }),
 
+    listBuyerPurchaseOrders: builder.query({
+      query: (params = {}) => ({
+        url: "/bid/purchase-orders",
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "PurchaseOrders", id: "LIST" }],
+    }),
+
+    createLegacyPurchaseOrder: builder.mutation({
+      query: (body) => ({
+        url: "/bid/purchase-orders/legacy",
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [
+        { type: "PurchaseOrders", id: "LIST" },
+        { type: "Vendors", id: "LIST" },
+      ],
+    }),
+
+    updatePurchaseOrder: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/purchase-orders/${id}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+        ...(result?.rfqId ? [{ type: "Rfq", id: result.rfqId }] : []),
+      ],
+    }),
+
     generatePurchaseOrder: builder.mutation({
       query: ({ rfqId, ...body }) => ({
         url: `/bid/rfqs/${rfqId}/purchase-orders`,
@@ -276,13 +313,68 @@ export const bidApi = baseApi.injectEndpoints({
       query: (id) => ({
         url: `/bid/purchase-orders/${id}/issue`,
         method: "POST",
-        body: {},
+        body: { confirm: true },
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (result, _err, id) => [
         { type: "PurchaseOrders", id },
         { type: "PurchaseOrders", id: "LIST" },
         { type: "Rfqs", id: "LIST" },
+        ...(result?.rfqId ? [{ type: "Rfq", id: result.rfqId }] : []),
+      ],
+    }),
+
+    submitPurchaseOrderApproval: builder.mutation({
+      query: (id) => ({
+        url: `/bid/purchase-orders/${id}/submit-approval`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (result, _err, id) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+        ...(result?.rfqId ? [{ type: "Rfq", id: result.rfqId }] : []),
+      ],
+    }),
+
+    approvePurchaseOrder: builder.mutation({
+      query: (id) => ({
+        url: `/bid/purchase-orders/${id}/approve`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (result, _err, id) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+      ],
+    }),
+
+    rejectPurchaseOrder: builder.mutation({
+      query: ({ id, reason }) => ({
+        url: `/bid/purchase-orders/${id}/reject`,
+        method: "POST",
+        body: { reason },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+      ],
+    }),
+
+    amendPurchaseOrder: builder.mutation({
+      query: ({ id, reason }) => ({
+        url: `/bid/purchase-orders/${id}/amend`,
+        method: "POST",
+        body: { reason },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+        ...(result?.id ? [{ type: "PurchaseOrders", id: result.id }] : []),
         ...(result?.rfqId ? [{ type: "Rfq", id: result.rfqId }] : []),
       ],
     }),
@@ -325,6 +417,44 @@ export const bidApi = baseApi.injectEndpoints({
         { type: "PurchaseOrders", id },
         { type: "PurchaseOrders", id: "LIST" },
         { type: "Rfq", id: "LIST" },
+      ],
+    }),
+
+    addPurchaseOrderDocument: builder.mutation({
+      query: ({ id, ...body }) => ({
+        url: `/bid/purchase-orders/${id}/documents`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+      ],
+    }),
+
+    updatePurchaseOrderDocument: builder.mutation({
+      query: ({ id, docId, ...body }) => ({
+        url: `/bid/purchase-orders/${id}/documents/${docId}`,
+        method: "PATCH",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
+      ],
+    }),
+
+    deletePurchaseOrderDocument: builder.mutation({
+      query: ({ id, docId }) => ({
+        url: `/bid/purchase-orders/${id}/documents/${docId}`,
+        method: "DELETE",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { id }) => [
+        { type: "PurchaseOrders", id },
+        { type: "PurchaseOrders", id: "LIST" },
       ],
     }),
 
@@ -880,11 +1010,21 @@ export const {
   useAnswerClarificationMutation,
   useGetQuotationQuery,
   useGetPurchaseOrderQuery,
+  useListBuyerPurchaseOrdersQuery,
+  useCreateLegacyPurchaseOrderMutation,
   useGeneratePurchaseOrderMutation,
+  useUpdatePurchaseOrderMutation,
   useIssuePurchaseOrderMutation,
+  useSubmitPurchaseOrderApprovalMutation,
+  useApprovePurchaseOrderMutation,
+  useRejectPurchaseOrderMutation,
+  useAmendPurchaseOrderMutation,
   useCancelPurchaseOrderMutation,
   useAcknowledgePurchaseOrderMutation,
   useMarkPurchaseOrderDeliveredMutation,
+  useAddPurchaseOrderDocumentMutation,
+  useUpdatePurchaseOrderDocumentMutation,
+  useDeletePurchaseOrderDocumentMutation,
   useListAuditLogsQuery,
   useListRfqAuditLogsQuery,
   useListVendorInvitationsQuery,

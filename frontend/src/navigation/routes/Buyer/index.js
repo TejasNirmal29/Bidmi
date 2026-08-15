@@ -3,6 +3,7 @@ import buyerBidsRoutes from "./bids";
 import buyerVendorRoutes from "./vendors";
 import buyerTeamRoutes from "./team";
 import buyerBudgetRoutes from "./budgets";
+import buyerPurchaseOrderRoutes from "./purchaseOrders";
 import buyerReportRoutes from "./reports";
 import buyerHelpRoutes from "./help";
 import buyerSettingsRoutes from "./settings";
@@ -14,6 +15,7 @@ const buyerRoutes = [
   ...buyerVendorRoutes,
   ...buyerTeamRoutes,
   ...buyerBudgetRoutes,
+  ...buyerPurchaseOrderRoutes,
   ...buyerReportRoutes,
   ...buyerHelpRoutes,
   ...buyerSettingsRoutes,

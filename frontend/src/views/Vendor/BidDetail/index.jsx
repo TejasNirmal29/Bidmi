@@ -9,9 +9,7 @@ import {
   Flex,
   Form,
   Input,
-  InputNumber,
   Modal,
-  Select,
   Space,
   Tabs,
   Tag,
@@ -33,7 +31,6 @@ import {
   useReplaceQuotationDocumentMutation,
   useAskClarificationMutation,
   useGetRfqQuery,
-  useListVendorDocumentsQuery,
   useSubmitQuotationMutation,
   useWithdrawQuotationMutation,
 } from "@redux/features/bid/bidApi";
@@ -42,14 +39,15 @@ import { formatCurrency, formatDate, formatDateTime } from "@utils/buyer/format"
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import { RFQ_STATUS_META } from "@contracts/rfq.js";
-import { buildRfqDocumentSections, normalizeDocument, resolveVendorDocumentConfig } from "@utils/documents";
+import { buildRfqDocumentSections, resolveVendorDocumentConfig } from "@utils/documents";
 import {
   buildSubmitQuotationPayload,
   validateQuotationForSubmit,
   computeQuotationTotals,
   quotationStatusLabel,
 } from "@utils/vendor/format";
-import { vendorOutcomeLabel } from "@utils/rfq/visibility";
+import { vendorOutcomeLabel, isSealedMode } from "@utils/rfq/visibility";
+import { getCurrentRound } from "@utils/rfq/lifecycle";
 import useEntityRoom from "@hooks/useEntityRoom";
 import VendorRankingResults from "@components/Vendor/RankingResults";
 import VendorQuoteSubmission from "@components/Vendor/VendorQuoteSubmission";
@@ -62,6 +60,14 @@ import { resolveVendorQuotationAccess } from "@utils/vendor/quotationAccess";
 
 const { Text } = Typography;
 const { TextArea } = Input;
+
+function quoteForCurrentRound(rfq) {
+  const round = rfq?.currentBidRound ?? 1;
+  return (
+    (rfq?.quotations ?? []).find((q) => (q.bidRoundNumber ?? 1) === round) ??
+    null
+  );
+}
 
 function quotationStatusColor(status) {
   if (status === "DRAFT") return "gold";
@@ -78,6 +84,7 @@ export default function VendorBidDetail() {
   const { skipQuery, vendorId } = useVendorAuth();
   useEntityRoom(id, !skipQuery && Boolean(id));
   const [form] = Form.useForm();
+  const [clarificationForm] = Form.useForm();
   const [lineItems, setLineItems] = useState([]);
   const [saveStatus, setSaveStatus] = useState("idle");
   const [lastSavedAt, setLastSavedAt] = useState(null);
@@ -131,21 +138,22 @@ export default function VendorBidDetail() {
   const [addQuotationDocument] = useAddQuotationDocumentMutation();
   const [deleteQuotationDocument] = useDeleteQuotationDocumentMutation();
   const [replaceQuotationDocument] = useReplaceQuotationDocumentMutation();
-  const [clarificationText, setClarificationText] = useState("");
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawForm] = Form.useForm();
-
-  const { data: vendorProfileDocs } = useListVendorDocumentsQuery(vendorId, {
-    skip: skipQuery || !vendorId,
-  });
 
   const ownQuotation = useMemo(() => {
     const quotes = rfq?.quotations ?? [];
     const round = rfq?.currentBidRound ?? 1;
+    return quotes.find((q) => (q.bidRoundNumber ?? 1) === round) ?? null;
+  }, [rfq]);
+
+  const previousRoundQuote = useMemo(() => {
+    const round = rfq?.currentBidRound ?? 1;
+    if (round <= 1) return null;
     return (
-      quotes.find((q) => (q.bidRoundNumber ?? 1) === round) ??
-      quotes[0] ??
-      null
+      (rfq?.quotations ?? []).find(
+        (q) => (q.bidRoundNumber ?? 1) === round - 1,
+      ) ?? null
     );
   }, [rfq]);
 
@@ -184,8 +192,14 @@ export default function VendorBidDetail() {
     ownQuotation &&
     ["SUBMITTED", "REVISED", "DRAFT"].includes(ownQuotation.status);
 
+  const hydrateKey = `${rfq?.id ?? ""}:${rfq?.currentBidRound ?? 1}`;
+  const hydratedKeyRef = useRef("");
+
   React.useEffect(() => {
     if (!rfq?.lineItems?.length) return;
+    const roundChanged = hydratedKeyRef.current !== hydrateKey;
+    if (!roundChanged && isDirty) return;
+    hydratedKeyRef.current = hydrateKey;
     setLineItems(
       rfq.lineItems.map((item) => {
         const existingLine = ownQuotation?.lines?.find(
@@ -208,13 +222,15 @@ export default function VendorBidDetail() {
         };
       }),
     );
-    setCommercialDocs((prev) =>
-      mergeQuotationDocumentState(prev, ownQuotation?.documents ?? []),
+    setCommercialDocs(
+      mergeQuotationDocumentState([], ownQuotation?.documents ?? []),
     );
     setIsDirty(false);
     setValidationErrors([]);
     if (ownQuotation?.updatedAt) {
       setLastSavedAt(new Date(ownQuotation.updatedAt));
+    } else {
+      setLastSavedAt(null);
     }
     form.setFieldsValue({
       supportYears: ownQuotation?.supportMonths
@@ -230,7 +246,7 @@ export default function VendorBidDetail() {
       technicalComplianceNote:
         ownQuotation?.technicalComplianceNote ?? undefined,
     });
-  }, [rfq?.id, ownQuotation?.id, form]);
+  }, [hydrateKey, rfq?.lineItems, ownQuotation?.id, ownQuotation, form, isDirty]);
 
   // Sync linked documents after upload/delete refetch — never reset pricing form.
   React.useEffect(() => {
@@ -257,10 +273,9 @@ export default function VendorBidDetail() {
         if (err?.status === 409) {
           const refreshed = await refetch();
           const round = rfq?.currentBidRound ?? 1;
-          const quote =
-            refreshed.data?.quotations?.find(
-              (q) => (q.bidRoundNumber ?? 1) === round,
-            ) ?? refreshed.data?.quotations?.[0];
+          const quote = refreshed.data?.quotations?.find(
+            (q) => (q.bidRoundNumber ?? 1) === round,
+          );
           const docs = quote?.documents ?? [];
           const existing = docs.find(
             (doc) => doc.fileUrl === fileUrl && doc.documentType === type,
@@ -314,7 +329,7 @@ export default function VendorBidDetail() {
 
   const saveDraft = useCallback(
     async ({ silent = false } = {}) => {
-      if (!canSubmit || isSavingRef.current || isPriceRevisionMode) return false;
+      if (!canSubmit || isSavingRef.current) return false;
       isSavingRef.current = true;
       setSaveStatus("saving");
       try {
@@ -325,13 +340,17 @@ export default function VendorBidDetail() {
         });
         await submitQuotation({ rfqId: id, ...payload }).unwrap();
         const refreshed = await refetch();
-        const quote = refreshed.data?.quotations?.[0];
+        const quote = quoteForCurrentRound(refreshed.data);
         await persistQuotationDocuments(quote?.documents ?? []);
         setSaveStatus("saved");
         setLastSavedAt(new Date());
         setIsDirty(false);
         if (!silent) {
-          notify("success", { message: "Quotation saved as draft" });
+          notify("success", {
+            message: ["SUBMITTED", "REVISED"].includes(ownQuotation?.status)
+              ? "Progress saved"
+              : "Quotation saved as draft",
+          });
         }
         return true;
       } catch (err) {
@@ -347,18 +366,20 @@ export default function VendorBidDetail() {
         isSavingRef.current = false;
       }
     },
-    [canSubmit, isPriceRevisionMode, form, lineItems, id, submitQuotation, notify, refetch, persistQuotationDocuments],
+    [canSubmit, form, lineItems, id, submitQuotation, notify, refetch, persistQuotationDocuments, ownQuotation?.status],
   );
 
   useEffect(() => {
-    if (!canSubmit || !isDirty || isPriceRevisionMode) return undefined;
+    if (!canSubmit || !isDirty || ["SUBMITTED", "REVISED"].includes(ownQuotation?.status)) {
+      return undefined;
+    }
     autoSaveTimerRef.current = setInterval(() => {
       saveDraft({ silent: true });
     }, 45000);
     return () => {
       if (autoSaveTimerRef.current) clearInterval(autoSaveTimerRef.current);
     };
-  }, [canSubmit, isDirty, isPriceRevisionMode, saveDraft]);
+  }, [canSubmit, isDirty, ownQuotation?.status, saveDraft]);
 
   useEffect(() => {
     if (!isDirty) return undefined;
@@ -371,31 +392,40 @@ export default function VendorBidDetail() {
   }, [isDirty]);
 
   const handleSubmit = async (asDraft = false) => {
-    try {
-      const values = await form.validateFields().catch(() => form.getFieldsValue());
-      if (!asDraft) {
-        const errors = validateQuotationForSubmit(lineItems, values, {
-          commercialDocs,
-          requiredDocTypes: docConfig.requiredTypes,
-          rfqLineCount: rfq?.lineItems?.length ?? 0,
-          requireTechnicalBid: Boolean(rfq?.requireTechnicalBid),
-          requireLinkedDocs: true,
-        });
-        setValidationErrors(errors);
-        if (errors.length) {
-          notify("error", {
-            message: "Complete required fields before submitting",
-            description: errors[0],
-          });
-          return;
-        }
-      }
-      setValidationErrors([]);
-      if (asDraft) {
-        await saveDraft();
-        return;
-      }
+    if (asDraft) {
+      await saveDraft();
+      return;
+    }
 
+    let values;
+    try {
+      values = await form.validateFields();
+    } catch {
+      notify("error", {
+        message: "Complete required fields before submitting",
+        description: "Check the highlighted commercial terms.",
+      });
+      return;
+    }
+
+    const errors = validateQuotationForSubmit(lineItems, values, {
+      commercialDocs,
+      requiredDocTypes: docConfig.requiredTypes,
+      rfqLineCount: rfq?.lineItems?.length ?? 0,
+      requireTechnicalBid: Boolean(rfq?.requireTechnicalBid),
+      requireLinkedDocs: true,
+    });
+    setValidationErrors(errors);
+    if (errors.length) {
+      notify("error", {
+        message: "Complete required fields before submitting",
+        description: errors[0],
+      });
+      return;
+    }
+
+    try {
+      setValidationErrors([]);
       setSaveStatus("saving");
 
       if (isPriceRevisionMode) {
@@ -415,12 +445,12 @@ export default function VendorBidDetail() {
         });
         await submitQuotation({ rfqId: id, ...draftPayload }).unwrap();
         let refreshed = await refetch();
-        let quote = refreshed.data?.quotations?.[0];
+        let quote = quoteForCurrentRound(refreshed.data);
 
         // 2) Register uploaded document URLs against the quotation
         await persistQuotationDocuments(quote?.documents ?? []);
         refreshed = await refetch();
-        quote = refreshed.data?.quotations?.[0];
+        quote = quoteForCurrentRound(refreshed.data);
 
         // 3) Finalize submission — status flips only after documents are linked
         const finalPayload = buildSubmitQuotationPayload(lineItems, {
@@ -518,19 +548,14 @@ export default function VendorBidDetail() {
     }
   };
 
-  const handleAskClarification = async () => {
-    const questionText = clarificationText.trim();
-    if (questionText.length < 10) {
-      notify("error", {
-        message: "Question too short",
-        description: "Please enter at least 10 characters.",
-      });
-      return;
-    }
+  const handleAskClarification = async ({ questionText }) => {
     try {
-      await askClarification({ rfqId: id, questionText }).unwrap();
+      await askClarification({
+        rfqId: id,
+        questionText: questionText.trim(),
+      }).unwrap();
       notify("success", { message: "Clarification submitted" });
-      setClarificationText("");
+      clarificationForm.resetFields();
       refetch();
     } catch (err) {
       notify("error", {
@@ -541,9 +566,8 @@ export default function VendorBidDetail() {
   };
 
   const canAskClarification =
-    rfq?.status === "OPEN" &&
-    rfq?.allowClarifications !== false &&
-    !["AWARDED", "CLOSED", "CANCELLED"].includes(rfq?.status);
+    ["PUBLISHED", "OPEN"].includes(rfq?.status) &&
+    rfq?.allowClarifications !== false;
 
   const outcomeLabel = useMemo(
     () => vendorOutcomeLabel(rfq, vendorId),
@@ -558,7 +582,7 @@ export default function VendorBidDetail() {
   const subtitleParts = useMemo(() => {
     if (!rfq) return "";
     const parts = [rfq.rfqCode];
-    if (rfq.responseSummary) {
+    if (rfq.responseSummary && !isSealedMode(rfq)) {
       parts.push(
         `${rfq.responseSummary.quotationsSubmittedCount} of ${rfq.responseSummary.invitedVendorCount} invited vendors responded`,
       );
@@ -571,23 +595,11 @@ export default function VendorBidDetail() {
 
   const documentSections = useMemo(() => {
     if (!rfq) return [];
-    const sections = buildRfqDocumentSections(rfq, {
+    return buildRfqDocumentSections(rfq, {
       vendorId,
       quotationsUnsealed: true,
     });
-    const profileDocs = (vendorProfileDocs ?? []).map((doc) =>
-      normalizeDocument(doc, { source: "Company profile" }),
-    );
-    if (profileDocs.length) {
-      sections.push({
-        key: "company",
-        title: "Company credentials",
-        description: "Registration and compliance documents on your vendor profile.",
-        documents: profileDocs,
-      });
-    }
-    return sections;
-  }, [rfq, vendorId, vendorProfileDocs]);
+  }, [rfq, vendorId]);
 
   if (isLoading) {
     return (
@@ -705,6 +717,19 @@ export default function VendorBidDetail() {
             }
           />
         )}
+        {rfq?.status === "OPEN" && (rfq.currentBidRound ?? 1) > 1 ? (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title={`Bid round ${rfq.currentBidRound} is open`}
+            description={
+              previousRoundQuote
+                ? `Submit a fresh quotation for this round and upload documents here. Your round ${previousRoundQuote.bidRoundNumber ?? 1} quote stays on file and is read-only.`
+                : "Submit a fresh quotation for this round and upload your documents on the Quotation tab. The countdown below is the new round deadline."
+            }
+          />
+        ) : null}
         {rfq ? <RfqCountdowns rfq={rfq} variant="banner" /> : null}
         <Tabs
           activeKey={activeTab}
@@ -726,7 +751,7 @@ export default function VendorBidDetail() {
                             {outcomeLabel}
                           </Descriptions.Item>
                         )}
-                      {rfq.responseSummary && (
+                      {rfq.responseSummary && !isSealedMode(rfq) && (
                         <Descriptions.Item label="Responses">
                           {rfq.responseSummary.quotationsSubmittedCount} of{" "}
                           {rfq.responseSummary.invitedVendorCount} invited vendors
@@ -745,8 +770,18 @@ export default function VendorBidDetail() {
                       <Descriptions.Item label="Expected delivery">
                         {formatDate(rfq.expectedDelivery)}
                       </Descriptions.Item>
+                      <Descriptions.Item label="Location">
+                        {rfq.deliveryLocation || "—"}
+                      </Descriptions.Item>
                       <Descriptions.Item label="Currency">
                         {rfq.currency}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Bid round">
+                        Round {getCurrentRound(rfq)}
+                      </Descriptions.Item>
+                      <Descriptions.Item label="Evaluation">
+                        {rfq.technicalScoreWeight ?? 40}% technical ·{" "}
+                        {rfq.commercialScoreWeight ?? 60}% commercial
                       </Descriptions.Item>
                       <Descriptions.Item label="RFQ documents">
                         {(rfq.attachments ?? []).length} buyer file(s)
@@ -822,10 +857,20 @@ export default function VendorBidDetail() {
                       pagination={false}
                       dataSource={rfq.lineItems ?? []}
                       columns={[
-                        { title: "Code", dataIndex: "lineCode" },
-                        { title: "Name", dataIndex: "name" },
-                        { title: "Qty", dataIndex: "quantity" },
-                        { title: "UOM", dataIndex: "uom" },
+                        { title: "Code", dataIndex: "lineCode", width: 110 },
+                        {
+                          title: "Item",
+                          render: (_, row) => (
+                            <>
+                              <div>{row.name}</div>
+                              {row.description ? (
+                                <Text type="secondary">{row.description}</Text>
+                              ) : null}
+                            </>
+                          ),
+                        },
+                        { title: "Qty", dataIndex: "quantity", width: 90 },
+                        { title: "UOM", dataIndex: "uom", width: 90 },
                       ]}
                     />
                   </Card>
@@ -836,7 +881,9 @@ export default function VendorBidDetail() {
               key: "quotation",
               label: "Quotation",
               children:
-                !canSubmit && !ownQuotation && !pendingPriceRevision ? (
+                rfq.status === "PUBLISHED" && !ownQuotation ? (
+                <EmptyState description="Bidding is not open yet. Review Overview and RFQ documents, and ask clarifications if needed. You can submit a quotation once the buyer opens bidding." />
+              ) : !canSubmit && !ownQuotation && !pendingPriceRevision ? (
                 <EmptyState description="Quotation submission is not available for this RFQ status." />
               ) : (
                 <VendorQuoteSubmission
@@ -869,10 +916,18 @@ export default function VendorBidDetail() {
               key: "documents",
               label: "RFQ documents",
               children: (
-                <DocumentList
-                  sections={documentSections}
-                  emptyDescription="No RFQ or reference documents available"
-                />
+                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                  <Alert
+                    type="info"
+                    showIcon
+                    title="Buyer RFQ package"
+                    description="These are files the buyer attached to this RFQ. Upload your bid files on the Quotation tab."
+                  />
+                  <DocumentList
+                    sections={documentSections}
+                    emptyDescription="No RFQ documents have been attached yet"
+                  />
+                </Space>
               ),
             },
             {
@@ -880,25 +935,60 @@ export default function VendorBidDetail() {
               label: "Clarifications",
               children: (
                 <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-                  {canAskClarification && (
-                    <Card title="Ask Clarification" style={{ borderRadius: 12 }}>
-                      <Input.TextArea
-                        rows={3}
-                        value={clarificationText}
-                        onChange={(e) => setClarificationText(e.target.value)}
-                        placeholder="Ask the buyer a private question about this RFQ..."
-                      />
-                      <Button
-                        type="primary"
-                        style={{ marginTop: 12 }}
-                        loading={askingClarification}
-                        onClick={handleAskClarification}
+                  {rfq.allowClarifications === false ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      title="Clarifications are closed for this RFQ"
+                      description="The buyer is not accepting questions on this bid."
+                    />
+                  ) : canAskClarification ? (
+                    <Card title="Ask a question" style={{ borderRadius: 12 }}>
+                      <Form
+                        form={clarificationForm}
+                        layout="vertical"
+                        onFinish={handleAskClarification}
                       >
-                        Submit Question
-                      </Button>
+                        <Form.Item
+                          name="questionText"
+                          label="Question"
+                          rules={[
+                            { required: true, message: "Enter a question" },
+                            {
+                              min: 10,
+                              message: "Question must be at least 10 characters",
+                            },
+                            {
+                              max: 2000,
+                              message: "Question cannot exceed 2000 characters",
+                            },
+                          ]}
+                        >
+                          <TextArea
+                            rows={3}
+                            maxLength={2000}
+                            showCount
+                            placeholder="Ask the buyer a private question about this RFQ..."
+                          />
+                        </Form.Item>
+                        <Button
+                          type="primary"
+                          htmlType="submit"
+                          loading={askingClarification}
+                        >
+                          Submit question
+                        </Button>
+                      </Form>
                     </Card>
+                  ) : (
+                    <Alert
+                      type="info"
+                      showIcon
+                      title="Questions can be asked while the RFQ is published or open"
+                      description="You can still read answers below."
+                    />
                   )}
-                  <Card title="Your Clarifications" style={{ borderRadius: 12 }}>
+                  <Card title="Clarification threads" style={{ borderRadius: 12 }}>
                     <AppTable
                       rowKey="id"
                       size="small"
@@ -910,13 +1000,45 @@ export default function VendorBidDetail() {
                         ),
                       }}
                       columns={[
-                        { title: "Question", dataIndex: "questionText" },
+                        {
+                          title: "Question",
+                          dataIndex: "questionText",
+                          render: (v, row) => (
+                            <>
+                              <div>{v}</div>
+                              {row.vendorId && row.vendorId !== vendorId ? (
+                                <Tag style={{ marginTop: 4 }}>Shared answer</Tag>
+                              ) : null}
+                            </>
+                          ),
+                        },
                         {
                           title: "Answer",
                           dataIndex: "answerText",
                           render: (v) => v || "Pending",
                         },
-                        { title: "Status", dataIndex: "status" },
+                        {
+                          title: "Status",
+                          dataIndex: "status",
+                          width: 120,
+                          render: (status) => (
+                            <Tag color={status === "ANSWERED" ? "success" : "gold"}>
+                              {status === "ANSWERED" ? "Answered" : "Pending"}
+                            </Tag>
+                          ),
+                        },
+                        {
+                          title: "Asked",
+                          dataIndex: "askedAt",
+                          width: 160,
+                          render: (v) => (v ? formatDateTime(v) : "—"),
+                        },
+                        {
+                          title: "Answered",
+                          dataIndex: "answeredAt",
+                          width: 160,
+                          render: (v) => (v ? formatDateTime(v) : "—"),
+                        },
                       ]}
                     />
                   </Card>

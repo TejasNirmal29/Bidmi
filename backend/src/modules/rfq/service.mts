@@ -23,6 +23,7 @@ import {
   resolveBlindBidding,
   sanitizeRfqForBuyer,
   sanitizeRfqForVendor,
+  pickSubmittedQuotationForVendor,
   validateCreateRfqModes,
   vendorCanAccessRfq,
 } from "@/modules/shared/lib/rfq-visibility.mts";
@@ -44,6 +45,10 @@ import {
   canReopenRfq,
 } from "@/modules/shared/lib/rfq-workflow.mts";
 import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
+import {
+  addTimerDuration,
+  hoursUntilDeadline,
+} from "@/modules/shared/lib/bidding-timer.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
 import {
   buildDocumentChecklist,
@@ -184,7 +189,11 @@ class RfqService {
       isMultiRoundNegotiation: dto.isMultiRoundNegotiation,
       negotiationMaxRounds: dto.negotiationMaxRounds,
       requireTechnicalBid: dto.requireTechnicalBid,
+      technicalScoreWeight: dto.technicalScoreWeight,
+      commercialScoreWeight: dto.commercialScoreWeight,
+      maxBidRounds: dto.maxBidRounds,
       leaderboardEnabled: dto.leaderboardEnabled ?? true,
+      commercialComparisonMode: dto.commercialComparisonMode,
       rfqType: dto.rfqType,
       vendorSelectionMode: dto.vendorSelectionMode,
       invitedVendorIds: dto.invitedVendorIds,
@@ -400,7 +409,20 @@ class RfqService {
     }
     assertRfqTransition(rfq.status, "OPEN", "open bidding");
 
-    const updated = await rfqRepository.open(id);
+    const deadline = rfq.submissionDeadline
+      ? new Date(rfq.submissionDeadline)
+      : null;
+    if (!deadline || deadline.getTime() <= Date.now()) {
+      throw new AppError(
+        "Set a submission deadline in the future before opening bidding",
+        400,
+      );
+    }
+    const hours = hoursUntilDeadline(deadline);
+    const updated = await rfqRepository.open(id, {
+      durationValue: hours,
+      durationUnit: "HOURS",
+    });
 
     const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
     if (vendorIds.length) {
@@ -458,9 +480,14 @@ class RfqService {
       nextRound,
       reason: dto.reason,
       reopenedByUserId: actor.sub,
-      submissionDeadline: dto.submissionDeadline,
+      submissionDeadline:
+        dto.submissionDeadline ??
+        addTimerDuration(new Date(), dto.durationValue, dto.durationUnit),
       isBafoRound: dto.isBafoRound ?? false,
     });
+
+    const updated = await rfqRepository.findById(id);
+    if (!updated) throw new AppError("RFQ not found", 404);
 
     const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
     const vendorUserIds =
@@ -492,7 +519,8 @@ class RfqService {
       ipAddress: ip,
     });
 
-    return rfqRepository.findById(id);
+    emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_UPDATED);
+    return updated;
   }
 
   async reopenRfq(
@@ -508,6 +536,20 @@ class RfqService {
       throw new AppError(
         "Reopen RFQ is only allowed after evaluation or award",
         400,
+      );
+    }
+
+    const activePo = await prisma.purchaseOrder.findFirst({
+      where: {
+        rfqId: id,
+        status: { notIn: ["CANCELLED", "SUPERSEDED"] },
+      },
+      select: { poCode: true, status: true },
+    });
+    if (activePo) {
+      throw new AppError(
+        `Cancel purchase order ${activePo.poCode} (${activePo.status}) before reopening this RFQ`,
+        409,
       );
     }
 
@@ -562,7 +604,7 @@ class RfqService {
     const issuedPo = await prisma.purchaseOrder.findFirst({
       where: {
         rfqId: id,
-        status: { notIn: ["DRAFT", "CANCELLED"] },
+        status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
       },
       select: { id: true },
     });
@@ -711,12 +753,12 @@ class RfqService {
     if (!isInvited)
       throw new AppError("Vendor is not invited to this RFQ", 400);
 
-    const hasSubmitted = rfq.quotations.some(
-      (q) =>
-        q.vendorId === dto.vendorId &&
-        (q.status === "SUBMITTED" || q.status === "REVISED"),
+    const awardedQuotation = pickSubmittedQuotationForVendor(
+      rfq.quotations,
+      dto.vendorId,
+      rfq.currentBidRound,
     );
-    if (!hasSubmitted) {
+    if (!awardedQuotation) {
       throw new AppError("Selected vendor has not submitted a quotation", 400);
     }
 
@@ -732,15 +774,10 @@ class RfqService {
       );
     }
 
-    const awardedQuotation = rfq.quotations.find(
-      (q) => q.vendorId === dto.vendorId,
-    );
     const updated = await rfqRepository.award(id, {
       vendorId: dto.vendorId,
       awardNotes: dto.awardNotes,
-      awardedAmount: awardedQuotation
-        ? Number(awardedQuotation.grandTotal)
-        : undefined,
+      awardedAmount: Number(awardedQuotation.grandTotal),
     });
 
     await bidRankingService.markAwardOutcomes(id, dto.vendorId);

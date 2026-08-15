@@ -111,7 +111,7 @@ export function buildCreateRfqPayload(
       ? dayjs(form.submissionDeadline).toISOString()
       : undefined,
     expectedDelivery: form.expectedDelivery
-      ? dayjs(form.expectedDelivery).startOf("day").toISOString()
+      ? dayjs(form.expectedDelivery).endOf("day").toISOString()
       : undefined,
     allowQuotationRevisions: form.allowQuotationRevisions,
     allowClarifications: form.allowClarifications,
@@ -133,8 +133,6 @@ export function buildCreateRfqPayload(
     vendorSelectionMode: form.vendorSelectionMode ?? "SPECIFIC",
     invitedVendorIds,
     budgetAmount: Number(form.budgetAmount),
-    timerDurationValue: form.timerDurationValue || undefined,
-    timerDurationUnit: form.timerDurationUnit,
     lineItems: lineItems.map((item, index) => ({
       lineCode: item.lineCode?.trim() || `L${index + 1}`,
       name: item.name.trim(),

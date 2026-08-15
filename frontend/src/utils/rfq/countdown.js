@@ -1,10 +1,3 @@
-const BIDDING_OPEN_STATUSES = new Set([
-  "DRAFT",
-  "PUBLISHED",
-  "OPEN",
-  "CLARIFICATION",
-]);
-
 export function toTimestamp(value) {
   if (value == null || value === "") return null;
   const t = new Date(value).getTime();
@@ -53,5 +46,5 @@ export function pad2(n) {
 }
 
 export function isBiddingWindowOpen(rfq) {
-  return BIDDING_OPEN_STATUSES.has(String(rfq?.status ?? ""));
+  return String(rfq?.status ?? "") === "OPEN";
 }

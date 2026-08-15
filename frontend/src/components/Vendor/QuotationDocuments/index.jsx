@@ -3,7 +3,7 @@ import { Divider, Typography } from "antd";
 import DocumentUploads, {
   validateDocuments,
 } from "@components/common/DocumentUploads";
-import { resolveVendorDocumentConfig } from "@utils/documents";
+import { resolveVendorDocumentConfig, resolveUploadUrl } from "@utils/documents";
 import VendorSubmissionRequirements from "@components/Vendor/VendorSubmissionRequirements";
 
 const { Paragraph, Text } = Typography;
@@ -86,7 +86,11 @@ export default function QuotationDocuments({
             }}
           >
             <Text>{type}</Text>
-            <a href={file.fileUrl} target="_blank" rel="noreferrer">
+            <a
+              href={resolveUploadUrl(file.fileUrl) || file.fileUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
               {file.name}
             </a>
           </div>

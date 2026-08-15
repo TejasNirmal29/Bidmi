@@ -18,13 +18,15 @@ import {
   isEvaluationPhase,
   canReopenBidding,
   canReopenRfq,
-  rankingsVisibleToVendor,
   isLeaderboardEnabled,
 } from "@/modules/shared/lib/rfq-workflow.mts";
 import { getL1Ranking } from "@/modules/shared/lib/bid-ranking.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
+import { vendorCanAccessRfq } from "@/modules/shared/lib/rfq-visibility.mts";
+import { rfqRealtimeFire } from "@/modules/shared/lib/realtime-events.mts";
+import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 import { bidRankingRepository } from "./repository.mts";
 import type {
   SaveBidRankingsDtoType,
@@ -203,20 +205,19 @@ class BidRankingService {
   async getVendorResult(rfqId: string, vendorId: string) {
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
+    if (!vendorCanAccessRfq(rfq, vendorId)) {
+      throw new AppError("RFQ not found", 404);
+    }
 
     const round = this.currentRound(rfq);
     const leaderboardEnabled = isLeaderboardEnabled(rfq);
-    let ranking = null;
-    if (leaderboardEnabled) {
-      ranking = await bidRankingRepository.findPublishedForVendor(
-        rfqId,
-        vendorId,
-        round,
-      );
-      if (!ranking && rankingsVisibleToVendor(rfq)) {
-        ranking = await bidRankingRepository.findForVendor(rfqId, vendorId, round);
-      }
-    }
+    const ranking = leaderboardEnabled
+      ? await bidRankingRepository.findPublishedForVendor(
+          rfqId,
+          vendorId,
+          round,
+        )
+      : null;
 
     let evaluationStatus: VendorEvaluationStatus =
       VENDOR_EVALUATION_STATUS.UNDER_EVALUATION;
@@ -225,7 +226,12 @@ class BidRankingService {
     if (rfq.awardedVendorId === vendorId) {
       evaluationStatus = VENDOR_EVALUATION_STATUS.AWARDED;
       awardStatus = "Awarded";
-    } else if (["AWARDED", "CLOSED"].includes(rfq.status)) {
+    } else if (rfq.status === "CANCELLED") {
+      evaluationStatus = VENDOR_EVALUATION_STATUS.NOT_SELECTED;
+      awardStatus = "Cancelled";
+    } else if (
+      ["AWARDED", "CONTRACTING", "COMPLETED"].includes(rfq.status)
+    ) {
       evaluationStatus = VENDOR_EVALUATION_STATUS.NOT_SELECTED;
       awardStatus = "Not Selected";
     } else if (ranking?.status) {
@@ -543,6 +549,7 @@ class BidRankingService {
       ipAddress: ip,
     });
     activityFire(rfqId, "Rankings published to vendors", actor.name);
+    rfqRealtimeFire(SOCKET_EVENTS.RFQ_UPDATED, { rfqId });
 
     return this.getEvaluationResults(rfqId, actor);
   }
@@ -552,11 +559,7 @@ class BidRankingService {
       where: {
         vendorId,
         rfq: { leaderboardEnabled: true },
-        OR: [
-          { publishedAt: { not: null } },
-          { rfq: { awardedVendorId: { not: null } } },
-          { rfq: { status: { in: ["AWARDED", "CLOSED"] } } },
-        ],
+        publishedAt: { not: null },
       },
       select: {
         id: true,

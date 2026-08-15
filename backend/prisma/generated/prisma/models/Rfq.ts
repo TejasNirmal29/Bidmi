@@ -1577,10 +1577,12 @@ export type RfqCreateNestedOneWithoutPurchaseOrdersInput = {
   connect?: Prisma.RfqWhereUniqueInput
 }
 
-export type RfqUpdateOneRequiredWithoutPurchaseOrdersNestedInput = {
+export type RfqUpdateOneWithoutPurchaseOrdersNestedInput = {
   create?: Prisma.XOR<Prisma.RfqCreateWithoutPurchaseOrdersInput, Prisma.RfqUncheckedCreateWithoutPurchaseOrdersInput>
   connectOrCreate?: Prisma.RfqCreateOrConnectWithoutPurchaseOrdersInput
   upsert?: Prisma.RfqUpsertWithoutPurchaseOrdersInput
+  disconnect?: Prisma.RfqWhereInput | boolean
+  delete?: Prisma.RfqWhereInput | boolean
   connect?: Prisma.RfqWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutPurchaseOrdersInput, Prisma.RfqUpdateWithoutPurchaseOrdersInput>, Prisma.RfqUncheckedUpdateWithoutPurchaseOrdersInput>
 }

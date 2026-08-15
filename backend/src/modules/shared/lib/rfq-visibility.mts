@@ -5,6 +5,7 @@
  */
 
 import { resolveIsTechnicalForDocumentType } from "@/modules/quotation/quotation-document-compliance.mts";
+import { isVendorVisiblePoDocument } from "@/modules/purchase-order/documents.mts";
 
 export type RfqVisibilityShape = {
 
@@ -26,13 +27,28 @@ export type RfqVisibilityShape = {
     isTechnical?: boolean;
   }>;
 
-  invitedVendors?: Array<{ vendorId: string }>;
+  currentBidRound?: number | null;
+
+  invitedVendors?: Array<{ vendorId: string; vendor?: unknown }>;
+
+  purchaseOrders?: Array<{
+    vendorId?: string;
+    status?: string;
+    documents?: Array<{
+      documentType?: string | null;
+      sendToVendor?: boolean | null;
+    }>;
+  }>;
+
+  awardedVendor?: unknown;
 
   quotations?: Array<{
 
     vendorId: string;
 
     status?: string;
+
+    bidRoundNumber?: number | null;
 
     grandTotal?: unknown;
 
@@ -120,6 +136,37 @@ const UNSEALED_STATUSES = new Set([
 ]);
 
 const SUBMITTED_STATUSES = new Set(["SUBMITTED", "REVISED"]);
+
+const VENDOR_VISIBLE_PO_STATUSES = new Set([
+  "ISSUED",
+  "ACKNOWLEDGED",
+  "DELIVERED",
+]);
+
+export function pickSubmittedQuotationForVendor<
+  T extends {
+    vendorId: string;
+    status?: string;
+    bidRoundNumber?: number | null;
+  },
+>(
+  quotations: T[] | null | undefined,
+  vendorId: string,
+  currentBidRound?: number | null,
+): T | undefined {
+  const submitted = (quotations ?? []).filter(
+    (q) =>
+      q.vendorId === vendorId && SUBMITTED_STATUSES.has(String(q.status ?? "")),
+  );
+  if (!submitted.length) return undefined;
+  const round = currentBidRound ?? 1;
+  return (
+    submitted.find((q) => (q.bidRoundNumber ?? 1) === round) ??
+    [...submitted].sort(
+      (a, b) => (b.bidRoundNumber ?? 1) - (a.bidRoundNumber ?? 1),
+    )[0]
+  );
+}
 
 
 
@@ -489,10 +536,11 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
   const invitedCount = rfq.invitedVendors?.length ?? 0;
 
-  const submittedCount = (rfq.quotations ?? []).filter((q) =>
-
-    SUBMITTED_STATUSES.has(String(q.status ?? "")),
-
+  const round = Number(rfq.currentBidRound ?? 1);
+  const submittedCount = (rfq.quotations ?? []).filter(
+    (q) =>
+      SUBMITTED_STATUSES.has(String(q.status ?? "")) &&
+      (q.bidRoundNumber ?? 1) === round,
   ).length;
 
 
@@ -517,13 +565,28 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
   if (rfq.awardedVendorId === vendorId) vendorOutcome = "Awarded";
 
-  else if (["AWARDED", "CONTRACTING", "COMPLETED", "CANCELLED"].includes(String(rfq.status ?? ""))) {
+  else if (String(rfq.status ?? "") === "CANCELLED") vendorOutcome = "Cancelled";
+
+  else if (["AWARDED", "CONTRACTING", "COMPLETED"].includes(String(rfq.status ?? ""))) {
 
     vendorOutcome = "Not Selected";
 
   }
 
+  const ownPurchaseOrders = (rfq.purchaseOrders ?? [])
+    .filter(
+      (po) =>
+        po.vendorId === vendorId &&
+        VENDOR_VISIBLE_PO_STATUSES.has(String(po.status ?? "")),
+    )
+    .map((po) => ({
+      ...po,
+      documents: (po.documents ?? []).filter((doc) =>
+        isVendorVisiblePoDocument(doc),
+      ),
+    }));
 
+  const sealed = isSealedMode(rfq);
 
   return {
 
@@ -531,7 +594,11 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
     quotations: ownQuotations,
 
-    clarifications: ownClarifications,
+    clarifications: ownClarifications.map((c) =>
+      c.vendorId === vendorId || !sealed
+        ? c
+        : { ...c, vendorId: undefined, vendor: undefined },
+    ),
 
     negotiations: ownNegotiations,
 
@@ -544,6 +611,14 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
     auditLogs: [],
 
     activityFeed: [],
+
+    invitedVendors: (rfq.invitedVendors ?? []).map((iv) => ({
+      vendorId: iv.vendorId,
+    })),
+
+    purchaseOrders: ownPurchaseOrders,
+
+    awardedVendor: rfq.awardedVendorId === vendorId ? rfq.awardedVendor : undefined,
 
     awardedVendorId: rfq.awardedVendorId === vendorId ? rfq.awardedVendorId : null,
 

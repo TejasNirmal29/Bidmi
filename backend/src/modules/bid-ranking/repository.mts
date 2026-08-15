@@ -1,3 +1,4 @@
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { VENDOR_SUMMARY_SELECT } from "@/modules/shared/prisma/selects.mts";
 import type { VendorEvaluationStatus } from "@/modules/shared/lib/evaluation-scoring.mts";
@@ -13,13 +14,13 @@ type RankingRow = {
   bidRoundNumber: number;
   rankLabel: string;
   rankPosition: number | null;
-  quotedAmount: unknown;
+  quotedAmount: Decimalish;
   deliveryDays: number | null;
   warrantyMonths: number | null;
   evaluationNotes: string | null;
-  technicalScore: unknown;
-  commercialScore: unknown;
-  totalScore: unknown;
+  technicalScore: Decimalish;
+  commercialScore: Decimalish;
+  totalScore: Decimalish;
   status: string;
   buyerRemarks: string | null;
   rejectionReason: string | null;

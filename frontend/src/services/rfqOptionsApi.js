@@ -99,6 +99,16 @@ export async function updateRfqLists(payload) {
   return unwrap(res) ?? payload;
 }
 
+export async function getPoBranding() {
+  const res = await https.get("/bid/options/po-branding");
+  return unwrap(res) ?? {};
+}
+
+export async function updatePoBranding(payload) {
+  const res = await https.patch("/bid/options/po-branding", payload);
+  return unwrap(res) ?? payload;
+}
+
 export const rfqOptionsAPI = {
   getDepartments,
   getCategories,
@@ -114,6 +124,8 @@ export const rfqOptionsAPI = {
   getDefaultBuyerRequired,
   getDefaultVendorRequired,
   updateRfqLists,
+  getPoBranding,
+  updatePoBranding,
   clearRfqFormOptionsCache,
 };
 

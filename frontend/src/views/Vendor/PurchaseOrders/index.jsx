@@ -37,14 +37,19 @@ export default function VendorPurchaseOrders() {
         render: (_, record) => record.rfq?.rfqCode ?? "—",
       },
       {
+        title: "Type",
+        key: "origin",
+        render: (_, record) => (record.origin === "LEGACY" ? "Old" : "Live"),
+      },
+      {
         title: "Amount",
         dataIndex: "netPayableAmount",
         key: "netPayableAmount",
         render: (value, record) =>
-          formatCurrency(value, record.currency ?? "INR"),
+          formatCurrency(value, record.rfq?.currency ?? record.currency ?? "INR"),
       },
       {
-        title: "Issued",
+        title: "Sent",
         dataIndex: "issuedAt",
         key: "issuedAt",
         render: (value) => formatDate(value),

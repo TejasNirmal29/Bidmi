@@ -44,7 +44,6 @@ import {
   useGeneratePurchaseOrderMutation,
   useGetBidRankingsQuery,
   useGetRfqQuery,
-  useIssuePurchaseOrderMutation,
   useCancelPurchaseOrderMutation,
   useMarkPurchaseOrderDeliveredMutation,
   useCloseNegotiationMutation,
@@ -156,7 +155,6 @@ export default function BidDetail() {
   const [deleteRfqAttachment] = useDeleteRfqAttachmentMutation();
   const [generatePo, { isLoading: generatingPo }] =
     useGeneratePurchaseOrderMutation();
-  const [issuePo, { isLoading: issuingPo }] = useIssuePurchaseOrderMutation();
   const [cancelPo, { isLoading: cancellingPo }] = useCancelPurchaseOrderMutation();
   const [markPoDelivered, { isLoading: markingDelivered }] =
     useMarkPurchaseOrderDeliveredMutation();
@@ -235,10 +233,13 @@ export default function BidDetail() {
   }, [rfq?.quotations, quoteRoundFilter, rfq?.currentBidRound]);
 
   const hasActivePurchaseOrder = (rfq?.purchaseOrders ?? []).some(
-    (po) => po.status && po.status !== "CANCELLED",
+    (po) => po.status && !["CANCELLED", "SUPERSEDED"].includes(po.status),
   );
-  const draftPurchaseOrder = (rfq?.purchaseOrders ?? []).find(
-    (po) => po.status === "DRAFT",
+  const openPurchaseOrder = (rfq?.purchaseOrders ?? []).find(
+    (po) => po.status && !["CANCELLED", "SUPERSEDED"].includes(po.status),
+  );
+  const draftPurchaseOrder = (rfq?.purchaseOrders ?? []).find((po) =>
+    ["DRAFT", "PENDING_APPROVAL", "APPROVED"].includes(po.status),
   );
   const canAwardVendor = canAdminRfqActions && canAwardRfq(rfq?.status);
   const canReopenBiddingRound =
@@ -253,8 +254,8 @@ export default function BidDetail() {
     Boolean(rfq?.awardedVendorId);
   const canIssuePo = canAdminRfqActions && Boolean(draftPurchaseOrder);
   const canCreateAndSendPos = canGeneratePo || canIssuePo;
-  const hasIssuedPo = (rfq?.purchaseOrders ?? []).some(
-    (po) => po.status && po.status !== "DRAFT" && po.status !== "CANCELLED",
+  const hasIssuedPo = (rfq?.purchaseOrders ?? []).some((po) =>
+    ["ISSUED", "ACKNOWLEDGED", "DELIVERED"].includes(po.status),
   );
 
   const roundFilterOptions = useMemo(() => {
@@ -418,10 +419,8 @@ export default function BidDetail() {
   ]);
 
   const handleCreateAndSendPos = async () => {
-    if (draftPurchaseOrder) {
-      await runAction("Create & Send POs", () =>
-        issuePo(draftPurchaseOrder.id).unwrap(),
-      );
+    if (openPurchaseOrder) {
+      navigate(BUYER_ROUTES.viewPurchaseOrder(openPurchaseOrder.id));
       return;
     }
 
@@ -429,7 +428,7 @@ export default function BidDetail() {
       notify("warning", {
         message: "Award required before PO",
         description:
-          "Create & Send POs is only available after a vendor is awarded. Use Award L1 first.",
+          "Create PO is only available after a vendor is awarded. Use Award L1 first.",
       });
       return;
     }
@@ -441,27 +440,35 @@ export default function BidDetail() {
       return;
     }
     if (hasActivePurchaseOrder) {
+      const existing = (rfq?.purchaseOrders ?? []).find(
+        (po) => po.status && po.status !== "CANCELLED",
+      );
+      if (existing?.id) {
+        navigate(BUYER_ROUTES.viewPurchaseOrder(existing.id));
+        return;
+      }
       notify("info", {
         message: "Purchase order already exists",
-        description: "Open the Purchase Orders tab to send or review the existing PO.",
+        description: "Open Purchase Orders to review the existing PO.",
       });
       return;
     }
 
     try {
-      const created = await generatePo({
-        rfqId: id,
-        paymentTerms: rfq.paymentTerms,
-      }).unwrap();
-      const poId = created?.id;
-      if (poId) {
-        await issuePo(poId).unwrap();
+      const created = await generatePo({ rfqId: id }).unwrap();
+      notify("success", {
+        message: "Purchase order drafted",
+        description:
+          "The vendor was not notified. Review Terms of Purchase on the draft, then submit for approval before sending.",
+      });
+      if (created?.id) {
+        navigate(BUYER_ROUTES.viewPurchaseOrder(created.id));
+      } else {
+        refetch();
       }
-      notify("success", { message: "Create & Send POs successful" });
-      refetch();
     } catch (err) {
       notify("error", {
-        message: "Create & Send POs failed",
+        message: "Create PO failed",
         description: Helpers.errorHandler(err?.data ?? err),
       });
     }
@@ -527,10 +534,10 @@ export default function BidDetail() {
       {(canGeneratePo || canIssuePo) && (
         <Button
           type="primary"
-          loading={generatingPo || issuingPo}
+          loading={generatingPo}
           onClick={handleCreateAndSendPos}
         >
-          Create & Send POs
+          {draftPurchaseOrder || openPurchaseOrder ? "Open PO" : "Create PO"}
         </Button>
       )}
 
@@ -539,9 +546,16 @@ export default function BidDetail() {
           {canMarkRfqCompleted(rfq?.status, hasIssuedPo) && (
             <Button
               loading={completing}
-              onClick={() =>
-                runAction("Complete RFQ", () => completeRfq(id).unwrap())
-              }
+              onClick={async () => {
+                const ok = await confirmDeleteSoft({
+                  title: "Mark this RFQ completed?",
+                  content:
+                    "This closes the RFQ. You cannot reopen it after completion.",
+                  okText: "Mark completed",
+                });
+                if (!ok) return;
+                runAction("Complete RFQ", () => completeRfq(id).unwrap());
+              }}
             >
               Mark Completed
             </Button>
@@ -659,10 +673,20 @@ export default function BidDetail() {
           pagination={false}
           dataSource={rfq.lineItems ?? []}
           columns={[
-            { title: "Code", dataIndex: "lineCode" },
-            { title: "Name", dataIndex: "name" },
-            { title: "Qty", dataIndex: "quantity" },
-            { title: "UOM", dataIndex: "uom" },
+            { title: "Code", dataIndex: "lineCode", width: 110 },
+            {
+              title: "Item",
+              render: (_, row) => (
+                <>
+                  <div>{row.name}</div>
+                  {row.description ? (
+                    <Text type="secondary">{row.description}</Text>
+                  ) : null}
+                </>
+              ),
+            },
+            { title: "Qty", dataIndex: "quantity", width: 90 },
+            { title: "UOM", dataIndex: "uom", width: 90 },
           ]}
         />
       </Card>
@@ -705,8 +729,7 @@ export default function BidDetail() {
       showVendorColumn
       emptyDescription="No RFQ or vendor documents uploaded yet"
       canDeleteDocument={(doc) =>
-        rfq?.status === "DRAFT" &&
-        canAdminRfqActions &&
+        canEditDraftRfq(user, rfq) &&
         doc?.source === "RFQ" &&
         Boolean(doc?.id)
       }
@@ -913,9 +936,14 @@ export default function BidDetail() {
           { title: "Answer", dataIndex: "answerText", render: (v) => v || "—" },
           { title: "Status", dataIndex: "status" },
           {
+            title: "Asked",
+            dataIndex: "askedAt",
+            render: (v) => (v ? formatDateTime(v) : "—"),
+          },
+          {
             title: "Action",
             render: (_, row) =>
-              row.status === "PENDING" ? (
+              row.status === "PENDING" && canManageLifecycle ? (
                 <Button size="small" onClick={() => setAnswerOpen(row)}>
                   Answer
                 </Button>
@@ -933,19 +961,19 @@ export default function BidDetail() {
           type="success"
           showIcon
           style={{ marginBottom: 16 }}
-          title="Ready to create & send purchase orders"
+          title={openPurchaseOrder ? "Purchase order in progress" : "Ready to create the purchase order"}
           description={
-            canIssuePo
-              ? `Draft PO ${draftPurchaseOrder.poCode} is ready. Send it to notify the vendor.`
-              : "The vendor has been formally awarded. Create and send the purchase order from their submitted quotation."
+            openPurchaseOrder
+              ? `PO ${openPurchaseOrder.poCode} is ${String(openPurchaseOrder.status).replaceAll("_", " ").toLowerCase()}. Open it to edit, reject, or send. The vendor is notified only when you confirm Send to vendor.`
+              : "The vendor has been awarded. Create a draft purchase order from their quotation. Saving it will not notify the vendor."
           }
           action={
             <Button
               type="primary"
-              loading={generatingPo || issuingPo}
+              loading={generatingPo}
               onClick={handleCreateAndSendPos}
             >
-              Create & Send POs
+              {canIssuePo ? "Open PO" : "Create PO"}
             </Button>
           }
         />
@@ -987,20 +1015,16 @@ export default function BidDetail() {
             title: "Action",
             render: (_, row) => (
               <Space size={4}>
-                {canAdminRfqActions && row.status === "DRAFT" ? (
-                  <Button
-                    size="small"
-                    type="primary"
-                    loading={issuingPo}
-                    onClick={() =>
-                      runAction("Send PO", () => issuePo(row.id).unwrap())
-                    }
-                  >
-                    Send
-                  </Button>
-                ) : null}
+                <Button
+                  size="small"
+                  onClick={() => navigate(BUYER_ROUTES.viewPurchaseOrder(row.id))}
+                >
+                  View
+                </Button>
                 {canAdminRfqActions &&
-                (row.status === "DRAFT" || row.status === "ISSUED") ? (
+                ["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED"].includes(
+                  row.status,
+                ) ? (
                   <Button
                     size="small"
                     danger
@@ -1115,9 +1139,11 @@ export default function BidDetail() {
                 Request price revision
               </Button>
             )}
-            <Button type="primary" onClick={() => setNegotiationOpen(true)}>
-              Open negotiation
-            </Button>
+            {showNegotiationsTab(rfq?.status) && canManageLifecycle && (
+              <Button type="primary" onClick={() => setNegotiationOpen(true)}>
+                Open negotiation
+              </Button>
+            )}
           </Space>
         </Flex>
       )}
@@ -1201,7 +1227,7 @@ export default function BidDetail() {
             >
               {rfq && <StatusBadge status={rfq.status} />}
               <Space wrap>
-                {rfq && (
+                {rfq && canManageLifecycle && (
                   <Button
                     icon={<DownloadOutlined />}
                     loading={exportingRfq}
@@ -1456,9 +1482,10 @@ export default function BidDetail() {
               rules={[
                 { required: true, message: "Answer is required" },
                 { min: 5, message: "Answer must be at least 5 characters" },
+                { max: 2000, message: "Answer cannot exceed 2000 characters" },
               ]}
             >
-              <TextArea rows={4} />
+              <TextArea rows={4} maxLength={2000} showCount />
             </Form.Item>
             <Form.Item
               name="isVisibleToAllVendors"
@@ -1510,13 +1537,17 @@ export default function BidDetail() {
             <Form.Item
               name="reason"
               label="Reason"
-              rules={[{ required: true, message: "Reason is required" }]}
+              rules={[
+                { required: true, message: "Reason is required" },
+                { min: 5, message: "Reason must be at least 5 characters" },
+              ]}
             >
               <TextArea rows={3} placeholder="Why is a new bidding round needed?" />
             </Form.Item>
             <Form.Item
               name="durationValue"
-              label="Duration"
+              label="New round duration"
+              extra="Replaces the previous deadline. Vendors must quote within this window."
               rules={[{ required: true, message: "Duration is required" }]}
             >
               <InputNumber min={1} style={{ width: "100%" }} />
@@ -1555,7 +1586,7 @@ export default function BidDetail() {
             showIcon
             style={{ marginBottom: 16 }}
             title="Re-evaluation only"
-            description="Clears the award and recalculates rankings using existing submissions. No new quotations or bidding round."
+            description="Clears the award and recalculates rankings using existing submissions. No new quotations or bidding round. Cancel any active purchase order first."
           />
           <Form
             form={reopenRfqForm}

@@ -65,6 +65,9 @@ export const authenticateFileAccess = async (
       ? req.query.access_token.trim()
       : null;
   const token = headerToken || queryToken;
+  if (queryToken) {
+    delete req.query.access_token;
+  }
 
   if (!token) {
     res.status(401).json({ success: false, message: "Unauthorized: No token provided" });

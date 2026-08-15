@@ -178,13 +178,24 @@ export type PriceRevisionStatus = (typeof PriceRevisionStatus)[keyof typeof Pric
 
 export const PurchaseOrderStatus = {
   DRAFT: 'DRAFT',
+  PENDING_APPROVAL: 'PENDING_APPROVAL',
+  APPROVED: 'APPROVED',
   ISSUED: 'ISSUED',
   ACKNOWLEDGED: 'ACKNOWLEDGED',
   DELIVERED: 'DELIVERED',
-  CANCELLED: 'CANCELLED'
+  CANCELLED: 'CANCELLED',
+  SUPERSEDED: 'SUPERSEDED'
 } as const
 
 export type PurchaseOrderStatus = (typeof PurchaseOrderStatus)[keyof typeof PurchaseOrderStatus]
+
+
+export const PurchaseOrderOrigin = {
+  LIVE: 'LIVE',
+  LEGACY: 'LEGACY'
+} as const
+
+export type PurchaseOrderOrigin = (typeof PurchaseOrderOrigin)[keyof typeof PurchaseOrderOrigin]
 
 
 export const TimerUnit = {
