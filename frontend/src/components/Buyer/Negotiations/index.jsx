@@ -66,7 +66,7 @@ export default function BuyerNegotiations({
       closing={closing}
       onSendMessage={handleSend}
       onCloseThread={handleClose}
-      emptyDescription="Open negotiations from an RFQ in Evaluation to start vendor threads"
+            emptyDescription="Open negotiations from an RFQ while bidding is Open"
     />
   );
 

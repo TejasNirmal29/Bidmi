@@ -6,6 +6,7 @@ import {
 } from "@contracts/rfq";
 import { VendorSelectionMode } from "@constants/rfq";
 import { buildDocumentRequirementsPayload } from "@utils/documents";
+import { mapNegotiationFormToApi } from "@utils/negotiation";
 
 export function formatDate(value, format = "DD MMM YYYY") {
   if (!value) return "—";
@@ -90,14 +91,11 @@ export function buildCreateRfqPayload(
     vendorRequirements = [],
   } = options;
 
-  const documentRequirements =
-    buyerDocTypes.length || vendorRequirements.length
-      ? buildDocumentRequirementsPayload(
-          buyerDocTypes,
-          buyerRequiredTypes,
-          vendorRequirements,
-        )
-      : undefined;
+  const documentRequirements = buildDocumentRequirementsPayload(
+    buyerDocTypes,
+    buyerRequiredTypes,
+    vendorRequirements,
+  );
 
   return {
     title: form.title.trim(),
@@ -114,20 +112,29 @@ export function buildCreateRfqPayload(
       ? dayjs(form.expectedDelivery).endOf("day").toISOString()
       : undefined,
     allowQuotationRevisions: form.allowQuotationRevisions,
-    allowClarifications: form.allowClarifications,
     isBlindBidding:
       form.vendorSelectionMode === VendorSelectionMode.SEALED
         ? true
         : form.isBlindBidding,
-    isMultiRoundNegotiation: form.isMultiRoundNegotiation,
-    negotiationMaxRounds: form.isMultiRoundNegotiation
-      ? form.negotiationMaxRounds
-      : undefined,
-    requireTechnicalBid: form.requireTechnicalBid,
+    ...mapNegotiationFormToApi(form),
     leaderboardEnabled: form.leaderboardEnabled !== false,
-    technicalScoreWeight: form.technicalScoreWeight ?? 40,
-    commercialScoreWeight: form.commercialScoreWeight ?? 60,
-    maxBidRounds: form.maxBidRounds ?? undefined,
+    leaderboardShowRank:
+      form.leaderboardEnabled === false
+        ? true
+        : form.leaderboardShowRank !== false,
+    leaderboardShowNames:
+      form.leaderboardEnabled === false
+        ? false
+        : form.leaderboardShowNames === true,
+    leaderboardShowPrices:
+      form.leaderboardEnabled === false
+        ? true
+        : form.leaderboardShowPrices !== false,
+    leaderboardOwnRankOnly:
+      form.leaderboardEnabled === false
+        ? false
+        : form.leaderboardOwnRankOnly === true,
+    termsAndConditions: form.termsAndConditions || undefined,
     commercialComparisonMode: form.commercialComparisonMode ?? "GRAND_TOTAL",
     rfqType: form.rfqType ?? "PRIVATE",
     vendorSelectionMode: form.vendorSelectionMode ?? "SPECIFIC",

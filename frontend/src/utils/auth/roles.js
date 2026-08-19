@@ -1,6 +1,7 @@
-import Constants from "@constants";
-import { BUYER_LOGIN_PATH, BUYER_ROUTES } from "@constants/buyer";
+import { canEditRfq as isRfqEditable } from "@utils/rfq/lifecycle";
+import  { BUYER_LOGIN_PATH, BUYER_ROUTES } from "@constants/buyer";
 import { VENDOR_ROUTES } from "@constants/vendor";
+import Constants from "@constants";
 
 const VENDOR_LOGIN_PATH = "/auth/vendor-login";
 
@@ -60,13 +61,18 @@ export function canManageRfqLifecycle(user) {
   return canCreateRfq(user);
 }
 
-/** Draft edit: admins any draft; staff only own drafts. */
-export function canEditDraftRfq(user, rfq) {
-  if (!rfq || rfq.status !== "DRAFT") return false;
+/** Editable RFQ: draft or cancelled (cancelled saves restore to draft). */
+export function canEditRfq(user, rfq) {
+  if (!rfq || !isRfqEditable(rfq.status)) return false;
   if (!canCreateRfq(user)) return false;
   if (isBuyerAdmin(user)) return true;
   const uid = user?.id ?? user?.sub;
   return Boolean(uid && rfq.createdById === uid);
+}
+
+/** @deprecated use canEditRfq */
+export function canEditDraftRfq(user, rfq) {
+  return canEditRfq(user, rfq);
 }
 
 export function canManageVendors(user) {

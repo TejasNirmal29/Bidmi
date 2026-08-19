@@ -11,16 +11,12 @@ type RankingRow = {
   id: string;
   rfqId: string;
   vendorId: string;
-  bidRoundNumber: number;
   rankLabel: string;
   rankPosition: number | null;
   quotedAmount: Decimalish;
   deliveryDays: number | null;
   warrantyMonths: number | null;
   evaluationNotes: string | null;
-  technicalScore: Decimalish;
-  commercialScore: Decimalish;
-  totalScore: Decimalish;
   status: string;
   buyerRemarks: string | null;
   rejectionReason: string | null;
@@ -36,16 +32,12 @@ const RANKING_SELECT = {
   id: true,
   rfqId: true,
   vendorId: true,
-  bidRoundNumber: true,
   rankLabel: true,
   rankPosition: true,
   quotedAmount: true,
   deliveryDays: true,
   warrantyMonths: true,
   evaluationNotes: true,
-  technicalScore: true,
-  commercialScore: true,
-  totalScore: true,
   status: true,
   buyerRemarks: true,
   rejectionReason: true,
@@ -57,14 +49,8 @@ const RANKING_SELECT = {
   publishedAt: true,
 } as const;
 
-function rankingKey(
-  rfqId: string,
-  vendorId: string,
-  bidRoundNumber: number,
-) {
-  return {
-    rfqId_vendorId_bidRoundNumber: { rfqId, vendorId, bidRoundNumber },
-  };
+function rankingKey(rfqId: string, vendorId: string) {
+  return { rfqId_vendorId: { rfqId, vendorId } };
 }
 
 async function attachVendors<T extends RankingRow>(rows: T[]) {
@@ -84,16 +70,12 @@ async function attachVendors<T extends RankingRow>(rows: T[]) {
 }
 
 export const bidRankingRepository = {
-  async upsertMany(
-    rfqId: string,
-    bidRoundNumber: number,
-    dto: SaveBidRankingsDtoType,
-  ) {
+  async upsertMany(rfqId: string, dto: SaveBidRankingsDtoType) {
     return prisma.$transaction(
       dto.rankings.map((r) =>
         prisma.bidRanking.upsert({
-          where: rankingKey(rfqId, r.vendorId, bidRoundNumber),
-          create: { rfqId, bidRoundNumber, ...r },
+          where: rankingKey(rfqId, r.vendorId),
+          create: { rfqId, ...r },
           update: {
             rankLabel: r.rankLabel,
             rankPosition: r.rankPosition,
@@ -109,7 +91,6 @@ export const bidRankingRepository = {
 
   async upsertEvaluatedMany(
     rfqId: string,
-    bidRoundNumber: number,
     dto: UpsertEvaluatedRankingsDtoType,
     evaluatedByUserId?: string,
   ) {
@@ -117,10 +98,9 @@ export const bidRankingRepository = {
     return prisma.$transaction(
       dto.rankings.map((row) =>
         prisma.bidRanking.upsert({
-          where: rankingKey(rfqId, row.vendorId, bidRoundNumber),
+          where: rankingKey(rfqId, row.vendorId),
           create: {
             rfqId,
-            bidRoundNumber,
             vendorId: row.vendorId,
             rankLabel: row.rankLabel,
             rankPosition: row.rankPosition,
@@ -128,9 +108,6 @@ export const bidRankingRepository = {
             deliveryDays: row.deliveryDays,
             warrantyMonths: row.warrantyMonths,
             evaluationNotes: row.evaluationNotes,
-            technicalScore: row.technicalScore,
-            commercialScore: row.commercialScore,
-            totalScore: row.totalScore,
             status: row.status as VendorEvaluationStatus,
             buyerRemarks: row.buyerRemarks,
             rejectionReason: row.rejectionReason,
@@ -147,9 +124,6 @@ export const bidRankingRepository = {
             deliveryDays: row.deliveryDays,
             warrantyMonths: row.warrantyMonths,
             evaluationNotes: row.evaluationNotes,
-            technicalScore: row.technicalScore,
-            commercialScore: row.commercialScore,
-            totalScore: row.totalScore,
             status: row.status as VendorEvaluationStatus,
             buyerRemarks: row.buyerRemarks,
             rejectionReason: row.rejectionReason,
@@ -164,12 +138,9 @@ export const bidRankingRepository = {
     );
   },
 
-  async findByRfq(rfqId: string, bidRoundNumber?: number) {
+  async findByRfq(rfqId: string) {
     const rows = await prisma.bidRanking.findMany({
-      where: {
-        rfqId,
-        ...(bidRoundNumber != null ? { bidRoundNumber } : {}),
-      },
+      where: { rfqId },
       select: RANKING_SELECT,
       orderBy: [{ rankPosition: "asc" }, { quotedAmount: "asc" }],
     });
@@ -177,13 +148,9 @@ export const bidRankingRepository = {
     return attachVendors(rows);
   },
 
-  async findForVendor(
-    rfqId: string,
-    vendorId: string,
-    bidRoundNumber: number,
-  ) {
+  async findForVendor(rfqId: string, vendorId: string) {
     const row = await prisma.bidRanking.findUnique({
-      where: rankingKey(rfqId, vendorId, bidRoundNumber),
+      where: rankingKey(rfqId, vendorId),
       select: RANKING_SELECT,
     });
     if (!row) return null;
@@ -191,12 +158,8 @@ export const bidRankingRepository = {
     return withVendor ?? null;
   },
 
-  async findPublishedForVendor(
-    rfqId: string,
-    vendorId: string,
-    bidRoundNumber: number,
-  ) {
-    const row = await this.findForVendor(rfqId, vendorId, bidRoundNumber);
+  async findPublishedForVendor(rfqId: string, vendorId: string) {
+    const row = await this.findForVendor(rfqId, vendorId);
     if (!row?.publishedAt) return null;
     return row;
   },
@@ -204,7 +167,6 @@ export const bidRankingRepository = {
   async updateVendorEvaluation(
     rfqId: string,
     vendorId: string,
-    bidRoundNumber: number,
     data: {
       status?: VendorEvaluationStatus;
       rejectionReason?: string;
@@ -214,9 +176,6 @@ export const bidRankingRepository = {
       rankPosition?: number;
       rankLabel?: string;
       isOverridden?: boolean;
-      technicalScore?: number;
-      commercialScore?: number;
-      totalScore?: number;
       quotedAmount?: number;
       deliveryDays?: number;
       warrantyMonths?: number;
@@ -224,10 +183,9 @@ export const bidRankingRepository = {
     },
   ) {
     return prisma.bidRanking.upsert({
-      where: rankingKey(rfqId, vendorId, bidRoundNumber),
+      where: rankingKey(rfqId, vendorId),
       create: {
         rfqId,
-        bidRoundNumber,
         vendorId,
         rankLabel: data.rankLabel ?? "-",
         rankPosition: data.rankPosition ?? 0,
@@ -240,9 +198,6 @@ export const bidRankingRepository = {
         buyerRemarks: data.buyerRemarks,
         overrideReason: data.overrideReason,
         isOverridden: data.isOverridden ?? false,
-        technicalScore: data.technicalScore,
-        commercialScore: data.commercialScore,
-        totalScore: data.totalScore,
         evaluatedAt: new Date(),
         evaluatedByUserId: data.evaluatedByUserId,
       },
@@ -254,12 +209,11 @@ export const bidRankingRepository = {
     });
   },
 
-  async markPublished(rfqId: string, bidRoundNumber: number) {
+  async markPublished(rfqId: string) {
     const now = new Date();
     await prisma.bidRanking.updateMany({
       where: {
         rfqId,
-        bidRoundNumber,
         status: {
           notIn: ["REJECTED", "DISQUALIFIED"],
         },
@@ -269,19 +223,14 @@ export const bidRankingRepository = {
     return now;
   },
 
-  async markAwardOutcomes(
-    rfqId: string,
-    bidRoundNumber: number,
-    awardedVendorId: string,
-  ) {
+  async markAwardOutcomes(rfqId: string, awardedVendorId: string) {
     await prisma.bidRanking.updateMany({
-      where: { rfqId, bidRoundNumber, vendorId: awardedVendorId },
+      where: { rfqId, vendorId: awardedVendorId },
       data: { status: "AWARDED" },
     });
     await prisma.bidRanking.updateMany({
       where: {
         rfqId,
-        bidRoundNumber,
         vendorId: { not: awardedVendorId },
         status: { notIn: ["REJECTED", "DISQUALIFIED"] },
       },

@@ -90,10 +90,6 @@ export default function VendorReports() {
       label: "Avg Ranking",
       value: kpis.averageRanking ?? "—",
     },
-    {
-      label: "Avg Score",
-      value: kpis.averageScore ?? "—",
-    },
   ];
 
   const widgetItems = [
@@ -181,7 +177,6 @@ export default function VendorReports() {
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Title", dataIndex: "title", ellipsis: true },
               { title: "Rank", dataIndex: "rankLabel" },
-              { title: "Score", dataIndex: "totalScore" },
               { title: "Status", dataIndex: "status", render: (v) => titleCaseStatus(v) },
             ]}
           />

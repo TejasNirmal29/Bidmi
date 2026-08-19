@@ -1,7 +1,6 @@
 export { rfqRepository } from "@/modules/rfq/repository.mts";
 export { quotationRepository } from "@/modules/quotation/repository.mts";
 export { negotiationRepository } from "@/modules/negotiation/repository.mts";
-export { clarificationRepository } from "@/modules/clarification/repository.mts";
 export { priceRevisionRepository } from "@/modules/price-revision/repository.mts";
 export { bidRankingRepository } from "@/modules/bid-ranking/repository.mts";
 export { purchaseOrderRepository } from "@/modules/purchase-order/repository.mts";

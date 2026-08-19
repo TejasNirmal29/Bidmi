@@ -102,11 +102,6 @@ export type RfqVendor = Prisma.RfqVendorModel
  */
 export type RfqDocumentRequirement = Prisma.RfqDocumentRequirementModel
 /**
- * Model BidRound
- * 
- */
-export type BidRound = Prisma.BidRoundModel
-/**
  * Model Quotation
  * 
  */
@@ -136,11 +131,6 @@ export type Negotiation = Prisma.NegotiationModel
  * 
  */
 export type NegotiationMessage = Prisma.NegotiationMessageModel
-/**
- * Model Clarification
- * 
- */
-export type Clarification = Prisma.ClarificationModel
 /**
  * Model PriceRevision
  * 
@@ -206,3 +196,8 @@ export type DepartmentBudget = Prisma.DepartmentBudgetModel
  * 
  */
 export type DepartmentBudgetLine = Prisma.DepartmentBudgetLineModel
+/**
+ * Model BudgetTransaction
+ * 
+ */
+export type BudgetTransaction = Prisma.BudgetTransactionModel

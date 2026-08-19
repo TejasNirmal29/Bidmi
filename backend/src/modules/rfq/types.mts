@@ -10,25 +10,27 @@ export interface CreateRfqPayload {
   currency: string;
   deliveryLocation?: string;
   description?: string;
+  termsAndConditions?: string;
   submissionDeadline?: Date;
   expectedDelivery?: Date;
   allowQuotationRevisions: boolean;
-  allowClarifications: boolean;
   isBlindBidding: boolean;
+  allowNegotiations: boolean;
   isMultiRoundNegotiation: boolean;
-  negotiationMaxRounds?: number;
-  requireTechnicalBid: boolean;
-  technicalScoreWeight?: number;
-  commercialScoreWeight?: number;
-  maxBidRounds?: number;
+  negotiationMaxRounds?: number | null;
+  requireTechnicalBid?: boolean;
   leaderboardEnabled?: boolean;
+  leaderboardShowRank?: boolean;
+  leaderboardShowNames?: boolean;
+  leaderboardShowPrices?: boolean;
+  leaderboardOwnRankOnly?: boolean;
   commercialComparisonMode?: string;
   rfqType: "PUBLIC" | "PRIVATE";
   vendorSelectionMode: "OPEN" | "SPECIFIC" | "CATEGORY" | "SEALED";
   invitedVendorIds: string[];
   budgetAmount: number;
   timerDurationValue?: number;
-  timerDurationUnit?: "HOURS" | "DAYS";
+  timerDurationUnit?: "MINUTES" | "HOURS" | "DAYS";
   lineItems: CreateRfqLineItemPayload[];
   /// Optional attachments bulk-inserted in the same transaction as the RFQ.
   attachments?: CreateRfqAttachmentPayload[];
@@ -70,40 +72,38 @@ export interface UpdateRfqPayload {
   currency?: string;
   deliveryLocation?: string | null;
   description?: string | null;
+  termsAndConditions?: string | null;
   submissionDeadline?: Date;
   expectedDelivery?: Date;
   allowQuotationRevisions?: boolean;
-  allowClarifications?: boolean;
   isBlindBidding?: boolean;
+  allowNegotiations?: boolean;
   isMultiRoundNegotiation?: boolean;
   negotiationMaxRounds?: number | null;
   requireTechnicalBid?: boolean;
-  technicalScoreWeight?: number;
-  commercialScoreWeight?: number;
-  maxBidRounds?: number | null;
   leaderboardEnabled?: boolean;
+  leaderboardShowRank?: boolean;
+  leaderboardShowNames?: boolean;
+  leaderboardShowPrices?: boolean;
+  leaderboardOwnRankOnly?: boolean;
   commercialComparisonMode?: string;
   rfqType?: "PUBLIC" | "PRIVATE";
   vendorSelectionMode?: "OPEN" | "SPECIFIC" | "CATEGORY" | "SEALED";
   invitedVendorIds?: string[];
   budgetAmount?: number | null;
   timerDurationValue?: number;
-  timerDurationUnit?: "HOURS" | "DAYS";
+  timerDurationUnit?: "MINUTES" | "HOURS" | "DAYS";
   lineItems?: CreateRfqLineItemPayload[];
   attachments?: CreateRfqAttachmentPayload[];
   documentRequirements?: CreateRfqDocumentRequirementPayload[];
+  /** Internal — restore cancelled RFQ to draft on save. */
+  status?: "DRAFT";
 }
 
 export interface AwardRfqPayload {
   vendorId: string;
   awardNotes?: string;
   awardedAmount?: number;
-}
-
-export interface ReopenBiddingPayload {
-  durationValue: number;
-  durationUnit: "HOURS" | "DAYS";
-  isBafoRound?: boolean;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

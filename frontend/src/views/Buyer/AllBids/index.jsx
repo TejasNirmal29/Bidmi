@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   Flex,
-  Select,
   Space,
   Tabs,
   Badge,
@@ -23,6 +22,7 @@ import DataTable from "@components/DataTable";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
 import DebouncedSearch from "@components/common/DebouncedSearch";
+import SearchableSelect from "@components/common/SearchableSelect";
 import BuyerNegotiations from "@components/Buyer/Negotiations";
 import SvgIcon from "@components/common/SvgIcon";
 import { BUYER_CREATE_BID } from "@components/NavigationConfig";
@@ -39,8 +39,8 @@ import {
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { RfqCountdowns } from "@components/common/DeadlineCountdown";
-import { canDeleteRfq } from "@utils/rfq/lifecycle";
-import { canEditDraftRfq } from "@utils/auth/roles";
+import { canDeleteRfq, effectiveRfqStatus } from "@utils/rfq/lifecycle";
+import { canEditRfq } from "@utils/auth/roles";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import { useNotifier } from "@components/NotificationProvider";
@@ -215,7 +215,9 @@ export default function AllBids() {
         title: "Status",
         dataIndex: "status",
         key: "status",
-        render: (status) => <StatusBadge status={status} />,
+        render: (_, record) => (
+          <StatusBadge status={effectiveRfqStatus(record)} />
+        ),
       },
       {
         title: "Actions",
@@ -230,7 +232,7 @@ export default function AllBids() {
             >
               Open
             </Button>
-            {canEditDraftRfq(user, record) ? (
+            {canEditRfq(user, record) ? (
               <Button
                 type="link"
                 size="small"
@@ -240,7 +242,7 @@ export default function AllBids() {
                   navigate(BUYER_ROUTES.editBid(record.id));
                 }}
               >
-                Edit
+                {record.status === "CANCELLED" ? "Restore" : "Edit"}
               </Button>
             ) : null}
             {canAdminRfqActions && canDeleteRfq(record.status) ? (
@@ -280,14 +282,14 @@ export default function AllBids() {
         >
           <Space wrap>
             <DebouncedSearch
-              placeholder="Search RFQs..."
+              placeholder="Search by RFQ code, title, or number"
               onDebouncedChange={handleDebouncedSearch}
-              style={{ width: 240 }}
+              style={{ width: 280 }}
             />
-            <Select
+            <SearchableSelect
               allowClear
-              placeholder="Status"
-              style={{ width: 160 }}
+              placeholder="Search status"
+              style={{ width: 180 }}
               value={statusFilter}
               onChange={(value) => {
                 setStatusFilter(value);
@@ -295,10 +297,10 @@ export default function AllBids() {
               }}
               options={STATUS_OPTIONS}
             />
-            <Select
+            <SearchableSelect
               allowClear
-              placeholder="Category"
-              style={{ width: 180 }}
+              placeholder="Search category"
+              style={{ width: 200 }}
               value={categoryFilter}
               onChange={(value) => {
                 setCategoryFilter(value);
@@ -306,6 +308,7 @@ export default function AllBids() {
               }}
               options={categoryOptions}
             />
+      
           </Space>
           <Space>
             <Button

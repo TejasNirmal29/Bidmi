@@ -131,6 +131,9 @@ export const AUDIT = {
   BUDGET_CREATED: "Budget.Created",
   BUDGET_UPDATED: "Budget.Updated",
   BUDGET_DELETED: "Budget.Deleted",
+  BUDGET_COMMITTED: "Budget.Committed",
+  BUDGET_SPENT: "Budget.Spent",
+  BUDGET_RELEASED: "Budget.Released",
 } as const;
 
 /**

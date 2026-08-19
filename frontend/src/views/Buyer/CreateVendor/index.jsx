@@ -14,7 +14,6 @@ import {
   Form,
   Input,
   Row,
-  Select,
   Space,
   Spin,
   Table,
@@ -23,6 +22,7 @@ import {
   Typography,
   Upload,
 } from "antd";
+import SearchableSelect from "@components/common/SearchableSelect";
 import {
   InboxOutlined,
   DownloadOutlined,
@@ -254,7 +254,7 @@ export default function CreateVendor() {
         </Col>
         <Col xs={24} md={12}>
           <Form.Item name="category" label="Category">
-            <Select placeholder="Select category" options={categoryOptions} />
+            <SearchableSelect placeholder="Search category" options={categoryOptions} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>

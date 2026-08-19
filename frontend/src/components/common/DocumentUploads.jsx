@@ -271,6 +271,8 @@ export default function DocumentUploads({
   label = "Documents",
   entity = "rfq",
   onFileRemove,
+  onRemoveType,
+  onToggleRequired,
 }) {
   const [customLabel, setCustomLabel] = useState("");
   const [showRequiredOnly, setShowRequiredOnly] = useState(false);
@@ -603,6 +605,12 @@ export default function DocumentUploads({
     setCustomLabel("");
   };
 
+  const handleRemoveType = (type) => {
+    if (typeof onRemoveType === "function") {
+      onRemoveType(type);
+    }
+  };
+
   const types = showRequiredOnly
     ? allTypes.filter((t) => requiredDocTypes.includes(t))
     : allTypes;
@@ -779,7 +787,7 @@ export default function DocumentUploads({
                       <span style={{ color: T.danger, marginLeft: 2 }}>*</span>
                     ) : null}
                   </span>
-                  {isRequired && (
+                  {isRequired && !onToggleRequired && (
                     <span
                       style={{
                         color: isMissing ? T.danger : T.success,
@@ -790,7 +798,27 @@ export default function DocumentUploads({
                     </span>
                   )}
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  {typeof onToggleRequired === "function" && (
+                    <label
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 6,
+                        cursor: "pointer",
+                        color: T.inkSub,
+                        fontWeight: 500,
+                      }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isRequired}
+                        onChange={(e) => onToggleRequired(type, e.target.checked)}
+                        style={{ margin: 0 }}
+                      />
+                      Required
+                    </label>
+                  )}
                   {hasUploading && (
                     <span
                       style={{ color: T.brand, fontWeight: 600 }}
@@ -807,6 +835,37 @@ export default function DocumentUploads({
                     >
                       {files.length} file{files.length > 1 ? "s" : ""}
                     </span>
+                  )}
+                  {typeof onRemoveType === "function" && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveType(type)}
+                      style={{
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        color: T.inkHint,
+                        padding: 4,
+                        borderRadius: 4,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                      title="Remove this document type"
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
                   )}
                 </div>
               </div>

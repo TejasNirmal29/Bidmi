@@ -25,10 +25,12 @@ import { useDebouncedCallback } from "use-debounce";
 import StatusBadge from "@components/common/StatusBadge";
 import { formatDateTime } from "@utils/buyer/format";
 import {
+  formatNegotiationThreadLabel,
   getMessageAuthor,
   getThreadMessages,
   mapNegotiationThreads,
   mergeThreadMessages,
+  resolveNegotiationMaxThreads,
 } from "@utils/negotiation";
 import { BRAND } from "@constants/buyer";
 import useSocket from "@contexts/SocketProvider";
@@ -65,9 +67,29 @@ function getThreadTitle(thread, role) {
   return thread.vendorName ?? "Vendor";
 }
 
-function getThreadSubtitle(thread, role) {
+function threadMaxThreads(thread, fallbackMax = 1) {
+  if (
+    thread?.rfq &&
+    (thread.rfq.isMultiRoundNegotiation != null ||
+      thread.rfq.negotiationMaxRounds != null ||
+      thread.rfq.allowNegotiations != null)
+  ) {
+    return resolveNegotiationMaxThreads(thread.rfq);
+  }
+  return fallbackMax;
+}
+
+function getThreadSubtitle(thread, role, maxThreads = 1) {
+  const cap = threadMaxThreads(thread, maxThreads);
+  const threadLabel = formatNegotiationThreadLabel(
+    thread.roundNumber ?? 1,
+    cap,
+  );
   if (role === "vendor") {
-    return `${thread.rfqCode ?? "RFQ"} · Round ${thread.roundNumber ?? 1}`;
+    return `${thread.rfqCode ?? "RFQ"} · ${threadLabel}`;
+  }
+  if (cap > 1) {
+    return `${thread.rfqCode ?? "RFQ"} · ${threadLabel}`;
   }
   return `${thread.rfqCode ?? "RFQ"} · ${thread.rfqTitle ?? "Negotiation"}`;
 }
@@ -137,6 +159,9 @@ export default function NegotiationThreads({
   loading = false,
   sending = false,
   closing = false,
+  rfqStatus,
+  negotiationsEnabled = true,
+  maxThreads = 1,
   onSendMessage,
   onCloseThread,
   emptyDescription = "No negotiation threads yet",
@@ -193,6 +218,17 @@ export default function NegotiationThreads({
       null,
     [mappedThreads, selectedId],
   );
+
+  const biddingOpen =
+    (activeThread?.rfq?.status ?? rfqStatus) === "OPEN";
+  const negotiationsOn =
+    negotiationsEnabled !== false &&
+    activeThread?.rfq?.allowNegotiations !== false;
+  const canCompose =
+    Boolean(activeThread) &&
+    activeThread.status === "OPEN" &&
+    biddingOpen &&
+    negotiationsOn;
 
   useEffect(() => {
     if (!isConnected || !activeThread?.rfqId || !activeThread?.id) {
@@ -510,7 +546,7 @@ export default function NegotiationThreads({
                     </span>
                   </div>
                   <Text type="secondary" style={{ marginTop: 4, display: "block" }}>
-                    {getThreadSubtitle(thread, role)}
+                    {getThreadSubtitle(thread, role, maxThreads)}
                     {thread.vendorRank ? ` · ${thread.vendorRank}` : ""}
                   </Text>
                 </div>
@@ -577,7 +613,10 @@ export default function NegotiationThreads({
               {activeThread.rfqCode}
               {activeThread.rfqTitle ? ` · ${activeThread.rfqTitle}` : ""}
               {" · "}
-              Round {activeThread.roundNumber ?? 1}
+              {formatNegotiationThreadLabel(
+                activeThread.roundNumber ?? 1,
+                threadMaxThreads(activeThread, maxThreads),
+              )}
             </div>
 
             <div className="negotiation-inbox__messages">
@@ -643,7 +682,7 @@ export default function NegotiationThreads({
             </div>
 
             <footer className="negotiation-inbox__composer">
-              {activeThread.status === "OPEN" ? (
+              {canCompose ? (
                 <div className="negotiation-inbox__composer-inner">
                   <div className="negotiation-inbox__composer-box">
                     <Input.TextArea
@@ -686,9 +725,16 @@ export default function NegotiationThreads({
                 </div>
               ) : (
                 <Text type="secondary">
-                  This thread is {String(activeThread.status ?? "closed").toLowerCase()}.
-                  {role === "buyer"
-                    ? " Open a new round if multi-round negotiation is enabled."
+                  {activeThread.status === "OPEN" && !biddingOpen
+                    ? "Bidding is closed. This thread is read-only."
+                    : negotiationsOn === false
+                      ? "Negotiations are not enabled for this RFQ."
+                      : `This thread is ${String(activeThread.status ?? "closed").toLowerCase()}.`}
+                  {role === "buyer" &&
+                  activeThread.status !== "OPEN" &&
+                  biddingOpen &&
+                  threadMaxThreads(activeThread, maxThreads) > 1
+                    ? " You can start another thread after closing this one if the cap allows."
                     : ""}
                 </Text>
               )}

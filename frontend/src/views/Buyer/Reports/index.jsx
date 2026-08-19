@@ -245,17 +245,6 @@ export default function BuyerReports() {
               { title: "Department", dataIndex: "department" },
             ]}
           />
-          <ReportTable
-            title="Reopened RFQ Report"
-            rowKey="rfqId"
-            dataSource={data?.rfq?.reopenedReport ?? []}
-            columns={[
-              { title: "RFQ", dataIndex: "rfqCode" },
-              { title: "Title", dataIndex: "title" },
-              { title: "Status", dataIndex: "status", render: (v) => labelStatus(v) },
-              { title: "Round", dataIndex: "bidRound" },
-            ]}
-          />
         </>
       ),
     },
@@ -274,9 +263,9 @@ export default function BuyerReports() {
             </Col>
             <Col xs={24} lg={8}>
               <LeaderboardList
-                title="Top Performers by Score"
+                title="Top Performers by Rank"
                 items={data?.vendorPerformance?.leaderboard?.topPerformers ?? []}
-                valueKey="averageScore"
+                valueKey="averageRanking"
               />
             </Col>
             <Col xs={24} lg={8}>
@@ -667,7 +656,6 @@ export default function BuyerReports() {
           <KpiGrid
             items={[
               { label: "Audit Events", value: data?.compliance?.auditTrailCount ?? 0 },
-              { label: "Reopened RFQs", value: data?.compliance?.reopenedCount ?? 0 },
               {
                 label: "Pending Decisions",
                 value: data?.compliance?.approvalPendingCount ?? 0,

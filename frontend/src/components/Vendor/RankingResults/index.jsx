@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Alert,
   Card,
@@ -12,19 +12,113 @@ import {
 import { TrophyOutlined } from "@ant-design/icons";
 import EmptyState from "@components/common/EmptyState";
 import { useGetVendorEvaluationResultQuery } from "@redux/features/bid/bidApi";
-import { formatDateTime } from "@utils/buyer/format";
+import { formatCurrency, formatDateTime } from "@utils/buyer/format";
+import {
+  describeCommercialComparisonMode,
+  resolveCommercialComparisonConfig,
+} from "@utils/rfq/commercial-comparison";
 import {
   EvaluationStatusTag,
   RankMedalTag,
-  formatScore,
 } from "@utils/evaluation/display";
+import AppTable from "@components/common/AppTable";
 
 const { Title, Text } = Typography;
 
-export default function VendorRankingResults({ rfqId, compact = false }) {
+function hasVendorFeedback(result) {
+  return Boolean(
+    String(result?.buyerRemarks ?? "").trim() ||
+      String(result?.rejectionReason ?? "").trim() ||
+      String(result?.disqualifyReason ?? "").trim(),
+  );
+}
+
+function VendorFeedbackDescriptions({ result }) {
+  if (!hasVendorFeedback(result)) return null;
+  return (
+    <>
+      {result?.buyerRemarks ? (
+        <Descriptions.Item label="Buyer remarks" span={2}>
+          {result.buyerRemarks}
+        </Descriptions.Item>
+      ) : null}
+      {result?.rejectionReason ? (
+        <Descriptions.Item label="Rejection reason" span={2}>
+          {result.rejectionReason}
+        </Descriptions.Item>
+      ) : null}
+      {result?.disqualifyReason ? (
+        <Descriptions.Item label="Disqualification reason" span={2}>
+          {result.disqualifyReason}
+        </Descriptions.Item>
+      ) : null}
+    </>
+  );
+}
+
+export default function VendorRankingResults({ rfqId, rfq, compact = false }) {
   const { data, isLoading, error } = useGetVendorEvaluationResultQuery(rfqId, {
     skip: !rfqId,
   });
+
+  const comparisonMode = rfq?.commercialComparisonMode ?? "GRAND_TOTAL";
+  const pricingConfig = resolveCommercialComparisonConfig(comparisonMode);
+  const amountColumnTitle = pricingConfig.rankingAmountLabel;
+
+  const visibility = data?.leaderboardVisibility ?? {
+    showRank: true,
+    showNames: false,
+    showPrices: true,
+    ownRankOnly: false,
+  };
+
+  const liveColumns = useMemo(() => {
+    const columns = [];
+    if (visibility.showRank) {
+      columns.push({
+        title: "Rank",
+        dataIndex: "rankLabel",
+        width: 120,
+        render: (_, row) => (
+          <RankMedalTag
+            rankPosition={row.rankPosition}
+            rankLabel={row.rankLabel}
+          />
+        ),
+      });
+    }
+    if (visibility.showNames) {
+      columns.push({
+        title: "Vendor",
+        dataIndex: "tradingName",
+        render: (name, row) =>
+          row.isSelf ? (
+            <Space size={4}>
+              <Text>{name ?? "—"}</Text>
+              <Tag color="blue">You</Tag>
+            </Space>
+          ) : (
+            name ?? "—"
+          ),
+      });
+    }
+    if (visibility.showPrices) {
+      columns.push({
+        title: amountColumnTitle,
+        dataIndex: "quotedAmount",
+        render: (v) => (v == null ? "—" : formatCurrency(v, rfq?.currency)),
+      });
+    }
+    if (!visibility.showNames) {
+      columns.push({
+        title: "",
+        dataIndex: "isSelf",
+        width: 80,
+        render: (isSelf) => (isSelf ? <Tag color="blue">You</Tag> : null),
+      });
+    }
+    return columns;
+  }, [visibility, amountColumnTitle, rfq?.currency]);
 
   if (isLoading) {
     return (
@@ -40,15 +134,19 @@ export default function VendorRankingResults({ rfqId, compact = false }) {
         type="error"
         showIcon
         title="Unable to load results"
-        description="Evaluation results are not available yet."
+        description="Ranking is not available yet."
       />
     );
   }
 
+  const liveBoard = data?.liveLeaderboard ?? [];
+  const ownRank = data?.ownRankSnapshot;
   const result = data?.result;
   const published = Boolean(data?.rankingsPublishedAt || result?.publishedAt);
+  const hasFeedback = hasVendorFeedback(result);
   const hasFinalOutcome =
     published ||
+    hasFeedback ||
     ["Awarded", "Not Selected", "Rejected", "Disqualified", "Cancelled"].includes(
       data?.awardStatus ?? "",
     );
@@ -64,12 +162,92 @@ export default function VendorRankingResults({ rfqId, compact = false }) {
     );
   }
 
+  if (visibility.ownRankOnly && ownRank && (ownRank.rankLabel || ownRank.quotedAmount != null)) {
+    return (
+      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        <Alert
+          type="info"
+          showIcon
+          icon={<TrophyOutlined />}
+          title="Your live position"
+          description="The buyer configured this RFQ to show only your rank — not other vendors."
+        />
+        <Card style={{ borderRadius: 12 }}>
+          <Descriptions bordered size="small" column={1}>
+            {visibility.showRank && ownRank.rankLabel ? (
+              <Descriptions.Item label="Your rank">
+                <RankMedalTag
+                  rankPosition={ownRank.rankPosition}
+                  rankLabel={ownRank.rankLabel}
+                />
+              </Descriptions.Item>
+            ) : null}
+            {visibility.showPrices && ownRank.quotedAmount != null ? (
+              <Descriptions.Item label={amountColumnTitle}>
+                {formatCurrency(ownRank.quotedAmount, rfq?.currency)}
+              </Descriptions.Item>
+            ) : null}
+            <VendorFeedbackDescriptions result={result} />
+          </Descriptions>
+        </Card>
+      </Space>
+    );
+  }
+
+  if (liveBoard.length) {
+    return (
+      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+        <Alert
+          type="info"
+          showIcon
+          icon={<TrophyOutlined />}
+          title="Live ranking"
+          description={`Updates as vendors quote. Comparison uses ${describeCommercialComparisonMode(comparisonMode)}.`}
+        />
+        <Card style={{ borderRadius: 12 }}>
+          <AppTable
+            rowKey={(row, index) =>
+              `${row.rankLabel ?? "rank"}-${row.quotedAmount ?? index}-${row.isSelf}`
+            }
+            size="small"
+            searchable
+            searchPlaceholder="Search rank, vendor, or amount"
+            getSearchText={(row) =>
+              [
+                row.rankLabel,
+                row.rankPosition,
+                row.tradingName,
+                row.quotedAmount,
+                row.isSelf ? "you" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")
+            }
+            dataSource={liveBoard}
+            columns={liveColumns}
+          />
+        </Card>
+      </Space>
+    );
+  }
+
+  if (data?.liveBid) {
+    return (
+      <Card style={{ borderRadius: 12 }}>
+        <EmptyState
+          title="Live ranking"
+          description="The leaderboard is on. Ranks appear here after quotations are submitted."
+        />
+      </Card>
+    );
+  }
+
   if (!hasFinalOutcome) {
     return (
       <Card style={{ borderRadius: 12 }}>
         <EmptyState
-          title="Results not published yet"
-          description="The buyer has not published evaluation rankings. You will be notified when results are available."
+          title="Results not available yet"
+          description="When the live bid ends, the buyer evaluates the top vendor. You will be notified of the outcome."
         />
       </Card>
     );
@@ -96,10 +274,12 @@ export default function VendorRankingResults({ rfqId, compact = false }) {
             <Text type="secondary">
               {published
                 ? `Published ${formatDateTime(data?.rankingsPublishedAt ?? result?.publishedAt)}`
-                : "Final outcome"}
+                : hasFeedback
+                  ? "Buyer feedback"
+                  : "Final outcome"}
             </Text>
           </div>
-          {result?.rankPosition ? (
+          {visibility.showRank && result?.rankPosition ? (
             <RankMedalTag
               rankPosition={result.rankPosition}
               rankLabel={result.rankLabel}
@@ -119,37 +299,12 @@ export default function VendorRankingResults({ rfqId, compact = false }) {
           <Descriptions.Item label="Award status">
             {data?.awardStatus ?? "—"}
           </Descriptions.Item>
-          {result && (
-            <>
-              <Descriptions.Item label="Technical score">
-                {formatScore(result.technicalScore)} / 100
-              </Descriptions.Item>
-              <Descriptions.Item label="Commercial score">
-                {formatScore(result.commercialScore)} / 100
-              </Descriptions.Item>
-              <Descriptions.Item label="Total score">
-                <Text strong>{formatScore(result.totalScore)} / 100</Text>
-              </Descriptions.Item>
-              <Descriptions.Item label="Rank">
-                {result.rankLabel ?? `#${result.rankPosition}`}
-              </Descriptions.Item>
-            </>
-          )}
-          {result?.buyerRemarks && (
-            <Descriptions.Item label="Buyer remarks" span={2}>
-              {result.buyerRemarks}
+          {visibility.showRank && result && (
+            <Descriptions.Item label="Rank">
+              {result.rankLabel ?? `#${result.rankPosition}`}
             </Descriptions.Item>
           )}
-          {result?.rejectionReason && (
-            <Descriptions.Item label="Rejection reason" span={2}>
-              {result.rejectionReason}
-            </Descriptions.Item>
-          )}
-          {result?.disqualifyReason && (
-            <Descriptions.Item label="Disqualification reason" span={2}>
-              {result.disqualifyReason}
-            </Descriptions.Item>
-          )}
+          <VendorFeedbackDescriptions result={result} />
         </Descriptions>
       </Card>
     </Space>

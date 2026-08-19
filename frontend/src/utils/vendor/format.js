@@ -1,25 +1,46 @@
 import { validateDocuments } from "@components/common/DocumentUploads";
 
-export function computeQuotationLineTotal(line) {
+export function computeQuotationLineTotal(
+  line,
+  { unitPriceIncludesGst = false } = {},
+) {
   const qty = Math.max(Number(line.quantity) || 0, 0);
   const price = Math.max(Number(line.unitPrice) || 0, 0);
   const gstPercent = Number(line.gstPercent ?? 18);
   const discountPercent = Number(line.discountPercent ?? 0);
   const freightAmount = Number(line.freightAmount ?? 0);
-  const baseAmount = price * qty * (1 - discountPercent / 100);
-  const gstAmount = baseAmount * (gstPercent / 100);
-  const total = Math.round(baseAmount + gstAmount + freightAmount);
+
+  // `unitPrice` semantics are pricing-basis dependent:
+  // - Ex-GST modes: unitPrice excludes GST
+  // - Incl-GST modes: unitPrice includes GST per unit
+  const discountFactor = 1 - discountPercent / 100;
+
+  const exBaseAmount = unitPriceIncludesGst
+    ? // totalBeforeFreight = unitPrice * qty * discountFactor
+      // ex-gst base = totalBeforeFreight / (1 + gst%)
+      (price * qty * discountFactor) / (1 + gstPercent / 100)
+    : // Ex-GST mode: unitPrice is already ex-gst
+      price * qty * discountFactor;
+
+  const gstAmount = exBaseAmount * (gstPercent / 100);
+  const total = Math.round(exBaseAmount + gstAmount + freightAmount);
   return {
-    subtotal: baseAmount,
+    subtotal: exBaseAmount,
     gstAmount,
+    freightAmount,
     total,
   };
 }
 
-export function computeQuotationTotals(lineItems = []) {
+export function computeQuotationTotals(
+  lineItems = [],
+  { unitPriceIncludesGst = false } = {},
+) {
   return lineItems.reduce(
     (acc, line) => {
-      const { subtotal, gstAmount, total } = computeQuotationLineTotal(line);
+      const { subtotal, gstAmount, total } = computeQuotationLineTotal(line, {
+        unitPriceIncludesGst,
+      });
       acc.subtotal += subtotal;
       acc.gst += gstAmount;
       acc.grandTotal += total;
@@ -68,11 +89,12 @@ export function validateQuotationForSubmit(
     commercialDocs = [],
     requiredDocTypes = [],
     rfqLineCount = 0,
-    requireTechnicalBid = false,
     requireLinkedDocs = true,
+    pricingBasis = { includesFreight: false, unitPriceIncludesGst: false },
   } = {},
 ) {
   const errors = [];
+  const includesFreight = Boolean(pricingBasis?.includesFreight);
   const pricedLines = lineItems.filter((item) => Number(item.unitPrice) > 0);
 
   if (rfqLineCount > 0 && pricedLines.length < rfqLineCount) {
@@ -83,9 +105,31 @@ export function validateQuotationForSubmit(
 
   for (const line of lineItems) {
     if (Number(line.unitPrice) > 0) {
+      const qty = Number(line.quantity);
+      const requested = Number(line.requestedQuantity);
+      if (!(qty > 0)) {
+        errors.push("Each priced line must include available quantity.");
+        break;
+      }
+      if (Number.isFinite(requested) && requested > 0 && qty > requested) {
+        errors.push(
+          "Available quantity cannot exceed the requested quantity for an item.",
+        );
+        break;
+      }
       const warranty = Number(line.warrantyMonths);
       if (!Number.isFinite(warranty) || warranty < 1) {
         errors.push("Each priced line must include warranty (months).");
+        break;
+      }
+
+      const freightProvided = line.freightAmount !== undefined;
+      if (includesFreight && !freightProvided) {
+        errors.push("Freight is required for this commercial comparison option.");
+        break;
+      }
+      if (!includesFreight && freightProvided) {
+        errors.push("Freight must not be provided when the selected pricing basis excludes freight.");
         break;
       }
     }
@@ -96,10 +140,6 @@ export function validateQuotationForSubmit(
   }
   if (!formValues.paymentTerms?.trim()) {
     errors.push("Payment terms are required.");
-  }
-
-  if (requireTechnicalBid && formValues.isTechnicallyCompliant !== true) {
-    errors.push("Technical compliance must be confirmed before submitting.");
   }
 
   if (formValues.quoteValidUntil) {
@@ -134,19 +174,23 @@ export function getQuotationSubmitBlockers(
 export function buildSubmitQuotationPayload(lineItems, form = {}) {
   const warrantyYears = Number(form.warrantyYears);
   const supportYears = Number(form.supportYears);
+  const pricingBasis = form?.pricingBasis ?? {};
+  const includesFreight = Boolean(pricingBasis?.includesFreight);
+
   return {
     lines: lineItems.map((item) => ({
       rfqLineItemId: item.rfqLineItemId,
       quantity: Math.max(Number(item.quantity) || 0, 0.01),
       unitPrice: Number(item.unitPrice) || 0,
       gstPercent: Number(item.gstPercent ?? 18),
-      discountPercent: Number(item.discountPercent ?? 0),
-      freightAmount: Number(item.freightAmount ?? 0),
       warrantyMonths: item.warrantyMonths
         ? Number(item.warrantyMonths)
         : undefined,
       brandOffered: item.brandOffered?.trim() || undefined,
       lineRemarks: item.lineRemarks?.trim() || undefined,
+      ...(includesFreight
+        ? { freightAmount: Number(item.freightAmount ?? 0) }
+        : {}),
     })),
     warrantyMonths: Number.isFinite(warrantyYears)
       ? warrantyYears * 12

@@ -155,7 +155,7 @@ export function LeaderboardList({
           <div style={{ color: "#94a3b8" }}>No ranked vendors yet</div>
         ) : (
           items.slice(0, 5).map((item, index) => {
-            const raw = item[valueKey] ?? item.winRate ?? item.averageScore;
+            const raw = item[valueKey] ?? item.winRate ?? item.averageRanking;
             const display =
               raw == null ? "—" : formatValue ? formatValue(raw, item) : raw;
             return (

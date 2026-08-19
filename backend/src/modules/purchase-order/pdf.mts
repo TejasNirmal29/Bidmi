@@ -306,7 +306,7 @@ async function loadQuoteRef(po: PoPdfSource): Promise<QuoteRef | null> {
       vendorId: po.vendorId,
       status: { in: ["SUBMITTED", "REVISED"] },
     },
-    orderBy: [{ bidRoundNumber: "desc" }, { version: "desc" }],
+    orderBy: { version: "desc" },
     select: {
       quotationCode: true,
       paymentTerms: true,

@@ -1,3 +1,4 @@
+import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import { AUDIT } from "@/constants/main.mts";
@@ -14,13 +15,17 @@ import {
   VENDOR_EVALUATION_STATUS,
   type VendorEvaluationStatus,
 } from "@/modules/shared/lib/evaluation-scoring.mts";
+import { isRfqBiddingWindowExpired } from "@/modules/shared/lib/bidding-timer.mts";
 import {
   isEvaluationPhase,
-  canReopenBidding,
-  canReopenRfq,
   isLeaderboardEnabled,
 } from "@/modules/shared/lib/rfq-workflow.mts";
 import { getL1Ranking } from "@/modules/shared/lib/bid-ranking.mts";
+import {
+  maskVendorLeaderboardRows,
+  ownRankSnapshot,
+  resolveLeaderboardVisibility,
+} from "@/modules/shared/lib/leaderboard-visibility.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
@@ -39,10 +44,6 @@ import type {
 } from "./dto.mts";
 
 class BidRankingService {
-  private currentRound(rfq: { currentBidRound?: number | null }) {
-    return rfq.currentBidRound ?? 1;
-  }
-
   private assertEvaluationPhase(status: string) {
     if (!isEvaluationPhase(status) && !["AWARDED", "CLOSED"].includes(status)) {
       throw new AppError(
@@ -52,6 +53,32 @@ class BidRankingService {
     }
   }
 
+  private mapSubmittedQuotations(
+    quotations: Array<{
+      vendorId: string;
+      status: string;
+      grandTotal: Decimalish;
+      subtotalAmount?: Decimalish;
+      deliveryLeadDays?: number | null;
+      warrantyMonths?: number | null;
+      isTechnicallyCompliant?: boolean | null;
+      lines?: Array<{ warrantyMonths?: number | null; freightAmount?: Decimalish }>;
+    }>,
+  ) {
+    return (quotations ?? [])
+      .filter((q) => ["SUBMITTED", "REVISED"].includes(String(q.status ?? "")))
+      .map((q) => ({
+        vendorId: q.vendorId,
+        status: q.status,
+        grandTotal: q.grandTotal,
+        subtotalAmount: q.subtotalAmount,
+        deliveryLeadDays: q.deliveryLeadDays,
+        warrantyMonths: q.warrantyMonths,
+        isTechnicallyCompliant: q.isTechnicallyCompliant,
+        lines: q.lines,
+      }));
+  }
+
   private async buildAndPersistRankings(
     rfqId: string,
     actor?: JWTPayload,
@@ -59,18 +86,14 @@ class BidRankingService {
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
 
-    const round = this.currentRound(rfq);
-    const quotations = (rfq.quotations ?? []).filter(
-      (q) => (q.bidRoundNumber ?? 1) === round,
-    );
-    const existing = await bidRankingRepository.findByRfq(rfqId, round);
+    const comparisonMode = rfq.commercialComparisonMode ?? "GRAND_TOTAL";
+    const submitted = this.mapSubmittedQuotations(rfq.quotations ?? []);
+    const existing = await bidRankingRepository.findByRfq(rfqId);
     const rankings = buildEvaluatedRankings({
-      quotations,
+      quotations: submitted,
       existing,
       requireTechnicalBid: Boolean(rfq.requireTechnicalBid),
-      technicalWeight: rfq.technicalScoreWeight ?? 40,
-      commercialWeight: rfq.commercialScoreWeight ?? 60,
-      commercialComparisonMode: rfq.commercialComparisonMode ?? "GRAND_TOTAL",
+      commercialComparisonMode: comparisonMode,
       awardedVendorId: rfq.awardedVendorId,
     });
 
@@ -80,7 +103,6 @@ class BidRankingService {
 
     await bidRankingRepository.upsertEvaluatedMany(
       rfqId,
-      round,
       { rankings },
       actor?.sub,
     );
@@ -92,14 +114,16 @@ class BidRankingService {
       });
     }
 
-    return bidRankingRepository.findByRfq(rfqId, round);
+    return bidRankingRepository.findByRfq(rfqId);
   }
 
   async computeRankings(rfqId: string, actor: JWTPayload, ip?: string) {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    this.assertEvaluationPhase(rfq.status);
+    if (rfq.status !== "OPEN") {
+      this.assertEvaluationPhase(rfq.status);
+    }
 
     const rows = await this.buildAndPersistRankings(rfqId, actor);
 
@@ -141,11 +165,8 @@ class BidRankingService {
       }
     }
 
-    await bidRankingRepository.upsertMany(rfqId, this.currentRound(rfq), dto);
-    const rows = await bidRankingRepository.findByRfq(
-      rfqId,
-      this.currentRound(rfq),
-    );
+    await bidRankingRepository.upsertMany(rfqId, dto);
+    const rows = await bidRankingRepository.findByRfq(rfqId);
 
     auditFire({
       entityType: "BidRanking",
@@ -164,10 +185,7 @@ class BidRankingService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    const rows = await bidRankingRepository.findByRfq(
-      rfqId,
-      this.currentRound(rfq),
-    );
+    const rows = await bidRankingRepository.findByRfq(rfqId);
     return sortByRankPosition(rows);
   }
 
@@ -176,11 +194,16 @@ class BidRankingService {
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
 
-    const round = this.currentRound(rfq);
     const rankings = sortByRankPosition(
-      await bidRankingRepository.findByRfq(rfqId, round),
+      await bidRankingRepository.findByRfq(rfqId),
     );
     const topRanked = getTopRanked(rankings);
+    const comparisonMode = rfq.commercialComparisonMode ?? "GRAND_TOTAL";
+    const quoteByVendor = new Map(
+      (rfq.quotations ?? [])
+        .filter((q) => ["SUBMITTED", "REVISED"].includes(String(q.status ?? "")))
+        .map((q) => [q.vendorId, q]),
+    );
 
     return {
       rfqId: rfq.id,
@@ -190,15 +213,27 @@ class BidRankingService {
       evaluationCompletedAt: rfq.evaluationCompletedAt,
       rankingsApprovedAt: rfq.rankingsApprovedAt,
       rankingsPublishedAt: rfq.rankingsPublishedAt,
-      technicalScoreWeight: rfq.technicalScoreWeight ?? 40,
-      commercialScoreWeight: rfq.commercialScoreWeight ?? 60,
-      commercialComparisonMode: rfq.commercialComparisonMode ?? "GRAND_TOTAL",
+      commercialComparisonMode: comparisonMode,
       awardedVendorId: rfq.awardedVendorId,
       awardedAmount: rfq.awardedAmount,
       awardNotes: rfq.awardNotes,
       awardedAt: rfq.awardedAt,
       recommendedVendorId: topRanked?.vendorId ?? null,
-      rankings,
+      rankings: rankings.map((row) => {
+        const quote = quoteByVendor.get(row.vendorId);
+        const freight = (quote?.lines ?? []).reduce(
+          (sum, line) => sum + (Number(line.freightAmount) || 0),
+          0,
+        );
+        const exGst = Number(quote?.subtotalAmount ?? 0);
+        const grand = Number(quote?.grandTotal ?? 0);
+        return {
+          ...row,
+          exGstTotal: exGst,
+          freightTotal: freight,
+          gstTotal: Math.max(0, grand - exGst - freight),
+        };
+      }),
     };
   }
 
@@ -209,15 +244,19 @@ class BidRankingService {
       throw new AppError("RFQ not found", 404);
     }
 
-    const round = this.currentRound(rfq);
     const leaderboardEnabled = isLeaderboardEnabled(rfq);
-    const ranking = leaderboardEnabled
-      ? await bidRankingRepository.findPublishedForVendor(
-          rfqId,
-          vendorId,
-          round,
-        )
-      : null;
+    const visibility = resolveLeaderboardVisibility(rfq);
+    const isLive =
+      rfq.status === "OPEN" && !isRfqBiddingWindowExpired(rfq);
+    const rankingRows = await bidRankingRepository.findByRfq(rfqId);
+    const ranking = rankingRows.find((row) => row.vendorId === vendorId) ?? null;
+    const sortedRows = sortByRankPosition(rankingRows);
+
+    const hasVendorFeedback = Boolean(
+      String(ranking?.buyerRemarks ?? "").trim() ||
+        String(ranking?.rejectionReason ?? "").trim() ||
+        String(ranking?.disqualifyReason ?? "").trim(),
+    );
 
     let evaluationStatus: VendorEvaluationStatus =
       VENDOR_EVALUATION_STATUS.UNDER_EVALUATION;
@@ -247,29 +286,58 @@ class BidRankingService {
       }
     }
 
+    const showLiveBoard =
+      isLive && leaderboardEnabled && sortedRows.length > 0;
+    const maskedLiveBoard = showLiveBoard
+      ? maskVendorLeaderboardRows(sortedRows, vendorId, visibility)
+      : null;
+    const ownRank = showLiveBoard
+      ? ownRankSnapshot(sortedRows, vendorId, visibility)
+      : null;
+    const showPublishedOwn =
+      !isLive &&
+      Boolean(ranking) &&
+      (Boolean(ranking?.publishedAt) ||
+        Boolean(rfq.awardedVendorId) ||
+        ["AWARDED", "CONTRACTING", "COMPLETED"].includes(rfq.status) ||
+        hasVendorFeedback);
+
     return {
       rfqId: rfq.id,
       rfqCode: rfq.rfqCode,
       title: rfq.title,
       rfqStatus: rfq.status,
-      currentBidRound: round,
-      evaluationStatus,
-      awardStatus,
+      evaluationStatus: isLive
+        ? VENDOR_EVALUATION_STATUS.UNDER_EVALUATION
+        : evaluationStatus,
+      awardStatus: isLive ? "Live" : awardStatus,
       leaderboardEnabled,
+      leaderboardVisibility: visibility,
+      liveBid: isLive && leaderboardEnabled,
       rankingsPublishedAt: leaderboardEnabled ? rfq.rankingsPublishedAt : null,
-      result: ranking
-        ? {
-            rankPosition: ranking.rankPosition,
-            rankLabel: ranking.rankLabel,
-            technicalScore: ranking.technicalScore,
-            commercialScore: ranking.commercialScore,
-            totalScore: ranking.totalScore,
-            buyerRemarks: ranking.buyerRemarks,
-            rejectionReason: ranking.rejectionReason,
-            disqualifyReason: ranking.disqualifyReason,
-            publishedAt: ranking.publishedAt,
-          }
-        : null,
+      liveLeaderboard: maskedLiveBoard,
+      ownRankSnapshot: ownRank,
+      result:
+        showLiveBoard && ranking && visibility.ownRankOnly && ownRank
+          ? {
+              rankPosition: ownRank.rankPosition ?? undefined,
+              rankLabel: ownRank.rankLabel ?? undefined,
+            }
+          : showLiveBoard && ranking && !visibility.ownRankOnly
+          ? {
+              rankPosition: visibility.showRank ? ranking.rankPosition : undefined,
+              rankLabel: visibility.showRank ? ranking.rankLabel : undefined,
+            }
+          : showPublishedOwn && ranking
+            ? {
+                rankPosition: visibility.showRank ? ranking.rankPosition : undefined,
+                rankLabel: visibility.showRank ? ranking.rankLabel : undefined,
+                buyerRemarks: ranking.buyerRemarks,
+                rejectionReason: ranking.rejectionReason,
+                disqualifyReason: ranking.disqualifyReason,
+                publishedAt: ranking.publishedAt,
+              }
+            : null,
     };
   }
 
@@ -285,19 +353,24 @@ class BidRankingService {
     if (!rfq) throw new AppError("RFQ not found", 404);
     this.assertEvaluationPhase(rfq.status);
 
-    const round = this.currentRound(rfq);
-    const quote = rfq.quotations.find(
-      (q) => q.vendorId === vendorId && (q.bidRoundNumber ?? 1) === round,
-    );
+    const quote = rfq.quotations.find((q) => q.vendorId === vendorId);
     if (!quote) throw new AppError("Vendor has no quotation for this RFQ", 400);
 
-    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, round, {
-      technicalScore: dto.technicalScore,
-      commercialScore: dto.commercialScore,
+    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
       buyerRemarks: dto.buyerRemarks,
       quotedAmount: Number(quote.grandTotal) || 0,
       evaluatedByUserId: actor.sub,
     });
+
+    if (String(dto.buyerRemarks ?? "").trim()) {
+      const vendorUserIds =
+        await vendorMemberRepository.findUserIdsByVendorIds([vendorId]);
+      notifyFire(vendorUserIds, {
+        title: "Buyer evaluation feedback",
+        bodyText: `The buyer left remarks on your bid for ${rfq.rfqCode}`,
+        actionUrl: `/vendor/bids/${rfqId}?tab=results`,
+      });
+    }
 
     const rows = await this.buildAndPersistRankings(rfqId, actor);
     auditFire({
@@ -307,7 +380,7 @@ class BidRankingService {
       performedByUserId: actor.sub,
       rfqId,
       vendorId,
-      description: `Scores updated for vendor ${vendorId}`,
+      description: `Remarks updated for vendor ${vendorId}`,
       changePayload: dto,
       ipAddress: ip,
     });
@@ -328,11 +401,8 @@ class BidRankingService {
       throw new AppError("Vendors can only be rejected during EVALUATION", 400);
     }
 
-    const round = this.currentRound(rfq);
-    const quote = rfq.quotations.find(
-      (q) => q.vendorId === vendorId && (q.bidRoundNumber ?? 1) === round,
-    );
-    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, round, {
+    const quote = rfq.quotations.find((q) => q.vendorId === vendorId);
+    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
       status: VENDOR_EVALUATION_STATUS.REJECTED,
       rejectionReason: dto.reason,
       buyerRemarks: dto.buyerRemarks,
@@ -379,11 +449,8 @@ class BidRankingService {
       );
     }
 
-    const round = this.currentRound(rfq);
-    const quote = rfq.quotations.find(
-      (q) => q.vendorId === vendorId && (q.bidRoundNumber ?? 1) === round,
-    );
-    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, round, {
+    const quote = rfq.quotations.find((q) => q.vendorId === vendorId);
+    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
       status: VENDOR_EVALUATION_STATUS.DISQUALIFIED,
       disqualifyReason: dto.reason,
       buyerRemarks: dto.buyerRemarks,
@@ -428,10 +495,11 @@ class BidRankingService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    this.assertEvaluationPhase(rfq.status);
+    if (rfq.status !== "OPEN") {
+      throw new AppError("Rank can only be overridden while bidding is open", 400);
+    }
 
-    const round = this.currentRound(rfq);
-    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, round, {
+    await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
       rankPosition: dto.rankPosition,
       rankLabel: `L${dto.rankPosition}`,
       isOverridden: true,
@@ -440,6 +508,7 @@ class BidRankingService {
     });
 
     const rows = await this.buildAndPersistRankings(rfqId, actor);
+    await this.emitLiveUpdate(rfqId, rfq.status, rfq.rfqCode);
     auditFire({
       entityType: "BidRanking",
       entityId: rfqId,
@@ -463,15 +532,18 @@ class BidRankingService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!isEvaluationPhase(rfq.status) && rfq.status !== "FINAL_EVALUATION") {
+    if (
+      !isEvaluationPhase(rfq.status) &&
+      rfq.status !== "FINAL_EVALUATION" &&
+      rfq.status !== "CLOSED"
+    ) {
       throw new AppError(
-        "Rankings can only be approved during evaluation",
+        "Rankings can only be approved after bidding is closed",
         400,
       );
     }
 
-    const round = this.currentRound(rfq);
-    const rows = await bidRankingRepository.findByRfq(rfqId, round);
+    const rows = await bidRankingRepository.findByRfq(rfqId);
     if (!rows.length) {
       throw new AppError("Compute rankings before approval", 400);
     }
@@ -479,7 +551,9 @@ class BidRankingService {
     await prisma.rfq.update({
       where: { id: rfqId },
       data: {
-        status: "AWARD_RECOMMENDATION",
+        ...(rfq.status === "CLOSED"
+          ? {}
+          : { status: "AWARD_RECOMMENDATION" }),
         rankingsApprovedAt: new Date(),
         rankingsApprovedById: actor.sub,
       },
@@ -510,10 +584,11 @@ class BidRankingService {
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (
       !isEvaluationPhase(rfq.status) &&
-      rfq.status !== "AWARD_RECOMMENDATION"
+      rfq.status !== "AWARD_RECOMMENDATION" &&
+      rfq.status !== "CLOSED"
     ) {
       throw new AppError(
-        "Rankings can only be published during evaluation",
+        "Rankings can only be published after bidding is closed",
         400,
       );
     }
@@ -521,8 +596,7 @@ class BidRankingService {
       throw new AppError("Approve rankings before publishing to vendors", 400);
     }
 
-    const round = this.currentRound(rfq);
-    const publishedAt = await bidRankingRepository.markPublished(rfqId, round);
+    const publishedAt = await bidRankingRepository.markPublished(rfqId);
     await prisma.rfq.update({
       where: { id: rfqId },
       data: { rankingsPublishedAt: publishedAt },
@@ -566,9 +640,6 @@ class BidRankingService {
         rfqId: true,
         rankPosition: true,
         rankLabel: true,
-        technicalScore: true,
-        commercialScore: true,
-        totalScore: true,
         status: true,
         buyerRemarks: true,
         publishedAt: true,
@@ -594,9 +665,6 @@ class BidRankingService {
       rfqStatus: row.rfq.status,
       rankPosition: row.rankPosition,
       rankLabel: row.rankLabel,
-      technicalScore: row.technicalScore,
-      commercialScore: row.commercialScore,
-      totalScore: row.totalScore,
       evaluationStatus: row.status,
       buyerRemarks: row.buyerRemarks,
       publishedAt: row.publishedAt,
@@ -605,20 +673,14 @@ class BidRankingService {
     }));
   }
 
-  /** Used by award flow — returns L1/top ranked vendor from saved rankings. */
   async getAwardCandidate(rfqId: string) {
-    const rfq = await rfqRepository.findById(rfqId);
-    const round = rfq ? this.currentRound(rfq) : 1;
-    const rows = await bidRankingRepository.findByRfq(rfqId, round);
+    const rows = await bidRankingRepository.findByRfq(rfqId);
     return getTopRanked(rows) ?? getL1Ranking(rows);
   }
 
   async markAwardOutcomes(rfqId: string, awardedVendorId: string) {
-    const rfq = await rfqRepository.findById(rfqId);
-    if (!rfq) return;
-    const round = this.currentRound(rfq);
-    await bidRankingRepository.markAwardOutcomes(rfqId, round, awardedVendorId);
-    const publishedAt = await bidRankingRepository.markPublished(rfqId, round);
+    await bidRankingRepository.markAwardOutcomes(rfqId, awardedVendorId);
+    const publishedAt = await bidRankingRepository.markPublished(rfqId);
     await prisma.rfq.update({
       where: { id: rfqId },
       data: { rankingsPublishedAt: publishedAt },
@@ -631,6 +693,25 @@ class BidRankingService {
     } catch {
       // No submitted quotes yet
     }
+  }
+
+  async refreshLiveRanks(rfqId: string, actor?: JWTPayload) {
+    await this.recalculateSilently(rfqId, actor);
+    const rfq = await rfqRepository.findById(rfqId);
+    await this.emitLiveUpdate(rfqId, rfq?.status, rfq?.rfqCode);
+  }
+
+  private async emitLiveUpdate(
+    rfqId: string,
+    status?: string,
+    rfqCode?: string,
+  ) {
+    rfqRealtimeFire(SOCKET_EVENTS.RFQ_UPDATED, {
+      rfqId,
+      rfqCode,
+      status,
+      updatedAt: new Date().toISOString(),
+    });
   }
 }
 

@@ -37,9 +37,6 @@ export type ExistingEvaluationRow = {
   status?: string | null;
   rankPosition?: number | null;
   rankLabel?: string | null;
-  technicalScore?: Decimalish;
-  commercialScore?: Decimalish;
-  totalScore?: Decimalish;
   evaluationNotes?: string | null;
   buyerRemarks?: string | null;
   rejectionReason?: string | null;
@@ -57,9 +54,6 @@ export type EvaluatedRankingEntry = {
   deliveryDays?: number;
   warrantyMonths?: number;
   evaluationNotes?: string;
-  technicalScore: number;
-  commercialScore: number;
-  totalScore: number;
   status: VendorEvaluationStatus;
   buyerRemarks?: string;
   rejectionReason?: string;
@@ -75,68 +69,17 @@ function minWarrantyFromQuotation(q: EvaluationQuotation): number | undefined {
   );
 }
 
-export function computeTechnicalScore(
+function isTechnicallyDisqualified(
   quotation: EvaluationQuotation,
   requireTechnicalBid: boolean,
-  manualScore?: number | null,
-): number {
-  if (manualScore != null && Number.isFinite(Number(manualScore))) {
-    return Math.min(100, Math.max(0, Number(manualScore)));
-  }
-
-  if (requireTechnicalBid) {
-    if (quotation.isTechnicallyCompliant === false) return 0;
-    if (quotation.isTechnicallyCompliant === true) return 100;
-    return 50;
-  }
-
-  return 90;
-}
-
-export function computeCommercialScoreMap(
-  quotations: EvaluationQuotation[],
-  comparisonMode: string = "GRAND_TOTAL",
-): Map<string, number> {
-  const submitted = quotations.filter((q) =>
-    SUBMITTED_STATUSES.has(String(q.status ?? "")),
-  );
-  const prices = submitted
-    .map((q) => computeComparableCommercialAmount(q, comparisonMode))
-    .filter((price) => price > 0);
-  const minPrice = prices.length ? Math.min(...prices) : 0;
-  const map = new Map<string, number>();
-
-  for (const quote of submitted) {
-    const price = computeComparableCommercialAmount(quote, comparisonMode);
-    if (!minPrice || price <= 0) {
-      map.set(quote.vendorId, 0);
-      continue;
-    }
-    const score = Math.round((minPrice / price) * 10000) / 100;
-    map.set(quote.vendorId, Math.min(100, score));
-  }
-
-  return map;
-}
-
-export function computeTotalScore(
-  technicalScore: number,
-  commercialScore: number,
-  technicalWeight = 40,
-  commercialWeight = 60,
-): number {
-  const totalWeight = technicalWeight + commercialWeight || 100;
-  const weighted =
-    technicalScore * technicalWeight + commercialScore * commercialWeight;
-  return Math.round((weighted / totalWeight) * 100) / 100;
+): boolean {
+  return requireTechnicalBid && quotation.isTechnicallyCompliant === false;
 }
 
 export function buildEvaluatedRankings(input: {
   quotations: EvaluationQuotation[];
   existing?: ExistingEvaluationRow[];
   requireTechnicalBid?: boolean;
-  technicalWeight?: number;
-  commercialWeight?: number;
   commercialComparisonMode?: string;
   awardedVendorId?: string | null;
 }): EvaluatedRankingEntry[] {
@@ -144,17 +87,11 @@ export function buildEvaluatedRankings(input: {
     quotations = [],
     existing = [],
     requireTechnicalBid = false,
-    technicalWeight = 40,
-    commercialWeight = 60,
     commercialComparisonMode = "GRAND_TOTAL",
     awardedVendorId,
   } = input;
 
   const existingByVendor = new Map(existing.map((row) => [row.vendorId, row]));
-  const commercialScores = computeCommercialScoreMap(
-    quotations,
-    commercialComparisonMode,
-  );
   const submitted = quotations.filter((q) =>
     SUBMITTED_STATUSES.has(String(q.status ?? "")),
   );
@@ -162,91 +99,56 @@ export function buildEvaluatedRankings(input: {
   const draftEntries: EvaluatedRankingEntry[] = submitted.map((quote) => {
     const prev = existingByVendor.get(quote.vendorId);
     const prevStatus = String(prev?.status ?? VENDOR_EVALUATION_STATUS.UNDER_EVALUATION);
+    const quotedAmount = computeComparableCommercialAmount(
+      quote,
+      commercialComparisonMode,
+    );
+    const base = {
+      vendorId: quote.vendorId,
+      rankLabel: "-",
+      rankPosition: 0,
+      quotedAmount,
+      deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
+      warrantyMonths: minWarrantyFromQuotation(quote),
+      evaluationNotes: prev?.evaluationNotes ?? undefined,
+      buyerRemarks: prev?.buyerRemarks ?? undefined,
+      isOverridden: false,
+    };
 
     if (prevStatus === VENDOR_EVALUATION_STATUS.REJECTED) {
       return {
-        vendorId: quote.vendorId,
-        rankLabel: "-",
-        rankPosition: 0,
-        quotedAmount: computeComparableCommercialAmount(
-          quote,
-          commercialComparisonMode,
-        ),
-        deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
-        warrantyMonths: minWarrantyFromQuotation(quote),
-        evaluationNotes: prev?.evaluationNotes ?? undefined,
-        technicalScore: Number(prev?.technicalScore) || 0,
-        commercialScore: Number(prev?.commercialScore) || 0,
-        totalScore: Number(prev?.totalScore) || 0,
+        ...base,
         status: VENDOR_EVALUATION_STATUS.REJECTED,
-        buyerRemarks: prev?.buyerRemarks ?? undefined,
         rejectionReason: prev?.rejectionReason ?? undefined,
-        isOverridden: false,
       };
     }
 
-    if (prevStatus === VENDOR_EVALUATION_STATUS.DISQUALIFIED) {
+    if (
+      prevStatus === VENDOR_EVALUATION_STATUS.DISQUALIFIED ||
+      isTechnicallyDisqualified(quote, requireTechnicalBid)
+    ) {
       return {
-        vendorId: quote.vendorId,
-        rankLabel: "-",
-        rankPosition: 0,
-        quotedAmount: computeComparableCommercialAmount(
-          quote,
-          commercialComparisonMode,
-        ),
-        deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
-        warrantyMonths: minWarrantyFromQuotation(quote),
-        evaluationNotes: prev?.evaluationNotes ?? undefined,
-        technicalScore: 0,
-        commercialScore: 0,
-        totalScore: 0,
+        ...base,
         status: VENDOR_EVALUATION_STATUS.DISQUALIFIED,
-        buyerRemarks: prev?.buyerRemarks ?? undefined,
-        disqualifyReason: prev?.disqualifyReason ?? undefined,
-        isOverridden: false,
+        disqualifyReason:
+          prev?.disqualifyReason ??
+          (isTechnicallyDisqualified(quote, requireTechnicalBid)
+            ? "Technical bid is not compliant"
+            : undefined),
       };
     }
 
-    const technicalScore = computeTechnicalScore(
-      quote,
-      requireTechnicalBid,
-      prev?.technicalScore != null ? Number(prev.technicalScore) : null,
-    );
-    const commercialScore = commercialScores.get(quote.vendorId) ?? 0;
-    const totalScore = computeTotalScore(
-      technicalScore,
-      commercialScore,
-      technicalWeight,
-      commercialWeight,
-    );
-
-    let status: VendorEvaluationStatus = VENDOR_EVALUATION_STATUS.QUALIFIED;
+    let status: VendorEvaluationStatus = VENDOR_EVALUATION_STATUS.RANKED;
     if (awardedVendorId === quote.vendorId) {
       status = VENDOR_EVALUATION_STATUS.AWARDED;
     } else if (awardedVendorId && awardedVendorId !== quote.vendorId) {
       status = VENDOR_EVALUATION_STATUS.NOT_SELECTED;
-    } else if (technicalScore <= 0 && requireTechnicalBid) {
-      status = VENDOR_EVALUATION_STATUS.DISQUALIFIED;
-    } else {
-      status = VENDOR_EVALUATION_STATUS.RANKED;
     }
 
     return {
-      vendorId: quote.vendorId,
+      ...base,
       rankLabel: "—",
-      rankPosition: 0,
-        quotedAmount: computeComparableCommercialAmount(
-          quote,
-          commercialComparisonMode,
-        ),
-      deliveryDays: quote.deliveryLeadDays ? Number(quote.deliveryLeadDays) : undefined,
-      warrantyMonths: minWarrantyFromQuotation(quote),
-      evaluationNotes: prev?.evaluationNotes ?? undefined,
-      technicalScore,
-      commercialScore,
-      totalScore,
       status,
-      buyerRemarks: prev?.buyerRemarks ?? undefined,
       overrideReason: prev?.overrideReason ?? undefined,
       isOverridden: Boolean(prev?.isOverridden),
     };
@@ -256,6 +158,10 @@ export function buildEvaluatedRankings(input: {
     (entry) => !EXCLUDED_FROM_RANKING.has(entry.status),
   );
 
+  const autoRankable = rankable
+    .filter((entry) => !entry.isOverridden)
+    .sort(compareCommercialRank);
+
   const overridden = rankable
     .filter((entry) => entry.isOverridden)
     .sort(
@@ -264,28 +170,10 @@ export function buildEvaluatedRankings(input: {
         (existingByVendor.get(b.vendorId)?.rankPosition ?? 999),
     );
 
-  const autoRankable = rankable
-    .filter((entry) => !entry.isOverridden)
-    .sort((a, b) => {
-      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
-      const priceA = a.quotedAmount || Number.POSITIVE_INFINITY;
-      const priceB = b.quotedAmount || Number.POSITIVE_INFINITY;
-      if (priceA !== priceB) return priceA - priceB;
-      const delA = a.deliveryDays ?? Number.POSITIVE_INFINITY;
-      const delB = b.deliveryDays ?? Number.POSITIVE_INFINITY;
-      if (delA !== delB) return delA - delB;
-      return (b.warrantyMonths ?? 0) - (a.warrantyMonths ?? 0);
-    });
-
-  const ordered = [...overridden, ...autoRankable];
-  let position = 1;
+  const ordered = insertOverriddenRanks(autoRankable, overridden, existingByVendor);
+  assignTiedRanks(ordered);
 
   for (const entry of ordered) {
-    const prev = existingByVendor.get(entry.vendorId);
-    entry.rankPosition = entry.isOverridden
-      ? Number(prev?.rankPosition ?? position)
-      : position;
-    entry.rankLabel = `L${entry.rankPosition}`;
     if (
       entry.status === VENDOR_EVALUATION_STATUS.RANKED &&
       entry.rankPosition === 1 &&
@@ -293,7 +181,6 @@ export function buildEvaluatedRankings(input: {
     ) {
       entry.status = VENDOR_EVALUATION_STATUS.AWARD_RECOMMENDED;
     }
-    position += 1;
   }
 
   return draftEntries.sort((a, b) => {
@@ -318,6 +205,54 @@ export function sortByRankPosition<
 function parseRankOrder(rankLabel: string): number {
   const match = /^L(\d+)$/i.exec(String(rankLabel ?? "").trim());
   return match ? Number(match[1]) : Number.MAX_SAFE_INTEGER;
+}
+
+function compareCommercialRank(
+  a: EvaluatedRankingEntry,
+  b: EvaluatedRankingEntry,
+): number {
+  const priceA = a.quotedAmount || Number.POSITIVE_INFINITY;
+  const priceB = b.quotedAmount || Number.POSITIVE_INFINITY;
+  if (priceA !== priceB) return priceA - priceB;
+  const delA = a.deliveryDays ?? Number.POSITIVE_INFINITY;
+  const delB = b.deliveryDays ?? Number.POSITIVE_INFINITY;
+  if (delA !== delB) return delA - delB;
+  return (b.warrantyMonths ?? 0) - (a.warrantyMonths ?? 0);
+}
+
+function insertOverriddenRanks(
+  autoOrdered: EvaluatedRankingEntry[],
+  overridden: EvaluatedRankingEntry[],
+  existingByVendor: Map<string, ExistingEvaluationRow>,
+): EvaluatedRankingEntry[] {
+  const list = [...autoOrdered];
+  for (const entry of overridden) {
+    const desired = Math.max(
+      1,
+      Number(existingByVendor.get(entry.vendorId)?.rankPosition ?? 1),
+    );
+    const idx = Math.min(desired - 1, list.length);
+    list.splice(idx, 0, entry);
+  }
+  return list;
+}
+
+function amountsEqual(a: number, b: number): boolean {
+  return Math.round(a) === Math.round(b);
+}
+
+/** Same quoted amount shares L; next distinct amount skips (1, 1, 3). */
+function assignTiedRanks(ordered: EvaluatedRankingEntry[]): void {
+  for (let i = 0; i < ordered.length; i += 1) {
+    const prev = ordered[i - 1];
+    const curr = ordered[i];
+    if (prev && amountsEqual(prev.quotedAmount, curr.quotedAmount)) {
+      curr.rankPosition = prev.rankPosition;
+    } else {
+      curr.rankPosition = i + 1;
+    }
+    curr.rankLabel = `L${curr.rankPosition}`;
+  }
 }
 
 export function getTopRanked<

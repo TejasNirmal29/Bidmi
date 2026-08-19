@@ -67,6 +67,11 @@ export function groupBudgetsByDepartmentYear(budgets = []) {
       group.yearBudget?.totalAmount ??
       group.months.reduce((sum, row) => sum + Number(row.totalAmount || 0), 0);
     group.hasMonths = group.months.length > 0;
+    group.utilization =
+      group.yearBudget?.utilization ??
+      group.months.find((row) => row.utilization)?.utilization ??
+      group.utilization ??
+      null;
     return group;
   });
 }
@@ -80,4 +85,48 @@ export function findBudgetGroup(budgets = [], id) {
       return group.months.some((row) => row.id === id);
     }) ?? null
   );
+}
+
+export function formatBudgetPeriod(line = {}) {
+  if (line.month) {
+    const monthName = BUDGET_MONTHS.find((m) => m.value === line.month)?.label;
+    return monthName ? `${monthName} ${line.year}` : `Month ${line.month} ${line.year}`;
+  }
+  return `Year ${line.year ?? ""}`.trim();
+}
+
+export function formatBudgetUtilization(utilization) {
+  if (!utilization) return "—";
+  const pct = Number(utilization.utilizationPercent ?? 0);
+  return `${pct}% used`;
+}
+
+export function utilizationColor(pct) {
+  if (pct > 100) return "#ff4d4f";
+  if (pct > 80) return "#faad14";
+  return "#52c41a";
+}
+
+export function budgetStatusMeta(status) {
+  switch (status) {
+    case "COMMITTED":
+      return { label: "Committed", color: "processing" };
+    case "SPENT":
+      return { label: "Spent", color: "success" };
+    default:
+      return { label: "Not committed", color: "default" };
+  }
+}
+
+export function budgetTransactionLabel(type) {
+  switch (type) {
+    case "COMMIT":
+      return "Reserved";
+    case "SPEND":
+      return "Spent";
+    case "RELEASE":
+      return "Released";
+    default:
+      return type ?? "—";
+  }
 }

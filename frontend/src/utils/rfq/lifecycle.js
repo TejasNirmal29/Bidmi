@@ -1,5 +1,7 @@
 /** RFQ lifecycle helpers — keep aligned with backend rfq-workflow.mts */
 
+import { isBiddingDeadlinePassed } from "./countdown";
+
 export const EVALUATION_PHASE_STATUSES = [
   "EVALUATION",
   "NEGOTIATION",
@@ -9,14 +11,20 @@ export const EVALUATION_PHASE_STATUSES = [
 ];
 
 export const NEGOTIATION_TAB_STATUSES = [
+  "OPEN",
   "EVALUATION",
   "NEGOTIATION",
   "FINAL_EVALUATION",
   "AWARD_RECOMMENDATION",
   "RE_EVALUATION",
+  "CLOSED",
+  "AWARDED",
+  "CONTRACTING",
+  "COMPLETED",
 ];
 
 export const EVALUATION_TAB_STATUSES = [
+  "OPEN",
   ...EVALUATION_PHASE_STATUSES,
   "AWARDED",
   "CLOSED",
@@ -24,49 +32,38 @@ export const EVALUATION_TAB_STATUSES = [
   "COMPLETED",
 ];
 
-/** Buyer bid flow shown on RFQ detail (7 steps after merging close/evaluate and award). */
+/** Buyer bid flow shown on RFQ detail. */
 export const BID_FLOW_STEPS = [
   {
     key: "DRAFT",
-    title: "Draft",
-    description: "Create & configure RFQ",
+    title: "Create Bid",
+    description: "Draft RFQ — vendors cannot see it",
     statuses: ["DRAFT"],
   },
   {
-    key: "PUBLISHED",
-    title: "Published",
-    description: "Notify invited vendors",
-    statuses: ["PUBLISHED"],
-  },
-  {
     key: "OPEN",
-    title: "Open",
-    description: "Quotes & clarifications",
-    statuses: ["OPEN", "CLARIFICATION"],
+    title: "Live bid",
+    description: "Quotes, offers, ranks & negotiations",
+    statuses: ["PUBLISHED", "OPEN"],
   },
   {
-    key: "EVALUATION",
-    title: "Close & Evaluate",
-    description: "Close bidding, rank, negotiate",
+    key: "AWARD",
+    title: "Award",
+    description: "Confirm the winner or reopen",
     statuses: [
       "CLOSED",
       "EVALUATION",
       "NEGOTIATION",
       "FINAL_EVALUATION",
+      "AWARD_RECOMMENDATION",
       "RE_EVALUATION",
     ],
-  },
-  {
-    key: "AWARDED",
-    title: "Award",
-    description: "Approve rankings & select winner",
-    statuses: ["AWARD_RECOMMENDATION", "AWARDED"],
   },
   {
     key: "CONTRACTING",
     title: "Purchase orders",
     description: "Draft, approve, then send to vendor",
-    statuses: ["CONTRACTING"],
+    statuses: ["AWARDED", "CONTRACTING"],
   },
   {
     key: "COMPLETED",
@@ -75,6 +72,18 @@ export const BID_FLOW_STEPS = [
     statuses: ["COMPLETED"],
   },
 ];
+
+/** Treat expired OPEN as CLOSED so the UI matches the countdown. */
+export function effectiveRfqStatus(rfq) {
+  const status = rfq?.status;
+  if (!status) return status;
+  if (status === "OPEN" && isBiddingDeadlinePassed(rfq)) return "CLOSED";
+  return status;
+}
+
+export function isLiveBidding(rfq) {
+  return String(rfq?.status ?? "") === "OPEN" && !isBiddingDeadlinePassed(rfq);
+}
 
 export function bidFlowStepIndex(status) {
   if (!status || status === "CANCELLED") return -1;
@@ -96,17 +105,13 @@ export function showNegotiationsTab(status) {
   return NEGOTIATION_TAB_STATUSES.includes(status);
 }
 
-export function filterQuotationsByRound(quotations = [], round) {
-  const target = round ?? 1;
-  return quotations.filter((q) => (q.bidRoundNumber ?? 1) === target);
-}
-
-export function getCurrentRound(rfq) {
-  return rfq?.currentBidRound ?? 1;
+export function canStartNegotiation(status, allowNegotiations = true) {
+  return status === "OPEN" && allowNegotiations !== false;
 }
 
 /** Statuses where POST /rfqs/:id/award is accepted — keep aligned with backend rfq service. */
 export const AWARD_ELIGIBLE_STATUSES = [
+  "CLOSED",
   "EVALUATION",
   "AWARD_RECOMMENDATION",
   "FINAL_EVALUATION",
@@ -117,29 +122,31 @@ export function canAwardRfq(status) {
   return AWARD_ELIGIBLE_STATUSES.includes(status);
 }
 
-/** Statuses where POST /rfqs/:id/reopen is accepted — keep aligned with backend rfq-workflow.mts */
-export const REOPEN_BIDDING_FROM = [
-  "EVALUATION",
-  "CLOSED",
-  "AWARDED",
-  "AWARD_RECOMMENDATION",
-  "FINAL_EVALUATION",
-];
-
-export function canReopenBidding(status) {
-  return REOPEN_BIDDING_FROM.includes(status);
+/** Full edit in Create Bid — draft or cancelled (saved as draft). */
+export function canEditRfq(status) {
+  return status === "DRAFT" || status === "CANCELLED";
 }
 
-/** Statuses where DELETE /rfqs/:id is accepted — keep aligned with backend rfq service. */
-export const DELETABLE_RFQ_STATUSES = [
-  "DRAFT",
-  "OPEN",
-  "CLOSED",
-  "CANCELLED",
-];
-
+/** Permanent delete — draft or cancelled only. */
 export function canDeleteRfq(status) {
-  return DELETABLE_RFQ_STATUSES.includes(status);
+  return status === "DRAFT" || status === "CANCELLED";
+}
+
+/** Cancel anytime except draft (delete instead), already cancelled, or completed. */
+export function canCancelRfq(status) {
+  return status && !["DRAFT", "CANCELLED", "COMPLETED"].includes(status);
+}
+
+/** Reopen bidding after the submission deadline (new deadline required). */
+export function canReopenBidding(status) {
+  return status === "CLOSED";
+}
+
+/** Re-evaluate existing quotes after award (no new bidding). */
+export function canReopenRfqForReevaluation(status) {
+  return ["AWARDED", "CONTRACTING", "EVALUATION", "FINAL_EVALUATION", "AWARD_RECOMMENDATION"].includes(
+    status,
+  );
 }
 
 export function canCloseAndEvaluate(status) {
@@ -161,15 +168,15 @@ export function getBidFlowGuidance({
   hasIssuedPo,
   l1VendorName,
 }) {
-  const status = rfq?.status;
+  const status = effectiveRfqStatus(rfq);
   if (!status || status === "CANCELLED") return null;
 
   if (status === "DRAFT") {
     return {
       type: "info",
-      title: "Next: Publish",
+      title: "Next: Publish & open bidding",
       description:
-        "Review line items, documents, and invited vendors, then publish to notify suppliers.",
+        "Review line items, documents, and invited vendors, then publish. Vendors can submit quotations as soon as you publish.",
     };
   }
 
@@ -178,46 +185,31 @@ export function getBidFlowGuidance({
       type: "info",
       title: "Next: Open bidding",
       description:
-        "Vendors have been notified. Open bidding so they can submit quotations.",
+        "This RFQ was published before bidding started automatically. Open bidding so vendors can submit quotations.",
     };
   }
 
   if (status === "OPEN" || status === "CLARIFICATION") {
     return {
       type: "info",
-      title: "Next: Close & Evaluate",
+      title: "Live bid in progress",
       description:
-        "When submissions are in, close bidding to unseal quotes and start ranking.",
+        "Vendors can quote. Offer a price they can accept or decline. Ranks update live. Negotiate while the countdown runs.",
     };
   }
 
-  if (status === "CLOSED") {
-    return {
-      type: "info",
-      title: "Next: Close & Evaluate",
-      description:
-        "Quotes are unsealed. Move to evaluation to rank vendors and negotiate.",
-    };
-  }
-
-  if (status === "NEGOTIATION") {
-    return {
-      type: "info",
-      title: "Next: Award",
-      description:
-        "Finish negotiation threads, then award a vendor from Evaluation Results.",
-    };
-  }
-
-  if (canAwardVendor) {
+  if (
+    status === "CLOSED" ||
+    status === "NEGOTIATION" ||
+    EVALUATION_PHASE_STATUSES.includes(status) ||
+    canAwardVendor
+  ) {
     const l1Hint = l1VendorName ? ` ${l1VendorName} is ranked L1.` : "";
     return {
       type: "info",
-      title: "Next: Award",
+      title: "Next: Award or reopen bidding",
       description:
-        status === "AWARD_RECOMMENDATION"
-          ? `Rankings are approved.${l1Hint} Award the winner, then create a draft purchase order.`
-          : `Rank, negotiate if needed, then award a vendor.${l1Hint}`,
+        `Bidding is closed. Rankings are frozen. Award L1, or Reopen RFQ with a new submission deadline so vendors can quote again.${l1Hint}`,
     };
   }
 

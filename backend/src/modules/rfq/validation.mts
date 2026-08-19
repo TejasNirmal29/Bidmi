@@ -3,7 +3,6 @@ import {
   CreateRfqDto,
   UpdateRfqDto,
   RfqListQueryDto,
-  ReopenBiddingDto,
   ReopenRfqDto,
   AwardRfqDto,
   CancelRfqDto,
@@ -17,7 +16,6 @@ import {
 export const validateCreateRfq = validate(CreateRfqDto);
 export const validateUpdateRfq = validate(UpdateRfqDto);
 export const validateRfqListQuery = validate(RfqListQueryDto, "query");
-export const validateReopenBidding = validate(ReopenBiddingDto);
 export const validateReopenRfq = validate(ReopenRfqDto);
 export const validateAwardRfq = validate(AwardRfqDto);
 export const validateCancelRfq = validate(CancelRfqDto);

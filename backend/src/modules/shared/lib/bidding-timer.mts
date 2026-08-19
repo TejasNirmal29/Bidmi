@@ -1,3 +1,9 @@
+const UNIT_MS: Record<string, number> = {
+  MINUTES: 60_000,
+  HOURS: 3_600_000,
+  DAYS: 86_400_000,
+};
+
 export type BiddingTimerLike = {
   status: string;
   startedAt: Date | null;
@@ -5,17 +11,22 @@ export type BiddingTimerLike = {
   durationUnit: string;
 };
 
+export function timerDurationMs(
+  durationValue: number,
+  durationUnit: string,
+): number {
+  const unit = String(durationUnit ?? "DAYS").toUpperCase();
+  return Number(durationValue) * (UNIT_MS[unit] ?? UNIT_MS.DAYS);
+}
+
 export function computeBiddingTimerExpiresAt(
   timer: BiddingTimerLike,
 ): Date | null {
   if (timer.status !== "ACTIVE" || !timer.startedAt) return null;
-
-  const ms =
-    timer.durationUnit === "HOURS"
-      ? timer.durationValue * 3_600_000
-      : timer.durationValue * 86_400_000;
-
-  return new Date(timer.startedAt.getTime() + ms);
+  return new Date(
+    timer.startedAt.getTime() +
+      timerDurationMs(timer.durationValue, timer.durationUnit),
+  );
 }
 
 export function isBiddingTimerExpired(
@@ -23,7 +34,35 @@ export function isBiddingTimerExpired(
   now = new Date(),
 ): boolean {
   const expiresAt = computeBiddingTimerExpiresAt(timer);
-  return expiresAt !== null && now > expiresAt;
+  return expiresAt !== null && now >= expiresAt;
+}
+
+/** Earliest close: submission deadline or active bidding timer. */
+export function getRfqBiddingEndsAt(rfq: {
+  submissionDeadline?: Date | null;
+  biddingTimer?: BiddingTimerLike | null;
+}): Date | null {
+  const times: number[] = [];
+  if (rfq.submissionDeadline) {
+    times.push(rfq.submissionDeadline.getTime());
+  }
+  if (rfq.biddingTimer) {
+    const timerEnd = computeBiddingTimerExpiresAt(rfq.biddingTimer);
+    if (timerEnd) times.push(timerEnd.getTime());
+  }
+  if (!times.length) return null;
+  return new Date(Math.min(...times));
+}
+
+export function isRfqBiddingWindowExpired(
+  rfq: {
+    submissionDeadline?: Date | null;
+    biddingTimer?: BiddingTimerLike | null;
+  },
+  now = new Date(),
+): boolean {
+  const endsAt = getRfqBiddingEndsAt(rfq);
+  return endsAt !== null && now >= endsAt;
 }
 
 export function addTimerDuration(
@@ -31,11 +70,9 @@ export function addTimerDuration(
   durationValue: number,
   durationUnit: string,
 ): Date {
-  const ms =
-    durationUnit === "HOURS"
-      ? durationValue * 3_600_000
-      : durationValue * 86_400_000;
-  return new Date(from.getTime() + ms);
+  return new Date(
+    from.getTime() + timerDurationMs(durationValue, durationUnit),
+  );
 }
 
 /** Whole hours remaining until a calendar deadline (minimum 1). */

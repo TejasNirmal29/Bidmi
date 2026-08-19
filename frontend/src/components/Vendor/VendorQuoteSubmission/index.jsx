@@ -1,11 +1,8 @@
 import React, { useMemo } from "react";
-import dayjs from "dayjs";
 import {
   Button,
   Card,
-  Checkbox,
   Col,
-  DatePicker,
   Flex,
   Form,
   Input,
@@ -22,6 +19,10 @@ import QuotationDocuments, {
 } from "@components/Vendor/QuotationDocuments";
 import { resolveVendorDocumentConfig } from "@utils/documents";
 import { formatCurrency } from "@utils/buyer/format";
+import {
+  resolveCommercialComparisonConfig,
+  describeVendorQuoteRequirements,
+} from "@utils/rfq/commercial-comparison";
 import {
   computeQuotationLineTotal,
   computeQuotationTotals,
@@ -42,11 +43,6 @@ const PAYMENT_TERMS = [
   "Monthly retainer",
 ];
 
-const YEAR_OPTIONS = [1, 2, 3, 4, 5].map((n) => ({
-  value: n,
-  label: `${n} year${n > 1 ? "s" : ""}`,
-}));
-
 function quotationStatusColor(status) {
   if (status === "DRAFT") return "gold";
   if (status === "SUBMITTED") return "success";
@@ -61,8 +57,11 @@ function LinePricingCard({
   readOnly,
   onChange,
   showErrors,
+  pricingConfig,
 }) {
-  const totals = computeQuotationLineTotal(line);
+  const { includesFreight, unitPriceIncludesGst, unitPriceLabel, comparisonTotalLabel } =
+    pricingConfig;
+  const totals = computeQuotationLineTotal(line, { unitPriceIncludesGst });
   const update = (patch) => onChange({ ...line, ...patch });
 
   return (
@@ -75,7 +74,7 @@ function LinePricingCard({
         <div>
           <Text strong>{item.name}</Text>
           <Text type="secondary" style={{ marginLeft: 8 }}>
-            {item.lineCode} · Qty {line.quantity} {item.uom}
+            {item.lineCode} · Requested {item.quantity} {item.uom}
           </Text>
           {item.description ? (
             <div>
@@ -89,8 +88,45 @@ function LinePricingCard({
       </Flex>
 
       <Row gutter={[12, 12]}>
-        <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="Unit price" required={!readOnly} style={{ marginBottom: 0 }}>
+        <Col xs={24} sm={12} md={8}>
+          <Form.Item
+            label="Quantity"
+            required={!readOnly}
+            extra={
+              readOnly ? undefined : `Up to ${item.quantity} ${item.uom}`
+            }
+            style={{ marginBottom: 0 }}
+          >
+            {readOnly ? (
+              <Text>
+                {line.quantity} {item.uom}
+              </Text>
+            ) : (
+              <InputNumber
+                min={0.001}
+                max={Number(item.quantity) || undefined}
+                style={{ width: "100%" }}
+                value={line.quantity}
+                addonAfter={item.uom}
+                status={
+                  showErrors &&
+                  Number(line.unitPrice) > 0 &&
+                  (!(Number(line.quantity) > 0) ||
+                    Number(line.quantity) > Number(item.quantity))
+                    ? "error"
+                    : undefined
+                }
+                onChange={(v) => update({ quantity: v ?? 0 })}
+              />
+            )}
+          </Form.Item>
+        </Col>
+        <Col xs={24} sm={12} md={8}>
+          <Form.Item
+            label={unitPriceLabel}
+            required={!readOnly}
+            style={{ marginBottom: 0 }}
+          >
             {readOnly ? (
               <Text>{formatCurrency(line.unitPrice, currency)}</Text>
             ) : (
@@ -104,8 +140,12 @@ function LinePricingCard({
             )}
           </Form.Item>
         </Col>
-        <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="GST %" style={{ marginBottom: 0 }}>
+        <Col xs={24} sm={12} md={8}>
+          <Form.Item
+            label="GST %"
+            extra={readOnly ? undefined : "Used to calculate tax on your quote"}
+            style={{ marginBottom: 0 }}
+          >
             {readOnly ? (
               <Text>{line.gstPercent ?? 18}%</Text>
             ) : (
@@ -114,41 +154,37 @@ function LinePricingCard({
                 max={100}
                 style={{ width: "100%" }}
                 value={line.gstPercent ?? 18}
-                onChange={(v) => update({ gstPercent: v ?? 0 })}
+                onChange={(v) => update({ gstPercent: v ?? 18 })}
               />
             )}
           </Form.Item>
         </Col>
-        <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="Discount %" style={{ marginBottom: 0 }}>
-            {readOnly ? (
-              <Text>{line.discountPercent ?? 0}%</Text>
-            ) : (
-              <InputNumber
-                min={0}
-                max={100}
-                style={{ width: "100%" }}
-                value={line.discountPercent ?? 0}
-                onChange={(v) => update({ discountPercent: v ?? 0 })}
-              />
-            )}
-          </Form.Item>
-        </Col>
-        <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="Freight" style={{ marginBottom: 0 }}>
-            {readOnly ? (
-              <Text>{formatCurrency(line.freightAmount ?? 0, currency)}</Text>
-            ) : (
-              <InputNumber
-                min={0}
-                style={{ width: "100%" }}
-                value={line.freightAmount ?? 0}
-                onChange={(v) => update({ freightAmount: v ?? 0 })}
-              />
-            )}
-          </Form.Item>
-        </Col>
-        <Col xs={24} sm={12} lg={8}>
+        {includesFreight ? (
+          <Col xs={24} sm={12} md={8}>
+            <Form.Item
+              label="Freight (this line)"
+              required={!readOnly}
+              style={{ marginBottom: 0 }}
+            >
+              {readOnly ? (
+                <Text>{formatCurrency(line.freightAmount ?? 0, currency)}</Text>
+              ) : (
+                <InputNumber
+                  min={0}
+                  style={{ width: "100%" }}
+                  value={line.freightAmount ?? 0}
+                  status={
+                    showErrors && line.freightAmount === undefined
+                      ? "error"
+                      : undefined
+                  }
+                  onChange={(v) => update({ freightAmount: v ?? 0 })}
+                />
+              )}
+            </Form.Item>
+          </Col>
+        ) : null}
+        <Col xs={24} sm={12} md={8}>
           <Form.Item
             label="Warranty (months)"
             required={!readOnly}
@@ -174,26 +210,24 @@ function LinePricingCard({
             )}
           </Form.Item>
         </Col>
-        <Col xs={24} sm={12} lg={8}>
-          <Form.Item label="Brand / model offered" style={{ marginBottom: 0 }}>
-            {readOnly ? (
-              <Text>{line.brandOffered || "—"}</Text>
-            ) : (
-              <Input
-                placeholder="Brand or model"
-                value={line.brandOffered ?? ""}
-                onChange={(e) => update({ brandOffered: e.target.value })}
-              />
-            )}
-          </Form.Item>
-        </Col>
         <Col xs={24}>
-          <Form.Item label="Item remarks" style={{ marginBottom: 0 }}>
+          <Form.Item
+            label="Item remarks"
+            extra={
+              readOnly
+                ? undefined
+                : "Optional notes for this item — specs, brand, deviations, or delivery details"
+            }
+            style={{ marginBottom: 0 }}
+          >
             {readOnly ? (
               <Text>{line.lineRemarks || "—"}</Text>
             ) : (
-              <Input
-                placeholder="Model, specs, or deviations for this line"
+              <Input.TextArea
+                rows={2}
+                maxLength={1000}
+                showCount
+                placeholder="Add remarks for this item"
                 value={line.lineRemarks ?? ""}
                 onChange={(e) => update({ lineRemarks: e.target.value })}
               />
@@ -201,6 +235,40 @@ function LinePricingCard({
           </Form.Item>
         </Col>
       </Row>
+
+      {Number(line.unitPrice) > 0 ? (
+        <div
+          style={{
+            marginTop: 12,
+            padding: "8px 12px",
+            background: "#fff",
+            borderRadius: 8,
+            border: "1px solid #f0f0f0",
+          }}
+        >
+          <Flex wrap="wrap" gap={16}>
+            {!unitPriceIncludesGst ? (
+              <Text type="secondary">
+                Ex-GST subtotal:{" "}
+                <Text>{formatCurrency(totals.subtotal, currency)}</Text>
+              </Text>
+            ) : null}
+            <Text type="secondary">
+              GST: <Text>{formatCurrency(totals.gstAmount, currency)}</Text>
+            </Text>
+            {includesFreight ? (
+              <Text type="secondary">
+                Freight:{" "}
+                <Text>{formatCurrency(totals.freightAmount ?? 0, currency)}</Text>
+              </Text>
+            ) : null}
+            <Text type="secondary">
+              {comparisonTotalLabel}:{" "}
+              <Text strong>{formatCurrency(totals.total, currency)}</Text>
+            </Text>
+          </Flex>
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -249,16 +317,24 @@ export default function VendorQuoteSubmission({
 }) {
   const readOnly = !canSubmit;
   const currency = rfq?.currency ?? "INR";
+  const pricingConfig = useMemo(
+    () => resolveCommercialComparisonConfig(rfq?.commercialComparisonMode),
+    [rfq?.commercialComparisonMode],
+  );
+  const { includesFreight, unitPriceIncludesGst, comparisonTotalLabel } = pricingConfig;
   const docConfig = useMemo(
     () => resolveVendorDocumentConfig(rfq),
     [rfq],
   );
-  const totals = useMemo(() => computeQuotationTotals(lineItems), [lineItems]);
-  const supportYears = Form.useWatch("supportYears", form);
+  const totals = useMemo(
+    () =>
+      computeQuotationTotals(lineItems, {
+        unitPriceIncludesGst,
+      }),
+    [lineItems, unitPriceIncludesGst],
+  );
   const paymentTerms = Form.useWatch("paymentTerms", form);
   const deliveryLeadDays = Form.useWatch("deliveryLeadDays", form);
-  const quoteValidUntil = Form.useWatch("quoteValidUntil", form);
-  const isTechnicallyCompliant = Form.useWatch("isTechnicallyCompliant", form);
   const requireLinkedDocs = Boolean(onUploadComplete);
   const { valid: docsValid, missing: docsMissing } = validateDocuments(
     commercialDocs,
@@ -270,32 +346,27 @@ export default function VendorQuoteSubmission({
       validateQuotationForSubmit(
         lineItems,
         {
-          supportYears,
           paymentTerms,
           deliveryLeadDays,
-          quoteValidUntil,
-          isTechnicallyCompliant,
         },
         {
           commercialDocs,
           requiredDocTypes: docConfig.requiredTypes,
           rfqLineCount: rfq?.lineItems?.length ?? 0,
-          requireTechnicalBid: Boolean(rfq?.requireTechnicalBid),
           requireLinkedDocs,
+          pricingBasis: { includesFreight, unitPriceIncludesGst },
         },
       ),
     [
       lineItems,
-      supportYears,
       paymentTerms,
       deliveryLeadDays,
-      quoteValidUntil,
-      isTechnicallyCompliant,
       commercialDocs,
       docConfig.requiredTypes,
       rfq?.lineItems?.length,
-      rfq?.requireTechnicalBid,
       requireLinkedDocs,
+      includesFreight,
+      unitPriceIncludesGst,
     ],
   );
   const canSubmitQuote = submitBlockers.length === 0;
@@ -316,21 +387,33 @@ export default function VendorQuoteSubmission({
         key: item.id,
         rfqLineItemId: item.id,
         quantity: item.quantity,
+        requestedQuantity: item.quantity,
         unitPrice: 0,
         gstPercent: 18,
+        freightAmount: includesFreight ? 0 : undefined,
       };
+    const normalizedLine = includesFreight
+      ? { ...line, freightAmount: line.freightAmount ?? 0 }
+      : { ...line, freightAmount: undefined };
     return (
       <LinePricingCard
         key={item.id}
         item={item}
-        line={line}
+        line={normalizedLine}
         currency={currency}
         readOnly={readOnly}
         showErrors={showValidationErrors}
+        pricingConfig={pricingConfig}
         onChange={(next) => updateLine(line.key, next)}
       />
     );
   });
+
+  const totalFreight = lineItems.reduce(
+    (sum, row) => sum + (Number(row.freightAmount) || 0),
+    0,
+  );
+  const lineCount = (rfq?.lineItems ?? []).length;
 
   const summarySidebar = (
     <Card
@@ -351,39 +434,93 @@ export default function VendorQuoteSubmission({
         </Tag>
       )}
 
-      <Space direction="vertical" size={6} style={{ width: "100%", marginBottom: 12 }}>
-        {(rfq?.lineItems ?? []).map((item) => {
-          const line = lineItems.find((row) => row.rfqLineItemId === item.id);
-          if (!line) return null;
-          return (
-            <Flex key={item.id} justify="space-between" gap={8}>
-              <Text type="secondary" ellipsis style={{ maxWidth: 140 }}>
-                {item.name}
-              </Text>
-              <Text strong>
-                {formatCurrency(computeQuotationLineTotal(line).total, currency)}
-              </Text>
-            </Flex>
-          );
-        })}
-      </Space>
-
-      <Flex
-        justify="space-between"
-        style={{ paddingTop: 12, borderTop: "1px solid #f0f0f0", marginBottom: 16 }}
-      >
-        <Text strong>Grand total</Text>
-        <Text strong style={{ color: "var(--primary)" }}>
-          {formatCurrency(ownQuotation?.grandTotal ?? totals.grandTotal, currency)}
+      <div style={{ marginBottom: 16 }}>
+        <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
+          Line items ({lineCount})
         </Text>
-      </Flex>
+        <Space direction="vertical" size={4} style={{ width: "100%", marginTop: 8 }}>
+          {(rfq?.lineItems ?? []).map((item) => {
+            const line = lineItems.find((row) => row.rfqLineItemId === item.id);
+            if (!line) return null;
+            const lineTotals = computeQuotationLineTotal(line, { unitPriceIncludesGst });
+            return (
+              <Flex key={item.id} justify="space-between" gap={8} align="center"
+                style={{
+                  padding: "6px 10px",
+                  borderRadius: 8,
+                  background: Number(line.unitPrice) > 0 ? "#fafafa" : "#fff7e6",
+                  border: `1px solid ${Number(line.unitPrice) > 0 ? "#f0f0f0" : "#ffe58f"}`,
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <Text ellipsis style={{ fontSize: 13, display: "block" }}>
+                    {item.name}
+                  </Text>
+                  <Text type="secondary" style={{ fontSize: 11 }}>
+                    {line.quantity} {item.uom} × {formatCurrency(line.unitPrice, currency)}
+                  </Text>
+                </div>
+                <Text strong style={{ fontSize: 13, whiteSpace: "nowrap" }}>
+                  {formatCurrency(lineTotals.total, currency)}
+                </Text>
+              </Flex>
+            );
+          })}
+        </Space>
+      </div>
+
+      <div
+        style={{
+          padding: "14px 12px",
+          borderRadius: 10,
+          background: "linear-gradient(135deg, #f6f8ff 0%, #f0f5ff 100%)",
+          border: "1px solid #d6e4ff",
+          marginBottom: 16,
+        }}
+      >
+        <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, display: "block", marginBottom: 10 }}>
+          Price breakdown
+        </Text>
+
+        <Flex justify="space-between" style={{ marginBottom: 6 }}>
+          <Text type="secondary">Subtotal (ex-GST)</Text>
+          <Text>{formatCurrency(totals.subtotal, currency)}</Text>
+        </Flex>
+
+        <Flex justify="space-between" style={{ marginBottom: 6 }}>
+          <Text type="secondary">GST</Text>
+          <Text>{formatCurrency(totals.gst, currency)}</Text>
+        </Flex>
+
+        {includesFreight ? (
+          <Flex justify="space-between" style={{ marginBottom: 6 }}>
+            <Text type="secondary">Freight</Text>
+            <Text>{formatCurrency(totalFreight, currency)}</Text>
+          </Flex>
+        ) : null}
+
+        <div
+          style={{
+            marginTop: 10,
+            paddingTop: 10,
+            borderTop: "2px solid #1677ff",
+          }}
+        >
+          <Flex justify="space-between" align="center">
+            <Text strong style={{ fontSize: 14 }}>{comparisonTotalLabel}</Text>
+            <Text strong style={{ fontSize: 18, color: "#1677ff" }}>
+              {formatCurrency(ownQuotation?.grandTotal ?? totals.grandTotal, currency)}
+            </Text>
+          </Flex>
+        </div>
+      </div>
 
       <DescriptionsCompact
         rows={[
           ["Min warranty", formatWarrantyMonths(minWarranty) || "—"],
-          ["Support", `${supportYears ?? 1} yr${(supportYears ?? 1) > 1 ? "s" : ""}`],
+          ["Delivery lead", deliveryLeadDays ? `${deliveryLeadDays} days` : "—"],
           ["Payment", paymentTerms ?? "Net 30"],
-          ["Documents", docsValid ? "Complete" : `Missing ${docsMissing.length}`],
+          ["Documents", docsValid ? "✓ Complete" : `${docsMissing.length} missing`],
         ]}
       />
 
@@ -438,14 +575,14 @@ export default function VendorQuoteSubmission({
     <Row gutter={[24, 24]} align="top">
       <Col xs={24} xl={16}>
         <Space direction="vertical" size={24} style={{ width: "100%" }}>
-          {isPriceRevisionMode && (
+          {isPriceRevisionMode && pendingPriceRevision?.offeredAmount == null && (
             <Alert
               type="info"
               showIcon
               title="Revise your commercial offer"
               description={
                 <>
-                  Adjust unit prices, discounts, freight, or commercial terms as
+                  Adjust unit prices, freight, or commercial terms as
                   requested
                   {pendingPriceRevision?.reasonText
                     ? `: ${pendingPriceRevision.reasonText}`
@@ -461,6 +598,13 @@ export default function VendorQuoteSubmission({
             style={{ borderRadius: 12 }}
             styles={{ header: { borderBottom: "1px solid #f0f0f0" } }}
           >
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              title={`Pricing basis: ${pricingConfig.rankingAmountLabel}`}
+              description={describeVendorQuoteRequirements(pricingConfig.mode)}
+            />
             <Space direction="vertical" size={16} style={{ width: "100%" }}>
               {lineCards}
             </Space>
@@ -473,12 +617,7 @@ export default function VendorQuoteSubmission({
           >
             <Form form={form} layout="vertical" disabled={readOnly} onValuesChange={onFormChange}>
               <Row gutter={[16, 0]}>
-                <Col xs={24} md={8}>
-                  <Form.Item name="supportYears" label="Support (years)">
-                    <Select options={YEAR_OPTIONS} />
-                  </Form.Item>
-                </Col>
-                <Col xs={24} md={8}>
+                <Col xs={24} md={12}>
                   <Form.Item
                     name="deliveryLeadDays"
                     label="Delivery lead (days)"
@@ -486,25 +625,6 @@ export default function VendorQuoteSubmission({
                     rules={[{ required: !readOnly, message: "Required" }]}
                   >
                     <InputNumber min={1} style={{ width: "100%" }} />
-                  </Form.Item>
-                </Col>
-                <Col xs={24} md={8}>
-                  <Form.Item
-                    name="quoteValidUntil"
-                    label="Quote valid until"
-                    rules={[
-                      {
-                        validator: (_, value) => {
-                          if (!value) return Promise.resolve();
-                          if (dayjs(value).isAfter(dayjs())) return Promise.resolve();
-                          return Promise.reject(
-                            new Error("Quote validity date must be in the future"),
-                          );
-                        },
-                      },
-                    ]}
-                  >
-                    <DatePicker style={{ width: "100%" }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
@@ -517,44 +637,6 @@ export default function VendorQuoteSubmission({
                     <Select options={PAYMENT_TERMS.map((v) => ({ value: v, label: v }))} />
                   </Form.Item>
                 </Col>
-                <Col xs={24}>
-                  <Form.Item name="commercialRemarks" label="Proposal remarks">
-                    <Input.TextArea rows={3} placeholder="Optional commercial notes" />
-                  </Form.Item>
-                </Col>
-                {rfq?.requireTechnicalBid && (
-                  <>
-                    <Col xs={24}>
-                      <Form.Item
-                        name="isTechnicallyCompliant"
-                        valuePropName="checked"
-                        required={!readOnly}
-                        rules={[
-                          {
-                            validator: (_, checked) =>
-                              readOnly || checked
-                                ? Promise.resolve()
-                                : Promise.reject(
-                                  new Error(
-                                    "Confirm technical compliance before submitting",
-                                  ),
-                                ),
-                          },
-                          { required: !readOnly, message: "Required" },
-                        ]}
-                      >
-                        <Checkbox>
-                          I confirm this bid meets all technical specifications in the RFQ
-                        </Checkbox>
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24}>
-                      <Form.Item name="technicalComplianceNote" label="Technical notes">
-                        <Input.TextArea rows={2} placeholder="Optional deviations or clarifications" />
-                      </Form.Item>
-                    </Col>
-                  </>
-                )}
               </Row>
             </Form>
           </Card>

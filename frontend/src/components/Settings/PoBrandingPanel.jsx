@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Button, Card, Flex, Input, InputNumber, Space, Switch, Typography, Upload } from "antd";
-import { DeleteOutlined, PictureOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Col, Flex, Form, Input, InputNumber, Row, Space, Switch, Typography, Upload } from "antd";
+import { DeleteOutlined, HomeOutlined, PictureOutlined } from "@ant-design/icons";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
 import useUpload from "@hooks/useUpload";
@@ -163,6 +163,86 @@ function BrandingSlot({
   );
 }
 
+const ADDRESS_FIELDS = [
+  { name: "companyName", label: "Company name", span: 24 },
+  { name: "companyContactName", label: "Contact person", span: 12 },
+  { name: "companyPhone", label: "Phone", span: 12 },
+  { name: "companyAddress", label: "Street address", span: 24, textarea: true },
+  { name: "companyCity", label: "City", span: 8 },
+  { name: "companyState", label: "State", span: 8 },
+  { name: "companyPincode", label: "PIN code", span: 8 },
+  { name: "companyGstNumber", label: "GSTIN", span: 12 },
+];
+
+function CompanyAddressCard({ branding, loading, onSave, busyField }) {
+  const [form] = Form.useForm();
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!branding) return;
+    const values = {};
+    ADDRESS_FIELDS.forEach(({ name }) => {
+      values[name] = branding[name] ?? "";
+    });
+    form.setFieldsValue(values);
+    setDirty(false);
+  }, [branding, form]);
+
+  const handleSave = async () => {
+    const values = form.getFieldsValue();
+    const patch = {};
+    ADDRESS_FIELDS.forEach(({ name }) => {
+      patch[name] = values[name]?.trim() || null;
+    });
+    await onSave(patch);
+    setDirty(false);
+  };
+
+  return (
+    <Card
+      loading={loading}
+      title={
+        <Space>
+          <HomeOutlined />
+          Company address
+        </Space>
+      }
+      style={{ borderRadius: 12 }}
+    >
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        title="Auto-filled on every new purchase order"
+        description="Set your company billing address here. When a new PO is generated, these fields pre-populate the Bill-to section so buyers don't have to type them each time."
+      />
+      <Form form={form} layout="vertical" onValuesChange={() => setDirty(true)}>
+        <Row gutter={12}>
+          {ADDRESS_FIELDS.map(({ name, label, span, textarea }) => (
+            <Col xs={24} sm={span} key={name}>
+              <Form.Item name={name} label={label}>
+                {textarea ? (
+                  <Input.TextArea rows={2} maxLength={500} placeholder={label} />
+                ) : (
+                  <Input maxLength={200} placeholder={label} />
+                )}
+              </Form.Item>
+            </Col>
+          ))}
+        </Row>
+        <Button
+          type="primary"
+          disabled={!dirty || Boolean(busyField)}
+          loading={busyField === "companyAddress"}
+          onClick={handleSave}
+        >
+          Save company address
+        </Button>
+      </Form>
+    </Card>
+  );
+}
+
 export default function PoBrandingPanel() {
   const notify = useNotifier();
   const { upload, uploading } = useUpload("po");
@@ -232,8 +312,30 @@ export default function PoBrandingPanel() {
   const defaultTerms =
     termsDraft ?? branding?.poDefaultTerms ?? DEFAULT_PO_TERMS;
 
+  const saveMultipleFields = async (patch) => {
+    setBusyField("companyAddress");
+    try {
+      const updated = await rfqOptionsAPI.updatePoBranding(patch);
+      setBranding(updated);
+      notify("success", { message: "Company address saved" });
+    } catch (err) {
+      notify("error", {
+        message: "Save failed",
+        description: Helpers.errorHandler(err),
+      });
+    } finally {
+      setBusyField(null);
+    }
+  };
+
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <CompanyAddressCard
+        branding={branding}
+        loading={loading}
+        onSave={saveMultipleFields}
+        busyField={busyField}
+      />
       <Card loading={loading} title="Purchase order approval" style={{ borderRadius: 12 }}>
         <Alert
           type="info"

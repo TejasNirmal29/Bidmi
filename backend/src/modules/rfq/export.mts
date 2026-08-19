@@ -40,7 +40,6 @@ function rfqOverviewRows(rfq: NonNullable<RfqExportRow>) {
     { field: "Description", value: rfq.description ?? "—" },
     { field: "RFQ Type", value: rfq.rfqType },
     { field: "Vendor Selection", value: rfq.vendorSelectionMode },
-    { field: "Current Round", value: rfq.currentBidRound ?? 1 },
     { field: "Submission Deadline", value: fmtDate(rfq.submissionDeadline) },
     { field: "Expected Delivery", value: fmtDateOnly(rfq.expectedDelivery) },
     { field: "Published At", value: fmtDate(rfq.publishedAt) },
@@ -48,7 +47,18 @@ function rfqOverviewRows(rfq: NonNullable<RfqExportRow>) {
     { field: "Rankings Published", value: fmtDate(rfq.rankingsPublishedAt) },
     {
       field: "Leaderboard",
-      value: rfq.leaderboardEnabled === false ? "Not Active" : "Active",
+      value:
+        rfq.leaderboardEnabled === false
+          ? "Not Active"
+          : rfq.leaderboardOwnRankOnly
+            ? "Own rank only"
+            : [
+                rfq.leaderboardShowRank !== false ? "Ranks" : null,
+                rfq.leaderboardShowNames ? "Names" : null,
+                rfq.leaderboardShowPrices !== false ? "Prices" : null,
+              ]
+                .filter(Boolean)
+                .join(", ") || "Active",
     },
     { field: "Awarded At", value: fmtDate(rfq.awardedAt) },
     {
@@ -60,11 +70,6 @@ function rfqOverviewRows(rfq: NonNullable<RfqExportRow>) {
       value: fmtMoney(rfq.awardedAmount, rfq.currency),
     },
     { field: "Award Notes", value: rfq.awardNotes ?? "—" },
-    { field: "Technical Weight", value: `${rfq.technicalScoreWeight ?? 40}%` },
-    {
-      field: "Commercial Weight",
-      value: `${rfq.commercialScoreWeight ?? 60}%`,
-    },
     { field: "Created By", value: rfq.createdBy?.name ?? "—" },
     { field: "Created At", value: fmtDate(rfq.createdAt) },
   ];
@@ -97,7 +102,6 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
     quotationCode: q.quotationCode,
     vendor: q.vendor?.tradingName ?? "—",
     vendorCode: q.vendor?.vendorCode ?? "—",
-    round: q.bidRoundNumber ?? 1,
     version: q.version,
     status: q.status,
     subtotal: fmtMoney(q.subtotalAmount, currency),
@@ -126,6 +130,7 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
         vendor: q.vendor?.tradingName ?? "—",
         lineCode: line.rfqLineItem?.lineCode ?? "—",
         itemName: line.rfqLineItem?.name ?? "—",
+        requestedQty: fmtNum(line.rfqLineItem?.quantity, 3),
         quantity: fmtNum(line.quantity, 3),
         unitPrice: fmtMoney(line.unitPrice, currency),
         gstPercent: fmtNum(line.gstPercent, 2),
@@ -154,25 +159,11 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
     rank: r.rankLabel,
     position: r.rankPosition ?? "—",
     quotedAmount: fmtMoney(r.quotedAmount, currency),
-    technicalScore: r.technicalScore ?? "—",
-    commercialScore: r.commercialScore ?? "—",
-    totalScore: r.totalScore ?? "—",
     status: r.status,
     deliveryDays: r.deliveryDays ?? "—",
     warrantyMonths: r.warrantyMonths ?? "—",
     publishedAt: fmtDate(r.publishedAt),
     remarks: r.buyerRemarks ?? "—",
-  }));
-
-  const clarificationRows = (rfq.clarifications ?? []).map((c) => ({
-    rfqCode: rfq.rfqCode,
-    vendor: c.vendor?.tradingName ?? c.vendorId,
-    status: c.status,
-    question: c.questionText,
-    answer: c.answerText ?? "—",
-    visibleToAll: c.isVisibleToAllVendors ? "Yes" : "No",
-    askedAt: fmtDate(c.askedAt),
-    answeredAt: fmtDate(c.answeredAt),
   }));
 
   const priceRevisionRows = (rfq.priceRevisions ?? []).map((pr) => ({
@@ -221,14 +212,6 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
     issuedAt: fmtDate(po.issuedAt),
   }));
 
-  const timelineRows = (rfq.activityFeed ?? []).map((ev) => ({
-    rfqCode: rfq.rfqCode,
-    event: ev.eventLabel,
-    actor: ev.actorName ?? "—",
-    detail: ev.eventDetail ?? "—",
-    occurredAt: fmtDate(ev.occurredAt),
-  }));
-
   const docReqRows = (rfq.documentRequirements ?? []).map((dr) => ({
     rfqCode: rfq.rfqCode,
     audience: dr.audience,
@@ -270,7 +253,6 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
         { header: "RFQ Code", key: "rfqCode" },
         { header: "Quotation Code", key: "quotationCode" },
         { header: "Vendor", key: "vendor", width: 24 },
-        { header: "Round", key: "round" },
         { header: "Version", key: "version" },
         { header: "Status", key: "status" },
         { header: "Subtotal", key: "subtotal" },
@@ -290,7 +272,8 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
         { header: "Vendor", key: "vendor", width: 22 },
         { header: "Line Code", key: "lineCode" },
         { header: "Item", key: "itemName", width: 28 },
-        { header: "Qty", key: "quantity" },
+        { header: "Requested Qty", key: "requestedQty" },
+        { header: "Available Qty", key: "quantity" },
         { header: "Unit Price", key: "unitPrice" },
         { header: "GST %", key: "gstPercent" },
         { header: "Discount %", key: "discountPercent" },
@@ -308,25 +291,10 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
         { header: "Rank", key: "rank" },
         { header: "Position", key: "position" },
         { header: "Quoted Amount", key: "quotedAmount" },
-        { header: "Technical", key: "technicalScore" },
-        { header: "Commercial", key: "commercialScore" },
-        { header: "Total Score", key: "totalScore" },
         { header: "Status", key: "status" },
         { header: "Published At", key: "publishedAt" },
       ],
       rows: rankingRows,
-    },
-    {
-      name: "Clarifications",
-      columns: [
-        { header: "RFQ Code", key: "rfqCode" },
-        { header: "Vendor", key: "vendor" },
-        { header: "Status", key: "status" },
-        { header: "Question", key: "question", width: 40 },
-        { header: "Answer", key: "answer", width: 40 },
-        { header: "Asked At", key: "askedAt" },
-      ],
-      rows: clarificationRows,
     },
     {
       name: "Price Revisions",
@@ -376,17 +344,6 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
         { header: "Technical", key: "technical" },
       ],
       rows: docReqRows,
-    },
-    {
-      name: "Timeline",
-      columns: [
-        { header: "RFQ Code", key: "rfqCode" },
-        { header: "Event", key: "event", width: 28 },
-        { header: "Actor", key: "actor" },
-        { header: "Detail", key: "detail", width: 40 },
-        { header: "Occurred At", key: "occurredAt" },
-      ],
-      rows: timelineRows,
     },
   ];
 }

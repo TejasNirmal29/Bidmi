@@ -1,7 +1,6 @@
 export * from "@/modules/rfq/dto.mts";
 export * from "@/modules/quotation/dto.mts";
 export * from "@/modules/negotiation/dto.mts";
-export * from "@/modules/clarification/dto.mts";
 export * from "@/modules/price-revision/dto.mts";
 export * from "@/modules/bid-ranking/dto.mts";
 export * from "@/modules/purchase-order/dto.mts";

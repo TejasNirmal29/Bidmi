@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button, Card, Flex, Form, Input, Select } from "antd";
+import SearchableSelect from "@components/common/SearchableSelect";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import { useNotifier } from "@components/NotificationProvider";
@@ -173,13 +174,12 @@ export default function TeamForm() {
               <Select placeholder="Select role" options={roleOptions} />
             </Form.Item>
             <Form.Item name="department" label="Department">
-              <Select
-                allowClear
-                placeholder="Select department (optional)"
-                options={departmentOptions}
-                showSearch
-                optionFilterProp="label"
-              />
+                    <SearchableSelect
+                      showSearch
+                      allowClear
+                      options={departmentOptions}
+                      placeholder="Search department (optional)"
+                    />
             </Form.Item>
           </Form>
           <Flex justify="flex-end" gap={8}>

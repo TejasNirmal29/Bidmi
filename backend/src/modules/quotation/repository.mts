@@ -16,15 +16,9 @@ import type {
 } from "./dto.mts";
 
 export const quotationRepository = {
-  async findByRfqAndVendor(
-    rfqId: string,
-    vendorId: string,
-    bidRoundNumber = 1,
-  ) {
+  async findByRfqAndVendor(rfqId: string, vendorId: string) {
     return prisma.quotation.findUnique({
-      where: {
-        rfqId_vendorId_bidRoundNumber: { rfqId, vendorId, bidRoundNumber },
-      },
+      where: { rfqId_vendorId: { rfqId, vendorId } },
       select: QUOTATION_SELECT,
     });
   },
@@ -79,7 +73,6 @@ export const quotationRepository = {
       rfqId,
       vendorId,
       quotationCode,
-      bidRoundNumber = 1,
       lines,
       asDraft,
       computedTotals,
@@ -93,7 +86,6 @@ export const quotationRepository = {
         quotationCode,
         rfqId,
         vendorId,
-        bidRoundNumber,
         version: 1,
         status,
         subtotalAmount: computedTotals.subtotal,

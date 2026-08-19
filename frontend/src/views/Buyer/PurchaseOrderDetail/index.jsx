@@ -13,15 +13,17 @@ import {
   Input,
   InputNumber,
   Modal,
+  Progress,
   Row,
-  Select,
   Space,
   Steps,
   Switch,
   Tooltip,
   Typography,
   Upload,
+  Tag,
 } from "antd";
+import SearchableSelect from "@components/common/SearchableSelect";
 import { InboxOutlined, DownloadOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import AppLayout from "@layouts/index";
@@ -31,6 +33,8 @@ import EmptyState from "@components/common/EmptyState";
 import AppTable from "@components/common/AppTable";
 import DocumentList from "@components/common/DocumentList";
 import PoAddressSection from "@components/Buyer/PoAddressSection";
+import PoReadinessPanel from "@components/Buyer/PoReadinessPanel";
+import BudgetImpactModal from "@components/Buyer/BudgetImpactModal";
 import { useNotifier } from "@components/NotificationProvider";
 import { BUYER_ROUTES } from "@constants/buyer";
 import {
@@ -41,6 +45,7 @@ import {
   useDeletePurchaseOrderDocumentMutation,
   useGetPurchaseOrderQuery,
   useIssuePurchaseOrderMutation,
+  useLazyGetPoBudgetPreviewQuery,
   useMarkPurchaseOrderDeliveredMutation,
   useRejectPurchaseOrderMutation,
   useSubmitPurchaseOrderApprovalMutation,
@@ -49,7 +54,11 @@ import {
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useUpload from "@hooks/useUpload";
-import { formatCurrency, formatDate, formatDateTime } from "@utils/buyer/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+} from "@utils/buyer/format";
 import { downloadPurchaseOrderPdf } from "@utils/downloadExport";
 import {
   formatPoAddressLines,
@@ -62,8 +71,23 @@ import {
   isVendorVisiblePoDocument,
   splitPoDocuments,
 } from "@utils/buyer/poDocuments";
-import { DEFAULT_PO_TERMS, PO_PAYMENT_TERMS } from "@utils/buyer/poTerms";
+import {
+  DEFAULT_PO_TERMS,
+  PO_PAYMENT_TERMS,
+  resolvePoTerms,
+} from "@utils/buyer/poTerms";
+import {
+  PO_SECTION_IDS,
+  scrollToPoSection,
+  evaluatePoFormCompleteness,
+  missingLabelsForKeys,
+  LIVE_PO_REQUIREMENTS,
+} from "@utils/buyer/poCompleteness";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
+import {
+  budgetStatusMeta,
+  formatBudgetPeriod,
+} from "@utils/buyer/budget";
 import { normalizeDocument } from "@utils/documents";
 import Helpers from "@helpers/common";
 
@@ -114,22 +138,33 @@ export default function BuyerPurchaseOrderDetail() {
   const [sendToVendor, setSendToVendor] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [sendOpen, setSendOpen] = useState(false);
+  const [deliverOpen, setDeliverOpen] = useState(false);
+  const [budgetPreview, setBudgetPreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [amendOpen, setAmendOpen] = useState(false);
   const [reasonText, setReasonText] = useState("");
-  const { data: po, isLoading, error, refetch } = useGetPurchaseOrderQuery(id, {
+  const {
+    data: po,
+    isLoading,
+    error,
+    refetch,
+  } = useGetPurchaseOrderQuery(id, {
     skip: skipQuery || !id,
   });
   const [updatePo, { isLoading: saving }] = useUpdatePurchaseOrderMutation();
   const [submitApproval, { isLoading: submitting }] =
     useSubmitPurchaseOrderApprovalMutation();
-  const [approvePo, { isLoading: approving }] = useApprovePurchaseOrderMutation();
+  const [approvePo, { isLoading: approving }] =
+    useApprovePurchaseOrderMutation();
   const [rejectPo, { isLoading: rejecting }] = useRejectPurchaseOrderMutation();
   const [issuePo, { isLoading: issuing }] = useIssuePurchaseOrderMutation();
   const [amendPo, { isLoading: amending }] = useAmendPurchaseOrderMutation();
-  const [cancelPo, { isLoading: cancelling }] = useCancelPurchaseOrderMutation();
+  const [cancelPo, { isLoading: cancelling }] =
+    useCancelPurchaseOrderMutation();
   const [markDelivered, { isLoading: delivering }] =
     useMarkPurchaseOrderDeliveredMutation();
+  const [fetchBudgetPreview] = useLazyGetPoBudgetPreviewQuery();
   const [addDocument, { isLoading: addingDoc }] =
     useAddPurchaseOrderDocumentMutation();
   const [updateDocument] = useUpdatePurchaseOrderDocumentMutation();
@@ -137,18 +172,42 @@ export default function BuyerPurchaseOrderDetail() {
   const { upload, uploading } = useUpload("po");
 
   const workflow = po?.workflow ?? {};
-  const missing = po?.missingInformation ?? [];
   const canEdit = Boolean(workflow.canEdit);
   const currency = po?.rfq?.currency ?? "INR";
   const watchedLines = Form.useWatch("lineItems", form) ?? po?.lineItems ?? [];
+  const watchedForm = Form.useWatch([], form);
+
+  const activeMissingKeys = useMemo(() => {
+    if (!po) return [];
+    if (canEdit) {
+      const values = watchedForm ?? poAddressFormValues(po);
+      return evaluatePoFormCompleteness(values, po);
+    }
+    return (po.missingInformation ?? []).map((item) => item.key);
+  }, [po, canEdit, watchedForm]);
+
+  const activeMissingItems = useMemo(
+    () => missingLabelsForKeys(activeMissingKeys, LIVE_PO_REQUIREMENTS),
+    [activeMissingKeys],
+  );
 
   useEffect(() => {
     if (!po) return;
+    const base = poAddressFormValues(po);
+    if (!po.billingCompanyName && po.platformCompanyName) {
+      base.billingCompanyName = po.platformCompanyName;
+    }
+    if (!po.shippingAddress && !po.billingAddress && po.rfq?.deliveryLocation) {
+      base.shippingAddress = po.rfq.deliveryLocation;
+      base.shippingSameAsBilling = false;
+    }
     form.setFieldsValue({
-      ...poAddressFormValues(po),
+      ...base,
       expectedDeliveryDate: po.expectedDeliveryDate
         ? dayjs(po.expectedDeliveryDate)
-        : null,
+        : po.rfq?.expectedDelivery
+          ? dayjs(po.rfq.expectedDelivery)
+          : null,
       validUntil: po.validUntil ? dayjs(po.validUntil) : null,
     });
   }, [po, form]);
@@ -160,7 +219,8 @@ export default function BuyerPurchaseOrderDetail() {
   }, [po?.status]);
 
   const stepIndex = useMemo(() => {
-    if (!po || po.status === "CANCELLED" || po.status === "SUPERSEDED") return -1;
+    if (!po || po.status === "CANCELLED" || po.status === "SUPERSEDED")
+      return -1;
     const idx = TRACK_STEPS.findIndex((step) => step.key === po.status);
     if (idx >= 0) return idx;
     if (po.status === "ISSUED") return 3;
@@ -190,15 +250,42 @@ export default function BuyerPurchaseOrderDetail() {
     };
   };
 
+  const focusPoField = (fieldName) => {
+    form.focus?.(fieldName);
+  };
+
+  const handleFormError = (err) => {
+    const first = err?.errorFields?.[0];
+    if (first?.name?.length) {
+      const field = first.name[0];
+      if (
+        String(field).startsWith("billing") ||
+        String(field).startsWith("shipping")
+      ) {
+        scrollToPoSection(PO_SECTION_IDS.addresses);
+      } else if (field === "paymentTerms" || field === "expectedDeliveryDate") {
+        scrollToPoSection(PO_SECTION_IDS.commercial);
+      } else if (field === "termsAndConditions") {
+        scrollToPoSection(PO_SECTION_IDS.terms);
+      }
+      form.scrollToField(first.name, { behavior: "smooth", block: "center" });
+    }
+  };
+
   const handleSave = async () => {
     try {
       await updatePo({ id, ...(await payloadFromForm()) }).unwrap();
       notify("success", {
-        message: "Saved",
-        description: "The vendor was not notified.",
+        message: "Draft saved",
+        description:
+          "Changes are saved. The vendor is notified only when you send the PO.",
       });
       refetch();
     } catch (err) {
+      if (err?.errorFields) {
+        handleFormError(err);
+        return;
+      }
       notify("error", {
         message: "Save failed",
         description: Helpers.errorHandler(err?.data ?? err),
@@ -211,6 +298,15 @@ export default function BuyerPurchaseOrderDetail() {
       try {
         await updatePo({ id, ...(await payloadFromForm()) }).unwrap();
       } catch (err) {
+        if (err?.errorFields) {
+          handleFormError(err);
+          notify("error", {
+            message: "Complete required fields",
+            description:
+              "Fix the highlighted fields before submitting for approval.",
+          });
+          return;
+        }
         notify("error", {
           message: "Save failed",
           description: Helpers.errorHandler(err?.data ?? err),
@@ -221,11 +317,14 @@ export default function BuyerPurchaseOrderDetail() {
     try {
       const result = await submitApproval(id).unwrap();
       notify("success", {
-        message: result?.status === "APPROVED" ? "PO ready" : "Submitted for approval",
+        message:
+          result?.status === "APPROVED"
+            ? "PO ready to send"
+            : "Submitted for approval",
         description:
           result?.status === "APPROVED"
-            ? "This PO is under the approval threshold. You can now send it to the vendor."
-            : "Internal review is required before this PO can be sent.",
+            ? "All required fields are complete. You can now send this PO to the vendor."
+            : "An approver will review this PO before it can be sent.",
       });
       refetch();
     } catch (err) {
@@ -263,7 +362,9 @@ export default function BuyerPurchaseOrderDetail() {
     try {
       await rejectPo({ id, reason }).unwrap();
       setRejectOpen(false);
-      notify("success", { message: "Returned to draft. The vendor was not notified." });
+      notify("success", {
+        message: "Returned to draft. The vendor was not notified.",
+      });
       refetch();
     } catch (err) {
       notify("error", {
@@ -273,7 +374,7 @@ export default function BuyerPurchaseOrderDetail() {
     }
   };
 
-  const handleIssue = async () => {
+  const handleIssue = async (budgetPayload = {}) => {
     try {
       if (po.status === "DRAFT") {
         if (canEdit) {
@@ -284,13 +385,22 @@ export default function BuyerPurchaseOrderDetail() {
           setSendOpen(false);
           notify("success", {
             message: "Submitted for approval",
-            description: "Send to vendor is available after this PO is approved.",
+            description:
+              "Send to vendor is available after this PO is approved.",
           });
           refetch();
           return;
         }
       }
-      const result = await issuePo(id).unwrap();
+      const budget =
+        budgetPayload.deduct === false
+          ? { deduct: false }
+          : {
+              deduct: true,
+              acknowledgeOverBudget: budgetPayload.acknowledgeOverBudget,
+              note: budgetPayload.note,
+            };
+      const result = await issuePo({ id, budget }).unwrap();
       setSendOpen(false);
       notify("success", {
         message: "Purchase order sent",
@@ -300,10 +410,51 @@ export default function BuyerPurchaseOrderDetail() {
       });
       refetch();
     } catch (err) {
+      if (err?.errorFields) {
+        handleFormError(err);
+        setSendOpen(false);
+        notify("error", {
+          message: "Complete required fields",
+          description: "Fix the checklist items before sending to the vendor.",
+        });
+        return;
+      }
       notify("error", {
         message: "Send failed",
         description: Helpers.errorHandler(err?.data ?? err),
       });
+    }
+  };
+
+  const openSendModal = async () => {
+    setPreviewLoading(true);
+    try {
+      const preview = await fetchBudgetPreview({ id }).unwrap();
+      setBudgetPreview(preview);
+      setSendOpen(true);
+    } catch (err) {
+      notify("error", {
+        message: "Could not load budget preview",
+        description: Helpers.errorHandler(err?.data ?? err),
+      });
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const openDeliverModal = async () => {
+    setPreviewLoading(true);
+    try {
+      const preview = await fetchBudgetPreview({ id }).unwrap();
+      setBudgetPreview(preview);
+      setDeliverOpen(true);
+    } catch (err) {
+      notify("error", {
+        message: "Could not load budget preview",
+        description: Helpers.errorHandler(err?.data ?? err),
+      });
+    } finally {
+      setPreviewLoading(false);
     }
   };
 
@@ -351,9 +502,20 @@ export default function BuyerPurchaseOrderDetail() {
     }
   };
 
-  const handleDelivered = async () => {
+  const handleDelivered = async (budgetPayload = {}) => {
     try {
-      await markDelivered({ id }).unwrap();
+      const finalizeSpend = budgetPayload.finalizeSpend ?? budgetPayload.deduct;
+      await markDelivered({
+        id,
+        budget:
+          finalizeSpend === false
+            ? { finalizeSpend: false }
+            : {
+                finalizeSpend: true,
+                note: budgetPayload.note,
+              },
+      }).unwrap();
+      setDeliverOpen(false);
       notify("success", { message: "Marked as delivered" });
       refetch();
     } catch (err) {
@@ -367,7 +529,10 @@ export default function BuyerPurchaseOrderDetail() {
   const handleDownloadPdf = async () => {
     setDownloading(true);
     try {
-      await downloadPurchaseOrderPdf(id, `${po?.poCode ?? "purchase-order"}.pdf`);
+      await downloadPurchaseOrderPdf(
+        id,
+        `${po?.poCode ?? "purchase-order"}.pdf`,
+      );
     } catch (err) {
       notify("error", {
         message: "Download failed",
@@ -392,7 +557,9 @@ export default function BuyerPurchaseOrderDetail() {
         sendToVendor: pack,
       }).unwrap();
       notify("success", {
-        message: pack ? "Added to the vendor pack" : "Saved as an internal file",
+        message: pack
+          ? "Added to the vendor pack"
+          : "Saved as an internal file",
       });
       refetch();
     } catch (err) {
@@ -435,7 +602,10 @@ export default function BuyerPurchaseOrderDetail() {
   if (isLoading) {
     return (
       <AppLayout>
-        <PageShell title="Purchase order" backPath={BUYER_ROUTES.purchaseOrders} />
+        <PageShell
+          title="Purchase order"
+          backPath={BUYER_ROUTES.purchaseOrders}
+        />
       </AppLayout>
     );
   }
@@ -443,7 +613,10 @@ export default function BuyerPurchaseOrderDetail() {
   if (error || !po) {
     return (
       <AppLayout>
-        <PageShell title="Purchase order" backPath={BUYER_ROUTES.purchaseOrders}>
+        <PageShell
+          title="Purchase order"
+          backPath={BUYER_ROUTES.purchaseOrders}
+        >
           <EmptyState title="Purchase order not found" />
         </PageShell>
       </AppLayout>
@@ -458,7 +631,10 @@ export default function BuyerPurchaseOrderDetail() {
         <div>
           <div>{row.itemName || "—"}</div>
           {row.itemDescription ? (
-            <Text type="secondary" style={{ fontSize: 12, whiteSpace: "pre-wrap" }}>
+            <Text
+              type="secondary"
+              style={{ fontSize: 12, whiteSpace: "pre-wrap" }}
+            >
               {row.itemDescription}
             </Text>
           ) : null}
@@ -474,7 +650,6 @@ export default function BuyerPurchaseOrderDetail() {
       dataIndex: "unitPrice",
       render: (value) => formatCurrency(value, currency),
     },
-    { title: "Disc %", dataIndex: "discountPercent" },
     { title: "GST %", dataIndex: "gstPercent" },
     {
       title: "Line total",
@@ -483,40 +658,83 @@ export default function BuyerPurchaseOrderDetail() {
     },
   ];
 
-  const sendBlockedReason = !canAdminRfqActions
-    ? null
-    : missing.length
-      ? `Complete missing information first: ${missing.map((item) => item.label).join("; ")}`
-      : po.status === "DRAFT" && workflow.approvalRequired
-        ? "Submit for approval first. Send to vendor is available after the PO is approved."
-        : null;
-  const showSendAction =
-    canAdminRfqActions && ["DRAFT", "APPROVED"].includes(po.status);
-  const nextAction =
-    workflow.canApprove
-      ? {
-          title: "Approve this purchase order",
-          hint: "Review bill-to, ship-to, commercial terms, and Terms of Purchase. Reject returns it to draft.",
-        }
-      : workflow.canSubmit && workflow.approvalRequired
-        ? {
-            title: "Submit for approval",
-            hint: "Review Terms of Purchase on this draft. The vendor is not notified until you send.",
-          }
-        : showSendAction
-          ? {
-              title: "Send this purchase order to the vendor",
-              hint:
-                po.origin === "LEGACY"
-                  ? "The original file is shared with the vendor only after you confirm."
-                  : "The vendor is notified only when you confirm Send to vendor.",
-            }
-          : null;
   const paymentTermOptions = Array.from(
     new Set([...PO_PAYMENT_TERMS, po.paymentTerms].filter(Boolean)),
   ).map((value) => ({ value, label: value }));
   const { official, pack } = splitPoDocuments(po.documents ?? []);
   const sent = ["ISSUED", "ACKNOWLEDGED", "DELIVERED"].includes(po.status);
+  const sendBlockedReason = !canAdminRfqActions
+    ? null
+    : activeMissingKeys.length
+      ? "Complete all checklist items before sending"
+      : po.status === "DRAFT" && workflow.approvalRequired
+        ? "Submit for approval first"
+        : null;
+  const showSendAction =
+    canAdminRfqActions && ["DRAFT", "APPROVED"].includes(po.status);
+  const showReadiness =
+    canAdminRfqActions &&
+    !sent &&
+    (canEdit ||
+      workflow.canApprove ||
+      workflow.canSubmit ||
+      showSendAction ||
+      po.status === "PENDING_APPROVAL");
+  const hasWorkflowActions =
+    (workflow.canSubmit && workflow.approvalRequired) ||
+    workflow.canApprove ||
+    workflow.canReject ||
+    showSendAction;
+  const workflowActions = (sendSize) => (
+    <Space wrap>
+      {workflow.canSubmit && workflow.approvalRequired ? (
+        <Button
+          color="gold"
+          variant="solid"
+          loading={submitting || saving}
+          onClick={handleSubmit}
+        >
+          Submit for approval
+        </Button>
+      ) : null}
+      {workflow.canApprove ? (
+        <Button
+          color="green"
+          variant="solid"
+          loading={approving}
+          onClick={handleApprove}
+        >
+          Approve
+        </Button>
+      ) : null}
+      {workflow.canReject ? (
+        <Button
+          danger
+          variant="solid"
+          loading={rejecting}
+          onClick={handleReject}
+        >
+          Reject
+        </Button>
+      ) : null}
+      {showSendAction ? (
+        <Tooltip title={sendBlockedReason}>
+          <span>
+            <Button
+              color="primary"
+              variant="solid"
+              size={sendSize}
+              loading={previewLoading}
+              disabled={Boolean(sendBlockedReason) || previewLoading}
+              onClick={openSendModal}
+            >
+              Send to vendor
+            </Button>
+          </span>
+        </Tooltip>
+      ) : null}
+    </Space>
+  );
   const uploadTypes = allowedUploadTypes({
     actor: "BUYER",
     status: po.status,
@@ -530,55 +748,53 @@ export default function BuyerPurchaseOrderDetail() {
 
   const extra = (
     <Space wrap>
-      <Button icon={<DownloadOutlined />} loading={downloading} onClick={handleDownloadPdf}>
+      <Button
+        icon={<DownloadOutlined />}
+        loading={downloading}
+        onClick={handleDownloadPdf}
+      >
         {po.origin === "LEGACY" ? "Download file" : "Download PDF"}
       </Button>
       {canEdit ? (
-        <Button loading={saving} onClick={handleSave}>
-          Save
+        <Button
+          color="blue"
+          variant="outlined"
+          loading={saving}
+          onClick={handleSave}
+        >
+          Save draft
         </Button>
-      ) : null}
-      {workflow.canSubmit && workflow.approvalRequired ? (
-        <Button loading={submitting || saving} onClick={handleSubmit}>
-          Submit for approval
-        </Button>
-      ) : null}
-      {workflow.canApprove ? (
-        <Button type="primary" loading={approving} onClick={handleApprove}>
-          Approve
-        </Button>
-      ) : null}
-      {workflow.canReject ? (
-        <Button danger loading={rejecting} onClick={handleReject}>
-          Reject
-        </Button>
-      ) : null}
-      {showSendAction ? (
-        <Tooltip title={sendBlockedReason}>
-          <span>
-            <Button
-              type="primary"
-              disabled={Boolean(sendBlockedReason)}
-              onClick={() => setSendOpen(true)}
-            >
-              Send to vendor
-            </Button>
-          </span>
-        </Tooltip>
       ) : null}
       {workflow.canAmend ? (
-        <Button loading={amending} onClick={handleAmend}>
+        <Button
+          color="purple"
+          variant="outlined"
+          loading={amending}
+          onClick={handleAmend}
+        >
           Create revision
         </Button>
       ) : null}
       {canAdminRfqActions &&
-      ["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED"].includes(po.status) ? (
-        <Button danger loading={cancelling} onClick={handleCancel}>
+      ["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED"].includes(
+        po.status,
+      ) ? (
+        <Button
+          danger
+          variant="outlined"
+          loading={cancelling}
+          onClick={handleCancel}
+        >
           Cancel PO
         </Button>
       ) : null}
       {canManageLifecycle && po.status === "ACKNOWLEDGED" ? (
-        <Button type="primary" loading={delivering} onClick={handleDelivered}>
+        <Button
+          color="green"
+          variant="solid"
+          loading={delivering || previewLoading}
+          onClick={openDeliverModal}
+        >
           Mark delivered
         </Button>
       ) : null}
@@ -598,43 +814,18 @@ export default function BuyerPurchaseOrderDetail() {
         extra={extra}
       >
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
-          {nextAction ? (
-            <Card style={{ borderRadius: 12 }}>
-              <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
-                <div>
-                  <Text strong>{nextAction.title}</Text>
-                  <div>
-                    <Text type="secondary">{nextAction.hint}</Text>
-                  </div>
-                </div>
-                <Space wrap>
-                  {workflow.canSubmit && workflow.approvalRequired ? (
-                    <Button loading={submitting || saving} onClick={handleSubmit}>
-                      Submit for approval
-                    </Button>
-                  ) : null}
-                  {workflow.canApprove ? (
-                    <Button type="primary" loading={approving} onClick={handleApprove}>
-                      Approve
-                    </Button>
-                  ) : null}
-                  {showSendAction ? (
-                    <Tooltip title={sendBlockedReason}>
-                      <span>
-                        <Button
-                          type="primary"
-                          size="large"
-                          disabled={Boolean(sendBlockedReason)}
-                          onClick={() => setSendOpen(true)}
-                        >
-                          Send to vendor
-                        </Button>
-                      </span>
-                    </Tooltip>
-                  ) : null}
-                </Space>
-              </Flex>
-            </Card>
+          {showReadiness ? (
+            <PoReadinessPanel
+              po={po}
+              workflow={workflow}
+              missingKeys={activeMissingKeys}
+              formValues={
+                canEdit ? (watchedForm ?? poAddressFormValues(po)) : null
+              }
+              sent={sent}
+              onFixField={focusPoField}
+              extraActions={workflowActions("large")}
+            />
           ) : null}
           {po.rejectionReason ? (
             <Alert
@@ -644,48 +835,27 @@ export default function BuyerPurchaseOrderDetail() {
               description={po.rejectionReason}
             />
           ) : null}
-          {missing.length && (canEdit || workflow.canApprove || workflow.canSubmit) ? (
-            <Alert
-              type="warning"
-              showIcon
-              title="Missing information"
-              description={
-                <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
-                  {missing.map((item) => (
-                    <li key={item.key}>{item.label}</li>
-                  ))}
-                </ul>
-              }
-            />
-          ) : null}
-          {po.status === "PENDING_APPROVAL" ? (
+          {po.status === "PENDING_APPROVAL" && !canEdit ? (
             <Alert
               type="info"
               showIcon
               title="In review"
-              description="Terms of Purchase are locked while this PO is in approval. Reject it to draft if they need to change."
-            />
-          ) : canEdit ? (
-            <Alert
-              type="info"
-              showIcon
-              title="Not sent to vendor yet"
-              description={
-                po.status === "APPROVED"
-                  ? "You can still edit until send. Changing Terms of Purchase or the amount may return this PO to draft for approval."
-                  : "Review Terms of Purchase before you submit for approval. Saving never notifies the vendor."
-              }
+              description="Commercial fields and Terms of Purchase are locked. Reject to draft if changes are needed."
             />
           ) : null}
 
-          <Card style={{ borderRadius: 12 }}>
+          <Card style={{ borderRadius: 12 }} id={PO_SECTION_IDS.vendor}>
             <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
               <Space>
                 <StatusBadge status={po.status} />
-                <Text strong>{formatCurrency(po.netPayableAmount, currency)}</Text>
+                <Text strong>
+                  {formatCurrency(po.netPayableAmount, currency)}
+                </Text>
               </Space>
               {po.rfq?.id ? (
-                <Link to={BUYER_ROUTES.bidDetail(po.rfq.id)}>Open bid {po.rfq.rfqCode}</Link>
+                <Link to={BUYER_ROUTES.bidDetail(po.rfq.id)}>
+                  Open bid {po.rfq.rfqCode}
+                </Link>
               ) : null}
             </Flex>
             {stepIndex >= 0 ? (
@@ -706,44 +876,191 @@ export default function BuyerPurchaseOrderDetail() {
                 {po.vendor?.tradingName ?? "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Vendor GSTIN">
-                {po.vendor?.gstNumber ?? "—"}
+                {po.vendor?.gstNumber ? (
+                  po.vendor.gstNumber
+                ) : po.vendorId ? (
+                  <Space size={8} wrap>
+                    <Text type="warning">Missing</Text>
+                    <Link to={BUYER_ROUTES.editVendor(po.vendorId)}>
+                      Add on vendor profile
+                    </Link>
+                  </Space>
+                ) : (
+                  "—"
+                )}
               </Descriptions.Item>
               <Descriptions.Item label="Type">
                 {po.origin === "LEGACY" ? "Old PO" : "Live PO"}
                 {po.revisionNumber > 1 ? ` · Rev ${po.revisionNumber}` : ""}
               </Descriptions.Item>
-              <Descriptions.Item label="RFQ">{po.rfq?.rfqCode ?? "—"}</Descriptions.Item>
-              <Descriptions.Item label="Created">{formatDateTime(po.createdAt)}</Descriptions.Item>
-              <Descriptions.Item label="Sent">{formatDate(po.issuedAt)}</Descriptions.Item>
+              <Descriptions.Item label="RFQ">
+                {po.rfq?.rfqCode ?? "—"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Created">
+                {formatDateTime(po.createdAt)}
+              </Descriptions.Item>
+              <Descriptions.Item label="Sent">
+                {formatDate(po.issuedAt)}
+              </Descriptions.Item>
               <Descriptions.Item label="Acknowledged">
                 {formatDate(po.acknowledgedAt)}
               </Descriptions.Item>
-              <Descriptions.Item label="Delivered">{formatDate(po.deliveredAt)}</Descriptions.Item>
+              <Descriptions.Item label="Delivered">
+                {formatDate(po.deliveredAt)}
+              </Descriptions.Item>
             </Descriptions>
           </Card>
 
+          {po.budgetImpact ? (
+            <Card
+              style={{ borderRadius: 12 }}
+              id={PO_SECTION_IDS.budget}
+            >
+              {(() => {
+                const impact = po.budgetImpact;
+                const statusMeta = budgetStatusMeta(impact.status);
+                const line = impact.line;
+                const planned = Number(line?.planned ?? 0);
+                const committed = Number(line?.balances?.committed ?? 0);
+                const spent = Number(line?.balances?.spent ?? 0);
+                const avail = Number(line?.balances?.available ?? 0);
+                const usedPct = planned > 0 ? Math.min(100, Math.round(((committed + spent) / planned) * 100)) : 0;
+                return (
+                  <Flex vertical gap={16}>
+                    <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
+                      <Space size={8}>
+                        <Tag
+                          color={statusMeta.color}
+                          style={{ fontSize: 13, padding: "2px 10px" }}
+                        >
+                          {statusMeta.label}
+                        </Tag>
+                        {line ? (
+                          <Text type="secondary">
+                            {line.department} · {line.category} · {formatBudgetPeriod(line)}
+                          </Text>
+                        ) : null}
+                      </Space>
+                      {line?.budgetId ? (
+                        <Link to={BUYER_ROUTES.viewBudget(line.budgetId)}>
+                          View full budget →
+                        </Link>
+                      ) : null}
+                    </Flex>
+                    {line ? (
+                      <>
+                        <Row gutter={[12, 12]}>
+                          <Col xs={12} md={6}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: "#f0f5ff", border: "1px solid #d6e4ff" }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>Planned</Text>
+                              <Text strong style={{ fontSize: 15 }}>{formatCurrency(planned, currency)}</Text>
+                            </div>
+                          </Col>
+                          <Col xs={12} md={6}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: "#fff7e6", border: "1px solid #ffe58f" }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>Committed</Text>
+                              <Text strong style={{ fontSize: 15, color: "#d48806" }}>{formatCurrency(committed, currency)}</Text>
+                            </div>
+                          </Col>
+                          <Col xs={12} md={6}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: "#f6ffed", border: "1px solid #b7eb8f" }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>Spent</Text>
+                              <Text strong style={{ fontSize: 15, color: "#389e0d" }}>{formatCurrency(spent, currency)}</Text>
+                            </div>
+                          </Col>
+                          <Col xs={12} md={6}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: avail < 0 ? "#fff2f0" : "#f6ffed", border: `1px solid ${avail < 0 ? "#ffccc7" : "#b7eb8f"}` }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>Available</Text>
+                              <Text strong style={{ fontSize: 15, color: avail < 0 ? "#cf1322" : "#389e0d" }}>{formatCurrency(avail, currency)}</Text>
+                            </div>
+                          </Col>
+                        </Row>
+                        <div style={{ padding: "0 2px" }}>
+                          <Flex justify="space-between" style={{ marginBottom: 4 }}>
+                            <Text type="secondary" style={{ fontSize: 12 }}>Budget utilization</Text>
+                            <Text type="secondary" style={{ fontSize: 12 }}>{usedPct}%</Text>
+                          </Flex>
+                          <Progress
+                            percent={usedPct}
+                            showInfo={false}
+                            size={["100%", 8]}
+                            strokeColor={
+                              usedPct > 100
+                                ? { from: "#ff4d4f", to: "#cf1322" }
+                                : usedPct > 80
+                                  ? { from: "#faad14", to: "#d48806" }
+                                  : { from: "#52c41a", to: "#389e0d" }
+                            }
+                            trailColor="#e8e8e8"
+                          />
+                        </div>
+                        <Flex align="center" gap={8}>
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            PO amount: <Text strong style={{ fontSize: 12 }}>{formatCurrency(impact.amount, currency)}</Text>
+                          </Text>
+                        </Flex>
+                      </>
+                    ) : (
+                      <Alert
+                        type="info"
+                        showIcon
+                        style={{ borderRadius: 10 }}
+                        message="No matching budget"
+                        description="No department budget matches this PO's department, category, and issue period."
+                      />
+                    )}
+                  </Flex>
+                );
+              })()}
+            </Card>
+          ) : null}
+
           {canEdit ? (
             <Form form={form} layout="vertical">
-              <PoAddressSection form={form} />
-              <Card title="Commercial terms" style={{ borderRadius: 12, marginTop: 16 }}>
+              <PoAddressSection
+                form={form}
+                rfqDeliveryLocation={po.rfq?.deliveryLocation}
+              />
+              <Card
+                id={PO_SECTION_IDS.commercial}
+                title="Commercial terms"
+                style={{ borderRadius: 12, marginTop: 16 }}
+              >
                 <Row gutter={16}>
                   <Col xs={24} md={12}>
-                    <Form.Item name="paymentTerms" label="Payment terms">
-                      <Select
-                        showSearch
+                    <Form.Item
+                      name="paymentTerms"
+                      label="Payment terms"
+                      rules={[
+                        { required: true, message: "Select payment terms" },
+                      ]}
+                    >
+                      <SearchableSelect
                         allowClear
                         options={paymentTermOptions}
-                        placeholder="Select payment terms"
+                        placeholder="Search payment terms"
                       />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
                     <Form.Item name="deliveryTerms" label="Delivery terms">
-                      <Input maxLength={200} />
+                      <Input
+                        maxLength={200}
+                        placeholder="e.g. Delivery within 15 days"
+                      />
                     </Form.Item>
                   </Col>
                   <Col xs={24} md={12}>
-                    <Form.Item name="expectedDeliveryDate" label="Expected delivery">
+                    <Form.Item
+                      name="expectedDeliveryDate"
+                      label="Expected delivery date"
+                      rules={[
+                        {
+                          required: true,
+                          message: "Pick expected delivery date",
+                        },
+                      ]}
+                    >
                       <DatePicker style={{ width: "100%" }} />
                     </Form.Item>
                   </Col>
@@ -759,16 +1076,32 @@ export default function BuyerPurchaseOrderDetail() {
                   </Col>
                 </Row>
               </Card>
-              <Card title="Terms of Purchase" style={{ borderRadius: 12, marginTop: 16 }}>
+              <Card
+                id={PO_SECTION_IDS.terms}
+                title="Terms of Purchase"
+                style={{ borderRadius: 12, marginTop: 16 }}
+              >
                 <Row gutter={16}>
                   <Col span={24}>
                     <Form.Item
                       name="termsAndConditions"
+                      rules={[
+                        {
+                          validator: (_, value) => {
+                            const text = resolvePoTerms(value, po.defaultTerms);
+                            return text.trim()
+                              ? Promise.resolve()
+                              : Promise.reject(
+                                  new Error("Terms of Purchase are required"),
+                                );
+                          },
+                        },
+                      ]}
                       extra={
                         <span>
-                          Prints on the PO PDF. Edit before you submit for approval.{" "}
+                          Prints on the PO PDF.{" "}
                           <Link to={`${BUYER_ROUTES.settings}?tab=po-pdf`}>
-                            Change the default in Settings → Purchase orders
+                            Change default in Settings → Purchase orders
                           </Link>
                         </span>
                       }
@@ -777,7 +1110,11 @@ export default function BuyerPurchaseOrderDetail() {
                         rows={12}
                         maxLength={12000}
                         showCount
-                        style={{ fontFamily: "inherit", fontSize: 14, lineHeight: 1.65 }}
+                        style={{
+                          fontFamily: "inherit",
+                          fontSize: 14,
+                          lineHeight: 1.65,
+                        }}
                         placeholder={DEFAULT_PO_TERMS}
                       />
                     </Form.Item>
@@ -796,85 +1133,130 @@ export default function BuyerPurchaseOrderDetail() {
                   </Col>
                 </Row>
               </Card>
-              <Card title="Line items" style={{ borderRadius: 12, marginTop: 16 }}>
-                <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
-                  Product name and price cannot be changed. Lines cannot be added or deleted.
+              <Card
+                id={PO_SECTION_IDS.lines}
+                title="Line items"
+                style={{ borderRadius: 12, marginTop: 16 }}
+              >
+                <Text
+                  type="secondary"
+                  style={{ display: "block", marginBottom: 12 }}
+                >
+                  Product name and price cannot be changed. Lines cannot be
+                  added or deleted.
                 </Text>
                 {(po.lineItems ?? []).length === 0 ? (
                   <Empty description="No line items. The original file will be sent to the vendor." />
                 ) : (
-                <Form.List name="lineItems">
-                  {(fields) => (
-                    <Space direction="vertical" size={12} style={{ width: "100%" }}>
-                      {fields.map((field) => {
-                        const row = watchedLines[field.name] ?? {};
-                        return (
-                          <Row gutter={8} key={field.key} align="middle">
-                            <Col xs={24} md={7}>
-                              <Form.Item {...field} name={[field.name, "id"]} hidden>
-                                <Input />
-                              </Form.Item>
-                              <Form.Item {...field} name={[field.name, "rfqLineItemId"]} hidden>
-                                <Input />
-                              </Form.Item>
-                              <Form.Item {...field} name={[field.name, "itemName"]} label="Item">
-                                <Input disabled />
-                              </Form.Item>
-                              {row.itemDescription ? (
-                                <Text
-                                  type="secondary"
-                                  style={{
-                                    display: "block",
-                                    marginTop: -8,
-                                    marginBottom: 12,
-                                    whiteSpace: "pre-wrap",
-                                  }}
+                  <Form.List name="lineItems">
+                    {(fields) => (
+                      <Space
+                        direction="vertical"
+                        size={12}
+                        style={{ width: "100%" }}
+                      >
+                        {fields.map((field) => {
+                          const row = watchedLines[field.name] ?? {};
+                          return (
+                            <Row gutter={8} key={field.key} align="middle">
+                              <Col xs={24} md={7}>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "id"]}
+                                  hidden
                                 >
-                                  {row.itemDescription}
-                                </Text>
-                              ) : null}
-                            </Col>
-                            <Col xs={12} md={3}>
-                              <Form.Item
-                                {...field}
-                                name={[field.name, "quantity"]}
-                                label="Qty"
-                                rules={[{ required: true, message: "Required" }]}
-                              >
-                                <InputNumber min={0.001} style={{ width: "100%" }} />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={12} md={2}>
-                              <Form.Item {...field} name={[field.name, "uom"]} label="UOM">
-                                <Input disabled />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={12} md={4}>
-                              <Form.Item {...field} name={[field.name, "unitPrice"]} label="Price">
-                                <InputNumber min={0} disabled style={{ width: "100%" }} />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={12} md={3}>
-                              <Form.Item {...field} name={[field.name, "discountPercent"]} label="Disc %">
-                                <InputNumber min={0} max={100} style={{ width: "100%" }} />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={12} md={3}>
-                              <Form.Item {...field} name={[field.name, "gstPercent"]} label="GST %">
-                                <InputNumber min={0} style={{ width: "100%" }} />
-                              </Form.Item>
-                            </Col>
-                            <Col xs={12} md={2}>
-                              <Form.Item label="Total">
-                                <Text>{formatCurrency(lineTotal(row), currency)}</Text>
-                              </Form.Item>
-                            </Col>
-                          </Row>
-                        );
-                      })}
-                    </Space>
-                  )}
-                </Form.List>
+                                  <Input />
+                                </Form.Item>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "rfqLineItemId"]}
+                                  hidden
+                                >
+                                  <Input />
+                                </Form.Item>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "itemName"]}
+                                  label="Item"
+                                >
+                                  <Input disabled />
+                                </Form.Item>
+                                {row.itemDescription ? (
+                                  <Text
+                                    type="secondary"
+                                    style={{
+                                      display: "block",
+                                      marginTop: -8,
+                                      marginBottom: 12,
+                                      whiteSpace: "pre-wrap",
+                                    }}
+                                  >
+                                    {row.itemDescription}
+                                  </Text>
+                                ) : null}
+                              </Col>
+                              <Col xs={12} md={3}>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "quantity"]}
+                                  label="Qty"
+                                  rules={[
+                                    { required: true, message: "Required" },
+                                  ]}
+                                >
+                                  <InputNumber
+                                    min={0.001}
+                                    style={{ width: "100%" }}
+                                  />
+                                </Form.Item>
+                              </Col>
+                              <Col xs={12} md={2}>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "uom"]}
+                                  label="UOM"
+                                >
+                                  <Input disabled />
+                                </Form.Item>
+                              </Col>
+                              <Col xs={12} md={4}>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "unitPrice"]}
+                                  label="Price"
+                                >
+                                  <InputNumber
+                                    min={0}
+                                    disabled
+                                    style={{ width: "100%" }}
+                                  />
+                                </Form.Item>
+                              </Col>
+                              <Col xs={12} md={3}>
+                                <Form.Item
+                                  {...field}
+                                  name={[field.name, "gstPercent"]}
+                                  label="GST %"
+                                >
+                                  <InputNumber
+                                    min={0}
+                                    style={{ width: "100%" }}
+                                  />
+                                </Form.Item>
+                              </Col>
+                              <Col xs={12} md={2}>
+                                <Form.Item label="Total">
+                                  <Text>
+                                    {formatCurrency(lineTotal(row), currency)}
+                                  </Text>
+                                </Form.Item>
+                              </Col>
+                            </Row>
+                          );
+                        })}
+                      </Space>
+                    )}
+                  </Form.List>
                 )}
               </Card>
             </Form>
@@ -882,10 +1264,16 @@ export default function BuyerPurchaseOrderDetail() {
             <>
               <Row gutter={[16, 16]}>
                 <Col xs={24} lg={12}>
-                  <AddressReadout title="Bill to" lines={formatPoAddressLines(po, "billing")} />
+                  <AddressReadout
+                    title="Bill to"
+                    lines={formatPoAddressLines(po, "billing")}
+                  />
                 </Col>
                 <Col xs={24} lg={12}>
-                  <AddressReadout title="Ship to" lines={formatPoAddressLines(po, "shipping")} />
+                  <AddressReadout
+                    title="Ship to"
+                    lines={formatPoAddressLines(po, "shipping")}
+                  />
                 </Col>
               </Row>
               <Card title="Commercial terms" style={{ borderRadius: 12 }}>
@@ -909,7 +1297,12 @@ export default function BuyerPurchaseOrderDetail() {
                   {po.termsAndConditions || "—"}
                 </div>
                 {canAdminRfqActions && po.internalNotes ? (
-                  <Descriptions bordered size="small" column={1} style={{ marginTop: 16 }}>
+                  <Descriptions
+                    bordered
+                    size="small"
+                    column={1}
+                    style={{ marginTop: 16 }}
+                  >
                     <Descriptions.Item label="Internal notes">
                       {po.internalNotes}
                     </Descriptions.Item>
@@ -923,15 +1316,24 @@ export default function BuyerPurchaseOrderDetail() {
                     columns={lineColumns}
                     dataSource={po.lineItems ?? []}
                     pagination={false}
-                    locale={{ emptyText: <Empty description="No line items" /> }}
+                    locale={{
+                      emptyText: <Empty description="No line items" />,
+                    }}
                   />
                 </Card>
               ) : null}
             </>
           )}
 
-          <Card title="Official purchase order" style={{ borderRadius: 12 }}>
-            <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
+          <Card
+            id={PO_SECTION_IDS.official}
+            title="Official purchase order"
+            style={{ borderRadius: 12 }}
+          >
+            <Text
+              type="secondary"
+              style={{ display: "block", marginBottom: 12 }}
+            >
               {po.origin === "LEGACY"
                 ? "The original file is the official PO. That is what the vendor receives when you send."
                 : po.status === "ISSUED" ||
@@ -941,8 +1343,14 @@ export default function BuyerPurchaseOrderDetail() {
                   : "This PDF is the official PO. It updates when you save, and freezes when you send."}
             </Text>
             <Space wrap>
-              <Button icon={<DownloadOutlined />} loading={downloading} onClick={handleDownloadPdf}>
-                {po.origin === "LEGACY" ? "Download official file" : "Preview / download PDF"}
+              <Button
+                icon={<DownloadOutlined />}
+                loading={downloading}
+                onClick={handleDownloadPdf}
+              >
+                {po.origin === "LEGACY"
+                  ? "Download official file"
+                  : "Preview / download PDF"}
               </Button>
               {official[0] ? (
                 <Text type="secondary">{official[0].displayName}</Text>
@@ -950,29 +1358,41 @@ export default function BuyerPurchaseOrderDetail() {
             </Space>
           </Card>
 
-          <Card title={sent ? "Vendor pack" : "Supporting files"} style={{ borderRadius: 12 }}>
-            <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
+          <Card
+            title={sent ? "Vendor pack" : "Supporting files"}
+            style={{ borderRadius: 12 }}
+          >
+            <Text
+              type="secondary"
+              style={{ display: "block", marginBottom: 12 }}
+            >
               {sent
                 ? "Annexures and other files you included for the vendor. Internal files stay on the buyer side."
                 : "Annexures marked for the vendor pack appear in the vendor portal after send. Internal files stay on the buyer side."}
             </Text>
             {canManageDocs && packTypes.length ? (
-              <Space direction="vertical" size={12} style={{ width: "100%", marginBottom: 16 }}>
+              <Space
+                direction="vertical"
+                size={12}
+                style={{ width: "100%", marginBottom: 16 }}
+              >
                 <Space wrap>
-                  <Select
+                  <SearchableSelect
                     value={packTypes.includes(docType) ? docType : packTypes[0]}
                     onChange={(value) => {
                       setDocType(value);
                       setSendToVendor(defaultSendToVendor(value));
                     }}
-                    options={packTypes.map((type) => ({ value: type, label: type }))}
+                    options={packTypes.map((type) => ({
+                      value: type,
+                      label: type,
+                    }))}
                     style={{ minWidth: 200 }}
+                    placeholder="Search document type"
+                    allowClear={false}
                   />
                   <Space>
-                    <Switch
-                      checked={sendToVendor}
-                      onChange={setSendToVendor}
-                    />
+                    <Switch checked={sendToVendor} onChange={setSendToVendor} />
                     <Text>Include in vendor pack</Text>
                   </Space>
                 </Space>
@@ -981,7 +1401,9 @@ export default function BuyerPurchaseOrderDetail() {
                   showUploadList={false}
                   disabled={uploading || addingDoc}
                   beforeUpload={(file) => {
-                    const type = packTypes.includes(docType) ? docType : packTypes[0];
+                    const type = packTypes.includes(docType)
+                      ? docType
+                      : packTypes[0];
                     setDocType(type);
                     handleUpload(file, type, sendToVendor);
                     return false;
@@ -995,7 +1417,9 @@ export default function BuyerPurchaseOrderDetail() {
                       ? "Uploading…"
                       : "Drop a supporting file here or click to upload"}
                   </p>
-                  <p className="ant-upload-hint">PDF, images, Word or Excel. Max 10 MB.</p>
+                  <p className="ant-upload-hint">
+                    PDF, images, Word or Excel. Max 10 MB.
+                  </p>
                 </Dragger>
               </Space>
             ) : null}
@@ -1038,43 +1462,93 @@ export default function BuyerPurchaseOrderDetail() {
               }
             />
           </Card>
+
+          {hasWorkflowActions && !sent ? (
+            <Card style={{ borderRadius: 12 }}>
+              <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+                <Text type="secondary">
+                  {canEdit
+                    ? "Save your changes, then continue the PO workflow."
+                    : "Review and complete the next step."}
+                </Text>
+                <Space wrap>
+                  {canEdit ? (
+                    <Button
+                      color="blue"
+                      variant="outlined"
+                      loading={saving}
+                      onClick={handleSave}
+                    >
+                      Save draft
+                    </Button>
+                  ) : null}
+                  {workflowActions("large")}
+                </Space>
+              </Flex>
+            </Card>
+          ) : null}
         </Space>
       </PageShell>
-      <Modal
-        title="Send purchase order to vendor?"
+      <BudgetImpactModal
         open={sendOpen}
+        mode="commit"
+        title="Send purchase order to vendor?"
+        preview={budgetPreview ?? po.budgetImpact}
+        poAmount={po.netPayableAmount}
+        currency={currency}
+        loading={issuing || submitting || saving}
+        okDisabled={Boolean(sendBlockedReason) || activeMissingItems.length > 0}
         onCancel={() => setSendOpen(false)}
-        onOk={handleIssue}
-        okText="Send to vendor"
-        confirmLoading={issuing || submitting || saving}
-      >
-        <Descriptions bordered size="small" column={1}>
-          <Descriptions.Item label="Vendor">{po.vendor?.tradingName ?? "—"}</Descriptions.Item>
-          <Descriptions.Item label="PO number">{po.poCode}</Descriptions.Item>
-          <Descriptions.Item label="Amount">
-            {formatCurrency(po.netPayableAmount, currency)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Taxes">
-            {formatCurrency(po.totalGstAmount, currency)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Delivery date">
-            {formatDate(po.expectedDeliveryDate)}
-          </Descriptions.Item>
-          <Descriptions.Item label="Attachments">
-            {po.origin === "LEGACY"
-              ? "Official original file"
-              : "Official PO PDF"}
-            {vendorPackCount
-              ? `, plus ${vendorPackCount} file(s) in the vendor pack`
-              : ""}
-            . The vendor receives this PO in the portal
-            {po.vendor?.primaryEmail ? " and by email" : ""}.
-          </Descriptions.Item>
-          <Descriptions.Item label="Recipient">
-            {po.vendor?.primaryEmail ?? "Portal only — no vendor email on file"}
-          </Descriptions.Item>
-        </Descriptions>
-      </Modal>
+        onConfirm={handleIssue}
+        topContent={
+          <>
+            {activeMissingItems.length ? (
+              <Alert
+                type="warning"
+                showIcon
+                style={{ marginBottom: 20, borderRadius: 10 }}
+                message="Complete these items before sending"
+                description={
+                  <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+                    {activeMissingItems.map((item) => (
+                      <li key={item.key} style={{ marginBottom: 4 }}>{item.label}</li>
+                    ))}
+                  </ul>
+                }
+              />
+            ) : (
+              <Alert
+                type="success"
+                showIcon
+                style={{ marginBottom: 20, borderRadius: 10 }}
+                message="Ready to send"
+                description="The vendor will see this PO in their portal and receive an email notification."
+              />
+            )}
+          </>
+        }
+      />
+      <BudgetImpactModal
+        open={deliverOpen}
+        mode="spend"
+        title="Mark purchase order as delivered?"
+        okText="Confirm delivery"
+        preview={budgetPreview ?? po.budgetImpact}
+        poAmount={po.netPayableAmount}
+        currency={currency}
+        loading={delivering}
+        onCancel={() => setDeliverOpen(false)}
+        onConfirm={handleDelivered}
+        topContent={
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 20, borderRadius: 10 }}
+            message="Finalize this purchase order"
+            description="This marks the goods or services as received. If budget tracking is enabled, the committed amount will be converted to actual spend."
+          />
+        }
+      />
       <Modal
         title="Reject this purchase order?"
         open={rejectOpen}
@@ -1101,8 +1575,8 @@ export default function BuyerPurchaseOrderDetail() {
         confirmLoading={amending}
       >
         <Text>
-          The sent PO will not change. A new draft revision is created for edits.
-          The vendor is not notified until you send the revision.
+          The sent PO will not change. A new draft revision is created for
+          edits. The vendor is not notified until you send the revision.
         </Text>
         <Input.TextArea
           style={{ marginTop: 12 }}

@@ -35,4 +35,18 @@ export const budgetController = {
     const data = await budgetService.remove(id, actor(req), req.ip);
     HttpResponse.ok(res, data, "Budget deleted successfully");
   }),
+
+  summary: asyncHandler(async (req, res) => {
+    const id = req.params.id as string;
+    const data = await budgetService.getSummary(id, actor(req));
+    HttpResponse.ok(res, data, "Budget summary fetched successfully");
+  }),
+
+  transactions: asyncHandler(async (req, res) => {
+    const data = await budgetService.listTransactions(
+      (req.parsedQuery ?? req.query) as never,
+      actor(req),
+    );
+    HttpResponse.ok(res, data, "Budget transactions fetched successfully");
+  }),
 };

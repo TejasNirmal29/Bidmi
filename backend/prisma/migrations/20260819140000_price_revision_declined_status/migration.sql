@@ -1,0 +1,1 @@
+ALTER TYPE "PriceRevisionStatus" ADD VALUE IF NOT EXISTS 'DECLINED';

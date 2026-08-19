@@ -1,4 +1,5 @@
 import dayjs from "dayjs";
+import { validateLeaderboardVisibility } from "@utils/rfq/leaderboard";
 
 export function validateLineItem(item) {
   const errors = [];
@@ -78,29 +79,14 @@ export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
     );
   });
 
-  if (form.isMultiRoundNegotiation) {
-    const rounds = Number(form.negotiationMaxRounds);
-    if (!rounds || rounds < 1 || rounds > 10) {
-      errors.push("Negotiation max rounds must be between 1 and 10");
+  if (form.allowNegotiations !== false) {
+    const threads = Number(form.negotiationMaxThreads ?? 1);
+    if (!threads || threads < 1 || threads > 10) {
+      errors.push("Max negotiation threads per vendor must be between 1 and 10");
     }
   }
 
-  const tech = Number(form.technicalScoreWeight);
-  const comm = Number(form.commercialScoreWeight);
-  if (
-    Number.isNaN(tech) ||
-    Number.isNaN(comm) ||
-    tech < 0 ||
-    comm < 0 ||
-    tech + comm !== 100
-  ) {
-    errors.push("Technical and commercial score weights must sum to 100");
-  }
-
-  const maxRounds = Number(form.maxBidRounds);
-  if (!maxRounds || maxRounds < 1 || maxRounds > 10) {
-    errors.push("Max bid rounds must be between 1 and 10");
-  }
+  errors.push(...validateLeaderboardVisibility(form));
 
   return errors;
 }

@@ -20,17 +20,16 @@ import { rfqRealtimeFire } from "@/modules/shared/lib/realtime-events.mts";
 import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
-import { syncBidRoundForRfqStatus } from "@/modules/rfq/bid-round-analytics.mts";
 import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
 import { computeLineTotals } from "@/modules/shared/lib/quotation-math.mts";
-import { pickSubmittedQuotationForVendor } from "@/modules/shared/lib/rfq-visibility.mts";
+import { pickBestSubmittedQuotationForVendor } from "@/modules/shared/lib/rfq-visibility.mts";
 import MailService from "@/utils/mailer.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { purchaseOrderRepository } from "./repository.mts";
 import type { PurchaseOrderDetail } from "./repository.mts";
-import { resolvePoAddresses } from "./addresses.mts";
+import { resolvePoAddresses, type PoAddressInput } from "./addresses.mts";
 import {
   generatePurchaseOrderPdf,
   persistGeneratedPoPdf,
@@ -63,6 +62,13 @@ import {
   isOfficialPoDocument,
   isVendorVisiblePoDocument,
 } from "./documents.mts";
+import {
+  commitBudgetForPo,
+  previewPoBudgetImpact,
+  releaseBudgetForPo,
+  spendBudgetForPo,
+} from "@/modules/budget/ledger-actions.mts";
+import { resolveBudgetLineForPo } from "@/modules/budget/ledger.mts";
 
 function portalOrigin(): string {
   return (
@@ -127,31 +133,56 @@ function decoratePo(
     poRequireApproval?: boolean | null;
     poApprovalThreshold?: Decimalish;
     poDefaultTerms?: string | null;
+    companyName?: string | null;
+    companyAddress?: string | null;
+    companyCity?: string | null;
+    companyState?: string | null;
+    companyPincode?: string | null;
+    companyPhone?: string | null;
+    companyGstNumber?: string | null;
+    companyContactName?: string | null;
   } | null,
+  budgetImpact?: Awaited<ReturnType<typeof resolveBudgetLineForPo>> | null,
 ) {
   if (!po) return po;
   const visible = forActor(decorateLineItems(po), actor);
+  const withAddresses = {
+    ...visible,
+    ...resolvePoAddresses(visible as unknown as PoAddressInput, {
+      companyName: config?.companyName,
+      companyAddress: config?.companyAddress,
+      companyCity: config?.companyCity,
+      companyState: config?.companyState,
+      companyPincode: config?.companyPincode,
+      companyPhone: config?.companyPhone,
+      companyGstNumber: config?.companyGstNumber,
+      companyContactName: config?.companyContactName,
+      deliveryLocation: visible.rfq?.deliveryLocation ?? null,
+    }),
+  };
   const defaultTerms = resolvePoTerms(null, config?.poDefaultTerms);
   const termsAndConditions = resolvePoTerms(
-    visible.termsAndConditions,
+    withAddresses.termsAndConditions,
     defaultTerms,
   );
   if (actor.actorType === "VENDOR") {
-    return { ...visible, termsAndConditions };
+    return { ...withAddresses, termsAndConditions };
   }
 
   const missing = missingPoInformation({
-    ...po,
+    ...withAddresses,
     termsAndConditions,
   });
-  const amount = Number(po.netPayableAmount ?? 0);
+  const amount = Number(withAddresses.netPayableAmount ?? 0);
   const isAdmin = actor.buyerPermission === "PROCUREMENT_ADMIN";
-  const status = String(po.status ?? "");
+  const status = String(withAddresses.status ?? "");
   return {
-    ...visible,
+    ...withAddresses,
     termsAndConditions,
     defaultTerms,
+    platformCompanyName: config?.companyName ?? null,
     missingInformation: missing,
+    budgetImpact: budgetImpact ?? undefined,
     workflow: {
       canEdit: isEditablePoStatus(status) && isAdmin,
       canSubmit: status === "DRAFT" && isAdmin,
@@ -169,6 +200,38 @@ function decoratePo(
       complete: missing.length === 0,
     },
   };
+}
+
+async function loadBudgetImpact(
+  po: PurchaseOrderDetail | null,
+  actor: JWTPayload,
+) {
+  if (!po || actor.actorType === "VENDOR") return null;
+  return resolveBudgetLineForPo({
+    id: po.id,
+    netPayableAmount: po.netPayableAmount,
+    budgetLineId: po.budgetLineId,
+    issuedAt: po.issuedAt,
+    deliveredAt: po.deliveredAt,
+    rfq: po.rfq
+      ? {
+          id: po.rfq.id,
+          requestingDept: po.rfq.requestingDept,
+          category: po.rfq.category,
+          currency: po.rfq.currency,
+        }
+      : null,
+  });
+}
+
+async function decoratePoWithBudget(
+  po: PurchaseOrderDetail | null,
+  actor: JWTPayload,
+  config?: Parameters<typeof decoratePo>[2],
+) {
+  if (!po) return po;
+  const budgetImpact = await loadBudgetImpact(po, actor);
+  return decoratePo(po, actor, config, budgetImpact);
 }
 
 class PurchaseOrderService {
@@ -202,10 +265,10 @@ class PurchaseOrderService {
       );
     }
 
-    const awardedQuotation = pickSubmittedQuotationForVendor(
+    const awardedQuotation = pickBestSubmittedQuotationForVendor(
       rfq.quotations,
       rfq.awardedVendorId,
-      rfq.currentBidRound,
+      rfq.commercialComparisonMode ?? "GRAND_TOTAL",
     );
     if (!awardedQuotation) {
       throw new AppError(
@@ -223,6 +286,13 @@ class PurchaseOrderService {
     const config = await platformConfigRepository.get();
     const addresses = resolvePoAddresses(dto, {
       companyName: config?.companyName,
+      companyAddress: config?.companyAddress,
+      companyCity: config?.companyCity,
+      companyState: config?.companyState,
+      companyPincode: config?.companyPincode,
+      companyPhone: config?.companyPhone,
+      companyGstNumber: config?.companyGstNumber,
+      companyContactName: config?.companyContactName,
       deliveryLocation: rfq.deliveryLocation,
     });
 
@@ -297,15 +367,6 @@ class PurchaseOrderService {
       return created;
     });
 
-    if (rfq.status !== "CONTRACTING") {
-      await syncBidRoundForRfqStatus(
-        rfqId,
-        rfq.currentBidRound ?? 1,
-        "CONTRACTING",
-        { awardedVendorId: rfq.awardedVendorId ?? undefined },
-      );
-    }
-
     activityFire(rfqId, `Purchase Order ${poCode} generated`, actor.name);
     auditFire({
       entityType: "PurchaseOrder",
@@ -343,6 +404,13 @@ class PurchaseOrderService {
     const config = await platformConfigRepository.get();
     const addresses = resolvePoAddresses(dto, {
       companyName: config?.companyName,
+      companyAddress: config?.companyAddress,
+      companyCity: config?.companyCity,
+      companyState: config?.companyState,
+      companyPincode: config?.companyPincode,
+      companyPhone: config?.companyPhone,
+      companyGstNumber: config?.companyGstNumber,
+      companyContactName: config?.companyContactName,
     });
     const subtotalAmount = dto.subtotalAmount ?? dto.netPayableAmount;
     const totalGstAmount = dto.totalGstAmount ?? 0;
@@ -407,7 +475,25 @@ class PurchaseOrderService {
     }
     assertBuyer(actor);
     const config = await platformConfigRepository.get();
-    return decoratePo(po, actor, config);
+    return decoratePoWithBudget(po, actor, config);
+  }
+
+  async getBudgetPreview(
+    id: string,
+    actor: JWTPayload,
+    query?: {
+      amount?: number;
+      budgetLineId?: string;
+      department?: string;
+      category?: string;
+      year?: number;
+      month?: number;
+    },
+  ) {
+    assertBuyer(actor);
+    const po = await purchaseOrderRepository.findById(id);
+    if (!po) throw new AppError("Purchase order not found", 404);
+    return previewPoBudgetImpact(po, query);
   }
 
   async exportPdf(id: string, actor: JWTPayload) {
@@ -435,7 +521,20 @@ class PurchaseOrderService {
       }
     }
 
-    const buffer = await generatePurchaseOrderPdf(po);
+    const config = await platformConfigRepository.get();
+    const resolvedAddresses = resolvePoAddresses(po as unknown as PoAddressInput, {
+      companyName: config?.companyName,
+      companyAddress: config?.companyAddress,
+      companyCity: config?.companyCity,
+      companyState: config?.companyState,
+      companyPincode: config?.companyPincode,
+      companyPhone: config?.companyPhone,
+      companyGstNumber: config?.companyGstNumber,
+      companyContactName: config?.companyContactName,
+      deliveryLocation: po.rfq?.deliveryLocation ?? null,
+    });
+
+    const buffer = await generatePurchaseOrderPdf({ ...po, ...resolvedAddresses });
     return {
       buffer,
       filename: poPdfFilename(po.poCode),
@@ -752,6 +851,48 @@ class PurchaseOrderService {
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
     if (po.status !== "APPROVED") {
+      // Budget-commit retry path:
+      // If the PO is already sent/acknowledged/delivered but the budget COMMIT is missing,
+      // allow completing the ledger commit without repeating side-effects.
+      if (
+        ["ISSUED", "ACKNOWLEDGED", "DELIVERED"].includes(po.status) &&
+        dto.budget?.deduct !== false
+      ) {
+        const refreshed = await purchaseOrderRepository.findById(id);
+        if (!refreshed) throw new AppError("Purchase order not found", 404);
+
+        const hasCommit = await prisma.budgetTransaction.findFirst({
+          where: { purchaseOrderId: id, type: "COMMIT" },
+        });
+
+        if (!hasCommit) {
+          const config = await platformConfigRepository.get();
+          const preview = await previewPoBudgetImpact(refreshed, dto.budget);
+          if (preview.matched || dto.budget?.budgetLineId) {
+            if (
+              preview.overBudget &&
+              dto.budget?.acknowledgeOverBudget !== true
+            ) {
+              throw new AppError(
+                "This PO exceeds available budget. Confirm to proceed over budget.",
+                400,
+              );
+            }
+            await commitBudgetForPo(id, actor.sub, dto.budget, ip);
+          }
+          return {
+            ...(await decoratePoWithBudget(refreshed, actor, config)),
+            emailSent: false,
+          };
+        }
+
+        const config = await platformConfigRepository.get();
+        return {
+          ...(await decoratePoWithBudget(refreshed, actor, config)),
+          emailSent: false,
+        };
+      }
+
       throw new AppError(
         "Send to vendor is only available after the purchase order is approved",
         400,
@@ -770,6 +911,18 @@ class PurchaseOrderService {
       );
     }
 
+    if (dto.budget?.deduct !== false) {
+      const preview = await previewPoBudgetImpact(ready, dto.budget);
+      if (preview.matched || dto.budget?.budgetLineId) {
+        if (preview.overBudget && dto.budget?.acknowledgeOverBudget !== true) {
+          throw new AppError(
+            "This PO exceeds available budget. Confirm to proceed over budget.",
+            400,
+          );
+        }
+      }
+    }
+
     const amount = Number(ready.netPayableAmount);
     const updated = await purchaseOrderRepository.issueApprovedWithVendorStats(
       id,
@@ -778,7 +931,34 @@ class PurchaseOrderService {
       po.parentPoId,
     );
     if (!updated) {
-      throw new AppError("This purchase order was already sent or is no longer approved", 409);
+      // Idempotency / race handling:
+      // If another request already moved the PO to ISSUED, ensure budget ledger commit exists (when requested),
+      // but do not repeat side-effects (PDF/email/notifications).
+      const refreshed = await purchaseOrderRepository.findById(id);
+      if (!refreshed) throw new AppError("Purchase order not found", 404);
+
+      if (dto.budget?.deduct !== false) {
+        const hasCommit = await prisma.budgetTransaction.findFirst({
+          where: { purchaseOrderId: id, type: "COMMIT" },
+        });
+        if (!hasCommit) {
+          const preview = await previewPoBudgetImpact(refreshed, dto.budget);
+          if (preview.matched || dto.budget?.budgetLineId) {
+            if (preview.overBudget && dto.budget?.acknowledgeOverBudget !== true) {
+              throw new AppError(
+                "This PO exceeds available budget. Confirm to proceed over budget.",
+                400,
+              );
+            }
+            await commitBudgetForPo(id, actor.sub, dto.budget, ip);
+          }
+        }
+      }
+
+      return {
+        ...(await decoratePoWithBudget(refreshed, actor, config)),
+        emailSent: false,
+      };
     }
 
     let pdfAttachment:
@@ -798,7 +978,24 @@ class PurchaseOrderService {
           };
         }
       } else {
-        const buffer = await generatePurchaseOrderPdf(updated);
+        const resolvedAddresses = resolvePoAddresses(
+          updated as unknown as PoAddressInput,
+          {
+            companyName: config?.companyName,
+            companyAddress: config?.companyAddress,
+            companyCity: config?.companyCity,
+            companyState: config?.companyState,
+            companyPincode: config?.companyPincode,
+            companyPhone: config?.companyPhone,
+            companyGstNumber: config?.companyGstNumber,
+            companyContactName: config?.companyContactName,
+            deliveryLocation: updated.rfq?.deliveryLocation ?? null,
+          },
+        );
+        const buffer = await generatePurchaseOrderPdf({
+          ...updated,
+          ...resolvedAddresses,
+        });
         const stored = await persistGeneratedPoPdf({
           purchaseOrderId: id,
           poCode: po.poCode,
@@ -863,8 +1060,24 @@ class PurchaseOrderService {
     if (po.rfqId) {
       rfqRealtimeFire(SOCKET_EVENTS.RFQ_UPDATED, { rfqId: po.rfqId });
     }
+
+    try {
+      const preview = await previewPoBudgetImpact(ready, dto.budget);
+      if (
+        dto.budget?.deduct !== false &&
+        (preview.matched || dto.budget?.budgetLineId)
+      ) {
+        await commitBudgetForPo(id, actor.sub, dto.budget, ip);
+      }
+    } catch (err) {
+      console.error("[po] Budget commit failed after issue", err);
+      if (err instanceof AppError) throw err;
+      throw new AppError("Budget commit failed after issue", 500);
+    }
+
+    const refreshed = await purchaseOrderRepository.findById(id);
     return {
-      ...decoratePo(issued, actor, config),
+      ...(await decoratePoWithBudget(refreshed, actor, config)),
       emailSent,
     };
   }
@@ -973,12 +1186,14 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-    if (!["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED"].includes(po.status)) {
+    if (!["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED", "ACKNOWLEDGED"].includes(po.status)) {
       throw new AppError(
-        "Only draft, pending, approved, or sent purchase orders can be cancelled",
+        "Only draft, pending, approved, sent, or acknowledged purchase orders can be cancelled",
         400,
       );
     }
+
+    await releaseBudgetForPo(id, actor.sub, "PO cancelled", ip);
 
     const updated = await purchaseOrderRepository.cancelCancellableWithVendorStats(
       id,
@@ -1065,30 +1280,50 @@ class PurchaseOrderService {
     assertBuyerCanWrite(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-    if (po.status !== "ACKNOWLEDGED") {
+    if (po.status !== "ACKNOWLEDGED" && po.status !== "DELIVERED") {
       throw new AppError(
         "Only ACKNOWLEDGED purchase orders can be marked as delivered",
         400,
       );
     }
 
-    const updated = await purchaseOrderRepository.deliverIfAcknowledged(id);
-    if (!updated) {
-      throw new AppError("This purchase order can no longer be marked as delivered", 409);
+    if (po.status === "ACKNOWLEDGED") {
+      const updated = await purchaseOrderRepository.deliverIfAcknowledged(id);
+      if (!updated) {
+        throw new AppError("This purchase order can no longer be marked as delivered", 409);
+      }
+
+      auditFire({
+        entityType: "PurchaseOrder",
+        entityId: id,
+        action: "PurchaseOrder.Delivered",
+        performedByUserId: actor.sub,
+        rfqId: po.rfqId ?? undefined,
+        vendorId: po.vendorId,
+        description: dto.note,
+        ipAddress: ip,
+      });
     }
 
-    auditFire({
-      entityType: "PurchaseOrder",
-      entityId: id,
-      action: "PurchaseOrder.Delivered",
-      performedByUserId: actor.sub,
-      rfqId: po.rfqId ?? undefined,
-      vendorId: po.vendorId,
-      description: dto.note,
-      ipAddress: ip,
-    });
+    try {
+      await spendBudgetForPo(
+        id,
+        actor.sub,
+        {
+          finalizeSpend: dto.budget?.finalizeSpend,
+          note: dto.budget?.note ?? dto.note,
+        },
+        ip,
+      );
+    } catch (err) {
+      console.error("[po] Budget spend failed after delivery", err);
+      if (err instanceof AppError) throw err;
+      throw new AppError("Budget spend failed after delivery", 500);
+    }
 
-    return updated;
+    const refreshed = await purchaseOrderRepository.findById(id);
+    const config = await platformConfigRepository.get();
+    return decoratePoWithBudget(refreshed, actor, config);
   }
 
   async addDocument(id: string, dto: AddPoDocumentDtoType, actor: JWTPayload) {

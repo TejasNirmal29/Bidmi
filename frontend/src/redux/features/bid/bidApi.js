@@ -237,16 +237,6 @@ export const bidApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _err, { rfqId }) => [{ type: "Rfq", id: rfqId }],
     }),
 
-    answerClarification: builder.mutation({
-      query: ({ rfqId, id, ...body }) => ({
-        url: `/bid/rfqs/${rfqId}/clarifications/${id}/answer`,
-        method: "POST",
-        body,
-      }),
-      transformResponse: unwrapResponse,
-      invalidatesTags: (_result, _err, { rfqId }) => [{ type: "Rfq", id: rfqId }],
-    }),
-
     getQuotation: builder.query({
       query: (id) => ({ url: `/bid/quotations/${id}`, method: "GET" }),
       transformResponse: unwrapResponse,
@@ -310,18 +300,28 @@ export const bidApi = baseApi.injectEndpoints({
     }),
 
     issuePurchaseOrder: builder.mutation({
-      query: (id) => ({
+      query: ({ id, budget, ...rest }) => ({
         url: `/bid/purchase-orders/${id}/issue`,
         method: "POST",
-        body: { confirm: true },
+        body: { confirm: true, budget, ...rest },
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: (result, _err, id) => [
-        { type: "PurchaseOrders", id },
+      invalidatesTags: (result, _err, arg) => [
+        { type: "PurchaseOrders", id: arg.id ?? arg },
         { type: "PurchaseOrders", id: "LIST" },
+        { type: "Budgets", id: "LIST" },
         { type: "Rfqs", id: "LIST" },
         ...(result?.rfqId ? [{ type: "Rfq", id: result.rfqId }] : []),
       ],
+    }),
+
+    getPoBudgetPreview: builder.query({
+      query: ({ id, ...params }) => ({
+        url: `/bid/purchase-orders/${id}/budget-preview`,
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapResponse,
     }),
 
     submitPurchaseOrderApproval: builder.mutation({
@@ -389,6 +389,7 @@ export const bidApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _err, id) => [
         { type: "PurchaseOrders", id },
         { type: "PurchaseOrders", id: "LIST" },
+        { type: "Budgets", id: "LIST" },
         { type: "Rfqs", id: "LIST" },
       ],
     }),
@@ -407,15 +408,16 @@ export const bidApi = baseApi.injectEndpoints({
     }),
 
     markPurchaseOrderDelivered: builder.mutation({
-      query: ({ id, ...body }) => ({
+      query: ({ id, budget, ...body }) => ({
         url: `/bid/purchase-orders/${id}/deliver`,
         method: "POST",
-        body,
+        body: { ...body, budget },
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _err, { id }) => [
         { type: "PurchaseOrders", id },
         { type: "PurchaseOrders", id: "LIST" },
+        { type: "Budgets", id: "LIST" },
         { type: "Rfq", id: "LIST" },
       ],
     }),
@@ -527,6 +529,8 @@ export const bidApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _err, { rfqId }) => [
         { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-vendor-result` },
         { type: "VendorInvitations", id: "LIST" },
         { type: "Quotations", id: "LIST" },
       ],
@@ -546,20 +550,6 @@ export const bidApi = baseApi.injectEndpoints({
       ],
     }),
 
-    reopenBidding: builder.mutation({
-      query: ({ id, ...body }) => ({
-        url: `/bid/rfqs/${id}/reopen`,
-        method: "POST",
-        body,
-      }),
-      transformResponse: unwrapResponse,
-      invalidatesTags: (_result, _err, { id }) => [
-        { type: "Rfq", id },
-        { type: "Rfqs", id: "LIST" },
-        { type: "VendorInvitations", id: "LIST" },
-      ],
-    }),
-
     reopenRfqForReevaluation: builder.mutation({
       query: ({ id, ...body }) => ({
         url: `/bid/rfqs/${id}/reopen-rfq`,
@@ -571,6 +561,8 @@ export const bidApi = baseApi.injectEndpoints({
         { type: "Rfq", id },
         { type: "Rfqs", id: "LIST" },
         { type: "VendorInvitations", id: "LIST" },
+        { type: "Quotations", id: "LIST" },
+        { type: "Rfq", id: `${id}-evaluation` },
       ],
     }),
 
@@ -583,28 +575,6 @@ export const bidApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _err, id) => [
         { type: "Rfq", id },
         { type: "Rfqs", id: "LIST" },
-      ],
-    }),
-
-    listBidRounds: builder.query({
-      query: (rfqId) => ({
-        url: `/bid/rfqs/${rfqId}/bid-rounds`,
-        method: "GET",
-      }),
-      transformResponse: unwrapResponse,
-      providesTags: (_result, _err, rfqId) => [
-        { type: "Rfq", id: `${rfqId}-rounds` },
-      ],
-    }),
-
-    compareBidRounds: builder.query({
-      query: (rfqId) => ({
-        url: `/bid/rfqs/${rfqId}/bid-rounds/compare`,
-        method: "GET",
-      }),
-      transformResponse: unwrapResponse,
-      providesTags: (_result, _err, rfqId) => [
-        { type: "Rfq", id: `${rfqId}-round-compare` },
       ],
     }),
 
@@ -728,7 +698,9 @@ export const bidApi = baseApi.injectEndpoints({
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
         { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-vendor-result` },
         { type: "Rfq", id: `${rfqId}-rankings` },
       ],
     }),
@@ -787,6 +759,7 @@ export const bidApi = baseApi.injectEndpoints({
         { type: "Rfq", id: rfqId },
         { type: "Rfq", id: `${rfqId}-negotiations` },
         { type: "Negotiations", id: "BUYER_LIST" },
+        { type: "Negotiations", id: "VENDOR_LIST" },
       ],
     }),
 
@@ -816,6 +789,7 @@ export const bidApi = baseApi.injectEndpoints({
         { type: "Rfq", id: rfqId },
         { type: "Rfq", id: `${rfqId}-negotiations` },
         { type: "Negotiations", id: "BUYER_LIST" },
+        { type: "Negotiations", id: "VENDOR_LIST" },
       ],
     }),
 
@@ -826,17 +800,38 @@ export const bidApi = baseApi.injectEndpoints({
         body,
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: (_result, _err, { rfqId }) => [{ type: "Rfq", id: rfqId }],
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-vendor-result` },
+      ],
     }),
 
-    askClarification: builder.mutation({
-      query: ({ rfqId, ...body }) => ({
-        url: `/bid/rfqs/${rfqId}/clarifications`,
+    acceptPriceOffer: builder.mutation({
+      query: ({ rfqId, revisionId }) => ({
+        url: `/bid/rfqs/${rfqId}/price-revisions/${revisionId}/accept`,
         method: "POST",
-        body,
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: (_result, _err, { rfqId }) => [{ type: "Rfq", id: rfqId }],
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-vendor-result` },
+        { type: "Quotations", id: "LIST" },
+      ],
+    }),
+
+    declinePriceOffer: builder.mutation({
+      query: ({ rfqId, revisionId }) => ({
+        url: `/bid/rfqs/${rfqId}/price-revisions/${revisionId}/decline`,
+        method: "POST",
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, { rfqId }) => [
+        { type: "Rfq", id: rfqId },
+        { type: "Rfq", id: `${rfqId}-evaluation` },
+        { type: "Rfq", id: `${rfqId}-vendor-result` },
+      ],
     }),
 
     listVendorDocuments: builder.query({
@@ -982,6 +977,25 @@ export const bidApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: [{ type: "Budgets", id: "LIST" }],
     }),
+
+    getBudgetSummary: builder.query({
+      query: (id) => ({
+        url: `/bid/budgets/${id}/summary`,
+        method: "GET",
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _err, id) => [{ type: "Budgets", id: `SUMMARY-${id}` }],
+    }),
+
+    listBudgetTransactions: builder.query({
+      query: (params = {}) => ({
+        url: "/bid/budgets/transactions",
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "Budgets", id: "TRANSACTIONS" }],
+    }),
   }),
 });
 
@@ -1007,7 +1021,6 @@ export const {
   useDeleteRfqMutation,
   useDeleteRfqAttachmentMutation,
   useInviteVendorMutation,
-  useAnswerClarificationMutation,
   useGetQuotationQuery,
   useGetPurchaseOrderQuery,
   useListBuyerPurchaseOrdersQuery,
@@ -1033,11 +1046,8 @@ export const {
   useListVendorPurchaseOrdersQuery,
   useSubmitQuotationMutation,
   useWithdrawQuotationMutation,
-  useReopenBiddingMutation,
   useReopenRfqForReevaluationMutation,
   useCompleteRfqMutation,
-  useListBidRoundsQuery,
-  useCompareBidRoundsQuery,
   useGetBidRankingsQuery,
   useSaveBidRankingsMutation,
   useComputeBidRankingsMutation,
@@ -1057,7 +1067,8 @@ export const {
   useSendNegotiationMessageMutation,
   useCloseNegotiationMutation,
   useRequestPriceRevisionMutation,
-  useAskClarificationMutation,
+  useAcceptPriceOfferMutation,
+  useDeclinePriceOfferMutation,
   useListVendorDocumentsQuery,
   useAddQuotationDocumentMutation,
   useDeleteQuotationDocumentMutation,
@@ -1072,4 +1083,8 @@ export const {
   useCreateBudgetMutation,
   useUpdateBudgetMutation,
   useDeleteBudgetMutation,
+  useGetBudgetSummaryQuery,
+  useListBudgetTransactionsQuery,
+  useGetPoBudgetPreviewQuery,
+  useLazyGetPoBudgetPreviewQuery,
 } = bidApi;

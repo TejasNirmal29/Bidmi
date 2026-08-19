@@ -22,14 +22,14 @@ const FLOW = {
       title: "Invitation received",
       shortTitle: "Invited",
       description:
-        "The buyer published an RFQ and invited your company. You can open it from All Bids, but quoting is not open yet.",
-      youDo: "Read Overview and RFQ documents. Ask clarifications if needed. Wait until status is Open to submit a quote.",
+        "The buyer published an RFQ and invited your company. Bidding is already open — you can quote from Bid Detail.",
+      youDo: "Read Overview and RFQ documents, then submit a quotation. If Allow Negotiations is Active, you can also start a private thread with the buyer.",
       who: "Vendor",
       available: [
         "All Bids (view)",
-        "Bid Detail — Overview, RFQ documents, Clarifications",
+        "Bid Detail — Overview, Quotation, RFQ documents, Negotiations",
       ],
-      later: ["Submit quotation", "Ranking & Results", "Negotiations", "Purchase orders"],
+      later: ["Ranking & Results", "Purchase orders"],
     },
     {
       key: "OPEN",
@@ -37,38 +37,36 @@ const FLOW = {
       title: "Bidding open",
       shortTitle: "Open",
       description:
-        "This is the window to submit (and revise, if allowed) your quotation for the current bid round. If the buyer reopened bidding, this is a new round — prior-round quotes are read-only.",
+        "This is the single bidding window. Submit (and revise, if allowed) your quotation before the deadline. Each vendor has one quote for the RFQ.",
       youDo:
-        "Open the Quotation tab and submit a complete quote for the current round with line prices and required documents before the countdown ends. Use Save draft while you work. After submit, use Submit revision for a new official version, or Save changes for quiet edits.",
+        "Open the Quotation tab and submit a complete quote before the countdown ends. If the buyer offers a price, Accept to match it or requote a new amount. Leaderboard Active shows L ranks and amounts without other vendors’ names.",
       who: "Vendor",
       available: [
-        "Overview, Quotation, RFQ documents, Clarifications tabs",
-        "Submit quotation / Submit revision / Submit revised pricing",
+        "Overview, Quotation, RFQ documents, Negotiations tabs",
+        "Submit quotation / Accept offer / Requote",
         "Save draft / Save changes",
-        "Countdown (live while Open)",
-        "Current bid round number",
+        "Start or reply to a negotiation",
+        "Leaderboard (L + amount, no names, if Active)",
       ],
-      later: ["Leaderboard", "Negotiations", "Awarded", "Issued POs"],
+      later: ["Awarded", "Issued POs"],
     },
     {
-      key: "EVALUATION",
+      key: "CLOSED",
       number: 3,
-      title: "Evaluation",
-      shortTitle: "Evaluate",
+      title: "Bidding closed",
+      shortTitle: "Closed",
       description:
-        "Bidding for this round is closed. The buyer ranks quotes, may negotiate, or may Reopen Bidding to start another round.",
+        "The submission window has ended. The buyer will award a vendor. If they Reopen RFQ, they re-rank existing quotes — you do not submit again.",
       youDo:
-        "Watch Bid Detail. If a new round opens, submit a fresh quotation. Reply on Negotiations or a price-revision alert if the buyer contacts you.",
+        "Watch Bid Detail. Negotiation threads stay readable but cannot be continued.",
       who: "Vendor",
       available: [
         "Bid Detail (waiting)",
-        "Your previous-round quote (read-only)",
-        "Negotiations (if the buyer opens a thread)",
-        "Price revision (if requested)",
+        "Your submitted quote (read-only)",
+        "Negotiations (read-only history)",
         "Leaderboard (only if the buyer enabled and published it)",
       ],
       later: [
-        "New-round quotation (if buyer reopens bidding)",
         "Awarded list (if you win)",
         "Purchase orders",
       ],
@@ -116,43 +114,25 @@ const FLOW = {
       feature: "View invited RFQ",
       INVITED: yes,
       OPEN: yes,
-      EVALUATION: yes,
+      CLOSED: yes,
       AWARDED: yes,
       PO: yes,
       DONE: yes,
     },
     {
       feature: "Submit / revise quote",
-      INVITED: later,
-      OPEN: yes,
-      EVALUATION: no,
-      AWARDED: no,
-      PO: no,
-      DONE: no,
-    },
-    {
-      feature: "New round after reopen",
-      INVITED: later,
-      OPEN: yes,
-      EVALUATION: later,
-      AWARDED: later,
-      PO: no,
-      DONE: no,
-    },
-    {
-      feature: "Clarifications",
       INVITED: yes,
       OPEN: yes,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: no,
       PO: no,
       DONE: no,
     },
     {
       feature: "Negotiations",
-      INVITED: no,
-      OPEN: later,
-      EVALUATION: yes,
+      INVITED: yes,
+      OPEN: yes,
+      CLOSED: no,
       AWARDED: no,
       PO: no,
       DONE: no,
@@ -161,7 +141,7 @@ const FLOW = {
       feature: "See leaderboard",
       INVITED: no,
       OPEN: later,
-      EVALUATION: yes,
+      CLOSED: yes,
       AWARDED: yes,
       PO: yes,
       DONE: yes,
@@ -170,7 +150,7 @@ const FLOW = {
       feature: "Awarded list",
       INVITED: no,
       OPEN: no,
-      EVALUATION: later,
+      CLOSED: later,
       AWARDED: yes,
       PO: yes,
       DONE: yes,
@@ -179,7 +159,7 @@ const FLOW = {
       feature: "See issued PO",
       INVITED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: later,
       PO: yes,
       DONE: yes,
@@ -188,7 +168,7 @@ const FLOW = {
       feature: "Acknowledge PO",
       INVITED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: no,
       PO: yes,
       DONE: no,
@@ -211,12 +191,12 @@ const SECTIONS = [
       {
         title: "Check status and countdown",
         detail:
-          "Open status means you can still quote for the current bid round. The list also shows the round number. The countdown runs live only while bidding is Open. After the deadline, new quotes for that round are not accepted unless the buyer reopens a new round.",
+          "Open status means you can still quote. Each RFQ has a single bidding window and one deadline. The countdown runs live only while bidding is Open. After the deadline, new quotes are not accepted.",
       },
       {
         title: "Open the bid",
         detail:
-          "Click View / the RFQ row. Bid Detail uses tabs: Overview, Quotation, RFQ documents, Clarifications, and Ranking & Results (only if the buyer enabled the leaderboard on that RFQ).",
+          "Click View / the RFQ row. Bid Detail uses tabs: Overview, Quotation, RFQ documents, Negotiations, and Ranking & Results (only if the buyer enabled the leaderboard on that RFQ).",
       },
     ],
   },
@@ -224,7 +204,7 @@ const SECTIONS = [
     key: "quote",
     title: "Submit a quotation",
     intro:
-      "Quote only while the RFQ is open for the current bid round (or when a price revision is requested). Work on the Quotation tab. Complete every required field before submit.",
+      "Quote only while the RFQ is open (or when a price revision is requested). Each vendor submits one quotation for the RFQ. Work on the Quotation tab. Complete every required field before submit.",
     steps: [
       {
         title: "Read the RFQ and documents",
@@ -234,7 +214,7 @@ const SECTIONS = [
       {
         title: "Fill line prices",
         detail:
-          "Enter a price for every line item. The grand total is calculated from your lines. Incomplete lines block submit. Quote the current round only — a Round 1 quote does not carry into Round 2.",
+          "Enter a price and available quantity for every line item (up to the requested quantity). The grand total is calculated from your lines. Incomplete lines block submit.",
       },
       {
         title: "Add commercial terms and documents",
@@ -256,70 +236,19 @@ const SECTIONS = [
         detail:
           "Save changes quietly updates the live quote without changing status back to draft. Use Submit revision when you want a clear revised submission. Withdrawn quotes cannot be used for award.",
       },
-      {
-        title: "If the buyer opens a new round",
-        detail:
-          "You will be notified that Bid Round 2 (or later) is open. Prior-round quotes stay on file but are read-only. Submit a fresh quotation for the new round before the new deadline. A BAFO round means this is intended as the last pricing round.",
-      },
     ],
     note: "Quote amounts stay sealed from other vendors. Competitor counts stay hidden while bidding is sealed. You will not see competing prices unless the buyer later publishes rankings.",
   },
   {
-    key: "rounds",
-    title: "Bid rounds after reopen",
+    key: "reopen",
+    title: "If the buyer reopens the RFQ",
     intro:
-      "The buyer may reopen bidding after evaluation or award. That starts a new round. You must quote again; old rounds are history.",
+      "The buyer may Reopen RFQ after award to re-evaluate existing quotes. You are not asked to submit a new quotation.",
     steps: [
       {
-        title: "Watch for a new-round notification",
+        title: "Wait for the updated ranking or award",
         detail:
-          "Email and in-app notice say which round opened and that you should submit a new quotation.",
-      },
-      {
-        title: "Open the bid and submit for the current round",
-        detail:
-          "All Bids and Bid Detail show the current round. Fill lines and documents again for that round. Awaiting Quote can show again even if you quoted in Round 1.",
-      },
-      {
-        title: "If the buyer re-evaluates without a new round",
-        detail:
-          "Reopen RFQ on the buyer side does not ask you for a new quote. Existing submissions are ranked again. Wait for award or a negotiation message.",
-      },
-    ],
-  },
-  {
-    key: "clarifications",
-    title: "Clarifications",
-    intro:
-      "Ask questions on the RFQ instead of emailing the buyer. Questions are allowed while the RFQ is Published or Open, if the buyer enabled clarifications.",
-    steps: [
-      {
-        title: "Open the Clarifications tab",
-        detail:
-          "On Bid Detail, use Clarifications. You can ask before bidding opens (Published) and while it is Open. After close, you can still read answers.",
-      },
-      {
-        title: "Ask a clear question",
-        detail:
-          "Reference the line item or document. The buyer answers on the same thread so all invited vendors may see the clarification, depending on RFQ settings.",
-      },
-    ],
-  },
-  {
-    key: "ranking",
-    title: "Ranking & Results",
-    intro:
-      "This tab appears only when the buyer enabled the leaderboard on the RFQ. It is not a public scoreboard of every vendor.",
-    steps: [
-      {
-        title: "Wait until the buyer publishes rankings",
-        detail:
-          "Until then the tab shows that results are not published. A closed round is not the same as Not Selected.",
-      },
-      {
-        title: "Read your outcome",
-        detail:
-          "When published, you see your rank and award status. Awarded means you won. Not Selected means another vendor was awarded. Cancelled means the buyer cancelled the RFQ — it is not a lost evaluation.",
+          "Your submitted quote stays on file and is ranked again. The previous award is cleared. Watch Bid Detail and Ranking & Results for the updated outcome.",
       },
     ],
   },
@@ -327,22 +256,40 @@ const SECTIONS = [
     key: "negotiation",
     title: "Negotiations",
     intro:
-      "Private threads with the buyer after evaluation has started. Other vendors cannot see your thread.",
+      "Private threads with the buyer while bidding is Open. You or the buyer can start. Other vendors cannot see your thread.",
     steps: [
       {
-        title: "Open Negotiations from Home or the bid",
+        title: "Open Negotiations on Bid Detail",
         detail:
-          "Home → Negotiations lists all threads. You can also open the bid’s negotiation tab.",
+          "While the RFQ is Open, use Start negotiation and send an opening message. Home → Negotiations also lists all threads.",
       },
       {
         title: "Reply in the thread",
         detail:
-          "Read the buyer’s message and reply with price or commercial updates as requested. Keep the discussion on the portal.",
+          "Keep price or commercial discussion on the portal. You can send messages only while bidding is still Open.",
       },
       {
-        title: "When the thread is closed",
+        title: "After bidding closes",
         detail:
-          "A closed thread means that round is finished. Wait for award, a new revision request, or a further message from the buyer.",
+          "Threads become read-only history. Wait for award or a price-revision request.",
+      },
+    ],
+  },
+  {
+    key: "ranking",
+    title: "Ranking & Results",
+    intro:
+      "This tab appears only when the buyer enabled the leaderboard on the RFQ. You see your rank, not other vendors’ quotes.",
+    steps: [
+      {
+        title: "Wait until the buyer publishes rankings",
+        detail:
+          "Until then the tab shows that results are not published. A closed bid is not the same as Not Selected.",
+      },
+      {
+        title: "Read your outcome",
+        detail:
+          "When published, you see your rank and award status. Awarded means you won. Not Selected means another vendor was awarded. Cancelled means the buyer cancelled the RFQ — it is not a lost evaluation.",
       },
     ],
   },
@@ -456,7 +403,7 @@ export default function VendorHelp() {
       title="Help & Guidelines"
       subtitle="Step-by-step guide to every vendor portal feature"
       backPath={VENDOR_ROUTES.home}
-      intro="Start on Home. The first tab shows which features unlock at each bid step. The second tab is a how-to for quoting, clarifications, rankings, and purchase orders."
+      intro="Start on Home. The first tab shows which features unlock at each bid step. The second tab is a how-to for quoting, negotiations, rankings, and purchase orders."
       flow={FLOW}
       sections={SECTIONS}
     />

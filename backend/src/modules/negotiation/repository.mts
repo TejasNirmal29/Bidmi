@@ -71,12 +71,21 @@ export const negotiationRepository = {
     async open(
     dto: OpenNegotiationDtoType & {
       rfqId: string;
+      vendorId: string;
+      roundNumber: number;
       openingActorName: string;
       openingActorId: string;
+      openingAuthorType: "BUYER" | "VENDOR";
     },
   ) {
-    const { rfqId, vendorId, roundNumber, openingMessage, openingActorId } =
-      dto;
+    const {
+      rfqId,
+      vendorId,
+      roundNumber,
+      openingMessage,
+      openingActorId,
+      openingAuthorType,
+    } = dto;
 
     return prisma.negotiation.create({
       data: {
@@ -88,7 +97,7 @@ export const negotiationRepository = {
           ? {
               messages: {
                 create: {
-                  authorType: "BUYER" as const,
+                  authorType: openingAuthorType,
                   authorUserId: openingActorId,
                   messageText: openingMessage,
                 },
@@ -132,6 +141,13 @@ export const negotiationRepository = {
         sentAt: true,
         authorUser: { select: { id: true, name: true } },
       },
+    });
+  },
+
+  async closeOpenByRfq(rfqId: string) {
+    return prisma.negotiation.updateMany({
+      where: { rfqId, status: "OPEN" },
+      data: { status: "CLOSED" },
     });
   },
 

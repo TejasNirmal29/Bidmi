@@ -199,13 +199,6 @@ function drawHeader(
     18,
     statusColor(quotation.status),
   );
-  drawPill(
-    doc,
-    `Round ${quotation.bidRoundNumber ?? 1}`,
-    width - PDF_MARGIN - 112,
-    40,
-    "#334155",
-  );
 }
 
 function drawSectionTitle(
@@ -634,7 +627,7 @@ function drawFinancialSummary(
       title: "Version",
       value: `v${quotation.version ?? 1}`,
       accent: "#334155",
-      note: `Bid round ${quotation.bidRoundNumber ?? 1}`,
+      note: "Latest submitted revision",
     },
   ];
   const summaryHeight = Math.max(

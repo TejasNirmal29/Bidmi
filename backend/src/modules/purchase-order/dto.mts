@@ -94,10 +94,24 @@ export const UpdatePurchaseOrderDto = GeneratePurchaseOrderDto.extend({
 });
 export type UpdatePurchaseOrderDtoType = z.infer<typeof UpdatePurchaseOrderDto>;
 
+export const PoBudgetActionDto = z.object({
+  deduct: z.boolean().optional(),
+  budgetLineId: z.string().cuid().optional(),
+  amount: z.coerce.number().positive().optional(),
+  note: z.string().max(500).trim().optional(),
+  acknowledgeOverBudget: z.boolean().optional(),
+  department: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(100).optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  month: z.coerce.number().int().min(0).max(12).optional(),
+});
+export type PoBudgetActionDtoType = z.infer<typeof PoBudgetActionDto>;
+
 export const IssuePurchaseOrderDto = z.object({
   confirm: z.literal(true, {
     message: "Confirm send to vendor before issuing the purchase order",
   }),
+  budget: PoBudgetActionDto.optional(),
 });
 export type IssuePurchaseOrderDtoType = z.infer<typeof IssuePurchaseOrderDto>;
 
@@ -120,6 +134,12 @@ export type AcknowledgePurchaseOrderDtoType = z.infer<
 
 export const MarkDeliveredDto = z.object({
   note: z.string().max(500).trim().optional(),
+  budget: z
+    .object({
+      finalizeSpend: z.boolean().optional(),
+      note: z.string().max(500).trim().optional(),
+    })
+    .optional(),
 });
 export type MarkDeliveredDtoType = z.infer<typeof MarkDeliveredDto>;
 
@@ -165,6 +185,16 @@ export const CreateLegacyPurchaseOrderDto = PoAddressDto.extend({
 export type CreateLegacyPurchaseOrderDtoType = z.infer<
   typeof CreateLegacyPurchaseOrderDto
 >;
+
+export const PoBudgetPreviewQueryDto = z.object({
+  amount: z.coerce.number().positive().optional(),
+  budgetLineId: z.string().cuid().optional(),
+  department: z.string().trim().max(100).optional(),
+  category: z.string().trim().max(100).optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  month: z.coerce.number().int().min(0).max(12).optional(),
+});
+export type PoBudgetPreviewQueryDtoType = z.infer<typeof PoBudgetPreviewQueryDto>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 

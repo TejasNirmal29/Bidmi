@@ -109,10 +109,20 @@ function enrichQuotationLines(
   const qtyById = new Map(
     rfqLineItems.map((li) => [li.id, Number(li.quantity)]),
   );
-  return dtoLines.map((line) => ({
-    ...line,
-    quantity: line.quantity ?? qtyById.get(line.rfqLineItemId) ?? 0,
-  }));
+  return dtoLines.map((line) => {
+    const requested = qtyById.get(line.rfqLineItemId) ?? 0;
+    const quantity = line.quantity ?? requested;
+    if (requested > 0 && quantity > requested) {
+      throw new AppError(
+        "Available quantity cannot exceed the requested quantity for an item",
+        400,
+      );
+    }
+    return {
+      ...line,
+      quantity,
+    };
+  });
 }
 
 function parseQuoteValidUntil(
@@ -178,11 +188,9 @@ class QuotationService {
       );
     }
 
-    const bidRoundNumber = rfq.currentBidRound ?? 1;
     const existing = await quotationRepository.findByRfqAndVendor(
       rfqId,
       vendorId,
-      bidRoundNumber,
     );
 
     if (submissionAccess === "price_revision") {
@@ -225,8 +233,31 @@ class QuotationService {
     }
 
     const enrichedLines = enrichQuotationLines(dto.lines, rfq.lineItems);
+    const pricingMode = rfq.commercialComparisonMode ?? "GRAND_TOTAL";
+    const unitPriceIncludesGst =
+      pricingMode === "GRAND_TOTAL" ||
+      pricingMode === "INCL_GST_EXCLUDING_FREIGHT";
+
+    // `computeLineTotals` assumes `unitPrice` is Ex-GST.
+    // When buyer asks for Incl-GST pricing, convert to Ex-GST only for calculation,
+    // but keep the original unitPrice (as entered by vendor) for storage/display.
+    const calcLines = unitPriceIncludesGst
+      ? enrichedLines.map((line) => {
+          const gstPct = Number(line.gstPercent ?? 18);
+          const gstFactor = 1 + gstPct / 100;
+          const unitPriceExGst =
+            gstFactor > 0 ? Number(line.unitPrice) / gstFactor : 0;
+          return { ...line, unitPrice: unitPriceExGst };
+        })
+      : enrichedLines;
+
     const { linesWithTotals, subtotal, totalGst, grand } =
-      computeLineTotals(enrichedLines);
+      computeLineTotals(calcLines);
+
+    const linesWithOriginalUnitPrice = linesWithTotals.map((l, idx) => ({
+      ...l,
+      unitPrice: Number(enrichedLines[idx]?.unitPrice ?? l.unitPrice),
+    }));
 
     const quoteValidUntil = parseQuoteValidUntil(dto.quoteValidUntil);
     const terms = {
@@ -246,8 +277,7 @@ class QuotationService {
         rfqId,
         vendorId,
         quotationCode,
-        bidRoundNumber,
-        lines: linesWithTotals,
+        lines: linesWithOriginalUnitPrice,
         asDraft: dto.asDraft,
         ...terms,
         computedTotals: { subtotal, totalGst, grand },
@@ -283,13 +313,7 @@ class QuotationService {
           false,
         ).catch(() => {});
 
-        if (
-          ["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(
-            rfq.status,
-          )
-        ) {
-          void bidRankingService.recalculateSilently(rfqId, actor);
-        }
+        void bidRankingService.refreshLiveRanks(rfqId, actor);
       } else {
         activityFire(rfqId, "Quotation draft saved", actor.name);
       }
@@ -313,7 +337,7 @@ class QuotationService {
       existing.id,
       existing.version,
       {
-        lines: linesWithTotals,
+        lines: linesWithOriginalUnitPrice,
         asDraft: dto.asDraft,
         currentStatus: existing.status,
         ...terms,
@@ -353,13 +377,7 @@ class QuotationService {
         () => {},
       );
 
-      if (
-        ["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(
-          rfq.status,
-        )
-      ) {
-        void bidRankingService.recalculateSilently(rfqId, actor);
-      }
+      void bidRankingService.refreshLiveRanks(rfqId, actor);
     } else {
       activityFire(rfqId, "Quotation draft updated", actor.name);
     }
@@ -391,11 +409,9 @@ class QuotationService {
     const vendorId = actor.vendorId!;
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    const bidRoundNumber = rfq.currentBidRound ?? 1;
     const q = await quotationRepository.findByRfqAndVendor(
       rfqId,
       vendorId,
-      bidRoundNumber,
     );
     if (!q) throw new AppError("Quotation not found", 404);
     if (q.status === "WITHDRAWN")
@@ -432,12 +448,10 @@ class QuotationService {
   private async ensureQuotationDraft(
     rfqId: string,
     vendorId: string,
-    bidRoundNumber = 1,
   ) {
     const existing = await quotationRepository.findByRfqAndVendor(
       rfqId,
       vendorId,
-      bidRoundNumber,
     );
     if (existing) return existing;
 
@@ -446,7 +460,6 @@ class QuotationService {
       rfqId,
       vendorId,
       quotationCode,
-      bidRoundNumber,
       lines: [],
       asDraft: true,
       computedTotals: { subtotal: 0, totalGst: 0, grand: 0 },
@@ -471,7 +484,6 @@ class QuotationService {
     const q = await this.ensureQuotationDraft(
       rfqId,
       actor.vendorId!,
-      rfq.currentBidRound ?? 1,
     );
     assertQuotationEditable(
       rfq.status,

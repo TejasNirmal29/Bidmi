@@ -28,8 +28,7 @@ export type {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const OpenNegotiationDto = z.object({
-  vendorId: cuidField("vendorId"),
-  roundNumber: z.number().int().min(1).default(1),
+  vendorId: cuidField("vendorId").optional(),
   openingMessage: z.string().min(1).max(5000).trim().optional(),
 });
 export type OpenNegotiationDtoType = z.infer<typeof OpenNegotiationDto>;

@@ -9,9 +9,10 @@ import {
   Input,
   InputNumber,
   Row,
-  Select,
   Upload,
 } from "antd";
+import SearchableSelect from "@components/common/SearchableSelect";
+import VendorSelect from "@components/common/VendorSelect";
 import { InboxOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import AppLayout from "@layouts/index";
@@ -143,16 +144,26 @@ export default function LegacyPurchaseOrderForm() {
                   label="Vendor"
                   rules={[{ required: true, message: "Select a vendor" }]}
                 >
-                  <Select
-                    showSearch
+                  <VendorSelect
                     loading={vendorsLoading}
-                    placeholder="Select vendor"
-                    optionFilterProp="label"
+                    placeholder="Search vendor by name, code, or GSTIN"
                     options={vendors.map((vendor) => ({
                       value: vendor.id,
                       label: `${vendor.tradingName || vendor.name}${
                         vendor.vendorCode ? ` (${vendor.vendorCode})` : ""
                       }`,
+                      searchText: [
+                        vendor.tradingName,
+                        vendor.name,
+                        vendor.vendorCode,
+                        vendor.gstNumber,
+                        vendor.gstin,
+                        vendor.primaryEmail,
+                        vendor.supplyCategory,
+                        vendor.city,
+                      ]
+                        .filter(Boolean)
+                        .join(" "),
                     }))}
                   />
                 </Form.Item>
@@ -201,11 +212,10 @@ export default function LegacyPurchaseOrderForm() {
               </Col>
               <Col xs={24} md={12}>
                 <Form.Item name="paymentTerms" label="Payment terms">
-                  <Select
-                    showSearch
+                  <SearchableSelect
                     allowClear
                     options={PO_PAYMENT_TERMS.map((value) => ({ value, label: value }))}
-                    placeholder="Select payment terms"
+                    placeholder="Search payment terms"
                   />
                 </Form.Item>
               </Col>

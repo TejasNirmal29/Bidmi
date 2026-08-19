@@ -83,6 +83,13 @@ export const SubmitQuotationDto = z
           path: ["lines", i, "unitPrice"],
         });
       }
+      if (line.quantity == null || !(line.quantity > 0)) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Each line must include available quantity greater than zero",
+          path: ["lines", i, "quantity"],
+        });
+      }
       if (line.warrantyMonths == null || line.warrantyMonths < 1) {
         ctx.addIssue({
           code: "custom",

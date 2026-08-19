@@ -24,7 +24,7 @@ const FLOW = {
       shortTitle: "Draft",
       description:
         "Build the RFQ on Create Bid or by editing a draft in All Bids. Vendors cannot see it yet.",
-      youDo: "Complete details, then click Publish on Bid Detail.",
+      youDo: "Complete details, then click Publish & open bidding on Bid Detail.",
       who: "Staff & Admin",
       available: [
         "Create Bid",
@@ -32,10 +32,9 @@ const FLOW = {
         "Invite vendors",
         "Line items & documents",
         "RFQ budget & currency",
-        "Publish",
+        "Publish & open bidding",
       ],
       later: [
-        "Open bidding",
         "View quote amounts",
         "Rankings",
         "Negotiations",
@@ -44,98 +43,54 @@ const FLOW = {
       ],
     },
     {
-      key: "PUBLISHED",
-      number: 2,
-      title: "Published",
-      shortTitle: "Published",
-      description:
-        "Invited vendors are notified. They can see the RFQ in All Bids but cannot submit a quote until you open bidding.",
-      youDo: "Click Open bidding on Bid Detail when you are ready for quotes.",
-      who: "Staff & Admin",
-      available: [
-        "Bid Detail overview",
-        "Invited vendor list",
-        "Clarifications (answer questions)",
-        "Open bidding",
-      ],
-      later: [
-        "Vendor quotations",
-        "Close & Evaluate",
-        "Rankings",
-        "Award",
-        "Purchase orders",
-      ],
-    },
-    {
       key: "OPEN",
-      number: 3,
-      title: "Open — quotes & clarifications",
-      shortTitle: "Open",
+      number: 2,
+      title: "Live bid",
+      shortTitle: "Live",
       description:
-        "Vendors submit quotations and may ask clarifications (they can also ask while Published). Quote amounts stay sealed until you close.",
-      youDo: "Watch the countdown. When submissions are in, click Close & Evaluate.",
+        "There is a single bidding window with one deadline. Each vendor submits one quotation (revisions are allowed only while this window is open, if you enabled them). Offer a price they can Accept or requote. Ranks update live. Negotiate while the countdown runs. With Leaderboard Active, vendors see L ranks and amounts without competitor names.",
+      youDo: "Watch the countdown. Quote review, offers, ranks, and negotiations all happen in this window.",
       who: "Staff & Admin",
       available: [
         "Countdown & deadline",
-        "Clarifications",
-        "Quote received list (amounts hidden)",
-        "Close & Evaluate",
+        "Live quotations and ranking",
+        "Offer a price / Accept or requote",
+        "Override rank (live only)",
+        "Negotiations (start or reply)",
       ],
-      later: ["Unsealed prices", "Rankings", "Negotiations", "Award", "Purchase orders"],
+      later: ["Award", "Purchase orders"],
     },
     {
-      key: "EVALUATION",
-      number: 4,
-      title: "Close & Evaluate",
-      shortTitle: "Evaluate",
-      description:
-        "Quotes unseal. Rank vendors, negotiate if needed, then prepare to award.",
-      youDo:
-        "Compute and approve rankings, negotiate if required, then Award L1 or another vendor (Admin). If quotes are not competitive, use Reopen Bidding to start a new round.",
-      who: "Staff evaluate · Admin awards / reopens",
-      available: [
-        "Unsealed quotations",
-        "Bid rounds & round filter",
-        "Evaluation & rankings",
-        "Negotiations",
-        "Price revision request",
-        "Award L1 / Award another vendor",
-        "Reopen Bidding (new round)",
-      ],
-      later: ["Create PO", "Mark Completed", "Reopen RFQ (re-evaluation)"],
-    },
-    {
-      key: "AWARDED",
-      number: 5,
+      key: "CLOSED",
+      number: 3,
       title: "Award",
       shortTitle: "Award",
       description:
-        "A winner is selected. The RFQ moves to purchase orders next. Rankings can be published to vendors if the leaderboard was enabled.",
+        "The submission deadline has ended. Quotes and ranks are frozen. Award the top vendor (L1), or Reopen RFQ with a new deadline so vendors can quote again.",
       youDo:
-        "Click Create PO (Admin) to draft the order from the winning bid. Saving never notifies the vendor. Submit for approval, then confirm Send to vendor. To collect new quotes instead, Reopen Bidding. To keep existing quotes and clear the award, Reopen RFQ (cancel any active PO first).",
-      who: "Admin",
+        "Award L1 or another vendor (Admin), or Reopen RFQ to set a new submission deadline.",
+      who: "Staff review · Admin awards / reopens RFQ",
       available: [
-        "Evaluation results (read)",
-        "Awarded vendor",
-        "Bid round history",
-        "Create PO (draft)",
-        "Reopen Bidding (new round)",
-        "Reopen RFQ (re-evaluation)",
+        "Frozen quotations",
+        "Evaluation Results (read / award)",
+        "Negotiations (read-only history)",
+        "Award L1 / Award another vendor",
+        "Reopen RFQ (new bidding window)",
       ],
-      later: ["Vendor-visible sent PO", "Mark Completed"],
+      later: ["Create PO", "Mark Completed", "Reopen RFQ (re-evaluation after award)"],
     },
     {
       key: "CONTRACTING",
-      number: 6,
+      number: 4,
       title: "Purchase orders",
       shortTitle: "POs",
       description:
-        "Draft POs stay on the buyer side. Complete bill-to / ship-to, vendor GSTIN, expected delivery, and Terms of Purchase, then submit for approval. You can still edit a ready PO until it is sent. After Send to vendor, changes need a revision.",
+        "A winner is selected. Draft POs stay on the buyer side. Complete bill-to / ship-to, vendor GSTIN, expected delivery, and Terms of Purchase, then submit for approval. You can still edit a ready PO until it is sent. After Send to vendor, changes need a revision.",
       youDo:
-        "Review the draft, submit for approval, approve, then confirm Send to vendor. Mark Completed only after at least one PO is Issued, Acknowledged, or Delivered.",
+        "Click Create PO (Admin) from the winning bid. Saving never notifies the vendor. Submit for approval, approve, then confirm Send to vendor. Mark Completed only after at least one PO is Issued, Acknowledged, or Delivered.",
       who: "Admin",
       available: [
-        "Purchase Orders list",
+        "Awarded vendor",
         "Create PO (draft)",
         "Bill-to / ship-to addresses",
         "Review Terms of Purchase",
@@ -150,7 +105,7 @@ const FLOW = {
     },
     {
       key: "COMPLETED",
-      number: 7,
+      number: 5,
       title: "Completed",
       shortTitle: "Done",
       description:
@@ -167,37 +122,27 @@ const FLOW = {
       DRAFT: yes,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: no,
       CONTRACTING: no,
       COMPLETED: no,
     },
     {
-      feature: "Publish",
+      feature: "Publish & open bidding",
       DRAFT: yes,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: no,
       CONTRACTING: no,
       COMPLETED: no,
     },
     {
-      feature: "Open bidding",
-      DRAFT: later,
-      PUBLISHED: yes,
-      OPEN: no,
-      EVALUATION: no,
-      AWARDED: no,
-      CONTRACTING: no,
-      COMPLETED: no,
-    },
-    {
-      feature: "Clarifications",
+      feature: "Negotiations",
       DRAFT: no,
-      PUBLISHED: yes,
+      PUBLISHED: no,
       OPEN: yes,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: no,
       CONTRACTING: no,
       COMPLETED: no,
@@ -207,37 +152,27 @@ const FLOW = {
       DRAFT: no,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: yes,
+      CLOSED: yes,
       AWARDED: yes,
       CONTRACTING: yes,
       COMPLETED: yes,
     },
     {
-      feature: "Rankings & scores",
+      feature: "Rankings",
       DRAFT: no,
       PUBLISHED: no,
       OPEN: later,
-      EVALUATION: yes,
+      CLOSED: yes,
       AWARDED: yes,
       CONTRACTING: yes,
       COMPLETED: yes,
-    },
-    {
-      feature: "Negotiations",
-      DRAFT: no,
-      PUBLISHED: no,
-      OPEN: later,
-      EVALUATION: yes,
-      AWARDED: no,
-      CONTRACTING: no,
-      COMPLETED: no,
     },
     {
       feature: "Award vendor",
       DRAFT: no,
       PUBLISHED: no,
       OPEN: later,
-      EVALUATION: yes,
+      CLOSED: yes,
       AWARDED: no,
       CONTRACTING: no,
       COMPLETED: no,
@@ -247,7 +182,7 @@ const FLOW = {
       DRAFT: no,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: later,
+      CLOSED: later,
       AWARDED: yes,
       CONTRACTING: yes,
       COMPLETED: no,
@@ -257,7 +192,7 @@ const FLOW = {
       DRAFT: no,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: later,
       CONTRACTING: yes,
       COMPLETED: no,
@@ -267,7 +202,7 @@ const FLOW = {
       DRAFT: no,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: no,
       CONTRACTING: yes,
       COMPLETED: no,
@@ -277,47 +212,27 @@ const FLOW = {
       DRAFT: no,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: later,
       CONTRACTING: yes,
       COMPLETED: no,
     },
     {
-      feature: "Reopen Bidding (new round)",
-      DRAFT: later,
-      PUBLISHED: no,
-      OPEN: no,
-      EVALUATION: yes,
-      AWARDED: yes,
-      CONTRACTING: no,
-      COMPLETED: no,
-    },
-    {
-      feature: "Reopen RFQ (re-evaluate)",
+      feature: "Reopen RFQ (re-evaluation)",
       DRAFT: no,
       PUBLISHED: no,
       OPEN: no,
-      EVALUATION: no,
+      CLOSED: no,
       AWARDED: yes,
       CONTRACTING: yes,
       COMPLETED: no,
-    },
-    {
-      feature: "Bid rounds / compare rounds",
-      DRAFT: no,
-      PUBLISHED: later,
-      OPEN: yes,
-      EVALUATION: yes,
-      AWARDED: yes,
-      CONTRACTING: yes,
-      COMPLETED: yes,
     },
     {
       feature: "Reports / Audit",
       DRAFT: yes,
       PUBLISHED: yes,
       OPEN: yes,
-      EVALUATION: yes,
+      CLOSED: yes,
       AWARDED: yes,
       CONTRACTING: yes,
       COMPLETED: yes,
@@ -330,7 +245,7 @@ const SECTIONS = [
     key: "lifecycle",
     title: "How a bid moves from start to finish",
     intro:
-      "Every RFQ follows the same seven steps. Bid Detail always shows the current step and the next action. Complete each step in order.",
+      "Every RFQ follows the same five steps. Bid Detail always shows the current step and the next action. Complete each step in order.",
     steps: [
       {
         title: "Draft",
@@ -338,29 +253,24 @@ const SECTIONS = [
           "Create the RFQ, add line items, documents, invited vendors, budget, and deadline. Save as draft until you are ready. Vendors cannot see a draft.",
       },
       {
-        title: "Publish",
+        title: "Publish & open bidding",
         detail:
-          "On Bid Detail, click Publish. Invited vendors are notified by email. The RFQ is still not open for quotes until you open bidding.",
+          "On Bid Detail, click Publish & open bidding. Invited vendors are notified and can submit quotations immediately. If Allow Negotiations is Active, both you and each vendor can start a private thread. The countdown uses the submission deadline you set — there is one bidding window per RFQ.",
       },
       {
-        title: "Open bidding",
+        title: "Live bid",
         detail:
-          "Click Open bidding so vendors can submit quotations. Clarifications can already be asked while the RFQ is Published. The countdown runs only while bidding is Open, using the submission deadline you set. There is no separate bidding-timer field.",
-      },
-      {
-        title: "Close & Evaluate",
-        detail:
-          "When submissions are in (or the deadline has passed), click Close & Evaluate. Quotes unseal, ranking starts, and you can negotiate if needed.",
+          "Vendors quote while the countdown runs. Each vendor has one quotation. Offer a price they can Accept or requote. Live ranks update immediately. Override rank only in this window. Negotiate here too. When the deadline ends, bidding closes — then you award.",
       },
       {
         title: "Award",
         detail:
-          "From Evaluation Results, use Award L1 to confirm the lowest/best ranked vendor, or Award another vendor and enter a reason. Only admins can award.",
+          "After bidding is closed, use Award L1 from Bid Detail or Evaluation Results to confirm the lowest/best ranked vendor, or Award another vendor and enter a reason. Only admins can award. After award, Reopen RFQ (re-evaluation) if you need to re-rank the same quotes.",
       },
       {
         title: "Create purchase order",
         detail:
-          "After award, click Create PO. The draft is created from the awarded vendor’s current-round quotation (or latest submitted quote if needed). Default Terms of Purchase come from Settings → Purchase orders. Complete bill-to / ship-to, expected delivery, and vendor GSTIN. Attach annexures and mark which files go in the vendor pack. Submit for approval, then confirm Send to vendor. Saving never notifies the vendor.",
+          "After award, click Create PO. The draft is created from the awarded vendor’s submitted quotation. Default Terms of Purchase come from Settings → Purchase orders. Complete bill-to / ship-to, expected delivery, and vendor GSTIN. Attach annexures and mark which files go in the vendor pack. Submit for approval, then confirm Send to vendor. Saving never notifies the vendor.",
       },
       {
         title: "Mark Completed",
@@ -368,7 +278,7 @@ const SECTIONS = [
           "When a PO is Issued, Acknowledged, or Delivered, click Mark Completed and confirm. This closes procurement for that RFQ. You cannot complete an RFQ that still has only a draft, pending, or ready (unsent) PO.",
       },
     ],
-    note: "Cancelled RFQs leave the live flow and are not treated as a lost evaluation. Admins can Reopen Bidding to start a new quote round (counts toward Max bid rounds), or Reopen RFQ after award to re-evaluate existing quotes without a new round — cancel any active PO first.",
+    note: "Cancelled RFQs leave the live flow and are not treated as a lost evaluation. After award, admins can Reopen RFQ to re-evaluate existing quotes — cancel any active PO first. Vendors do not submit new quotes.",
   },
   {
     key: "create",
@@ -394,17 +304,17 @@ const SECTIONS = [
       {
         title: "Set options",
         detail:
-          "Set the submission deadline (this is the only countdown vendors see), expected delivery (same calendar day as the deadline is allowed), max bid rounds, quotation revisions, clarifications, sealed/blind bidding, multi-round negotiation, technical scoring, and whether vendors see the Ranking & Results tab.",
+          "Set the submission deadline (this is the only countdown vendors see — one bidding window per RFQ), expected delivery (same calendar day as the deadline is allowed), whether vendors may revise their quote while bidding is open, sealed/blind bidding, Allow Negotiations (Active for both buyer and vendor), whether a technical bid is required, and whether vendors see the Ranking & Results tab. Rankings use quoted amount (L1 is the lowest quote).",
       },
       {
         title: "Attach documents",
         detail:
-          "Upload buyer documents (BOQ, specifications, and other required types) and define what vendors must upload with their quote.",
+          "Select each buyer document type, mark Required if you must upload it before publish, then drop the file. Then add only the document types you want vendors to submit with their quote.",
       },
       {
         title: "Save draft or publish",
         detail:
-          "Save draft to finish later (edit from All Bids while it is still Draft). Publish when the RFQ is ready, then open bidding from Bid Detail.",
+          "Save draft to finish later (edit from All Bids while it is still Draft). When the RFQ is ready, open Bid Detail and click Publish & open bidding. Vendors can quote immediately.",
       },
     ],
   },
@@ -422,12 +332,12 @@ const SECTIONS = [
       {
         title: "Open Bid Detail",
         detail:
-          "Click the RFQ to see the stepper, countdown, quotations, clarifications, evaluation, negotiations, and purchase orders in tabs.",
+          "Click the RFQ to see the stepper, countdown, quotations, evaluation, negotiations, purchase orders, and audit in tabs.",
       },
       {
         title: "Use the action that matches the step",
         detail:
-          "Publish, Open bidding, Close & Evaluate, Award L1, Award another vendor, Reopen Bidding, Reopen RFQ, Create PO / Open PO, or Mark Completed — only the valid action for the current status is shown. Viewers see the bid but cannot answer clarifications, open negotiations, or export.",
+          "Publish & open bidding, Offer a price, Award L1, Award another vendor, Reopen RFQ, Create PO / Open PO, or Mark Completed — only the valid action for the current status is shown. Viewers see the bid but cannot open negotiations or export.",
       },
       {
         title: "Edit or delete only when allowed",
@@ -437,85 +347,65 @@ const SECTIONS = [
     ],
   },
   {
-    key: "clarifications",
-    title: "Clarifications",
+    key: "negotiations",
+    title: "Negotiations",
     intro:
-      "Vendors can ask questions while the RFQ is Published or Open, if you enabled clarifications on Create Bid.",
+      "Private per-vendor threads while bidding is Open, if Allow Negotiations is Active on the RFQ. Either you or the vendor can start. After the countdown ends, threads are read-only.",
     steps: [
       {
-        title: "Read questions on Bid Detail",
+        title: "Open the Negotiations tab on Bid Detail",
         detail:
-          "Open the Clarifications tab. Answer so invited vendors can proceed. Staff and admins can answer; viewers cannot.",
+          "While the RFQ is Open, click Open negotiation, pick the vendor, and send an opening message. Staff and admins can start; viewers cannot.",
       },
       {
-        title: "Keep answers on the portal",
+        title: "Keep commercial discussion on the portal",
         detail:
-          "Do not switch to email. A shared answer may be visible to other invited vendors depending on RFQ settings.",
+          "Each thread is private. When bidding closes, open threads become read-only. Award from Bid Detail. After award, Reopen RFQ if you need to re-rank existing quotes.",
       },
     ],
   },
   {
     key: "evaluation",
-    title: "Evaluation, ranking, and award",
+    title: "Ranking and award",
     intro:
-      "After Close & Evaluate, work from the Evaluation tab on Bid Detail.",
+      "Ranks update live while the bid is open. After the deadline, they freeze so you can award L1. After award, Reopen RFQ (re-evaluation) re-ranks existing quotes without a new bidding window.",
     steps: [
       {
-        title: "Review unsealed quotes",
+        title: "Watch the live board",
         detail:
-          "Commercial amounts are hidden until Close & Evaluate so comparison is fair. After close, compare line prices and grand totals.",
+          "The Evaluation Results tab shows L ranks as quotes come in. You can offer a price or override a rank only while the bid is live. Vendors with Leaderboard Active see L and amount only — not names.",
       },
       {
-        title: "Compute and approve rankings",
+        title: "When bidding is closed",
         detail:
-          "Compute rankings from quotes and scores. Approve rankings when the order is correct. Publishing rankings to vendors is optional and only applies if the leaderboard was enabled on the RFQ.",
-      },
-      {
-        title: "Negotiate if needed",
-        detail:
-          "Open a negotiation thread with a vendor from the Negotiations tab. Keep commercial discussion on the portal, not email.",
+          "When the countdown ends, ranks freeze. Award L1. Publishing rankings to vendors is optional if the leaderboard was enabled.",
       },
       {
         title: "Award L1 or another vendor",
         detail:
-          "Award L1 confirms the top-ranked vendor with a simple confirmation. Award another vendor only if L1 is not selected — pick the vendor and give a reason. Hidden when only one vendor remains. The award and later PO use the vendor’s current-round submitted quotation.",
+          "Award L1 confirms the top-ranked vendor with a simple confirmation. Award another vendor only if L1 is not selected — pick the vendor and give a reason. Hidden when only one vendor remains. The award and later PO use the vendor’s submitted quotation.",
       },
     ],
-    note: "Procurement Admin awards, reopens, and sends POs. Staff can create and evaluate but cannot award, reopen, or send POs. Viewers are read-only.",
+    note: "Procurement Admin awards, reopens RFQ, and sends POs. Staff can create and evaluate but cannot award, reopen RFQ, or send POs. Viewers are read-only.",
   },
   {
     key: "reopen",
-    title: "Reopen Bidding and bid rounds",
+    title: "Reopen RFQ (re-evaluation)",
     intro:
-      "Round 1 starts when you first Open bidding. Each Reopen Bidding starts a new round. Previous-round quotes stay on file and are read-only.",
+      "After Award or during Purchase orders, admins can Reopen RFQ to undo the award and recalculate rankings from existing submissions. It does not open a new bidding window and vendors do not submit new quotes.",
     steps: [
       {
-        title: "Set Max bid rounds when creating the RFQ",
+        title: "When to use Reopen RFQ",
         detail:
-          "On Create Bid → Options, set Max bid rounds (including the first round and every reopen). If the cap is reached, Reopen Bidding is blocked.",
-      },
-      {
-        title: "Reopen Bidding (new round) — Admin",
-        detail:
-          "On Bid Detail, use Reopen Bidding from Closed, Evaluation, Award Recommendation, or Awarded. Enter a reason, new duration or deadline, and optionally mark BAFO (best and final offer). Vendors are notified to submit a fresh quotation for the new round. Do not use this on a Published RFQ — click Open bidding instead.",
-      },
-      {
-        title: "Work the new round like Open bidding",
-        detail:
-          "The RFQ returns to open quoting. Close & Evaluate again when the new round is in. Use the Quotations tab round filter to view Round 1 vs Round 2 (and later).",
-      },
-      {
-        title: "Compare rounds",
-        detail:
-          "Bid rounds on Bid Detail lists each round, status, dates, and reopen reason. When there are two or more rounds, round comparison shows how vendor prices moved.",
+          "Use this when you need to re-rank the same quotations — for example after correcting evaluation. Each RFQ has a single deadline and one quote per vendor. Reopen RFQ re-evaluates those quotes; it does not add extra bidding time.",
       },
       {
         title: "Reopen RFQ (re-evaluation) — Admin",
         detail:
-          "After Award or during Purchase orders, Reopen RFQ clears the award and recalculates rankings from existing submissions. It does not start a new bidding round and vendors do not submit new quotes. Cancel or reject any active purchase order first — Reopen RFQ is blocked while a live PO exists.",
+          "On Bid Detail, click Reopen RFQ after Award or during Purchase orders. Enter a reason. Rankings are recalculated from existing submissions. Cancel or reject any active purchase order first — Reopen RFQ is blocked while a live PO exists.",
       },
     ],
-    note: "Reopen Bidding = new round + new quotes. Reopen RFQ = same quotes, award undone, rankings recomputed. Open bidding is only for Published RFQs that have not started quoting yet.",
+    note: "Reopen RFQ = same quotes, award undone, rankings recomputed. Vendors are not asked for a new quote.",
   },
   {
     key: "purchase-orders",
@@ -526,7 +416,7 @@ const SECTIONS = [
       {
         title: "Create a draft from the awarded RFQ",
         detail:
-          "On Bid Detail, click Create PO (Admin). Lines and prices come from the awarded vendor’s current-round quotation. Open PO if a draft already exists. The RFQ moves to Purchase orders once the draft is created.",
+          "On Bid Detail, click Create PO (Admin). Lines and prices come from the awarded vendor’s submitted quotation. Open PO if a draft already exists. The RFQ moves to Purchase orders once the draft is created.",
       },
       {
         title: "Complete the draft before approval",
@@ -603,7 +493,7 @@ const SECTIONS = [
       {
         title: "Add a team member",
         detail:
-          "Click Add, enter name, email, job title, and permission: Procurement Admin (award, reopen, send POs), Procurement Staff (create and evaluate), or Viewer (read-only — cannot answer clarifications, open negotiation, or export).",
+          "Click Add, enter name, email, job title, and permission: Procurement Admin (award, reopen RFQ, send POs), Procurement Staff (create and evaluate), or Viewer (read-only — cannot open negotiation or export).",
       },
       {
         title: "They receive access",
@@ -721,7 +611,7 @@ export default function BuyerHelp() {
       title="Help & Guidelines"
       subtitle="Step-by-step guide to every buyer portal feature"
       backPath={BUYER_ROUTES.home}
-      intro="Start on Home. Use the first tab to see which bid features unlock at each step. Use the second tab for how-to steps on every menu item, including purchase orders, bid rounds, and Settings. Help & Guidelines stays on the bottom-left of Home."
+      intro="Start on Home. Use the first tab to see which bid features unlock at each step. Use the second tab for how-to steps on every menu item, including purchase orders, Reopen RFQ, and Settings. Help & Guidelines stays on the bottom-left of Home."
       flow={FLOW}
       sections={SECTIONS}
     />

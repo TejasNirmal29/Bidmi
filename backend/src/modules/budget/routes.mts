@@ -8,6 +8,7 @@ import { validateIdParam } from "@/modules/rfq/validation.mts";
 import { budgetController } from "./controller.mts";
 import {
   validateBudgetListQuery,
+  validateBudgetTransactionListQuery,
   validateUpsertBudget,
 } from "./validation.mts";
 
@@ -28,6 +29,13 @@ router.post(
   validateUpsertBudget,
   budgetController.create,
 );
+router.get(
+  "/budgets/transactions",
+  authenticate,
+  requireBuyer,
+  validateBudgetTransactionListQuery,
+  budgetController.transactions,
+);
 router.patch(
   "/budgets/:id",
   authenticate,
@@ -44,6 +52,13 @@ router.delete(
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   budgetController.remove,
+);
+router.get(
+  "/budgets/:id/summary",
+  authenticate,
+  requireBuyer,
+  validateIdParam,
+  budgetController.summary,
 );
 
 export default router;

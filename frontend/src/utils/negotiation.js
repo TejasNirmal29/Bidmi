@@ -81,8 +81,127 @@ export function getMessageAuthor(message, viewerRole = "buyer") {
   return viewerRole === "buyer" ? "VENDOR" : "BUYER";
 }
 
-export function nextRoundNumber(threads, vendorId) {
+/** Max private chat threads allowed per vendor on this RFQ (from API shape). */
+export function resolveNegotiationMaxThreads(rfq) {
+  if (rfq?.allowNegotiations === false) return 0;
+  if (!rfq?.isMultiRoundNegotiation) return 1;
+  const cap = Number(rfq?.negotiationMaxRounds);
+  return Number.isFinite(cap) && cap >= 2 ? cap : 1;
+}
+
+/** Map Create/Edit RFQ form field → API negotiation settings. */
+export function mapNegotiationFormToApi(form) {
+  if (form.allowNegotiations === false) {
+    return {
+      allowNegotiations: false,
+      isMultiRoundNegotiation: false,
+      negotiationMaxRounds: null,
+    };
+  }
+  const maxThreads = Math.min(
+    10,
+    Math.max(1, Number(form.negotiationMaxThreads ?? 1) || 1),
+  );
+  if (maxThreads <= 1) {
+    return {
+      allowNegotiations: true,
+      isMultiRoundNegotiation: false,
+      negotiationMaxRounds: null,
+    };
+  }
+  return {
+    allowNegotiations: true,
+    isMultiRoundNegotiation: true,
+    negotiationMaxRounds: maxThreads,
+  };
+}
+
+/** Hydrate form from saved RFQ. */
+export function negotiationMaxThreadsFromRfq(rfq) {
+  if (rfq?.allowNegotiations === false) return 1;
+  if (!rfq?.isMultiRoundNegotiation) return 1;
+  const cap = Number(rfq?.negotiationMaxRounds);
+  return Number.isFinite(cap) && cap >= 2 ? cap : 1;
+}
+
+export function formatNegotiationThreadLabel(threadNumber, maxThreads = 1) {
+  const n = Number(threadNumber) || 1;
+  if (maxThreads <= 1) return "Private chat";
+  return `Thread ${n} of ${maxThreads}`;
+}
+
+export function getNegotiationThreadSummary(
+  threads = [],
+  vendorId,
+  maxThreads = 1,
+) {
   const vendorThreads = (threads ?? []).filter((t) => t.vendorId === vendorId);
-  if (!vendorThreads.length) return 1;
-  return Math.max(...vendorThreads.map((t) => t.roundNumber ?? 1)) + 1;
+  const usedThreads = vendorThreads.length;
+  const openThread = vendorThreads.find(
+    (t) => String(t.status ?? "").toUpperCase() === "OPEN",
+  );
+  const nextThread = usedThreads + 1;
+  const cap = Math.max(1, Number(maxThreads) || 1);
+  const remaining = Math.max(0, cap - usedThreads);
+  const canStart = remaining > 0 && !openThread;
+
+  return {
+    usedThreads,
+    maxThreads: cap,
+    remaining,
+    nextThread,
+    openThread,
+    canStart,
+  };
+}
+
+/** @deprecated use getNegotiationThreadSummary */
+export function getNegotiationRoundSummary(threads, vendorId, maxRounds) {
+  const summary = getNegotiationThreadSummary(threads, vendorId, maxRounds);
+  return {
+    usedRounds: summary.usedThreads,
+    maxRounds: summary.maxThreads,
+    remaining: summary.remaining,
+    nextRound: summary.nextThread,
+    openThread: summary.openThread,
+    canStart: summary.canStart,
+  };
+}
+
+export function describeNegotiationThreadCap(summary) {
+  if (!summary) return "";
+  if (summary.maxThreads <= 1) {
+    return summary.usedThreads
+      ? "This vendor already has an open or past thread."
+      : "One private chat per vendor.";
+  }
+  if (summary.openThread) {
+    return "Close the open thread before starting another.";
+  }
+  if (!summary.canStart) {
+    return `This vendor has used all ${summary.maxThreads} allowed threads.`;
+  }
+  return `${summary.usedThreads} of ${summary.maxThreads} threads used · next is Thread ${summary.nextThread}.`;
+}
+
+/** @deprecated use describeNegotiationThreadCap */
+export function describeNegotiationRoundCap(summary) {
+  if (!summary) return "";
+  return describeNegotiationThreadCap({
+    usedThreads: summary.usedRounds,
+    maxThreads: summary.maxRounds,
+    remaining: summary.remaining,
+    nextThread: summary.nextRound,
+    openThread: summary.openThread,
+    canStart: summary.canStart,
+  });
+}
+
+/** @deprecated use resolveNegotiationMaxThreads */
+export function resolveNegotiationMaxRounds(rfq) {
+  return resolveNegotiationMaxThreads(rfq);
+}
+
+export function nextRoundNumber(threads, vendorId, maxThreads = 1) {
+  return getNegotiationThreadSummary(threads, vendorId, maxThreads).nextThread;
 }

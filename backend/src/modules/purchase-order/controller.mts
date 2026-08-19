@@ -141,6 +141,19 @@ export const purchaseOrderController = {
     );
     HttpResponse.ok(res, data, "Delivery metrics logged successfully");
   }),
+  getBudgetPreview: asyncHandler(async (req, res) => {
+    const { id } = (req.parsedParams ?? req.params) as { id: string };
+    const query = (req.parsedQuery ?? req.query) as {
+      amount?: number;
+      budgetLineId?: string;
+      department?: string;
+      category?: string;
+      year?: number;
+      month?: number;
+    };
+    const data = await purchaseOrderService.getBudgetPreview(id, actor(req), query);
+    HttpResponse.ok(res, data, "Budget preview fetched successfully");
+  }),
   addDocument: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await purchaseOrderService.addDocument(id, req.body, actor(req));

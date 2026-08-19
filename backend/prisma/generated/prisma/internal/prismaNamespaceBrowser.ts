@@ -63,14 +63,12 @@ export const ModelName = {
   RfqAttachment: 'RfqAttachment',
   RfqVendor: 'RfqVendor',
   RfqDocumentRequirement: 'RfqDocumentRequirement',
-  BidRound: 'BidRound',
   Quotation: 'Quotation',
   QuotationLine: 'QuotationLine',
   QuotationSnapshot: 'QuotationSnapshot',
   QuotationDocument: 'QuotationDocument',
   Negotiation: 'Negotiation',
   NegotiationMessage: 'NegotiationMessage',
-  Clarification: 'Clarification',
   PriceRevision: 'PriceRevision',
   BidRanking: 'BidRanking',
   BiddingTimer: 'BiddingTimer',
@@ -83,7 +81,8 @@ export const ModelName = {
   EntityCounter: 'EntityCounter',
   PlatformConfig: 'PlatformConfig',
   DepartmentBudget: 'DepartmentBudget',
-  DepartmentBudgetLine: 'DepartmentBudgetLine'
+  DepartmentBudgetLine: 'DepartmentBudgetLine',
+  BudgetTransaction: 'BudgetTransaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -267,6 +266,7 @@ export const RfqScalarFieldEnum = {
   currency: 'currency',
   deliveryLocation: 'deliveryLocation',
   description: 'description',
+  termsAndConditions: 'termsAndConditions',
   publishedAt: 'publishedAt',
   submissionDeadline: 'submissionDeadline',
   expectedDelivery: 'expectedDelivery',
@@ -275,8 +275,8 @@ export const RfqScalarFieldEnum = {
   rfqType: 'rfqType',
   vendorSelectionMode: 'vendorSelectionMode',
   allowQuotationRevisions: 'allowQuotationRevisions',
-  allowClarifications: 'allowClarifications',
   isBlindBidding: 'isBlindBidding',
+  allowNegotiations: 'allowNegotiations',
   isMultiRoundNegotiation: 'isMultiRoundNegotiation',
   negotiationMaxRounds: 'negotiationMaxRounds',
   requireTechnicalBid: 'requireTechnicalBid',
@@ -289,11 +289,11 @@ export const RfqScalarFieldEnum = {
   rankingsApprovedAt: 'rankingsApprovedAt',
   rankingsApprovedById: 'rankingsApprovedById',
   rankingsPublishedAt: 'rankingsPublishedAt',
-  technicalScoreWeight: 'technicalScoreWeight',
-  commercialScoreWeight: 'commercialScoreWeight',
-  currentBidRound: 'currentBidRound',
-  maxBidRounds: 'maxBidRounds',
   leaderboardEnabled: 'leaderboardEnabled',
+  leaderboardShowRank: 'leaderboardShowRank',
+  leaderboardShowNames: 'leaderboardShowNames',
+  leaderboardShowPrices: 'leaderboardShowPrices',
+  leaderboardOwnRankOnly: 'leaderboardOwnRankOnly',
   commercialComparisonMode: 'commercialComparisonMode',
   createdById: 'createdById',
   createdAt: 'createdAt',
@@ -356,33 +356,11 @@ export const RfqDocumentRequirementScalarFieldEnum = {
 export type RfqDocumentRequirementScalarFieldEnum = (typeof RfqDocumentRequirementScalarFieldEnum)[keyof typeof RfqDocumentRequirementScalarFieldEnum]
 
 
-export const BidRoundScalarFieldEnum = {
-  id: 'id',
-  rfqId: 'rfqId',
-  roundNumber: 'roundNumber',
-  status: 'status',
-  submissionDeadline: 'submissionDeadline',
-  openedAt: 'openedAt',
-  closedAt: 'closedAt',
-  evaluationCompletedAt: 'evaluationCompletedAt',
-  awardedVendorId: 'awardedVendorId',
-  awardedAt: 'awardedAt',
-  reopenReason: 'reopenReason',
-  reopenedByUserId: 'reopenedByUserId',
-  isBafoRound: 'isBafoRound',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BidRoundScalarFieldEnum = (typeof BidRoundScalarFieldEnum)[keyof typeof BidRoundScalarFieldEnum]
-
-
 export const QuotationScalarFieldEnum = {
   id: 'id',
   quotationCode: 'quotationCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
-  bidRoundNumber: 'bidRoundNumber',
   version: 'version',
   status: 'status',
   subtotalAmount: 'subtotalAmount',
@@ -480,27 +458,13 @@ export const NegotiationMessageScalarFieldEnum = {
 export type NegotiationMessageScalarFieldEnum = (typeof NegotiationMessageScalarFieldEnum)[keyof typeof NegotiationMessageScalarFieldEnum]
 
 
-export const ClarificationScalarFieldEnum = {
-  id: 'id',
-  rfqId: 'rfqId',
-  vendorId: 'vendorId',
-  questionText: 'questionText',
-  status: 'status',
-  answerText: 'answerText',
-  answeredAt: 'answeredAt',
-  isVisibleToAllVendors: 'isVisibleToAllVendors',
-  askedAt: 'askedAt'
-} as const
-
-export type ClarificationScalarFieldEnum = (typeof ClarificationScalarFieldEnum)[keyof typeof ClarificationScalarFieldEnum]
-
-
 export const PriceRevisionScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   requestedById: 'requestedById',
   reasonText: 'reasonText',
+  offeredAmount: 'offeredAmount',
   respondBy: 'respondBy',
   internalNote: 'internalNote',
   status: 'status',
@@ -515,16 +479,12 @@ export const BidRankingScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
-  bidRoundNumber: 'bidRoundNumber',
   rankLabel: 'rankLabel',
   rankPosition: 'rankPosition',
   quotedAmount: 'quotedAmount',
   deliveryDays: 'deliveryDays',
   warrantyMonths: 'warrantyMonths',
   evaluationNotes: 'evaluationNotes',
-  technicalScore: 'technicalScore',
-  commercialScore: 'commercialScore',
-  totalScore: 'totalScore',
   status: 'status',
   buyerRemarks: 'buyerRemarks',
   rejectionReason: 'rejectionReason',
@@ -595,6 +555,9 @@ export const PurchaseOrderScalarFieldEnum = {
   amendmentReason: 'amendmentReason',
   parentPoId: 'parentPoId',
   revisionNumber: 'revisionNumber',
+  budgetLineId: 'budgetLineId',
+  budgetCommittedAt: 'budgetCommittedAt',
+  budgetSpentAt: 'budgetSpentAt',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -693,6 +656,13 @@ export type EntityCounterScalarFieldEnum = (typeof EntityCounterScalarFieldEnum)
 export const PlatformConfigScalarFieldEnum = {
   id: 'id',
   companyName: 'companyName',
+  companyAddress: 'companyAddress',
+  companyCity: 'companyCity',
+  companyState: 'companyState',
+  companyPincode: 'companyPincode',
+  companyPhone: 'companyPhone',
+  companyGstNumber: 'companyGstNumber',
+  companyContactName: 'companyContactName',
   companyLogoUrl: 'companyLogoUrl',
   poLetterheadUrl: 'poLetterheadUrl',
   poFooterImageUrl: 'poFooterImageUrl',
@@ -742,6 +712,25 @@ export const DepartmentBudgetLineScalarFieldEnum = {
 } as const
 
 export type DepartmentBudgetLineScalarFieldEnum = (typeof DepartmentBudgetLineScalarFieldEnum)[keyof typeof DepartmentBudgetLineScalarFieldEnum]
+
+
+export const BudgetTransactionScalarFieldEnum = {
+  id: 'id',
+  budgetLineId: 'budgetLineId',
+  purchaseOrderId: 'purchaseOrderId',
+  rfqId: 'rfqId',
+  type: 'type',
+  amount: 'amount',
+  department: 'department',
+  category: 'category',
+  year: 'year',
+  month: 'month',
+  note: 'note',
+  performedByUserId: 'performedByUserId',
+  occurredAt: 'occurredAt'
+} as const
+
+export type BudgetTransactionScalarFieldEnum = (typeof BudgetTransactionScalarFieldEnum)[keyof typeof BudgetTransactionScalarFieldEnum]
 
 
 export const SortOrder = {

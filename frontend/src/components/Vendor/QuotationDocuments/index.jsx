@@ -26,7 +26,7 @@ export default function QuotationDocuments({
   );
 
   const sections = useMemo(() => {
-    if (rfq?.requireTechnicalBid && docConfig.technicalTypes.length > 0) {
+    if (docConfig.technicalTypes.length > 0 && docConfig.requiredTechnical.length > 0) {
       return [
         {
           key: "technical",
@@ -53,7 +53,7 @@ export default function QuotationDocuments({
         allowCustomTypes: true,
       },
     ];
-  }, [rfq?.requireTechnicalBid, docConfig]);
+  }, [docConfig]);
 
   const { valid, missing } = validateDocuments(
     commercialDocs,

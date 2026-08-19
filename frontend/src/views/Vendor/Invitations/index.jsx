@@ -16,7 +16,6 @@ import { RfqCountdowns } from "@components/common/DeadlineCountdown";
 import {
   EvaluationStatusTag,
   RankMedalTag,
-  formatScore,
 } from "@utils/evaluation/display";
 
 const { Text } = Typography;
@@ -120,13 +119,6 @@ export default function VendorInvitations() {
         render: (status) => <StatusBadge status={status} />,
       },
       {
-        title: "Round",
-        dataIndex: "currentBidRound",
-        key: "currentBidRound",
-        width: 80,
-        render: (round) => (round != null ? `R${round}` : "R1"),
-      },
-      {
         title: "Rank",
         key: "rank",
         width: 120,
@@ -167,15 +159,14 @@ export default function VendorInvitations() {
         },
       },
       {
-        title: "Score",
-        key: "score",
+        title: "Rank",
+        key: "rank",
         width: 80,
         render: (_, record) =>
           record.leaderboardEnabled === false
             ? "—"
-            : record.evaluationTotalScore != null
-              ? formatScore(record.evaluationTotalScore)
-              : "—",
+            : record.evaluationRankLabel ??
+              (record.evaluationRank != null ? `L${record.evaluationRank}` : "—"),
       },
       {
         title: "Your Quote",

@@ -45,6 +45,13 @@ export type PlatformConfigSumAggregateOutputType = {
 export type PlatformConfigMinAggregateOutputType = {
   id: number | null
   companyName: string | null
+  companyAddress: string | null
+  companyCity: string | null
+  companyState: string | null
+  companyPincode: string | null
+  companyPhone: string | null
+  companyGstNumber: string | null
+  companyContactName: string | null
   companyLogoUrl: string | null
   poLetterheadUrl: string | null
   poFooterImageUrl: string | null
@@ -68,6 +75,13 @@ export type PlatformConfigMinAggregateOutputType = {
 export type PlatformConfigMaxAggregateOutputType = {
   id: number | null
   companyName: string | null
+  companyAddress: string | null
+  companyCity: string | null
+  companyState: string | null
+  companyPincode: string | null
+  companyPhone: string | null
+  companyGstNumber: string | null
+  companyContactName: string | null
   companyLogoUrl: string | null
   poLetterheadUrl: string | null
   poFooterImageUrl: string | null
@@ -91,6 +105,13 @@ export type PlatformConfigMaxAggregateOutputType = {
 export type PlatformConfigCountAggregateOutputType = {
   id: number
   companyName: number
+  companyAddress: number
+  companyCity: number
+  companyState: number
+  companyPincode: number
+  companyPhone: number
+  companyGstNumber: number
+  companyContactName: number
   companyLogoUrl: number
   poLetterheadUrl: number
   poFooterImageUrl: number
@@ -135,6 +156,13 @@ export type PlatformConfigSumAggregateInputType = {
 export type PlatformConfigMinAggregateInputType = {
   id?: true
   companyName?: true
+  companyAddress?: true
+  companyCity?: true
+  companyState?: true
+  companyPincode?: true
+  companyPhone?: true
+  companyGstNumber?: true
+  companyContactName?: true
   companyLogoUrl?: true
   poLetterheadUrl?: true
   poFooterImageUrl?: true
@@ -158,6 +186,13 @@ export type PlatformConfigMinAggregateInputType = {
 export type PlatformConfigMaxAggregateInputType = {
   id?: true
   companyName?: true
+  companyAddress?: true
+  companyCity?: true
+  companyState?: true
+  companyPincode?: true
+  companyPhone?: true
+  companyGstNumber?: true
+  companyContactName?: true
   companyLogoUrl?: true
   poLetterheadUrl?: true
   poFooterImageUrl?: true
@@ -181,6 +216,13 @@ export type PlatformConfigMaxAggregateInputType = {
 export type PlatformConfigCountAggregateInputType = {
   id?: true
   companyName?: true
+  companyAddress?: true
+  companyCity?: true
+  companyState?: true
+  companyPincode?: true
+  companyPhone?: true
+  companyGstNumber?: true
+  companyContactName?: true
   companyLogoUrl?: true
   poLetterheadUrl?: true
   poFooterImageUrl?: true
@@ -294,6 +336,13 @@ export type PlatformConfigGroupByArgs<ExtArgs extends runtime.Types.Extensions.I
 export type PlatformConfigGroupByOutputType = {
   id: number
   companyName: string
+  companyAddress: string | null
+  companyCity: string | null
+  companyState: string | null
+  companyPincode: string | null
+  companyPhone: string | null
+  companyGstNumber: string | null
+  companyContactName: string | null
   companyLogoUrl: string | null
   poLetterheadUrl: string | null
   poFooterImageUrl: string | null
@@ -343,6 +392,13 @@ export type PlatformConfigWhereInput = {
   NOT?: Prisma.PlatformConfigWhereInput | Prisma.PlatformConfigWhereInput[]
   id?: Prisma.IntFilter<"PlatformConfig"> | number
   companyName?: Prisma.StringFilter<"PlatformConfig"> | string
+  companyAddress?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyCity?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyState?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyPincode?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyPhone?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyGstNumber?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyContactName?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   companyLogoUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   poLetterheadUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   poFooterImageUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
@@ -369,6 +425,13 @@ export type PlatformConfigWhereInput = {
 export type PlatformConfigOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyAddress?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyCity?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyState?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyPincode?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyPhone?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyGstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyContactName?: Prisma.SortOrderInput | Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -398,6 +461,13 @@ export type PlatformConfigWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.PlatformConfigWhereInput[]
   NOT?: Prisma.PlatformConfigWhereInput | Prisma.PlatformConfigWhereInput[]
   companyName?: Prisma.StringFilter<"PlatformConfig"> | string
+  companyAddress?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyCity?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyState?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyPincode?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyPhone?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyGstNumber?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
+  companyContactName?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   companyLogoUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   poLetterheadUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
   poFooterImageUrl?: Prisma.StringNullableFilter<"PlatformConfig"> | string | null
@@ -424,6 +494,13 @@ export type PlatformConfigWhereUniqueInput = Prisma.AtLeast<{
 export type PlatformConfigOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyAddress?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyCity?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyState?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyPincode?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyPhone?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyGstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  companyContactName?: Prisma.SortOrderInput | Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -458,6 +535,13 @@ export type PlatformConfigScalarWhereWithAggregatesInput = {
   NOT?: Prisma.PlatformConfigScalarWhereWithAggregatesInput | Prisma.PlatformConfigScalarWhereWithAggregatesInput[]
   id?: Prisma.IntWithAggregatesFilter<"PlatformConfig"> | number
   companyName?: Prisma.StringWithAggregatesFilter<"PlatformConfig"> | string
+  companyAddress?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  companyCity?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  companyState?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  companyPincode?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  companyPhone?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  companyGstNumber?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
+  companyContactName?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
   companyLogoUrl?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
   poLetterheadUrl?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
   poFooterImageUrl?: Prisma.StringNullableWithAggregatesFilter<"PlatformConfig"> | string | null
@@ -484,6 +568,13 @@ export type PlatformConfigScalarWhereWithAggregatesInput = {
 export type PlatformConfigCreateInput = {
   id?: number
   companyName?: string
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -510,6 +601,13 @@ export type PlatformConfigCreateInput = {
 export type PlatformConfigUncheckedCreateInput = {
   id?: number
   companyName?: string
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -536,6 +634,13 @@ export type PlatformConfigUncheckedCreateInput = {
 export type PlatformConfigUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -562,6 +667,13 @@ export type PlatformConfigUpdateInput = {
 export type PlatformConfigUncheckedUpdateInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -588,6 +700,13 @@ export type PlatformConfigUncheckedUpdateInput = {
 export type PlatformConfigCreateManyInput = {
   id?: number
   companyName?: string
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -614,6 +733,13 @@ export type PlatformConfigCreateManyInput = {
 export type PlatformConfigUpdateManyMutationInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -640,6 +766,13 @@ export type PlatformConfigUpdateManyMutationInput = {
 export type PlatformConfigUncheckedUpdateManyInput = {
   id?: Prisma.IntFieldUpdateOperationsInput | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -666,6 +799,13 @@ export type PlatformConfigUncheckedUpdateManyInput = {
 export type PlatformConfigCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyAddress?: Prisma.SortOrder
+  companyCity?: Prisma.SortOrder
+  companyState?: Prisma.SortOrder
+  companyPincode?: Prisma.SortOrder
+  companyPhone?: Prisma.SortOrder
+  companyGstNumber?: Prisma.SortOrder
+  companyContactName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrder
@@ -700,6 +840,13 @@ export type PlatformConfigAvgOrderByAggregateInput = {
 export type PlatformConfigMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyAddress?: Prisma.SortOrder
+  companyCity?: Prisma.SortOrder
+  companyState?: Prisma.SortOrder
+  companyPincode?: Prisma.SortOrder
+  companyPhone?: Prisma.SortOrder
+  companyGstNumber?: Prisma.SortOrder
+  companyContactName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrder
@@ -723,6 +870,13 @@ export type PlatformConfigMaxOrderByAggregateInput = {
 export type PlatformConfigMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyAddress?: Prisma.SortOrder
+  companyCity?: Prisma.SortOrder
+  companyState?: Prisma.SortOrder
+  companyPincode?: Prisma.SortOrder
+  companyPhone?: Prisma.SortOrder
+  companyGstNumber?: Prisma.SortOrder
+  companyContactName?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrder
@@ -774,6 +928,13 @@ export type PlatformConfigUpdatedepartmentsInput = {
 export type PlatformConfigSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   companyName?: boolean
+  companyAddress?: boolean
+  companyCity?: boolean
+  companyState?: boolean
+  companyPincode?: boolean
+  companyPhone?: boolean
+  companyGstNumber?: boolean
+  companyContactName?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -800,6 +961,13 @@ export type PlatformConfigSelect<ExtArgs extends runtime.Types.Extensions.Intern
 export type PlatformConfigSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   companyName?: boolean
+  companyAddress?: boolean
+  companyCity?: boolean
+  companyState?: boolean
+  companyPincode?: boolean
+  companyPhone?: boolean
+  companyGstNumber?: boolean
+  companyContactName?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -826,6 +994,13 @@ export type PlatformConfigSelectCreateManyAndReturn<ExtArgs extends runtime.Type
 export type PlatformConfigSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   companyName?: boolean
+  companyAddress?: boolean
+  companyCity?: boolean
+  companyState?: boolean
+  companyPincode?: boolean
+  companyPhone?: boolean
+  companyGstNumber?: boolean
+  companyContactName?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -852,6 +1027,13 @@ export type PlatformConfigSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
 export type PlatformConfigSelectScalar = {
   id?: boolean
   companyName?: boolean
+  companyAddress?: boolean
+  companyCity?: boolean
+  companyState?: boolean
+  companyPincode?: boolean
+  companyPhone?: boolean
+  companyGstNumber?: boolean
+  companyContactName?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -875,7 +1057,7 @@ export type PlatformConfigSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "updatedAt", ExtArgs["result"]["platformConfig"]>
+export type PlatformConfigOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "companyName" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "updatedAt", ExtArgs["result"]["platformConfig"]>
 
 export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PlatformConfig"
@@ -883,6 +1065,13 @@ export type $PlatformConfigPayload<ExtArgs extends runtime.Types.Extensions.Inte
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: number
     companyName: string
+    companyAddress: string | null
+    companyCity: string | null
+    companyState: string | null
+    companyPincode: string | null
+    companyPhone: string | null
+    companyGstNumber: string | null
+    companyContactName: string | null
     companyLogoUrl: string | null
     poLetterheadUrl: string | null
     poFooterImageUrl: string | null
@@ -1338,6 +1527,13 @@ export interface Prisma__PlatformConfigClient<T, Null = never, ExtArgs extends r
 export interface PlatformConfigFieldRefs {
   readonly id: Prisma.FieldRef<"PlatformConfig", 'Int'>
   readonly companyName: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyAddress: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyCity: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyState: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyPincode: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyPhone: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyGstNumber: Prisma.FieldRef<"PlatformConfig", 'String'>
+  readonly companyContactName: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly companyLogoUrl: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly poLetterheadUrl: Prisma.FieldRef<"PlatformConfig", 'String'>
   readonly poFooterImageUrl: Prisma.FieldRef<"PlatformConfig", 'String'>

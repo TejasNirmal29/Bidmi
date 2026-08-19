@@ -49,14 +49,54 @@ function shippingFrom(input: PoAddressInput) {
   };
 }
 
+export type PoAddressDefaults = {
+  companyName?: string | null;
+  companyAddress?: string | null;
+  companyCity?: string | null;
+  companyState?: string | null;
+  companyPincode?: string | null;
+  companyPhone?: string | null;
+  companyGstNumber?: string | null;
+  companyContactName?: string | null;
+  deliveryLocation?: string | null;
+};
+
+function pickDefault(
+  inputValue: string | null | undefined,
+  defaultValue: string | null | undefined,
+) {
+  return emptyToUndef(inputValue) ?? emptyToUndef(defaultValue) ?? undefined;
+}
+
 export function resolvePoAddresses(
   input: PoAddressInput,
-  defaults?: { companyName?: string | null; deliveryLocation?: string | null },
+  defaults?: PoAddressDefaults,
 ) {
   const billing = billingFrom({
     ...input,
-    billingCompanyName:
-      input.billingCompanyName ?? defaults?.companyName ?? undefined,
+    billingCompanyName: pickDefault(
+      input.billingCompanyName,
+      defaults?.companyName,
+    ),
+    billingAddress: pickDefault(
+      input.billingAddress,
+      defaults?.companyAddress,
+    ),
+    billingCity: pickDefault(input.billingCity, defaults?.companyCity),
+    billingState: pickDefault(input.billingState, defaults?.companyState),
+    billingPincode: pickDefault(
+      input.billingPincode,
+      defaults?.companyPincode,
+    ),
+    billingPhone: pickDefault(input.billingPhone, defaults?.companyPhone),
+    billingGstNumber: pickDefault(
+      input.billingGstNumber,
+      defaults?.companyGstNumber,
+    ),
+    billingContactName: pickDefault(
+      input.billingContactName,
+      defaults?.companyContactName,
+    ),
   });
 
   const hasDelivery = Boolean(emptyToUndef(defaults?.deliveryLocation));
@@ -81,10 +121,15 @@ export function resolvePoAddresses(
 
   const shipping = shippingFrom({
     ...input,
-    shippingAddress:
-      input.shippingAddress ?? defaults?.deliveryLocation ?? undefined,
+    shippingAddress: pickDefault(
+      input.shippingAddress,
+      defaults?.deliveryLocation,
+    ),
     shippingCompanyName:
-      input.shippingCompanyName ?? billing.billingCompanyName,
+      pickDefault(
+        input.shippingCompanyName,
+        billing.billingCompanyName,
+      ),
   });
 
   return {

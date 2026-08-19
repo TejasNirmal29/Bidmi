@@ -152,11 +152,6 @@ export default function VendorPurchaseOrderDetail() {
       render: (value) => formatCurrency(value, currency),
     },
     {
-      title: "Disc %",
-      dataIndex: "discountPercent",
-      key: "discountPercent",
-    },
-    {
       title: "Line total",
       dataIndex: "lineTotal",
       key: "lineTotal",

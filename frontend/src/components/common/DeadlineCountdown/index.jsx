@@ -3,6 +3,7 @@ import useSharedNow from "@hooks/useSharedNow";
 import { formatDateTime } from "@utils/buyer/format";
 import {
   getBiddingEndsAt,
+  isBiddingWindowOpen,
   pad2,
   remainingTone,
   splitRemaining,
@@ -102,7 +103,7 @@ function RfqCountdownsInner({ rfq, variant = "banner" }) {
   const biddingEnds = getBiddingEndsAt(rfq);
   if (!biddingEnds) return variant === "inline" ? "—" : null;
 
-  const isOpen = String(rfq.status ?? "") === "OPEN";
+  const isOpen = isBiddingWindowOpen(rfq);
   const endedLabel = rfq.status === "PUBLISHED" ? "Not open yet" : "Closed";
 
   return (

@@ -30,6 +30,7 @@ export const RFQ_CATEGORIES = [
 export const CURRENCIES = ["INR", "USD", "EUR", "GBP"] as const;
 
 export const TIMER_UNITS = [
+  { value: "MINUTES", label: "Minutes" },
   { value: "HOURS", label: "Hours" },
   { value: "DAYS", label: "Days" },
 ] as const;

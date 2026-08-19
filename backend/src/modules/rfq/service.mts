@@ -23,7 +23,6 @@ import {
   resolveBlindBidding,
   sanitizeRfqForBuyer,
   sanitizeRfqForVendor,
-  pickSubmittedQuotationForVendor,
   validateCreateRfqModes,
   vendorCanAccessRfq,
 } from "@/modules/shared/lib/rfq-visibility.mts";
@@ -32,22 +31,26 @@ import { prisma } from "@/lib/prisma.mts";
 import { RFQ_DETAIL_SELECT } from "@/modules/shared/prisma/selects.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
-import { bidRoundRepository } from "./bid-round.repository.mts";
-import {
-  buildRoundComparison,
-  syncBidRoundForRfqStatus,
-} from "./bid-round-analytics.mts";
 import { rfqRepository } from "./repository.mts";
+import { negotiationRepository } from "@/modules/negotiation/repository.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { assertCategoryForDepartment } from "@/modules/shared/lib/rfq-lists.mts";
 import {
+  canCancelRfq,
+  canDeleteRfq,
+  canEditRfq,
   canReopenBidding,
   canReopenRfq,
 } from "@/modules/shared/lib/rfq-workflow.mts";
 import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
+import { sanitizeRichText } from "@/modules/shared/lib/html-sanitize.mts";
 import {
-  addTimerDuration,
+  hasNegotiationFieldUpdate,
+  normalizeNegotiationSettings,
+} from "@/modules/shared/lib/negotiation-rounds.mts";
+import {
   hoursUntilDeadline,
+  isRfqBiddingWindowExpired,
 } from "@/modules/shared/lib/bidding-timer.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
 import {
@@ -59,7 +62,6 @@ import type {
   CreateRfqDtoType,
   UpdateRfqDtoType,
   RfqListQueryDtoType,
-  ReopenBiddingDtoType,
   ReopenRfqDtoType,
   AwardRfqDtoType,
   CancelRfqDtoType,
@@ -133,6 +135,16 @@ class RfqService {
       );
     }
 
+    let negotiationSettings: ReturnType<typeof normalizeNegotiationSettings>;
+    try {
+      negotiationSettings = normalizeNegotiationSettings(dto);
+    } catch (err) {
+      throw new AppError(
+        err instanceof Error ? err.message : "Invalid negotiation settings",
+        400,
+      );
+    }
+
     try {
       validateCreateRfqModes({
         rfqType: dto.rfqType,
@@ -181,18 +193,32 @@ class RfqService {
       currency: dto.currency,
       deliveryLocation: dto.deliveryLocation,
       description: dto.description,
+      termsAndConditions: sanitizeRichText(dto.termsAndConditions),
       submissionDeadline: dto.submissionDeadline,
       expectedDelivery: dto.expectedDelivery,
       allowQuotationRevisions: dto.allowQuotationRevisions,
-      allowClarifications: dto.allowClarifications,
       isBlindBidding,
-      isMultiRoundNegotiation: dto.isMultiRoundNegotiation,
-      negotiationMaxRounds: dto.negotiationMaxRounds,
-      requireTechnicalBid: dto.requireTechnicalBid,
-      technicalScoreWeight: dto.technicalScoreWeight,
-      commercialScoreWeight: dto.commercialScoreWeight,
-      maxBidRounds: dto.maxBidRounds,
+      allowNegotiations: negotiationSettings.allowNegotiations,
+      isMultiRoundNegotiation: negotiationSettings.isMultiRoundNegotiation,
+      negotiationMaxRounds: negotiationSettings.negotiationMaxRounds,
+      requireTechnicalBid: false,
       leaderboardEnabled: dto.leaderboardEnabled ?? true,
+      leaderboardShowRank:
+        dto.leaderboardEnabled === false
+          ? true
+          : dto.leaderboardShowRank !== false,
+      leaderboardShowNames:
+        dto.leaderboardEnabled === false
+          ? false
+          : dto.leaderboardShowNames === true,
+      leaderboardShowPrices:
+        dto.leaderboardEnabled === false
+          ? true
+          : dto.leaderboardShowPrices !== false,
+      leaderboardOwnRankOnly:
+        dto.leaderboardEnabled === false
+          ? false
+          : dto.leaderboardOwnRankOnly === true,
       commercialComparisonMode: dto.commercialComparisonMode,
       rfqType: dto.rfqType,
       vendorSelectionMode: dto.vendorSelectionMode,
@@ -242,13 +268,23 @@ class RfqService {
     );
     const isComparisonModeOnly =
       dtoKeys.length === 1 && dtoKeys[0] === "commercialComparisonMode";
-
-    if (
-      isComparisonModeOnly &&
+    const comparisonEditable =
       evaluationStatuses.includes(
         rfq.status as (typeof evaluationStatuses)[number],
-      )
-    ) {
+      ) ||
+      rfq.status === "OPEN" ||
+      rfq.status === "CLOSED";
+
+    if (isComparisonModeOnly && comparisonEditable) {
+      const hasSubmittedOrRevisedQuotes = (rfq.quotations ?? []).some(
+        (q) => ["SUBMITTED", "REVISED"].includes(String(q.status ?? "")),
+      );
+      if (hasSubmittedOrRevisedQuotes) {
+        throw new AppError(
+          "Commercial comparison mode cannot be changed after vendors have submitted or revised quotations.",
+          400,
+        );
+      }
       if (rfq.rankingsPublishedAt) {
         throw new AppError(
           "Commercial comparison mode cannot be changed after rankings are published",
@@ -271,8 +307,11 @@ class RfqService {
       return updated;
     }
 
-    if (rfq.status !== "DRAFT") {
-      throw new AppError("RFQ can only be edited in DRAFT status", 400);
+    if (!canEditRfq(rfq.status)) {
+      throw new AppError(
+        "RFQ can only be edited in DRAFT or CANCELLED status",
+        400,
+      );
     }
     if (
       actor.buyerPermission === "PROCUREMENT_STAFF" &&
@@ -317,7 +356,29 @@ class RfqService {
       );
     }
 
-    const updated = await rfqRepository.update(id, dto);
+    let negotiationPatch: Partial<ReturnType<typeof normalizeNegotiationSettings>> =
+      {};
+    if (hasNegotiationFieldUpdate(dto)) {
+      try {
+        negotiationPatch = normalizeNegotiationSettings(dto, rfq);
+      } catch (err) {
+        throw new AppError(
+          err instanceof Error ? err.message : "Invalid negotiation settings",
+          400,
+        );
+      }
+    }
+
+    const updated = await rfqRepository.update(id, {
+      ...dto,
+      ...negotiationPatch,
+      ...(rfq.status === "CANCELLED" ? { status: "DRAFT" as const } : {}),
+      termsAndConditions:
+        dto.termsAndConditions === undefined
+          ? undefined
+          : sanitizeRichText(dto.termsAndConditions) ?? null,
+      requireTechnicalBid: false,
+    });
 
     auditFire({
       entityType: "Rfq",
@@ -341,7 +402,7 @@ class RfqService {
     if (rfq.status !== "DRAFT") {
       throw new AppError("Only DRAFT RFQs can be published", 400);
     }
-    assertRfqTransition(rfq.status, "PUBLISHED", "publish");
+    assertRfqTransition(rfq.status, "OPEN", "publish");
     if (!rfq.lineItems.length) {
       throw new AppError("Add at least one line item before publishing", 400);
     }
@@ -365,28 +426,40 @@ class RfqService {
       );
     }
 
-    const updated = await rfqRepository.publish(id);
-    await bidRoundRepository.ensureInitialRound(id, updated.publishedAt ?? new Date());
+    const deadline = rfq.submissionDeadline
+      ? new Date(rfq.submissionDeadline)
+      : null;
+    if (!deadline || deadline.getTime() <= Date.now()) {
+      throw new AppError(
+        "Set a submission deadline in the future before publishing",
+        400,
+      );
+    }
 
-    activityFire(id, "RFQ Published", actor.name);
+    const hours = hoursUntilDeadline(deadline);
+    const updated = await rfqRepository.publishAndOpen(id, {
+      durationValue: hours,
+      durationUnit: "HOURS",
+    });
+
+    activityFire(id, "RFQ published — bidding open", actor.name);
     auditFire({
       entityType: "Rfq",
       entityId: id,
       action: "Rfq.Published",
       performedByUserId: actor.sub,
       rfqId: id,
-      description: `${rfq.rfqCode} published`,
+      description: `${rfq.rfqCode} published and opened for bidding`,
       ipAddress: ip,
     });
 
-    // Notify invited vendors
     const vendorUserIds = await vendorMemberRepository.findUserIdsByVendorIds(
       rfq.invitedVendors.map((iv) => iv.vendorId),
     );
 
     notifyFire(vendorUserIds, {
-      title: "New RFQ Invitation",
-      bodyText: `You have been invited to bid on ${rfq.rfqCode}: ${rfq.title}`,
+      title: "Bidding is open",
+      bodyText: `You have been invited to bid on ${rfq.rfqCode}: ${rfq.title}. You can submit a quotation now.`,
       actionUrl: `/vendor/bids/${id}`,
     });
 
@@ -450,79 +523,6 @@ class RfqService {
     return updated;
   }
 
-  async reopenBidding(
-    id: string,
-    dto: ReopenBiddingDtoType,
-    actor: JWTPayload,
-    ip?: string,
-  ) {
-    assertBuyerCanAward(actor);
-    const rfq = await rfqRepository.findById(id);
-    if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!canReopenBidding(rfq.status)) {
-      throw new AppError(
-        "Bidding can only be reopened from evaluation, closed, awarded, or published stages",
-        400,
-      );
-    }
-
-    const nextRound = (rfq.currentBidRound ?? 1) + 1;
-    if (rfq.maxBidRounds && nextRound > rfq.maxBidRounds) {
-      throw new AppError(
-        `Maximum bid rounds (${rfq.maxBidRounds}) reached for this RFQ`,
-        400,
-      );
-    }
-
-    await rfqRepository.startNewBidRound(id, {
-      durationValue: dto.durationValue,
-      durationUnit: dto.durationUnit,
-      nextRound,
-      reason: dto.reason,
-      reopenedByUserId: actor.sub,
-      submissionDeadline:
-        dto.submissionDeadline ??
-        addTimerDuration(new Date(), dto.durationValue, dto.durationUnit),
-      isBafoRound: dto.isBafoRound ?? false,
-    });
-
-    const updated = await rfqRepository.findById(id);
-    if (!updated) throw new AppError("RFQ not found", 404);
-
-    const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
-    const vendorUserIds =
-      await vendorMemberRepository.findUserIdsByVendorIds(vendorIds);
-    notifyFire(vendorUserIds, {
-      title: `Bid Round ${nextRound} opened`,
-      bodyText: `${rfq.rfqCode} — submit a new quotation for round ${nextRound}`,
-      actionUrl: `/vendor/bids/${id}`,
-    });
-
-    activityFire(
-      id,
-      `Bid Round ${nextRound} opened (${dto.durationValue} ${dto.durationUnit.toLowerCase()})`,
-      actor.name,
-      dto.reason,
-    );
-    auditFire({
-      entityType: "Rfq",
-      entityId: id,
-      action: AUDIT.RFQ_BIDDING_REOPENED,
-      performedByUserId: actor.sub,
-      rfqId: id,
-      description: dto.reason ?? `Bid round ${nextRound} opened`,
-      changePayload: {
-        roundNumber: nextRound,
-        durationValue: dto.durationValue,
-        durationUnit: dto.durationUnit,
-      },
-      ipAddress: ip,
-    });
-
-    emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_UPDATED);
-    return updated;
-  }
-
   async reopenRfq(
     id: string,
     dto: ReopenRfqDtoType,
@@ -532,9 +532,70 @@ class RfqService {
     assertBuyerCanAward(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
+
+    const biddingExpired = isRfqBiddingWindowExpired(rfq);
+    const reopenBidding =
+      rfq.status === "CLOSED" || (rfq.status === "OPEN" && biddingExpired);
+
+    if (reopenBidding) {
+      if (!canReopenBidding(rfq.status)) {
+        throw new AppError("This RFQ cannot be reopened for bidding", 400);
+      }
+      if (!dto.submissionDeadline) {
+        throw new AppError(
+          "Set a new submission deadline to reopen bidding",
+          400,
+        );
+      }
+      const deadline = new Date(dto.submissionDeadline);
+      if (deadline.getTime() <= Date.now()) {
+        throw new AppError(
+          "New submission deadline must be in the future",
+          400,
+        );
+      }
+      assertRfqTransition(rfq.status === "OPEN" ? "CLOSED" : rfq.status, "OPEN", "reopen bidding");
+
+      const hours = hoursUntilDeadline(deadline);
+      const updated = await rfqRepository.reopenBidding(id, {
+        submissionDeadline: deadline,
+        durationValue: hours,
+        durationUnit: "HOURS",
+      });
+
+      activityFire(id, "Bidding reopened", actor.name, dto.reason);
+      auditFire({
+        entityType: "Rfq",
+        entityId: id,
+        action: "Rfq.BiddingReopened",
+        performedByUserId: actor.sub,
+        rfqId: id,
+        description: dto.reason,
+        changePayload: {
+          previousStatus: rfq.status,
+          submissionDeadline: deadline.toISOString(),
+        },
+        ipAddress: ip,
+      });
+
+      const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
+      if (vendorIds.length) {
+        const vendorUserIds =
+          await vendorMemberRepository.findUserIdsByVendorIds(vendorIds);
+        notifyFire(vendorUserIds, {
+          title: "Bidding reopened",
+          bodyText: `${rfq.rfqCode} is open again. Submit or revise your quotation before the new deadline.`,
+          actionUrl: `/vendor/bids/${id}`,
+        });
+      }
+
+      emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_UPDATED);
+      return sanitizeRfqForBuyer(updated);
+    }
+
     if (!canReopenRfq(rfq.status)) {
       throw new AppError(
-        "Reopen RFQ is only allowed after evaluation or award",
+        "Reopen RFQ is only allowed after bidding closes, evaluation, or award",
         400,
       );
     }
@@ -566,27 +627,12 @@ class RfqService {
       description: dto.reason,
       changePayload: {
         previousStatus: rfq.status,
-        roundNumber: rfq.currentBidRound ?? 1,
       },
       ipAddress: ip,
     });
 
     emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_UPDATED);
     return sanitizeRfqForBuyer(updated);
-  }
-
-  async listBidRounds(id: string, actor: JWTPayload) {
-    assertBuyer(actor);
-    const rfq = await rfqRepository.findById(id);
-    if (!rfq) throw new AppError("RFQ not found", 404);
-    return rfqRepository.listBidRounds(id);
-  }
-
-  async compareBidRounds(id: string, actor: JWTPayload) {
-    assertBuyer(actor);
-    const rfq = await rfqRepository.findById(id);
-    if (!rfq) throw new AppError("RFQ not found", 404);
-    return buildRoundComparison(id);
   }
 
   async completeRfq(id: string, actor: JWTPayload, ip?: string) {
@@ -644,11 +690,11 @@ class RfqService {
 
     const updated = await rfqRepository.close(id);
     await rfqRepository.closeTimer(id);
-    await syncBidRoundForRfqStatus(
-      id,
-      rfq.currentBidRound ?? 1,
-      "CLOSED",
-    );
+    await negotiationRepository.closeOpenByRfq(id);
+    await prisma.priceRevision.updateMany({
+      where: { rfqId: id, status: "PENDING" },
+      data: { status: "EXPIRED" },
+    });
 
     const vendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
     if (vendorIds.length) {
@@ -693,18 +739,17 @@ class RfqService {
     await Promise.all([
       rfqRepository.moveToEvaluation(id),
       rfqRepository.closeTimer(id),
+      negotiationRepository.closeOpenByRfq(id),
+      prisma.priceRevision.updateMany({
+        where: { rfqId: id, status: "PENDING" },
+        data: { status: "EXPIRED" },
+      }),
     ]);
 
     if (rfq.status === "OPEN") {
       activityFire(id, "Bidding closed", actor.name);
       activityFire(id, "Commercial envelope unsealed", actor.name);
     }
-
-    await syncBidRoundForRfqStatus(
-      id,
-      rfq.currentBidRound ?? 1,
-      "EVALUATION",
-    );
 
     await bidRankingService.recalculateSilently(id, actor);
 
@@ -737,11 +782,31 @@ class RfqService {
     ip?: string,
   ) {
     assertBuyerCanAward(actor);
-    const rfq = await rfqRepository.findById(id);
+    let rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!["EVALUATION", "AWARD_RECOMMENDATION", "FINAL_EVALUATION", "RE_EVALUATION"].includes(rfq.status)) {
+
+    if (rfq.status === "OPEN" && isRfqBiddingWindowExpired(rfq)) {
+      assertRfqTransition(rfq.status, "CLOSED", "close bidding");
+      await rfqRepository.close(id);
+      await rfqRepository.closeTimer(id);
+      await negotiationRepository.closeOpenByRfq(id);
+      await prisma.priceRevision.updateMany({
+        where: { rfqId: id, status: "PENDING" },
+        data: { status: "EXPIRED" },
+      });
+      rfq = { ...rfq, status: "CLOSED" };
+    }
+
+    const awardable = [
+      "CLOSED",
+      "EVALUATION",
+      "AWARD_RECOMMENDATION",
+      "FINAL_EVALUATION",
+      "RE_EVALUATION",
+    ];
+    if (!awardable.includes(rfq.status)) {
       throw new AppError(
-        `RFQ must be in evaluation to be awarded (current status: ${rfq.status})`,
+        `RFQ must be closed to be awarded (current status: ${rfq.status})`,
         400,
       );
     }
@@ -753,10 +818,10 @@ class RfqService {
     if (!isInvited)
       throw new AppError("Vendor is not invited to this RFQ", 400);
 
-    const awardedQuotation = pickSubmittedQuotationForVendor(
-      rfq.quotations,
-      dto.vendorId,
-      rfq.currentBidRound,
+    const awardedQuotation = rfq.quotations.find(
+      (q) =>
+        q.vendorId === dto.vendorId &&
+        (q.status === "SUBMITTED" || q.status === "REVISED"),
     );
     if (!awardedQuotation) {
       throw new AppError("Selected vendor has not submitted a quotation", 400);
@@ -786,13 +851,6 @@ class RfqService {
       where: { rfqId: id, status: "PENDING" },
       data: { status: "EXPIRED", respondedAt: new Date() },
     });
-
-    await syncBidRoundForRfqStatus(
-      id,
-      rfq.currentBidRound ?? 1,
-      "AWARDED",
-      { awardedVendorId: dto.vendorId },
-    );
 
     activityFire(
       id,
@@ -853,10 +911,27 @@ class RfqService {
     assertAdmin(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (rfq.status === "CLOSED" || rfq.status === "CANCELLED") {
-      throw new AppError("RFQ is already closed or cancelled", 400);
+    if (rfq.status === "CANCELLED") {
+      throw new AppError("RFQ is already cancelled", 400);
+    }
+    if (!canCancelRfq(rfq.status)) {
+      throw new AppError("This RFQ cannot be cancelled", 400);
     }
     assertRfqTransition(rfq.status, "CANCELLED", "cancel");
+
+    const activePo = await prisma.purchaseOrder.findFirst({
+      where: {
+        rfqId: id,
+        status: { notIn: ["CANCELLED", "SUPERSEDED"] },
+      },
+      select: { poCode: true, status: true },
+    });
+    if (activePo) {
+      throw new AppError(
+        `Cancel purchase order ${activePo.poCode} (${activePo.status}) before cancelling this RFQ`,
+        409,
+      );
+    }
 
     const updated = await rfqRepository.cancel(id);
 
@@ -892,15 +967,9 @@ class RfqService {
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
 
-    const deletableStatuses = new Set([
-      "DRAFT",
-      "OPEN",
-      "CLOSED",
-      "CANCELLED",
-    ]);
-    if (!deletableStatuses.has(rfq.status)) {
+    if (!canDeleteRfq(rfq.status)) {
       throw new AppError(
-        "Only DRAFT, OPEN, CLOSED, or CANCELLED RFQs can be permanently deleted.",
+        "Only DRAFT or CANCELLED RFQs can be permanently deleted.",
         400,
       );
     }
@@ -991,7 +1060,7 @@ class RfqService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (["AWARDED", "CLOSED", "CANCELLED"].includes(rfq.status)) {
+    if (!canEditRfq(rfq.status)) {
       throw new AppError("Cannot add attachments to a completed RFQ", 400);
     }
     return rfqRepository.addAttachment(id, { ...dto, uploadedById: actor.sub });
@@ -1005,9 +1074,9 @@ class RfqService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (rfq.status !== "DRAFT") {
+    if (!canEditRfq(rfq.status)) {
       throw new AppError(
-        "Attachments can only be deleted from DRAFT RFQs",
+        "Attachments can only be deleted from editable RFQs",
         400,
       );
     }

@@ -1,4 +1,5 @@
 import { minLineWarrantyMonths } from "@utils/vendor/format";
+import { resolveCommercialComparisonConfig } from "@utils/rfq/commercial-comparison";
 
 export function parseRankOrder(rankLabel) {
   const match = /^L(\d+)$/i.exec(String(rankLabel ?? "").trim());
@@ -14,14 +15,51 @@ export function sortRankingRows(rows = []) {
   });
 }
 
-export function buildRankingRowsFromQuotations(quotations = [], existingNotes = {}) {
+export function comparableCommercialAmount(quote, mode = "GRAND_TOTAL") {
+  const grandTotal = Number(quote.grandTotal) || 0;
+  const sub = Number(quote.subtotalAmount) || 0;
+  const freightTotal = (quote.lines ?? []).reduce(
+    (sum, line) => sum + (Number(line.freightAmount) || 0),
+    0,
+  );
+  const { mode: resolvedMode } = resolveCommercialComparisonConfig(mode);
+
+  if (resolvedMode === "EX_GST_EXCLUDING_FREIGHT") {
+    return Math.round(sub);
+  }
+  if (resolvedMode === "INCL_GST_EXCLUDING_FREIGHT") {
+    return Math.round(grandTotal - freightTotal);
+  }
+  if (resolvedMode === "LANDED_COST") {
+    return Math.round(sub + freightTotal);
+  }
+  return Math.round(grandTotal);
+}
+
+/** One submitted quote per vendor (single bidding window). */
+export function quotePerVendor(quotations = []) {
   const submitted = (quotations ?? []).filter((q) =>
     ["SUBMITTED", "REVISED"].includes(q.status),
   );
+  const byVendor = new Map();
+  for (const quote of submitted) {
+    if (!byVendor.has(quote.vendorId)) {
+      byVendor.set(quote.vendorId, quote);
+    }
+  }
+  return [...byVendor.values()];
+}
 
-  const sorted = [...submitted].sort((a, b) => {
-    const priceA = Number(a.grandTotal) || Number.POSITIVE_INFINITY;
-    const priceB = Number(b.grandTotal) || Number.POSITIVE_INFINITY;
+export function buildRankingRowsFromQuotations(
+  quotations = [],
+  existingNotes = {},
+  comparisonMode = "GRAND_TOTAL",
+) {
+  const vendorQuotes = quotePerVendor(quotations);
+
+  const sorted = [...vendorQuotes].sort((a, b) => {
+    const priceA = comparableCommercialAmount(a, comparisonMode) || Number.POSITIVE_INFINITY;
+    const priceB = comparableCommercialAmount(b, comparisonMode) || Number.POSITIVE_INFINITY;
     if (priceA !== priceB) return priceA - priceB;
 
     const delA = Number(a.deliveryLeadDays) || Number.POSITIVE_INFINITY;
@@ -38,10 +76,24 @@ export function buildRankingRowsFromQuotations(quotations = [], existingNotes = 
     vendorId: q.vendorId,
     vendorName: q.vendor?.tradingName ?? q.vendorId,
     rankLabel: `L${index + 1}`,
-    quotedAmount: Number(q.grandTotal) || 0,
+    quotedAmount: comparableCommercialAmount(q, comparisonMode),
     deliveryDays: q.deliveryLeadDays ?? undefined,
     warrantyMonths: minLineWarrantyMonths(q),
     evaluationNotes: existingNotes[q.vendorId] ?? "",
+    exGstTotal: Number(q.subtotalAmount) || 0,
+    freightTotal: (q.lines ?? []).reduce(
+      (sum, line) => sum + (Number(line.freightAmount) || 0),
+      0,
+    ),
+    gstTotal: Math.max(
+      0,
+      Number(q.grandTotal) -
+        (Number(q.subtotalAmount) || 0) -
+        (q.lines ?? []).reduce(
+          (sum, line) => sum + (Number(line.freightAmount) || 0),
+          0,
+        ),
+    ),
   }));
 }
 
@@ -82,6 +134,13 @@ export function mapSavedRankingsToRows(rankings = []) {
       deliveryDays: r.deliveryDays,
       warrantyMonths: r.warrantyMonths,
       evaluationNotes: r.evaluationNotes ?? "",
+      buyerRemarks: r.buyerRemarks ?? "",
+      status: r.status ?? null,
+      rejectionReason: r.rejectionReason ?? "",
+      disqualifyReason: r.disqualifyReason ?? "",
+      exGstTotal: Number(r.exGstTotal) || 0,
+      freightTotal: Number(r.freightTotal) || 0,
+      gstTotal: Number(r.gstTotal) || 0,
     })),
   );
 }

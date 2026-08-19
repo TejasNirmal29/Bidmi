@@ -59,6 +59,59 @@ function buildMonthlyTrend(
     .map(([key, value]) => ({ name: monthLabel(key), value: Math.round(value) }));
 }
 
+type SpendTransactionRow = {
+  amount: import("@/modules/shared/lib/decimalish.mts").Decimalish;
+  occurredAt: Date;
+  department?: string | null;
+  category?: string | null;
+  rfqId?: string | null;
+  purchaseOrderId?: string | null;
+  purchaseOrder?: {
+    vendor?: { tradingName?: string | null } | null;
+    rfq?: { category?: string | null; requestingDept?: string | null } | null;
+  } | null;
+  rfq?: {
+    category?: string | null;
+    requestingDept?: string | null;
+    awardedVendor?: { tradingName?: string | null } | null;
+  } | null;
+};
+
+function sumLedgerSpend(transactions: SpendTransactionRow[]) {
+  return transactions.reduce((sum, tx) => sum + toNumber(tx.amount), 0);
+}
+
+function spendByRfqMap(transactions: SpendTransactionRow[]) {
+  const map = new Map<string, number>();
+  for (const tx of transactions) {
+    if (!tx.rfqId) continue;
+    map.set(tx.rfqId, (map.get(tx.rfqId) ?? 0) + toNumber(tx.amount));
+  }
+  return map;
+}
+
+function spendByPoMap(transactions: SpendTransactionRow[]) {
+  const map = new Map<string, number>();
+  for (const tx of transactions) {
+    if (!tx.purchaseOrderId) continue;
+    map.set(
+      tx.purchaseOrderId,
+      (map.get(tx.purchaseOrderId) ?? 0) + toNumber(tx.amount),
+    );
+  }
+  return map;
+}
+
+function poSpendAmount(
+  po: { id?: string; netPayableAmount: import("@/modules/shared/lib/decimalish.mts").Decimalish },
+  ledgerByPo: Map<string, number>,
+) {
+  if (po.id && ledgerByPo.has(po.id)) {
+    return ledgerByPo.get(po.id)!;
+  }
+  return toNumber(po.netPayableAmount);
+}
+
 function buildPeriodBreakdown<T extends { date?: Date | string | null }>(
   items: T[],
   keyFn: (date: Date | string) => string,
@@ -118,10 +171,14 @@ function buildPeriodBreakdown<T extends { date?: Date | string | null }>(
 class ReportsService {
   async getBuyerReport(params: ReportQueryDtoType, actor: JWTPayload) {
     assertBuyer(actor);
-    const { rfqs, vendors, auditLogs, negotiations, purchaseOrders } =
+    const { rfqs, vendors, auditLogs, negotiations, purchaseOrders, spendTransactions } =
       await reportsRepository.fetchBuyerDataset(params);
 
     const rfqRows = rfqs as BuyerRfqRow[];
+    const ledgerSpendTotal = sumLedgerSpend(spendTransactions);
+    const ledgerByRfq = spendByRfqMap(spendTransactions);
+    const ledgerByPo = spendByPoMap(spendTransactions);
+    const hasLedgerSpend = ledgerSpendTotal > 0;
     const awardedRfqs = rfqRows.filter((r) =>
       ["AWARDED", "CONTRACTING", "COMPLETED"].includes(r.status),
     );
@@ -140,10 +197,12 @@ class ReportsService {
       (sum, r) => sum + toNumber(r.awardedAmount),
       0,
     );
-    const poSpend = countablePos.reduce(
-      (sum, po) => sum + toNumber(po.netPayableAmount),
-      0,
-    );
+    const poSpend = hasLedgerSpend
+      ? ledgerSpendTotal
+      : countablePos.reduce(
+          (sum, po) => sum + toNumber(po.netPayableAmount),
+          0,
+        );
 
     const savingsItems = awardedRfqs
       .filter((r) => toNumber(r.awardedAmount) > 0)
@@ -198,11 +257,18 @@ class ReportsService {
 
     const spendItems = awardedRfqs
       .map((r) => {
+        const ledgerSpend = ledgerByRfq.get(r.id) ?? 0;
         const poTotal = (r.purchaseOrders ?? [])
           .filter((po) => isCountablePo(po.status))
           .reduce((sum, po) => sum + toNumber(po.netPayableAmount), 0);
-        const spend = poTotal > 0 ? poTotal : toNumber(r.awardedAmount);
+        const spend =
+          ledgerSpend > 0
+            ? ledgerSpend
+            : poTotal > 0
+              ? poTotal
+              : toNumber(r.awardedAmount);
         const poDate = (r.purchaseOrders ?? []).find((po) => po.issuedAt)?.issuedAt;
+        const ledgerDate = spendTransactions.find((tx) => tx.rfqId === r.id)?.occurredAt;
         return {
           rfqId: r.id,
           rfqCode: r.rfqCode,
@@ -214,7 +280,7 @@ class ReportsService {
           spend,
           awardedAmount: toNumber(r.awardedAmount),
           awardedAt: r.awardedAt,
-          date: r.awardedAt ?? poDate ?? r.createdAt,
+          date: ledgerDate ?? r.awardedAt ?? poDate ?? r.createdAt,
         };
       })
       .filter((row) => row.spend > 0);
@@ -273,8 +339,6 @@ class ReportsService {
         lost: number;
         rankSum: number;
         rankCount: number;
-        scoreSum: number;
-        scoreCount: number;
         awardedValue: number;
         responseTimes: number[];
       }
@@ -297,8 +361,6 @@ class ReportsService {
             lost: 0,
             rankSum: 0,
             rankCount: 0,
-            scoreSum: 0,
-            scoreCount: 0,
             awardedValue: 0,
             responseTimes: [],
           };
@@ -333,10 +395,6 @@ class ReportsService {
           stat.rankSum += rank.rankPosition;
           stat.rankCount += 1;
         }
-        if (rank.totalScore != null) {
-          stat.scoreSum += toNumber(rank.totalScore);
-          stat.scoreCount += 1;
-        }
       }
     }
 
@@ -360,10 +418,6 @@ class ReportsService {
         v.rankCount > 0
           ? Math.round((v.rankSum / v.rankCount) * 10) / 10
           : null,
-      averageScore:
-        v.scoreCount > 0
-          ? Math.round((v.scoreSum / v.scoreCount) * 10) / 10
-          : null,
       averageResponseHours:
         v.responseTimes.length > 0 ? Math.round(average(v.responseTimes)) : null,
       totalAwardedValue: Math.round(v.awardedValue),
@@ -374,8 +428,8 @@ class ReportsService {
     );
     const topPerformers = topN(
       [...vendorPerformance]
-        .filter((v) => v.averageScore != null)
-        .sort((a, b) => (b.averageScore ?? 0) - (a.averageScore ?? 0)),
+        .filter((v) => v.averageRanking != null)
+        .sort((a, b) => (a.averageRanking ?? 99) - (b.averageRanking ?? 99)),
     );
     const mostResponsive = topN(
       [...vendorPerformance]
@@ -422,8 +476,8 @@ class ReportsService {
       savingsGenerated: Math.round(b.savings),
     }));
 
-    const reopenedRfqs = rfqRows.filter(
-      (r) => r.currentBidRound > 1 || r._count.bidRounds > 1 || r.status === "RE_EVALUATION",
+    const reEvaluationRfqs = rfqRows.filter(
+      (r) => r.status === "RE_EVALUATION",
     );
 
     const agingRfqs = rfqRows
@@ -504,12 +558,11 @@ class ReportsService {
           ),
           (r) => r.status,
         ),
-        reopenedReport: reopenedRfqs.map((r) => ({
+        reopenedReport: reEvaluationRfqs.map((r) => ({
           rfqId: r.id,
           rfqCode: r.rfqCode,
           title: r.title,
           status: r.status,
-          bidRound: r.currentBidRound,
         })),
         cancelledReport: cancelledRfqs.map((r) => ({
           rfqId: r.id,
@@ -633,49 +686,16 @@ class ReportsService {
         ),
       },
       spend: {
-        byVendor: countablePos.length
+        byVendor: hasLedgerSpend
           ? bucketSum(
-              countablePos,
-              (po) => po.vendor?.tradingName ?? "Unknown",
-              (po) => toNumber(po.netPayableAmount),
+              spendTransactions,
+              (tx) =>
+                tx.purchaseOrder?.vendor?.tradingName ??
+                tx.rfq?.awardedVendor?.tradingName ??
+                "Unknown",
+              (tx) => toNumber(tx.amount),
             )
-          : bucketSum(
-              awardedRfqs,
-              (r) => r.awardedVendor?.tradingName ?? "Unassigned",
-              (r) => toNumber(r.awardedAmount),
-            ),
-        byCategory: countablePos.length
-          ? bucketSum(
-              countablePos,
-              (po) => po.rfq?.category ?? "Unknown",
-              (po) => toNumber(po.netPayableAmount),
-            )
-          : bucketSum(
-              awardedRfqs,
-              (r) => r.category,
-              (r) => toNumber(r.awardedAmount),
-            ),
-        byDepartment: countablePos.length
-          ? bucketSum(
-              countablePos,
-              (po) => po.rfq?.requestingDept ?? "Unknown",
-              (po) => toNumber(po.netPayableAmount),
-            )
-          : bucketSum(
-              awardedRfqs,
-              (r) => r.requestingDept,
-              (r) => toNumber(r.awardedAmount),
-            ),
-        byLocation: bucketSum(
-          awardedRfqs,
-          (r) => r.deliveryLocation ?? "Unspecified",
-          (r) => toNumber(r.awardedAmount),
-        ),
-        byMonth: spendByMonth,
-        byYear: spendByYear,
-        byRfq: spendItems,
-        topVendors: topN(
-          countablePos.length
+          : countablePos.length
             ? bucketSum(
                 countablePos,
                 (po) => po.vendor?.tradingName ?? "Unknown",
@@ -686,6 +706,77 @@ class ReportsService {
                 (r) => r.awardedVendor?.tradingName ?? "Unassigned",
                 (r) => toNumber(r.awardedAmount),
               ),
+        byCategory: hasLedgerSpend
+          ? bucketSum(
+              spendTransactions,
+              (tx) =>
+                tx.category ??
+                tx.purchaseOrder?.rfq?.category ??
+                tx.rfq?.category ??
+                "Unknown",
+              (tx) => toNumber(tx.amount),
+            )
+          : countablePos.length
+            ? bucketSum(
+                countablePos,
+                (po) => po.rfq?.category ?? "Unknown",
+                (po) => toNumber(po.netPayableAmount),
+              )
+            : bucketSum(
+                awardedRfqs,
+                (r) => r.category,
+                (r) => toNumber(r.awardedAmount),
+              ),
+        byDepartment: hasLedgerSpend
+          ? bucketSum(
+              spendTransactions,
+              (tx) =>
+                tx.department ??
+                tx.purchaseOrder?.rfq?.requestingDept ??
+                tx.rfq?.requestingDept ??
+                "Unknown",
+              (tx) => toNumber(tx.amount),
+            )
+          : countablePos.length
+            ? bucketSum(
+                countablePos,
+                (po) => po.rfq?.requestingDept ?? "Unknown",
+                (po) => toNumber(po.netPayableAmount),
+              )
+            : bucketSum(
+                awardedRfqs,
+                (r) => r.requestingDept,
+                (r) => toNumber(r.awardedAmount),
+              ),
+        byLocation: bucketSum(
+          awardedRfqs,
+          (r) => r.deliveryLocation ?? "Unspecified",
+          (r) => toNumber(r.awardedAmount),
+        ),
+        byMonth: spendByMonth,
+        byYear: spendByYear,
+        byRfq: spendItems,
+        topVendors: topN(
+          hasLedgerSpend
+            ? bucketSum(
+                spendTransactions,
+                (tx) =>
+                  tx.purchaseOrder?.vendor?.tradingName ??
+                  tx.rfq?.awardedVendor?.tradingName ??
+                  "Unknown",
+                (tx) => toNumber(tx.amount),
+              )
+            : countablePos.length
+              ? bucketSum(
+                  countablePos,
+                  (po) => po.vendor?.tradingName ?? "Unknown",
+                  (po) => toNumber(po.netPayableAmount),
+                )
+              : bucketSum(
+                  awardedRfqs,
+                  (r) => r.awardedVendor?.tradingName ?? "Unassigned",
+                  (r) => toNumber(r.awardedAmount),
+                ),
         ),
         topCategories: topN(
           bucketSum(awardedRfqs, (r) => r.category, (r) => toNumber(r.awardedAmount)),
@@ -700,7 +791,7 @@ class ReportsService {
       },
       compliance: {
         auditTrailCount: auditLogs.length,
-        reopenedCount: reopenedRfqs.length,
+        reopenedCount: reEvaluationRfqs.length,
         approvalPendingCount: rfqRows.filter((r) => rfqNeedsDecision(r)).length,
         recentAudit: topN(
           auditLogs.map((log) => ({
@@ -713,10 +804,9 @@ class ReportsService {
           })),
           30,
         ),
-        reopenedRfqs: reopenedRfqs.map((r) => ({
+        reopenedRfqs: reEvaluationRfqs.map((r) => ({
           rfqCode: r.rfqCode,
           title: r.title,
-          bidRound: r.currentBidRound,
         })),
       },
       team: {
@@ -746,7 +836,7 @@ class ReportsService {
   async getVendorReport(params: ReportQueryDtoType, actor: JWTPayload) {
     assertVendor(actor);
     const vendorId = actor.vendorId!;
-    const { invitations, quotations, rankings, purchaseOrders, negotiations } =
+    const { invitations, quotations, rankings, purchaseOrders, negotiations, spendTransactions } =
       await reportsRepository.fetchVendorDataset(vendorId, params);
 
     const rfqRows = invitations.map((inv) => ({
@@ -775,17 +865,19 @@ class ReportsService {
       0,
     );
     const countablePos = purchaseOrders.filter((po) => isCountablePo(po.status));
-    const poValue = countablePos.reduce(
-      (sum, po) => sum + toNumber(po.netPayableAmount),
-      0,
-    );
+    const ledgerSpendTotal = sumLedgerSpend(spendTransactions);
+    const ledgerByPo = spendByPoMap(spendTransactions);
+    const hasLedgerSpend = ledgerSpendTotal > 0;
+    const poValue = hasLedgerSpend
+      ? ledgerSpendTotal
+      : countablePos.reduce(
+          (sum, po) => sum + toNumber(po.netPayableAmount),
+          0,
+        );
 
     const rankValues = publicRankings
       .map((r) => r.rankPosition)
       .filter((v): v is number => v != null);
-    const scoreValues = publicRankings
-      .map((r) => toNumber(r.totalScore))
-      .filter((v) => v > 0);
 
     const responseHours = invitations
       .map((inv) => {
@@ -835,10 +927,6 @@ class ReportsService {
             rankValues.length > 0
               ? Math.round(average(rankValues) * 10) / 10
               : null,
-          averageScore:
-            scoreValues.length > 0
-              ? Math.round(average(scoreValues) * 10) / 10
-              : null,
           avgResponseHours:
             responseHours.length > 0
               ? Math.round(average(responseHours))
@@ -876,10 +964,6 @@ class ReportsService {
             rankValues.length > 0
               ? Math.round(average(rankValues) * 10) / 10
               : null,
-          averageScore:
-            scoreValues.length > 0
-              ? Math.round(average(scoreValues) * 10) / 10
-              : null,
         },
         awardHistory: topN(
           won.map((r) => ({
@@ -900,7 +984,6 @@ class ReportsService {
             title: r.rfq.title,
             rank: r.rankPosition,
             rankLabel: r.rankLabel,
-            totalScore: toNumber(r.totalScore),
             status: r.status,
             publishedAt: r.publishedAt,
           })),
@@ -943,38 +1026,52 @@ class ReportsService {
         ),
       },
       spend: {
-        byCategory: bucketSum(
-          (countablePos.length
-            ? countablePos.map((po) => ({
-                category: po.rfq?.category ?? "Unknown",
-                amount: toNumber(po.netPayableAmount),
-              }))
-            : won.map((r) => ({
-                category: r.rfq.category,
-                amount: toNumber(r.rfq.awardedAmount),
-              }))),
-          (item) => item.category,
-          (item) => item.amount,
-        ),
+        byCategory: hasLedgerSpend
+          ? bucketSum(
+              spendTransactions,
+              (tx) =>
+                tx.category ??
+                tx.purchaseOrder?.rfq?.category ??
+                "Unknown",
+              (tx) => toNumber(tx.amount),
+            )
+          : bucketSum(
+              (countablePos.length
+                ? countablePos.map((po) => ({
+                    category: po.rfq?.category ?? "Unknown",
+                    amount: toNumber(po.netPayableAmount),
+                  }))
+                : won.map((r) => ({
+                    category: r.rfq.category,
+                    amount: toNumber(r.rfq.awardedAmount),
+                  }))),
+              (item) => item.category,
+              (item) => item.amount,
+            ),
         byMonth: buildMonthlyTrend(
-          countablePos.length
-            ? countablePos
-                .filter((po) => po.issuedAt)
-                .map((po) => ({
-                  date: po.issuedAt!,
-                  value: toNumber(po.netPayableAmount),
-                }))
-            : won
-                .filter((r) => r.rfq.awardedAt)
-                .map((r) => ({
-                  date: r.rfq.awardedAt!,
-                  value: toNumber(r.rfq.awardedAmount),
-                })),
+          hasLedgerSpend
+            ? spendTransactions.map((tx) => ({
+                date: tx.occurredAt,
+                value: toNumber(tx.amount),
+              }))
+            : countablePos.length
+              ? countablePos
+                  .filter((po) => po.issuedAt)
+                  .map((po) => ({
+                    date: po.issuedAt!,
+                    value: toNumber(po.netPayableAmount),
+                  }))
+              : won
+                  .filter((r) => r.rfq.awardedAt)
+                  .map((r) => ({
+                    date: r.rfq.awardedAt!,
+                    value: toNumber(r.rfq.awardedAmount),
+                  })),
         ),
         purchaseOrders: topN(
           countablePos.map((po) => ({
             poCode: po.poCode,
-            amount: toNumber(po.netPayableAmount),
+            amount: poSpendAmount(po, ledgerByPo),
             status: po.status,
             rfqCode: po.rfq?.rfqCode ?? "—",
             issuedAt: po.issuedAt,

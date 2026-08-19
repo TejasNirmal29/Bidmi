@@ -37,37 +37,17 @@ export const rfqController = {
   publishRfq: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await rfqService.publishRfq(id, actor(req), req.ip);
-    HttpResponse.ok(res, data, "RFQ published successfully");
+    HttpResponse.ok(res, data, "RFQ published — bidding is open");
   }),
   openBidding: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await rfqService.openBidding(id, actor(req), req.ip);
     HttpResponse.ok(res, data, "Bidding opened successfully");
   }),
-  reopenBidding: asyncHandler(async (req, res) => {
-    const { id } = (req.parsedParams ?? req.params) as { id: string };
-    const data = await rfqService.reopenBidding(
-      id,
-      req.body,
-      actor(req),
-      req.ip,
-    );
-    HttpResponse.ok(res, data, "Bidding reopened successfully");
-  }),
   reopenRfq: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };
     const data = await rfqService.reopenRfq(id, req.body, actor(req), req.ip);
     HttpResponse.ok(res, data, "RFQ reopened for re-evaluation");
-  }),
-  listBidRounds: asyncHandler(async (req, res) => {
-    const { id } = (req.parsedParams ?? req.params) as { id: string };
-    const data = await rfqService.listBidRounds(id, actor(req));
-    HttpResponse.ok(res, data, "Bid rounds fetched successfully");
-  }),
-  compareBidRounds: asyncHandler(async (req, res) => {
-    const { id } = (req.parsedParams ?? req.params) as { id: string };
-    const data = await rfqService.compareBidRounds(id, actor(req));
-    HttpResponse.ok(res, data, "Bid round comparison fetched successfully");
   }),
   completeRfq: asyncHandler(async (req, res) => {
     const { id } = (req.parsedParams ?? req.params) as { id: string };

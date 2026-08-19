@@ -1,6 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Empty, Flex, Select, Space, Tag } from "antd";
+import {
+  Button,
+  Card,
+  Empty,
+  Flex,
+  Progress,
+  Select,
+  Space,
+  Tag,
+  Typography,
+} from "antd";
 import {
   DeleteOutlined,
   EditOutlined,
@@ -17,6 +27,7 @@ import { formatCurrency } from "@utils/buyer/format";
 import {
   budgetYearOptions,
   groupBudgetsByDepartmentYear,
+  utilizationColor,
 } from "@utils/buyer/budget";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
@@ -24,6 +35,8 @@ import {
   useDeleteBudgetMutation,
   useListBudgetsQuery,
 } from "@redux/features/bid/bidApi";
+
+const { Text } = Typography;
 
 export default function BuyerBudgets() {
   const navigate = useNavigate();
@@ -100,6 +113,31 @@ export default function BuyerBudgets() {
         dataIndex: "totalAmount",
         key: "totalAmount",
         render: (value, record) => formatCurrency(value, record.currency || "INR"),
+      },
+      {
+        title: "Utilization",
+        key: "utilization",
+        width: 160,
+        render: (_, record) => {
+          if (!record.utilization) return <Text type="secondary">—</Text>;
+          const pct = Number(record.utilization.utilizationPercent ?? 0);
+          const color = utilizationColor(pct);
+          return (
+            <Flex align="center" gap={8}>
+              <Progress
+                percent={Math.min(pct, 100)}
+                showInfo={false}
+                size={["80px", 6]}
+                strokeColor={color}
+                trailColor="#f0f0f0"
+                style={{ margin: 0 }}
+              />
+              <Text style={{ fontSize: 12, color, fontWeight: 600, whiteSpace: "nowrap" }}>
+                {pct}%
+              </Text>
+            </Flex>
+          );
+        },
       },
       {
         title: "Actions",

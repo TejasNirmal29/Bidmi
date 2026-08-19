@@ -209,6 +209,8 @@ export type DepartmentBudgetLineWhereInput = {
   category?: Prisma.StringFilter<"DepartmentBudgetLine"> | string
   amount?: Prisma.DecimalFilter<"DepartmentBudgetLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   budget?: Prisma.XOR<Prisma.DepartmentBudgetScalarRelationFilter, Prisma.DepartmentBudgetWhereInput>
+  purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
+  transactions?: Prisma.BudgetTransactionListRelationFilter
 }
 
 export type DepartmentBudgetLineOrderByWithRelationInput = {
@@ -217,6 +219,8 @@ export type DepartmentBudgetLineOrderByWithRelationInput = {
   category?: Prisma.SortOrder
   amount?: Prisma.SortOrder
   budget?: Prisma.DepartmentBudgetOrderByWithRelationInput
+  purchaseOrders?: Prisma.PurchaseOrderOrderByRelationAggregateInput
+  transactions?: Prisma.BudgetTransactionOrderByRelationAggregateInput
 }
 
 export type DepartmentBudgetLineWhereUniqueInput = Prisma.AtLeast<{
@@ -229,6 +233,8 @@ export type DepartmentBudgetLineWhereUniqueInput = Prisma.AtLeast<{
   category?: Prisma.StringFilter<"DepartmentBudgetLine"> | string
   amount?: Prisma.DecimalFilter<"DepartmentBudgetLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   budget?: Prisma.XOR<Prisma.DepartmentBudgetScalarRelationFilter, Prisma.DepartmentBudgetWhereInput>
+  purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
+  transactions?: Prisma.BudgetTransactionListRelationFilter
 }, "id" | "budgetId_category">
 
 export type DepartmentBudgetLineOrderByWithAggregationInput = {
@@ -258,6 +264,8 @@ export type DepartmentBudgetLineCreateInput = {
   category: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
   budget: Prisma.DepartmentBudgetCreateNestedOneWithoutLinesInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutBudgetLineInput
+  transactions?: Prisma.BudgetTransactionCreateNestedManyWithoutBudgetLineInput
 }
 
 export type DepartmentBudgetLineUncheckedCreateInput = {
@@ -265,6 +273,8 @@ export type DepartmentBudgetLineUncheckedCreateInput = {
   budgetId: string
   category: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutBudgetLineInput
+  transactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutBudgetLineInput
 }
 
 export type DepartmentBudgetLineUpdateInput = {
@@ -272,6 +282,8 @@ export type DepartmentBudgetLineUpdateInput = {
   category?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   budget?: Prisma.DepartmentBudgetUpdateOneRequiredWithoutLinesNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutBudgetLineNestedInput
+  transactions?: Prisma.BudgetTransactionUpdateManyWithoutBudgetLineNestedInput
 }
 
 export type DepartmentBudgetLineUncheckedUpdateInput = {
@@ -279,6 +291,8 @@ export type DepartmentBudgetLineUncheckedUpdateInput = {
   budgetId?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutBudgetLineNestedInput
+  transactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutBudgetLineNestedInput
 }
 
 export type DepartmentBudgetLineCreateManyInput = {
@@ -299,6 +313,11 @@ export type DepartmentBudgetLineUncheckedUpdateManyInput = {
   budgetId?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
+export type DepartmentBudgetLineNullableScalarRelationFilter = {
+  is?: Prisma.DepartmentBudgetLineWhereInput | null
+  isNot?: Prisma.DepartmentBudgetLineWhereInput | null
 }
 
 export type DepartmentBudgetLineListRelationFilter = {
@@ -345,6 +364,27 @@ export type DepartmentBudgetLineSumOrderByAggregateInput = {
   amount?: Prisma.SortOrder
 }
 
+export type DepartmentBudgetLineScalarRelationFilter = {
+  is?: Prisma.DepartmentBudgetLineWhereInput
+  isNot?: Prisma.DepartmentBudgetLineWhereInput
+}
+
+export type DepartmentBudgetLineCreateNestedOneWithoutPurchaseOrdersInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutPurchaseOrdersInput>
+  connectOrCreate?: Prisma.DepartmentBudgetLineCreateOrConnectWithoutPurchaseOrdersInput
+  connect?: Prisma.DepartmentBudgetLineWhereUniqueInput
+}
+
+export type DepartmentBudgetLineUpdateOneWithoutPurchaseOrdersNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutPurchaseOrdersInput>
+  connectOrCreate?: Prisma.DepartmentBudgetLineCreateOrConnectWithoutPurchaseOrdersInput
+  upsert?: Prisma.DepartmentBudgetLineUpsertWithoutPurchaseOrdersInput
+  disconnect?: Prisma.DepartmentBudgetLineWhereInput | boolean
+  delete?: Prisma.DepartmentBudgetLineWhereInput | boolean
+  connect?: Prisma.DepartmentBudgetLineWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentBudgetLineUpdateToOneWithWhereWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUpdateWithoutPurchaseOrdersInput>, Prisma.DepartmentBudgetLineUncheckedUpdateWithoutPurchaseOrdersInput>
+}
+
 export type DepartmentBudgetLineCreateNestedManyWithoutBudgetInput = {
   create?: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutBudgetInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutBudgetInput> | Prisma.DepartmentBudgetLineCreateWithoutBudgetInput[] | Prisma.DepartmentBudgetLineUncheckedCreateWithoutBudgetInput[]
   connectOrCreate?: Prisma.DepartmentBudgetLineCreateOrConnectWithoutBudgetInput | Prisma.DepartmentBudgetLineCreateOrConnectWithoutBudgetInput[]
@@ -387,16 +427,82 @@ export type DepartmentBudgetLineUncheckedUpdateManyWithoutBudgetNestedInput = {
   deleteMany?: Prisma.DepartmentBudgetLineScalarWhereInput | Prisma.DepartmentBudgetLineScalarWhereInput[]
 }
 
+export type DepartmentBudgetLineCreateNestedOneWithoutTransactionsInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutTransactionsInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutTransactionsInput>
+  connectOrCreate?: Prisma.DepartmentBudgetLineCreateOrConnectWithoutTransactionsInput
+  connect?: Prisma.DepartmentBudgetLineWhereUniqueInput
+}
+
+export type DepartmentBudgetLineUpdateOneRequiredWithoutTransactionsNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutTransactionsInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutTransactionsInput>
+  connectOrCreate?: Prisma.DepartmentBudgetLineCreateOrConnectWithoutTransactionsInput
+  upsert?: Prisma.DepartmentBudgetLineUpsertWithoutTransactionsInput
+  connect?: Prisma.DepartmentBudgetLineWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentBudgetLineUpdateToOneWithWhereWithoutTransactionsInput, Prisma.DepartmentBudgetLineUpdateWithoutTransactionsInput>, Prisma.DepartmentBudgetLineUncheckedUpdateWithoutTransactionsInput>
+}
+
+export type DepartmentBudgetLineCreateWithoutPurchaseOrdersInput = {
+  id?: string
+  category: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  budget: Prisma.DepartmentBudgetCreateNestedOneWithoutLinesInput
+  transactions?: Prisma.BudgetTransactionCreateNestedManyWithoutBudgetLineInput
+}
+
+export type DepartmentBudgetLineUncheckedCreateWithoutPurchaseOrdersInput = {
+  id?: string
+  budgetId: string
+  category: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  transactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutBudgetLineInput
+}
+
+export type DepartmentBudgetLineCreateOrConnectWithoutPurchaseOrdersInput = {
+  where: Prisma.DepartmentBudgetLineWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutPurchaseOrdersInput>
+}
+
+export type DepartmentBudgetLineUpsertWithoutPurchaseOrdersInput = {
+  update: Prisma.XOR<Prisma.DepartmentBudgetLineUpdateWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUncheckedUpdateWithoutPurchaseOrdersInput>
+  create: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutPurchaseOrdersInput>
+  where?: Prisma.DepartmentBudgetLineWhereInput
+}
+
+export type DepartmentBudgetLineUpdateToOneWithWhereWithoutPurchaseOrdersInput = {
+  where?: Prisma.DepartmentBudgetLineWhereInput
+  data: Prisma.XOR<Prisma.DepartmentBudgetLineUpdateWithoutPurchaseOrdersInput, Prisma.DepartmentBudgetLineUncheckedUpdateWithoutPurchaseOrdersInput>
+}
+
+export type DepartmentBudgetLineUpdateWithoutPurchaseOrdersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  budget?: Prisma.DepartmentBudgetUpdateOneRequiredWithoutLinesNestedInput
+  transactions?: Prisma.BudgetTransactionUpdateManyWithoutBudgetLineNestedInput
+}
+
+export type DepartmentBudgetLineUncheckedUpdateWithoutPurchaseOrdersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  budgetId?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  transactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutBudgetLineNestedInput
+}
+
 export type DepartmentBudgetLineCreateWithoutBudgetInput = {
   id?: string
   category: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutBudgetLineInput
+  transactions?: Prisma.BudgetTransactionCreateNestedManyWithoutBudgetLineInput
 }
 
 export type DepartmentBudgetLineUncheckedCreateWithoutBudgetInput = {
   id?: string
   category: string
   amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutBudgetLineInput
+  transactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutBudgetLineInput
 }
 
 export type DepartmentBudgetLineCreateOrConnectWithoutBudgetInput = {
@@ -435,6 +541,54 @@ export type DepartmentBudgetLineScalarWhereInput = {
   amount?: Prisma.DecimalFilter<"DepartmentBudgetLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
+export type DepartmentBudgetLineCreateWithoutTransactionsInput = {
+  id?: string
+  category: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  budget: Prisma.DepartmentBudgetCreateNestedOneWithoutLinesInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutBudgetLineInput
+}
+
+export type DepartmentBudgetLineUncheckedCreateWithoutTransactionsInput = {
+  id?: string
+  budgetId: string
+  category: string
+  amount: runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutBudgetLineInput
+}
+
+export type DepartmentBudgetLineCreateOrConnectWithoutTransactionsInput = {
+  where: Prisma.DepartmentBudgetLineWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutTransactionsInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutTransactionsInput>
+}
+
+export type DepartmentBudgetLineUpsertWithoutTransactionsInput = {
+  update: Prisma.XOR<Prisma.DepartmentBudgetLineUpdateWithoutTransactionsInput, Prisma.DepartmentBudgetLineUncheckedUpdateWithoutTransactionsInput>
+  create: Prisma.XOR<Prisma.DepartmentBudgetLineCreateWithoutTransactionsInput, Prisma.DepartmentBudgetLineUncheckedCreateWithoutTransactionsInput>
+  where?: Prisma.DepartmentBudgetLineWhereInput
+}
+
+export type DepartmentBudgetLineUpdateToOneWithWhereWithoutTransactionsInput = {
+  where?: Prisma.DepartmentBudgetLineWhereInput
+  data: Prisma.XOR<Prisma.DepartmentBudgetLineUpdateWithoutTransactionsInput, Prisma.DepartmentBudgetLineUncheckedUpdateWithoutTransactionsInput>
+}
+
+export type DepartmentBudgetLineUpdateWithoutTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  budget?: Prisma.DepartmentBudgetUpdateOneRequiredWithoutLinesNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutBudgetLineNestedInput
+}
+
+export type DepartmentBudgetLineUncheckedUpdateWithoutTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  budgetId?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutBudgetLineNestedInput
+}
+
 export type DepartmentBudgetLineCreateManyBudgetInput = {
   id?: string
   category: string
@@ -445,12 +599,16 @@ export type DepartmentBudgetLineUpdateWithoutBudgetInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutBudgetLineNestedInput
+  transactions?: Prisma.BudgetTransactionUpdateManyWithoutBudgetLineNestedInput
 }
 
 export type DepartmentBudgetLineUncheckedUpdateWithoutBudgetInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   amount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutBudgetLineNestedInput
+  transactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutBudgetLineNestedInput
 }
 
 export type DepartmentBudgetLineUncheckedUpdateManyWithoutBudgetInput = {
@@ -460,6 +618,44 @@ export type DepartmentBudgetLineUncheckedUpdateManyWithoutBudgetInput = {
 }
 
 
+/**
+ * Count Type DepartmentBudgetLineCountOutputType
+ */
+
+export type DepartmentBudgetLineCountOutputType = {
+  purchaseOrders: number
+  transactions: number
+}
+
+export type DepartmentBudgetLineCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  purchaseOrders?: boolean | DepartmentBudgetLineCountOutputTypeCountPurchaseOrdersArgs
+  transactions?: boolean | DepartmentBudgetLineCountOutputTypeCountTransactionsArgs
+}
+
+/**
+ * DepartmentBudgetLineCountOutputType without action
+ */
+export type DepartmentBudgetLineCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DepartmentBudgetLineCountOutputType
+   */
+  select?: Prisma.DepartmentBudgetLineCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * DepartmentBudgetLineCountOutputType without action
+ */
+export type DepartmentBudgetLineCountOutputTypeCountPurchaseOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PurchaseOrderWhereInput
+}
+
+/**
+ * DepartmentBudgetLineCountOutputType without action
+ */
+export type DepartmentBudgetLineCountOutputTypeCountTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BudgetTransactionWhereInput
+}
+
 
 export type DepartmentBudgetLineSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -467,6 +663,9 @@ export type DepartmentBudgetLineSelect<ExtArgs extends runtime.Types.Extensions.
   category?: boolean
   amount?: boolean
   budget?: boolean | Prisma.DepartmentBudgetDefaultArgs<ExtArgs>
+  purchaseOrders?: boolean | Prisma.DepartmentBudgetLine$purchaseOrdersArgs<ExtArgs>
+  transactions?: boolean | Prisma.DepartmentBudgetLine$transactionsArgs<ExtArgs>
+  _count?: boolean | Prisma.DepartmentBudgetLineCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["departmentBudgetLine"]>
 
 export type DepartmentBudgetLineSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -495,6 +694,9 @@ export type DepartmentBudgetLineSelectScalar = {
 export type DepartmentBudgetLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "budgetId" | "category" | "amount", ExtArgs["result"]["departmentBudgetLine"]>
 export type DepartmentBudgetLineInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   budget?: boolean | Prisma.DepartmentBudgetDefaultArgs<ExtArgs>
+  purchaseOrders?: boolean | Prisma.DepartmentBudgetLine$purchaseOrdersArgs<ExtArgs>
+  transactions?: boolean | Prisma.DepartmentBudgetLine$transactionsArgs<ExtArgs>
+  _count?: boolean | Prisma.DepartmentBudgetLineCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DepartmentBudgetLineIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   budget?: boolean | Prisma.DepartmentBudgetDefaultArgs<ExtArgs>
@@ -507,6 +709,8 @@ export type $DepartmentBudgetLinePayload<ExtArgs extends runtime.Types.Extension
   name: "DepartmentBudgetLine"
   objects: {
     budget: Prisma.$DepartmentBudgetPayload<ExtArgs>
+    purchaseOrders: Prisma.$PurchaseOrderPayload<ExtArgs>[]
+    transactions: Prisma.$BudgetTransactionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -908,6 +1112,8 @@ readonly fields: DepartmentBudgetLineFieldRefs;
 export interface Prisma__DepartmentBudgetLineClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   budget<T extends Prisma.DepartmentBudgetDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DepartmentBudgetDefaultArgs<ExtArgs>>): Prisma.Prisma__DepartmentBudgetClient<runtime.Types.Result.GetResult<Prisma.$DepartmentBudgetPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  purchaseOrders<T extends Prisma.DepartmentBudgetLine$purchaseOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DepartmentBudgetLine$purchaseOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  transactions<T extends Prisma.DepartmentBudgetLine$transactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DepartmentBudgetLine$transactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1339,6 +1545,54 @@ export type DepartmentBudgetLineDeleteManyArgs<ExtArgs extends runtime.Types.Ext
    * Limit how many DepartmentBudgetLines to delete.
    */
   limit?: number
+}
+
+/**
+ * DepartmentBudgetLine.purchaseOrders
+ */
+export type DepartmentBudgetLine$purchaseOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PurchaseOrder
+   */
+  select?: Prisma.PurchaseOrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PurchaseOrder
+   */
+  omit?: Prisma.PurchaseOrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PurchaseOrderInclude<ExtArgs> | null
+  where?: Prisma.PurchaseOrderWhereInput
+  orderBy?: Prisma.PurchaseOrderOrderByWithRelationInput | Prisma.PurchaseOrderOrderByWithRelationInput[]
+  cursor?: Prisma.PurchaseOrderWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PurchaseOrderScalarFieldEnum | Prisma.PurchaseOrderScalarFieldEnum[]
+}
+
+/**
+ * DepartmentBudgetLine.transactions
+ */
+export type DepartmentBudgetLine$transactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BudgetTransaction
+   */
+  select?: Prisma.BudgetTransactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BudgetTransaction
+   */
+  omit?: Prisma.BudgetTransactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BudgetTransactionInclude<ExtArgs> | null
+  where?: Prisma.BudgetTransactionWhereInput
+  orderBy?: Prisma.BudgetTransactionOrderByWithRelationInput | Prisma.BudgetTransactionOrderByWithRelationInput[]
+  cursor?: Prisma.BudgetTransactionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BudgetTransactionScalarFieldEnum | Prisma.BudgetTransactionScalarFieldEnum[]
 }
 
 /**

@@ -34,6 +34,8 @@ const brandingUrl = z
     message: "Branding image must be an uploaded /uploads/ path",
   });
 
+const optStr = z.string().max(200).trim().nullable().optional();
+
 export const UpdatePoBrandingDto = z.object({
   companyLogoUrl: brandingUrl,
   poLetterheadUrl: brandingUrl,
@@ -41,5 +43,13 @@ export const UpdatePoBrandingDto = z.object({
   poRequireApproval: z.boolean().optional(),
   poApprovalThreshold: z.coerce.number().nonnegative().optional(),
   poDefaultTerms: z.string().max(12000).trim().nullable().optional(),
+  companyName: optStr,
+  companyAddress: z.string().max(500).trim().nullable().optional(),
+  companyCity: optStr,
+  companyState: optStr,
+  companyPincode: optStr,
+  companyPhone: optStr,
+  companyGstNumber: optStr,
+  companyContactName: optStr,
 });
 export type UpdatePoBrandingDtoType = z.infer<typeof UpdatePoBrandingDto>;

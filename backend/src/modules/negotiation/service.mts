@@ -14,10 +14,7 @@ import { negotiationMessageRealtimeFire } from "@/modules/shared/lib/realtime-ev
 import { userRepository } from "@/modules/shared/repositories/user.repository.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
-import { syncBidRoundForRfqStatus } from "@/modules/rfq/bid-round-analytics.mts";
-import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
-import { prisma } from "@/lib/prisma.mts";
-import { bidRankingService } from "@/modules/bid-ranking/service.mts";
+import { resolveNegotiationMaxRounds } from "@/modules/shared/lib/negotiation-rounds.mts";
 import { negotiationRepository } from "./repository.mts";
 import type {
   OpenNegotiationDtoType,
@@ -26,90 +23,118 @@ import type {
 } from "./dto.mts";
 
 class NegotiationService {
+  private assertBiddingOpen(status: string) {
+    if (status !== "OPEN") {
+      throw new AppError(
+        "Negotiations can only start or continue while bidding is open",
+        400,
+      );
+    }
+  }
+
+  private assertNegotiationsAllowed(rfq: { allowNegotiations?: boolean | null }) {
+    if (rfq.allowNegotiations === false) {
+      throw new AppError("Negotiations are not enabled for this RFQ", 400);
+    }
+  }
+
   async openNegotiation(
     rfqId: string,
     dto: OpenNegotiationDtoType,
     actor: JWTPayload,
     ip?: string,
   ) {
-    assertBuyer(actor);
-    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!["EVALUATION", "AWARD_RECOMMENDATION", "RE_EVALUATION"].includes(rfq.status)) {
+    this.assertBiddingOpen(rfq.status);
+    this.assertNegotiationsAllowed(rfq);
+
+    let vendorId: string;
+    let openingAuthorType: "BUYER" | "VENDOR";
+
+    if (actor.actorType === "BUYER") {
+      assertBuyer(actor);
+      assertBuyerCanWrite(actor);
+      if (!dto.vendorId) {
+        throw new AppError("Select a vendor to open negotiation", 400);
+      }
+      vendorId = dto.vendorId;
+      openingAuthorType = "BUYER";
+    } else if (actor.actorType === "VENDOR") {
+      assertVendor(actor);
+      vendorId = actor.vendorId!;
+      if (dto.vendorId && dto.vendorId !== vendorId) {
+        throw new AppError("You can only open a negotiation for your company", 403);
+      }
+      openingAuthorType = "VENDOR";
+    } else {
+      throw new AppError("Forbidden", 403);
+    }
+
+    const isInvited = rfq.invitedVendors.some((iv) => iv.vendorId === vendorId);
+    if (!isInvited) {
+      throw new AppError("Vendor is not invited to this RFQ", 400);
+    }
+
+    const openThread = await negotiationRepository.findOpenByRfqAndVendor(
+      rfqId,
+      vendorId,
+    );
+    if (openThread) {
       throw new AppError(
-        "Negotiations can only be opened during evaluation phases",
+        "Close the open thread before starting another.",
         400,
       );
     }
 
-    const isInvited = rfq.invitedVendors.some(
-      (iv) => iv.vendorId === dto.vendorId,
-    );
-    if (!isInvited)
-      throw new AppError("Vendor is not invited to this RFQ", 400);
+    const usedThreads =
+      await negotiationRepository.countRoundsForVendor(rfqId, vendorId);
+    const maxThreads = resolveNegotiationMaxRounds(rfq);
 
-    // v2: enforce negotiationMaxRounds cap
-    if (rfq.isMultiRoundNegotiation && rfq.negotiationMaxRounds !== null) {
-      const existingRoundCount =
-        await negotiationRepository.countRoundsForVendor(rfqId, dto.vendorId);
-      if (existingRoundCount >= (rfq.negotiationMaxRounds ?? Infinity)) {
-        throw new AppError(
-          `Maximum of ${rfq.negotiationMaxRounds} negotiation rounds allowed for this RFQ`,
-          400,
-        );
-      }
-    } else if (!rfq.isMultiRoundNegotiation) {
-      const openThread = await negotiationRepository.findOpenByRfqAndVendor(
-        rfqId,
-        dto.vendorId,
+    if (usedThreads >= maxThreads) {
+      throw new AppError(
+        maxThreads === 1
+          ? "This vendor already has a negotiation thread for this RFQ."
+          : `Maximum of ${maxThreads} negotiation threads allowed for this vendor on this RFQ.`,
+        400,
       );
-      if (openThread) {
-        throw new AppError(
-          "An open negotiation already exists for this vendor. Close it before starting another round.",
-          400,
-        );
-      }
     }
+
+    const roundNumber = usedThreads + 1;
 
     const roundCheck = await negotiationRepository.findByRfqAndVendor(
       rfqId,
-      dto.vendorId,
-      dto.roundNumber,
+      vendorId,
+      roundNumber,
     );
-    if (roundCheck)
+    if (roundCheck) {
       throw new AppError(
-        "A negotiation thread already exists for this round",
+        "A negotiation thread already exists for this slot",
         409,
       );
+    }
+
+    if (!dto.openingMessage?.trim()) {
+      throw new AppError("Enter a message to start the negotiation", 400);
+    }
 
     const negotiation = await negotiationRepository.open({
       rfqId,
-      vendorId: dto.vendorId,
-      roundNumber: dto.roundNumber,
+      vendorId,
+      roundNumber,
       openingMessage: dto.openingMessage,
       openingActorName: actor.name,
       openingActorId: actor.sub,
+      openingAuthorType,
     });
 
     const full = await negotiationRepository.findById(negotiation.id);
 
-    if (rfq.status !== "NEGOTIATION") {
-      assertRfqTransition(rfq.status, "NEGOTIATION", "open negotiation");
-      await prisma.rfq.update({
-        where: { id: rfqId },
-        data: { status: "NEGOTIATION" },
-      });
-      await syncBidRoundForRfqStatus(
-        rfqId,
-        rfq.currentBidRound ?? 1,
-        "NEGOTIATION",
-      );
-    }
-
     activityFire(
       rfqId,
-      `Negotiation opened (Round ${dto.roundNumber})`,
+      maxThreads === 1
+        ? "Negotiation opened"
+        : `Negotiation opened (Thread ${roundNumber} of ${maxThreads})`,
       actor.name,
     );
     auditFire({
@@ -118,20 +143,31 @@ class NegotiationService {
       action: "Negotiation.Opened",
       performedByUserId: actor.sub,
       rfqId,
-      vendorId: dto.vendorId,
-      description: `Round ${dto.roundNumber} negotiation opened`,
+      vendorId,
+      description:
+        maxThreads === 1
+          ? "Private negotiation thread opened while bidding is open"
+          : `Thread ${roundNumber} of ${maxThreads} opened while bidding is open`,
       ipAddress: ip,
     });
 
-    const vendorUserIds = await vendorMemberRepository.findUserIdsByVendorIds([
-      dto.vendorId,
-    ]);
-
-    notifyFire(vendorUserIds, {
-      title: "Negotiation Started",
-      bodyText: `A buyer has opened a negotiation on ${rfq.rfqCode}`,
-      actionUrl: `/vendor/negotiations?rfqId=${rfqId}`,
-    });
+    if (openingAuthorType === "BUYER") {
+      const vendorUserIds = await vendorMemberRepository.findUserIdsByVendorIds([
+        vendorId,
+      ]);
+      notifyFire(vendorUserIds, {
+        title: "Negotiation Started",
+        bodyText: `The buyer opened a negotiation on ${rfq.rfqCode}`,
+        actionUrl: `/vendor/bids/${rfqId}?tab=negotiations`,
+      });
+    } else {
+      const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+      notifyFire(buyerUserIds, {
+        title: "Negotiation Started",
+        bodyText: `A vendor opened a negotiation on ${rfq.rfqCode}`,
+        actionUrl: `/buyer/bids/${rfqId}?tab=negotiations`,
+      });
+    }
 
     return full ?? negotiation;
   }
@@ -160,6 +196,11 @@ class NegotiationService {
     if (negotiation.status !== "OPEN") {
       throw new AppError("This negotiation thread is closed", 400);
     }
+
+    const rfq = await rfqRepository.findById(rfqId);
+    if (!rfq) throw new AppError("RFQ not found", 404);
+    this.assertBiddingOpen(rfq.status);
+    this.assertNegotiationsAllowed(rfq);
 
     if (actor.actorType === "BUYER") {
       assertBuyer(actor);
@@ -214,14 +255,13 @@ class NegotiationService {
       notifyFire(vendorUserIds, {
         title: "New negotiation message",
         bodyText: `The buyer sent a message on your negotiation thread`,
-        actionUrl: `/vendor/negotiations?rfqId=${rfqId}`,
+        actionUrl: `/vendor/bids/${rfqId}?tab=negotiations`,
       });
     } else {
       const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
-      const rfq = await rfqRepository.findById(rfqId);
       notifyFire(buyerUserIds, {
         title: "New negotiation message",
-        bodyText: `A vendor replied on negotiation for ${rfq?.rfqCode ?? "an RFQ"}`,
+        bodyText: `A vendor replied on negotiation for ${rfq.rfqCode}`,
         actionUrl: `/buyer/bids/${rfqId}?tab=negotiations`,
       });
     }
@@ -266,30 +306,20 @@ class NegotiationService {
 
     const updated = await negotiationRepository.close(negotiationId, dto);
 
-    if (dto.outcome === "ACCEPTED") {
-      try {
-        await bidRankingService.computeRankings(rfqId, actor);
-      } catch {
-        // Rankings may fail if quotes missing — negotiation close still succeeds
-      }
-    }
-
     const vendorUserIds = await vendorMemberRepository.findUserIdsByVendorIds([
       negotiation.vendorId,
     ]);
-    const outcomeLabel =
-      dto.outcome === "ACCEPTED"
-        ? "accepted — rankings updated"
-        : dto.outcome.toLowerCase();
     notifyFire(vendorUserIds, {
       title: `Negotiation ${dto.outcome.toLowerCase()}`,
-      bodyText: `Your negotiation on ${rfq.rfqCode} was ${outcomeLabel}`,
-      actionUrl: `/vendor/negotiations?rfqId=${rfqId}`,
+      bodyText: `Your negotiation on ${rfq.rfqCode} was ${dto.outcome.toLowerCase()}`,
+      actionUrl: `/vendor/bids/${rfqId}?tab=negotiations`,
     });
 
     activityFire(
       rfqId,
-      `Negotiation ${dto.outcome.toLowerCase()} (Round ${negotiation.roundNumber})`,
+      negotiation.roundNumber > 1
+        ? `Negotiation ${dto.outcome.toLowerCase()} (Thread ${negotiation.roundNumber})`
+        : `Negotiation ${dto.outcome.toLowerCase()}`,
       actor.name,
     );
     auditFire({
@@ -302,22 +332,6 @@ class NegotiationService {
       description: `Negotiation ${dto.outcome.toLowerCase()} by ${actor.name}`,
       ipAddress: ip,
     });
-
-    const openCount = await negotiationRepository.countOpenByRfq(rfqId);
-    if (openCount === 0 && rfq.status === "NEGOTIATION") {
-      const nextStatus = rfq.rankingsApprovedAt
-        ? "AWARD_RECOMMENDATION"
-        : "EVALUATION";
-      await prisma.rfq.update({
-        where: { id: rfqId },
-        data: { status: nextStatus },
-      });
-      await syncBidRoundForRfqStatus(
-        rfqId,
-        rfq.currentBidRound ?? 1,
-        nextStatus,
-      );
-    }
 
     return updated;
   }

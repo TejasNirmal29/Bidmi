@@ -13,8 +13,13 @@ import {
 } from "@/modules/shared/lib/rfq-lists.mts";
 import { AUDIT } from "@/constants/main.mts";
 import AuditService from "@/utils/audit.service.mts";
-import type { BudgetListQueryDtoType, UpsertBudgetDtoType } from "./dto.mts";
+import type { BudgetListQueryDtoType, UpsertBudgetDtoType, BudgetTransactionListQueryDtoType } from "./dto.mts";
 import { budgetRepository } from "./repository.mts";
+import {
+  aggregateYearUtilization,
+  computeLineBalances,
+  listTransactionsForBudgetYear,
+} from "./ledger.mts";
 
 function toNumber(value: Decimalish) {
   const n = Number(value);
@@ -138,7 +143,23 @@ class BudgetService {
   async list(params: BudgetListQueryDtoType, actor: JWTPayload) {
     assertBuyer(actor);
     const rows = await budgetRepository.list(params);
-    return rows.map((row) => serialize(row));
+    const utilCache = new Map<string, Awaited<ReturnType<typeof aggregateYearUtilization>>>();
+    const serialized = [];
+    for (const row of rows) {
+      const item = serialize(row);
+      const key = `${item.department.toLowerCase()}::${item.year}`;
+      if (!utilCache.has(key)) {
+        utilCache.set(
+          key,
+          await aggregateYearUtilization(item.department, item.year),
+        );
+      }
+      serialized.push({
+        ...item,
+        utilization: utilCache.get(key) ?? null,
+      });
+    }
+    return serialized;
   }
 
   async create(dto: UpsertBudgetDtoType, actor: JWTPayload, ip?: string) {
@@ -228,6 +249,80 @@ class BudgetService {
       ipAddress: ip,
     });
     return { id };
+  }
+
+  async getSummary(id: string, actor: JWTPayload) {
+    assertBuyer(actor);
+    const current = await budgetRepository.findById(id);
+    if (!current) throw new AppError("Budget not found", 404);
+    const group = await budgetRepository.findYearGroup(current.department, current.year);
+    const yearBudget = group.find((row) => row.month === 0) ?? current;
+    const utilization = await aggregateYearUtilization(
+      yearBudget.department,
+      yearBudget.year,
+    );
+    const lineSummaries = await Promise.all(
+      (yearBudget.lines ?? []).map(async (line) => {
+        const txs = await budgetRepository.listTransactionsForLine(line.id);
+        const balances = computeLineBalances(toNumber(line.amount), txs);
+        return {
+          id: line.id,
+          category: line.category,
+          ...balances,
+        };
+      }),
+    );
+    const transactions = await listTransactionsForBudgetYear(
+      yearBudget.department,
+      yearBudget.year,
+      50,
+    );
+    return {
+      department: yearBudget.department,
+      year: yearBudget.year,
+      currency: yearBudget.currency,
+      ...utilization,
+      lines: lineSummaries,
+      transactions: transactions.map((row) => ({
+        id: row.id,
+        type: row.type,
+        amount: toNumber(row.amount),
+        department: row.department,
+        category: row.category,
+        year: row.year,
+        month: row.month,
+        note: row.note,
+        occurredAt: row.occurredAt,
+        poCode: row.purchaseOrder?.poCode ?? null,
+        rfqCode: row.rfq?.rfqCode ?? null,
+        rfqTitle: row.rfq?.title ?? null,
+        performedBy: row.performedBy?.name ?? null,
+      })),
+    };
+  }
+
+  async listTransactions(
+    params: BudgetTransactionListQueryDtoType,
+    actor: JWTPayload,
+  ) {
+    assertBuyer(actor);
+    const rows = await budgetRepository.listTransactions(params);
+    return rows.map((row) => ({
+      id: row.id,
+      type: row.type,
+      amount: toNumber(row.amount),
+      department: row.department,
+      category: row.category,
+      year: row.year,
+      month: row.month,
+      note: row.note,
+      occurredAt: row.occurredAt,
+      purchaseOrderId: row.purchaseOrderId,
+      poCode: row.purchaseOrder?.poCode ?? null,
+      rfqId: row.rfqId,
+      rfqCode: row.rfq?.rfqCode ?? null,
+      performedBy: row.performedBy?.name ?? null,
+    }));
   }
 }
 

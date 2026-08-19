@@ -6,6 +6,8 @@
 
 import { resolveIsTechnicalForDocumentType } from "@/modules/quotation/quotation-document-compliance.mts";
 import { isVendorVisiblePoDocument } from "@/modules/purchase-order/documents.mts";
+import type { Decimalish } from "./decimalish.mts";
+import { computeComparableCommercialAmount } from "./quotation-math.mts";
 
 export type RfqVisibilityShape = {
 
@@ -27,8 +29,6 @@ export type RfqVisibilityShape = {
     isTechnical?: boolean;
   }>;
 
-  currentBidRound?: number | null;
-
   invitedVendors?: Array<{ vendorId: string; vendor?: unknown }>;
 
   purchaseOrders?: Array<{
@@ -48,15 +48,11 @@ export type RfqVisibilityShape = {
 
     status?: string;
 
-    bidRoundNumber?: number | null;
-
     grandTotal?: unknown;
 
     documents?: Array<{ isTechnical?: boolean; documentType?: string }>;
 
   }>;
-
-  clarifications?: Array<{ vendorId: string; isVisibleToAllVendors?: boolean; status?: string }>;
 
   negotiations?: Array<{ vendorId: string }>;
 
@@ -64,14 +60,13 @@ export type RfqVisibilityShape = {
     vendorId: string;
     status?: string;
     reasonText?: string | null;
+    offeredAmount?: unknown;
     respondBy?: Date | string | null;
   }>;
 
   bidRankings?: unknown[];
 
   auditLogs?: unknown[];
-
-  activityFeed?: unknown[];
 
   awardedVendorId?: string | null;
 
@@ -124,6 +119,7 @@ export const VendorSelectionMode = {
 
 
 const UNSEALED_STATUSES = new Set([
+  "OPEN",
   "CLOSED",
   "EVALUATION",
   "NEGOTIATION",
@@ -147,25 +143,52 @@ export function pickSubmittedQuotationForVendor<
   T extends {
     vendorId: string;
     status?: string;
-    bidRoundNumber?: number | null;
   },
 >(
   quotations: T[] | null | undefined,
   vendorId: string,
-  currentBidRound?: number | null,
 ): T | undefined {
-  const submitted = (quotations ?? []).filter(
+  return (quotations ?? []).find(
     (q) =>
       q.vendorId === vendorId && SUBMITTED_STATUSES.has(String(q.status ?? "")),
   );
-  if (!submitted.length) return undefined;
-  const round = currentBidRound ?? 1;
-  return (
-    submitted.find((q) => (q.bidRoundNumber ?? 1) === round) ??
-    [...submitted].sort(
-      (a, b) => (b.bidRoundNumber ?? 1) - (a.bidRoundNumber ?? 1),
-    )[0]
+}
+
+/** Reverse-auction award: lowest submitted quote for the vendor. */
+export function pickBestSubmittedQuotationForVendor<
+  T extends {
+    vendorId: string;
+    status?: string;
+    grandTotal?: Decimalish;
+    subtotalAmount?: Decimalish;
+    lines?: Array<{ freightAmount?: Decimalish }>;
+  },
+>(
+  quotations: T[] | null | undefined,
+  vendorId: string,
+  commercialComparisonMode = "GRAND_TOTAL",
+): T | undefined {
+  const submitted = pickSubmittedQuotationForVendor(quotations, vendorId);
+  if (!submitted) return undefined;
+
+  const submittedAll = (quotations ?? []).filter(
+    (q) =>
+      q.vendorId === vendorId && SUBMITTED_STATUSES.has(String(q.status ?? "")),
   );
+  if (submittedAll.length <= 1) return submitted;
+
+  let best = submittedAll[0];
+  let bestAmount = computeComparableCommercialAmount(best, commercialComparisonMode);
+
+  for (const quote of submittedAll.slice(1)) {
+    const amount = computeComparableCommercialAmount(quote, commercialComparisonMode);
+    if (amount < bestAmount) {
+      best = quote;
+      bestAmount = amount;
+    }
+  }
+
+  return best;
 }
 
 
@@ -512,20 +535,6 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
   );
 
-
-
-  const ownClarifications = (rfq.clarifications ?? []).filter(
-
-    (c) =>
-
-      c.vendorId === vendorId ||
-
-      (c.isVisibleToAllVendors && c.status === "ANSWERED"),
-
-  );
-
-
-
   const ownNegotiations = (rfq.negotiations ?? []).filter(
 
     (n) => n.vendorId === vendorId,
@@ -536,11 +545,8 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
   const invitedCount = rfq.invitedVendors?.length ?? 0;
 
-  const round = Number(rfq.currentBidRound ?? 1);
-  const submittedCount = (rfq.quotations ?? []).filter(
-    (q) =>
-      SUBMITTED_STATUSES.has(String(q.status ?? "")) &&
-      (q.bidRoundNumber ?? 1) === round,
+  const submittedCount = (rfq.quotations ?? []).filter((q) =>
+    SUBMITTED_STATUSES.has(String(q.status ?? "")),
   ).length;
 
 
@@ -586,19 +592,11 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
       ),
     }));
 
-  const sealed = isSealedMode(rfq);
-
   return {
 
     ...rfq,
 
     quotations: ownQuotations,
-
-    clarifications: ownClarifications.map((c) =>
-      c.vendorId === vendorId || !sealed
-        ? c
-        : { ...c, vendorId: undefined, vendor: undefined },
-    ),
 
     negotiations: ownNegotiations,
 
@@ -609,8 +607,6 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
     bidRankings: [],
 
     auditLogs: [],
-
-    activityFeed: [],
 
     invitedVendors: (rfq.invitedVendors ?? []).map((iv) => ({
       vendorId: iv.vendorId,

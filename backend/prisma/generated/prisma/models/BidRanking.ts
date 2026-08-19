@@ -27,41 +27,29 @@ export type AggregateBidRanking = {
 }
 
 export type BidRankingAvgAggregateOutputType = {
-  bidRoundNumber: number | null
   rankPosition: number | null
   quotedAmount: runtime.Decimal | null
   deliveryDays: number | null
   warrantyMonths: number | null
-  technicalScore: runtime.Decimal | null
-  commercialScore: runtime.Decimal | null
-  totalScore: runtime.Decimal | null
 }
 
 export type BidRankingSumAggregateOutputType = {
-  bidRoundNumber: number | null
   rankPosition: number | null
   quotedAmount: runtime.Decimal | null
   deliveryDays: number | null
   warrantyMonths: number | null
-  technicalScore: runtime.Decimal | null
-  commercialScore: runtime.Decimal | null
-  totalScore: runtime.Decimal | null
 }
 
 export type BidRankingMinAggregateOutputType = {
   id: string | null
   rfqId: string | null
   vendorId: string | null
-  bidRoundNumber: number | null
   rankLabel: string | null
   rankPosition: number | null
   quotedAmount: runtime.Decimal | null
   deliveryDays: number | null
   warrantyMonths: number | null
   evaluationNotes: string | null
-  technicalScore: runtime.Decimal | null
-  commercialScore: runtime.Decimal | null
-  totalScore: runtime.Decimal | null
   status: $Enums.VendorEvaluationStatus | null
   buyerRemarks: string | null
   rejectionReason: string | null
@@ -77,16 +65,12 @@ export type BidRankingMaxAggregateOutputType = {
   id: string | null
   rfqId: string | null
   vendorId: string | null
-  bidRoundNumber: number | null
   rankLabel: string | null
   rankPosition: number | null
   quotedAmount: runtime.Decimal | null
   deliveryDays: number | null
   warrantyMonths: number | null
   evaluationNotes: string | null
-  technicalScore: runtime.Decimal | null
-  commercialScore: runtime.Decimal | null
-  totalScore: runtime.Decimal | null
   status: $Enums.VendorEvaluationStatus | null
   buyerRemarks: string | null
   rejectionReason: string | null
@@ -102,16 +86,12 @@ export type BidRankingCountAggregateOutputType = {
   id: number
   rfqId: number
   vendorId: number
-  bidRoundNumber: number
   rankLabel: number
   rankPosition: number
   quotedAmount: number
   deliveryDays: number
   warrantyMonths: number
   evaluationNotes: number
-  technicalScore: number
-  commercialScore: number
-  totalScore: number
   status: number
   buyerRemarks: number
   rejectionReason: number
@@ -126,41 +106,29 @@ export type BidRankingCountAggregateOutputType = {
 
 
 export type BidRankingAvgAggregateInputType = {
-  bidRoundNumber?: true
   rankPosition?: true
   quotedAmount?: true
   deliveryDays?: true
   warrantyMonths?: true
-  technicalScore?: true
-  commercialScore?: true
-  totalScore?: true
 }
 
 export type BidRankingSumAggregateInputType = {
-  bidRoundNumber?: true
   rankPosition?: true
   quotedAmount?: true
   deliveryDays?: true
   warrantyMonths?: true
-  technicalScore?: true
-  commercialScore?: true
-  totalScore?: true
 }
 
 export type BidRankingMinAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
-  bidRoundNumber?: true
   rankLabel?: true
   rankPosition?: true
   quotedAmount?: true
   deliveryDays?: true
   warrantyMonths?: true
   evaluationNotes?: true
-  technicalScore?: true
-  commercialScore?: true
-  totalScore?: true
   status?: true
   buyerRemarks?: true
   rejectionReason?: true
@@ -176,16 +144,12 @@ export type BidRankingMaxAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
-  bidRoundNumber?: true
   rankLabel?: true
   rankPosition?: true
   quotedAmount?: true
   deliveryDays?: true
   warrantyMonths?: true
   evaluationNotes?: true
-  technicalScore?: true
-  commercialScore?: true
-  totalScore?: true
   status?: true
   buyerRemarks?: true
   rejectionReason?: true
@@ -201,16 +165,12 @@ export type BidRankingCountAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
-  bidRoundNumber?: true
   rankLabel?: true
   rankPosition?: true
   quotedAmount?: true
   deliveryDays?: true
   warrantyMonths?: true
   evaluationNotes?: true
-  technicalScore?: true
-  commercialScore?: true
-  totalScore?: true
   status?: true
   buyerRemarks?: true
   rejectionReason?: true
@@ -313,16 +273,12 @@ export type BidRankingGroupByOutputType = {
   id: string
   rfqId: string
   vendorId: string
-  bidRoundNumber: number
   rankLabel: string
   rankPosition: number | null
   quotedAmount: runtime.Decimal
   deliveryDays: number | null
   warrantyMonths: number | null
   evaluationNotes: string | null
-  technicalScore: runtime.Decimal | null
-  commercialScore: runtime.Decimal | null
-  totalScore: runtime.Decimal | null
   status: $Enums.VendorEvaluationStatus
   buyerRemarks: string | null
   rejectionReason: string | null
@@ -361,16 +317,12 @@ export type BidRankingWhereInput = {
   id?: Prisma.StringFilter<"BidRanking"> | string
   rfqId?: Prisma.StringFilter<"BidRanking"> | string
   vendorId?: Prisma.StringFilter<"BidRanking"> | string
-  bidRoundNumber?: Prisma.IntFilter<"BidRanking"> | number
   rankLabel?: Prisma.StringFilter<"BidRanking"> | string
   rankPosition?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   quotedAmount?: Prisma.DecimalFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   warrantyMonths?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   evaluationNotes?: Prisma.StringNullableFilter<"BidRanking"> | string | null
-  technicalScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFilter<"BidRanking"> | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.StringNullableFilter<"BidRanking"> | string | null
   rejectionReason?: Prisma.StringNullableFilter<"BidRanking"> | string | null
@@ -389,16 +341,12 @@ export type BidRankingOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  bidRoundNumber?: Prisma.SortOrder
   rankLabel?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrderInput | Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrderInput | Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrderInput | Prisma.SortOrder
   evaluationNotes?: Prisma.SortOrderInput | Prisma.SortOrder
-  technicalScore?: Prisma.SortOrderInput | Prisma.SortOrder
-  commercialScore?: Prisma.SortOrderInput | Prisma.SortOrder
-  totalScore?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   buyerRemarks?: Prisma.SortOrderInput | Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -415,22 +363,18 @@ export type BidRankingOrderByWithRelationInput = {
 
 export type BidRankingWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  rfqId_vendorId_bidRoundNumber?: Prisma.BidRankingRfqIdVendorIdBidRoundNumberCompoundUniqueInput
+  rfqId_vendorId?: Prisma.BidRankingRfqIdVendorIdCompoundUniqueInput
   AND?: Prisma.BidRankingWhereInput | Prisma.BidRankingWhereInput[]
   OR?: Prisma.BidRankingWhereInput[]
   NOT?: Prisma.BidRankingWhereInput | Prisma.BidRankingWhereInput[]
   rfqId?: Prisma.StringFilter<"BidRanking"> | string
   vendorId?: Prisma.StringFilter<"BidRanking"> | string
-  bidRoundNumber?: Prisma.IntFilter<"BidRanking"> | number
   rankLabel?: Prisma.StringFilter<"BidRanking"> | string
   rankPosition?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   quotedAmount?: Prisma.DecimalFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   warrantyMonths?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   evaluationNotes?: Prisma.StringNullableFilter<"BidRanking"> | string | null
-  technicalScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFilter<"BidRanking"> | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.StringNullableFilter<"BidRanking"> | string | null
   rejectionReason?: Prisma.StringNullableFilter<"BidRanking"> | string | null
@@ -443,22 +387,18 @@ export type BidRankingWhereUniqueInput = Prisma.AtLeast<{
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   evaluatedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
-}, "id" | "rfqId_vendorId_bidRoundNumber">
+}, "id" | "rfqId_vendorId">
 
 export type BidRankingOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  bidRoundNumber?: Prisma.SortOrder
   rankLabel?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrderInput | Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrderInput | Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrderInput | Prisma.SortOrder
   evaluationNotes?: Prisma.SortOrderInput | Prisma.SortOrder
-  technicalScore?: Prisma.SortOrderInput | Prisma.SortOrder
-  commercialScore?: Prisma.SortOrderInput | Prisma.SortOrder
-  totalScore?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   buyerRemarks?: Prisma.SortOrderInput | Prisma.SortOrder
   rejectionReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -482,16 +422,12 @@ export type BidRankingScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"BidRanking"> | string
   rfqId?: Prisma.StringWithAggregatesFilter<"BidRanking"> | string
   vendorId?: Prisma.StringWithAggregatesFilter<"BidRanking"> | string
-  bidRoundNumber?: Prisma.IntWithAggregatesFilter<"BidRanking"> | number
   rankLabel?: Prisma.StringWithAggregatesFilter<"BidRanking"> | string
   rankPosition?: Prisma.IntNullableWithAggregatesFilter<"BidRanking"> | number | null
   quotedAmount?: Prisma.DecimalWithAggregatesFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.IntNullableWithAggregatesFilter<"BidRanking"> | number | null
   warrantyMonths?: Prisma.IntNullableWithAggregatesFilter<"BidRanking"> | number | null
   evaluationNotes?: Prisma.StringNullableWithAggregatesFilter<"BidRanking"> | string | null
-  technicalScore?: Prisma.DecimalNullableWithAggregatesFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.DecimalNullableWithAggregatesFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.DecimalNullableWithAggregatesFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusWithAggregatesFilter<"BidRanking"> | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.StringNullableWithAggregatesFilter<"BidRanking"> | string | null
   rejectionReason?: Prisma.StringNullableWithAggregatesFilter<"BidRanking"> | string | null
@@ -505,16 +441,12 @@ export type BidRankingScalarWhereWithAggregatesInput = {
 
 export type BidRankingCreateInput = {
   id?: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -532,16 +464,12 @@ export type BidRankingUncheckedCreateInput = {
   id?: string
   rfqId: string
   vendorId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -555,16 +483,12 @@ export type BidRankingUncheckedCreateInput = {
 
 export type BidRankingUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -582,16 +506,12 @@ export type BidRankingUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -607,16 +527,12 @@ export type BidRankingCreateManyInput = {
   id?: string
   rfqId: string
   vendorId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -630,16 +546,12 @@ export type BidRankingCreateManyInput = {
 
 export type BidRankingUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -654,16 +566,12 @@ export type BidRankingUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -685,26 +593,21 @@ export type BidRankingOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type BidRankingRfqIdVendorIdBidRoundNumberCompoundUniqueInput = {
+export type BidRankingRfqIdVendorIdCompoundUniqueInput = {
   rfqId: string
   vendorId: string
-  bidRoundNumber: number
 }
 
 export type BidRankingCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  bidRoundNumber?: Prisma.SortOrder
   rankLabel?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
   evaluationNotes?: Prisma.SortOrder
-  technicalScore?: Prisma.SortOrder
-  commercialScore?: Prisma.SortOrder
-  totalScore?: Prisma.SortOrder
   status?: Prisma.SortOrder
   buyerRemarks?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
@@ -717,30 +620,22 @@ export type BidRankingCountOrderByAggregateInput = {
 }
 
 export type BidRankingAvgOrderByAggregateInput = {
-  bidRoundNumber?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
-  technicalScore?: Prisma.SortOrder
-  commercialScore?: Prisma.SortOrder
-  totalScore?: Prisma.SortOrder
 }
 
 export type BidRankingMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  bidRoundNumber?: Prisma.SortOrder
   rankLabel?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
   evaluationNotes?: Prisma.SortOrder
-  technicalScore?: Prisma.SortOrder
-  commercialScore?: Prisma.SortOrder
-  totalScore?: Prisma.SortOrder
   status?: Prisma.SortOrder
   buyerRemarks?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
@@ -756,16 +651,12 @@ export type BidRankingMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  bidRoundNumber?: Prisma.SortOrder
   rankLabel?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
   evaluationNotes?: Prisma.SortOrder
-  technicalScore?: Prisma.SortOrder
-  commercialScore?: Prisma.SortOrder
-  totalScore?: Prisma.SortOrder
   status?: Prisma.SortOrder
   buyerRemarks?: Prisma.SortOrder
   rejectionReason?: Prisma.SortOrder
@@ -778,14 +669,10 @@ export type BidRankingMinOrderByAggregateInput = {
 }
 
 export type BidRankingSumOrderByAggregateInput = {
-  bidRoundNumber?: Prisma.SortOrder
   rankPosition?: Prisma.SortOrder
   quotedAmount?: Prisma.SortOrder
   deliveryDays?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
-  technicalScore?: Prisma.SortOrder
-  commercialScore?: Prisma.SortOrder
-  totalScore?: Prisma.SortOrder
 }
 
 export type BidRankingCreateNestedManyWithoutEvaluatedByInput = {
@@ -920,16 +807,12 @@ export type EnumVendorEvaluationStatusFieldUpdateOperationsInput = {
 
 export type BidRankingCreateWithoutEvaluatedByInput = {
   id?: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -946,16 +829,12 @@ export type BidRankingUncheckedCreateWithoutEvaluatedByInput = {
   id?: string
   rfqId: string
   vendorId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -999,16 +878,12 @@ export type BidRankingScalarWhereInput = {
   id?: Prisma.StringFilter<"BidRanking"> | string
   rfqId?: Prisma.StringFilter<"BidRanking"> | string
   vendorId?: Prisma.StringFilter<"BidRanking"> | string
-  bidRoundNumber?: Prisma.IntFilter<"BidRanking"> | number
   rankLabel?: Prisma.StringFilter<"BidRanking"> | string
   rankPosition?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   quotedAmount?: Prisma.DecimalFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   warrantyMonths?: Prisma.IntNullableFilter<"BidRanking"> | number | null
   evaluationNotes?: Prisma.StringNullableFilter<"BidRanking"> | string | null
-  technicalScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.DecimalNullableFilter<"BidRanking"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFilter<"BidRanking"> | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.StringNullableFilter<"BidRanking"> | string | null
   rejectionReason?: Prisma.StringNullableFilter<"BidRanking"> | string | null
@@ -1022,16 +897,12 @@ export type BidRankingScalarWhereInput = {
 
 export type BidRankingCreateWithoutVendorInput = {
   id?: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1047,16 +918,12 @@ export type BidRankingCreateWithoutVendorInput = {
 export type BidRankingUncheckedCreateWithoutVendorInput = {
   id?: string
   rfqId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1096,16 +963,12 @@ export type BidRankingUpdateManyWithWhereWithoutVendorInput = {
 
 export type BidRankingCreateWithoutRfqInput = {
   id?: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1121,16 +984,12 @@ export type BidRankingCreateWithoutRfqInput = {
 export type BidRankingUncheckedCreateWithoutRfqInput = {
   id?: string
   vendorId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1172,16 +1031,12 @@ export type BidRankingCreateManyEvaluatedByInput = {
   id?: string
   rfqId: string
   vendorId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1194,16 +1049,12 @@ export type BidRankingCreateManyEvaluatedByInput = {
 
 export type BidRankingUpdateWithoutEvaluatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1220,16 +1071,12 @@ export type BidRankingUncheckedUpdateWithoutEvaluatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1244,16 +1091,12 @@ export type BidRankingUncheckedUpdateManyWithoutEvaluatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1267,16 +1110,12 @@ export type BidRankingUncheckedUpdateManyWithoutEvaluatedByInput = {
 export type BidRankingCreateManyVendorInput = {
   id?: string
   rfqId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1290,16 +1129,12 @@ export type BidRankingCreateManyVendorInput = {
 
 export type BidRankingUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1315,16 +1150,12 @@ export type BidRankingUpdateWithoutVendorInput = {
 export type BidRankingUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1339,16 +1170,12 @@ export type BidRankingUncheckedUpdateWithoutVendorInput = {
 export type BidRankingUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1363,16 +1190,12 @@ export type BidRankingUncheckedUpdateManyWithoutVendorInput = {
 export type BidRankingCreateManyRfqInput = {
   id?: string
   vendorId: string
-  bidRoundNumber?: number
   rankLabel: string
   rankPosition?: number | null
   quotedAmount: runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: number | null
   warrantyMonths?: number | null
   evaluationNotes?: string | null
-  technicalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: $Enums.VendorEvaluationStatus
   buyerRemarks?: string | null
   rejectionReason?: string | null
@@ -1386,16 +1209,12 @@ export type BidRankingCreateManyRfqInput = {
 
 export type BidRankingUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1411,16 +1230,12 @@ export type BidRankingUpdateWithoutRfqInput = {
 export type BidRankingUncheckedUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1435,16 +1250,12 @@ export type BidRankingUncheckedUpdateWithoutRfqInput = {
 export type BidRankingUncheckedUpdateManyWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  bidRoundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   rankLabel?: Prisma.StringFieldUpdateOperationsInput | string
   rankPosition?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   quotedAmount?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   deliveryDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   evaluationNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  technicalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  commercialScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  totalScore?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   status?: Prisma.EnumVendorEvaluationStatusFieldUpdateOperationsInput | $Enums.VendorEvaluationStatus
   buyerRemarks?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rejectionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1462,16 +1273,12 @@ export type BidRankingSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
-  bidRoundNumber?: boolean
   rankLabel?: boolean
   rankPosition?: boolean
   quotedAmount?: boolean
   deliveryDays?: boolean
   warrantyMonths?: boolean
   evaluationNotes?: boolean
-  technicalScore?: boolean
-  commercialScore?: boolean
-  totalScore?: boolean
   status?: boolean
   buyerRemarks?: boolean
   rejectionReason?: boolean
@@ -1490,16 +1297,12 @@ export type BidRankingSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
-  bidRoundNumber?: boolean
   rankLabel?: boolean
   rankPosition?: boolean
   quotedAmount?: boolean
   deliveryDays?: boolean
   warrantyMonths?: boolean
   evaluationNotes?: boolean
-  technicalScore?: boolean
-  commercialScore?: boolean
-  totalScore?: boolean
   status?: boolean
   buyerRemarks?: boolean
   rejectionReason?: boolean
@@ -1518,16 +1321,12 @@ export type BidRankingSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
-  bidRoundNumber?: boolean
   rankLabel?: boolean
   rankPosition?: boolean
   quotedAmount?: boolean
   deliveryDays?: boolean
   warrantyMonths?: boolean
   evaluationNotes?: boolean
-  technicalScore?: boolean
-  commercialScore?: boolean
-  totalScore?: boolean
   status?: boolean
   buyerRemarks?: boolean
   rejectionReason?: boolean
@@ -1546,16 +1345,12 @@ export type BidRankingSelectScalar = {
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
-  bidRoundNumber?: boolean
   rankLabel?: boolean
   rankPosition?: boolean
   quotedAmount?: boolean
   deliveryDays?: boolean
   warrantyMonths?: boolean
   evaluationNotes?: boolean
-  technicalScore?: boolean
-  commercialScore?: boolean
-  totalScore?: boolean
   status?: boolean
   buyerRemarks?: boolean
   rejectionReason?: boolean
@@ -1567,7 +1362,7 @@ export type BidRankingSelectScalar = {
   publishedAt?: boolean
 }
 
-export type BidRankingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "bidRoundNumber" | "rankLabel" | "rankPosition" | "quotedAmount" | "deliveryDays" | "warrantyMonths" | "evaluationNotes" | "technicalScore" | "commercialScore" | "totalScore" | "status" | "buyerRemarks" | "rejectionReason" | "disqualifyReason" | "overrideReason" | "isOverridden" | "evaluatedAt" | "evaluatedByUserId" | "publishedAt", ExtArgs["result"]["bidRanking"]>
+export type BidRankingOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "rankLabel" | "rankPosition" | "quotedAmount" | "deliveryDays" | "warrantyMonths" | "evaluationNotes" | "status" | "buyerRemarks" | "rejectionReason" | "disqualifyReason" | "overrideReason" | "isOverridden" | "evaluatedAt" | "evaluatedByUserId" | "publishedAt", ExtArgs["result"]["bidRanking"]>
 export type BidRankingInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -1595,16 +1390,12 @@ export type $BidRankingPayload<ExtArgs extends runtime.Types.Extensions.Internal
     id: string
     rfqId: string
     vendorId: string
-    bidRoundNumber: number
     rankLabel: string
     rankPosition: number | null
     quotedAmount: runtime.Decimal
     deliveryDays: number | null
     warrantyMonths: number | null
     evaluationNotes: string | null
-    technicalScore: runtime.Decimal | null
-    commercialScore: runtime.Decimal | null
-    totalScore: runtime.Decimal | null
     status: $Enums.VendorEvaluationStatus
     buyerRemarks: string | null
     rejectionReason: string | null
@@ -2043,16 +1834,12 @@ export interface BidRankingFieldRefs {
   readonly id: Prisma.FieldRef<"BidRanking", 'String'>
   readonly rfqId: Prisma.FieldRef<"BidRanking", 'String'>
   readonly vendorId: Prisma.FieldRef<"BidRanking", 'String'>
-  readonly bidRoundNumber: Prisma.FieldRef<"BidRanking", 'Int'>
   readonly rankLabel: Prisma.FieldRef<"BidRanking", 'String'>
   readonly rankPosition: Prisma.FieldRef<"BidRanking", 'Int'>
   readonly quotedAmount: Prisma.FieldRef<"BidRanking", 'Decimal'>
   readonly deliveryDays: Prisma.FieldRef<"BidRanking", 'Int'>
   readonly warrantyMonths: Prisma.FieldRef<"BidRanking", 'Int'>
   readonly evaluationNotes: Prisma.FieldRef<"BidRanking", 'String'>
-  readonly technicalScore: Prisma.FieldRef<"BidRanking", 'Decimal'>
-  readonly commercialScore: Prisma.FieldRef<"BidRanking", 'Decimal'>
-  readonly totalScore: Prisma.FieldRef<"BidRanking", 'Decimal'>
   readonly status: Prisma.FieldRef<"BidRanking", 'VendorEvaluationStatus'>
   readonly buyerRemarks: Prisma.FieldRef<"BidRanking", 'String'>
   readonly rejectionReason: Prisma.FieldRef<"BidRanking", 'String'>

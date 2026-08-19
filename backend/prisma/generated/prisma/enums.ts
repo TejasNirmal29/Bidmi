@@ -97,17 +97,6 @@ export const RfqStatus = {
 export type RfqStatus = (typeof RfqStatus)[keyof typeof RfqStatus]
 
 
-export const BidRoundStatus = {
-  OPEN: 'OPEN',
-  SUBMISSION_CLOSED: 'SUBMISSION_CLOSED',
-  EVALUATION: 'EVALUATION',
-  COMPLETED: 'COMPLETED',
-  ARCHIVED: 'ARCHIVED'
-} as const
-
-export type BidRoundStatus = (typeof BidRoundStatus)[keyof typeof BidRoundStatus]
-
-
 export const VendorEvaluationStatus = {
   UNDER_EVALUATION: 'UNDER_EVALUATION',
   QUALIFIED: 'QUALIFIED',
@@ -159,17 +148,10 @@ export const DocumentRequirementAudience = {
 export type DocumentRequirementAudience = (typeof DocumentRequirementAudience)[keyof typeof DocumentRequirementAudience]
 
 
-export const ClarificationStatus = {
-  PENDING: 'PENDING',
-  ANSWERED: 'ANSWERED'
-} as const
-
-export type ClarificationStatus = (typeof ClarificationStatus)[keyof typeof ClarificationStatus]
-
-
 export const PriceRevisionStatus = {
   PENDING: 'PENDING',
   COMPLETED: 'COMPLETED',
+  DECLINED: 'DECLINED',
   EXPIRED: 'EXPIRED'
 } as const
 
@@ -199,6 +181,7 @@ export type PurchaseOrderOrigin = (typeof PurchaseOrderOrigin)[keyof typeof Purc
 
 
 export const TimerUnit = {
+  MINUTES: 'MINUTES',
   HOURS: 'HOURS',
   DAYS: 'DAYS'
 } as const
@@ -240,3 +223,12 @@ export const BudgetPeriodType = {
 } as const
 
 export type BudgetPeriodType = (typeof BudgetPeriodType)[keyof typeof BudgetPeriodType]
+
+
+export const BudgetTransactionType = {
+  COMMIT: 'COMMIT',
+  SPEND: 'SPEND',
+  RELEASE: 'RELEASE'
+} as const
+
+export type BudgetTransactionType = (typeof BudgetTransactionType)[keyof typeof BudgetTransactionType]

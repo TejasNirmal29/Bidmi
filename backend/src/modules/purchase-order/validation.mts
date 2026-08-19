@@ -11,6 +11,7 @@ import {
   RejectPurchaseOrderDto,
   AmendPurchaseOrderDto,
   ListPurchaseOrdersQueryDto,
+  PoBudgetPreviewQueryDto,
   RfqIdParamDto,
   IdParamDto,
   PoAndDocIdParamDto,
@@ -32,6 +33,10 @@ export const validateRejectPurchaseOrder = validate(RejectPurchaseOrderDto);
 export const validateAmendPurchaseOrder = validate(AmendPurchaseOrderDto);
 export const validateListPurchaseOrdersQuery = validate(
   ListPurchaseOrdersQueryDto,
+  "query",
+);
+export const validatePoBudgetPreviewQuery = validate(
+  PoBudgetPreviewQueryDto,
   "query",
 );
 export const validateRfqIdParam = validate(RfqIdParamDto, "params");

@@ -4,8 +4,6 @@ import { VENDOR_EVALUATION_STATUS } from "@/modules/shared/lib/evaluation-scorin
 const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
 const positiveDecimal = (label: string) =>
   z.number({ message: `${label} must be a number` }).positive(`${label} must be greater than 0`);
-const scoreField = (label: string) =>
-  z.number({ message: `${label} must be a number` }).min(0).max(100);
 
 export { RfqIdParamDto } from "@/modules/shared/dto/params.dto.mts";
 export type { RfqIdParamDtoType } from "@/modules/shared/dto/params.dto.mts";
@@ -45,9 +43,6 @@ export const SaveBidRankingsDto = z.object({
 export type SaveBidRankingsDtoType = z.infer<typeof SaveBidRankingsDto>;
 
 const EvaluatedRankingEntryDto = BidRankingEntryDto.extend({
-  technicalScore: scoreField("Technical score"),
-  commercialScore: scoreField("Commercial score"),
-  totalScore: scoreField("Total score"),
   status: evaluationStatusSchema,
   buyerRemarks: z.string().max(1000).trim().optional(),
   rejectionReason: z.string().max(1000).trim().optional(),
@@ -64,8 +59,6 @@ export type UpsertEvaluatedRankingsDtoType = z.infer<
 >;
 
 export const UpdateVendorScoresDto = z.object({
-  technicalScore: scoreField("Technical score").optional(),
-  commercialScore: scoreField("Commercial score").optional(),
   buyerRemarks: z.string().max(1000).trim().optional(),
 });
 export type UpdateVendorScoresDtoType = z.infer<typeof UpdateVendorScoresDto>;

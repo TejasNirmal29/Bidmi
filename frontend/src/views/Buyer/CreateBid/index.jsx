@@ -14,12 +14,12 @@ import {
   Radio,
   Row,
   Segmented,
-  Select,
   Space,
   Steps,
   Switch,
   Spin,
   Tag,
+  Tooltip,
   Typography,
 } from "antd";
 import {
@@ -27,6 +27,7 @@ import {
   CheckOutlined,
   DeleteOutlined,
   FileTextOutlined,
+  InfoCircleOutlined,
   PlusOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
@@ -58,16 +59,39 @@ import {
   buildUpdateRfqPayload,
   formatCurrency,
 } from "@utils/buyer/format";
-import { buildDefaultVendorRequirements } from "@utils/documents";
-import { canEditDraftRfq } from "@utils/auth/roles";
+import {
+  clearCreateBidDraft,
+  readCreateBidDraft,
+  restoreFormDates,
+  serializeCreateBidDraft,
+  writeCreateBidDraft,
+  draftHasProgress,
+} from "@utils/buyer/createBidDraft";
+import { canEditRfq, canCreateRfq } from "@utils/auth/roles";
 import { validateCreateRfqForm } from "@utils/buyer/validation";
+import { negotiationMaxThreadsFromRfq } from "@utils/negotiation";
 import { categoriesForDepartment, toSelectOptions } from "@utils/buyer/rfqLists";
 import Helpers from "@helpers/common";
 import DocumentUploads, {
   BUYER_DOC_TYPES,
-  BUYER_REQUIRED_TYPES,
+  VENDOR_COMMERCIAL_TYPES,
   validateDocuments,
 } from "@components/common/DocumentUploads";
+import DocumentTypeAdder from "@components/common/DocumentTypeAdder";
+import VendorSelect from "@components/common/VendorSelect";
+import SearchableSelect from "@components/common/SearchableSelect";
+import RichTextEditor from "@components/common/RichTextEditor";
+import { buildDirectoryVendorOptions } from "@utils/buyer/vendorSelect";
+import {
+  DEFAULT_LEADERBOARD_VISIBILITY,
+  describeLeaderboardVisibility,
+  validateLeaderboardVisibility,
+} from "@utils/rfq/leaderboard";
+import {
+  COMMERCIAL_COMPARISON_OPTIONS,
+  describeCommercialComparisonMode,
+  describeVendorQuoteRequirements,
+} from "@utils/rfq/commercial-comparison";
 
 const { TextArea } = Input;
 const { Text } = Typography;
@@ -80,6 +104,91 @@ const STEPS = [
   { title: "Documents" },
   { title: "Review" },
 ];
+
+const INITIAL_FORM = {
+  title: "",
+  description: "",
+  category: RFQ_CATEGORIES[0],
+  requestingDept: "",
+  projectReference: "",
+  currency: "INR",
+  budgetAmount: null,
+  deliveryLocation: "",
+  submissionDeadline: null,
+  expectedDelivery: null,
+  rfqType: RfqType.PRIVATE,
+  vendorSelectionMode: VendorSelectionMode.SPECIFIC,
+  allowQuotationRevisions: true,
+  isBlindBidding: false,
+  allowNegotiations: true,
+  negotiationMaxThreads: 1,
+  leaderboardEnabled: true,
+  ...DEFAULT_LEADERBOARD_VISIBILITY,
+  termsAndConditions: "",
+  commercialComparisonMode: "GRAND_TOTAL",
+};
+
+function OptionRow({ title, description, hint, control }) {
+  return (
+    <Flex
+      justify="space-between"
+      align="flex-start"
+      gap={24}
+      style={{
+        width: "100%",
+        padding: "14px 16px",
+        border: "1px solid #e5e7eb",
+        borderRadius: 10,
+        background: "#fff",
+        minHeight: 64,
+      }}
+    >
+      <div style={{ minWidth: 0, flex: 1 }}>
+        <Text strong style={{ display: "block", lineHeight: "22px" }}>
+          {title}
+          {hint ? (
+            <Tooltip title={hint}>
+              <InfoCircleOutlined
+                style={{ marginLeft: 6, color: "#8c8c8c", fontSize: 13 }}
+              />
+            </Tooltip>
+          ) : null}
+        </Text>
+        {description ? (
+          <Text type="secondary" style={{ display: "block", marginTop: 4 }}>
+            {description}
+          </Text>
+        ) : null}
+      </div>
+      <div
+        style={{
+          flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          minHeight: 22,
+        }}
+      >
+        {control}
+      </div>
+    </Flex>
+  );
+}
+
+function HintCheckbox({ label, hint, ...checkboxProps }) {
+  return (
+    <Checkbox {...checkboxProps}>
+      <Space size={4} align="center">
+        <span>{label}</span>
+        <Tooltip title={hint}>
+          <InfoCircleOutlined
+            style={{ color: "#8c8c8c", fontSize: 13, cursor: "help" }}
+            onClick={(e) => e.preventDefault()}
+          />
+        </Tooltip>
+      </Space>
+    </Checkbox>
+  );
+}
 
 const defaultLineItem = () => ({
   key: Date.now(),
@@ -97,9 +206,11 @@ export default function CreateBid() {
   const notify = useNotifier();
   const { skipQuery, canCreateRfq, profileLoading, user } = useBuyerAuth();
   const [step, setStep] = useState(0);
+  const [resumedDraft, setResumedDraft] = useState(false);
   const hydratedRef = useRef(false);
   const skipCategoryAutoSelectRef = useRef(false);
-  const skipDefaultVendorReqsRef = useRef(false);
+  const wizardRestoredRef = useRef(false);
+  const allowPersistRef = useRef(false);
   const [vendorSearch, setVendorSearch] = useState("");
   const debouncedVendorSearch = useDebouncedValue(vendorSearch);
   const [selectedVendorIds, setSelectedVendorIds] = useState([]);
@@ -120,31 +231,7 @@ export default function CreateBid() {
     defaultBuyerRequired: [],
     defaultVendorRequired: [],
   });
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    category: RFQ_CATEGORIES[0],
-    requestingDept: "",
-    projectReference: "",
-    currency: "INR",
-    budgetAmount: null,
-    deliveryLocation: "",
-    submissionDeadline: null,
-    expectedDelivery: null,
-    rfqType: RfqType.PRIVATE,
-    vendorSelectionMode: VendorSelectionMode.SPECIFIC,
-    allowQuotationRevisions: true,
-    allowClarifications: true,
-    isBlindBidding: false,
-    isMultiRoundNegotiation: false,
-    negotiationMaxRounds: 3,
-    requireTechnicalBid: false,
-    leaderboardEnabled: true,
-    technicalScoreWeight: 40,
-    commercialScoreWeight: 60,
-    maxBidRounds: 3,
-    commercialComparisonMode: "GRAND_TOTAL",
-  });
+  const [form, setForm] = useState(() => ({ ...INITIAL_FORM }));
 
   const {
     data: existingRfq,
@@ -152,9 +239,9 @@ export default function CreateBid() {
     error: rfqError,
   } = useGetRfqQuery(editId, { skip: !isEdit || skipQuery });
 
-  const canEditThisDraft =
-    isEdit && existingRfq ? canEditDraftRfq(user, existingRfq) : false;
-  const canSave = isEdit ? canEditThisDraft : canCreateRfq;
+  const canEditThisRfq =
+    isEdit && existingRfq ? canEditRfq(user, existingRfq) : false;
+  const canSave = isEdit ? canEditThisRfq : canCreateRfq;
 
   useEffect(() => {
     let active = true;
@@ -226,25 +313,19 @@ export default function CreateBid() {
 
   useEffect(() => {
     if (!isEdit || !existingRfq || hydratedRef.current) return;
-    if (existingRfq.status !== "DRAFT") {
+    if (!canEditRfq(user, existingRfq)) {
       notify("error", {
         message: "Cannot edit",
-        description: "Only DRAFT RFQs can be edited.",
-      });
-      navigate(BUYER_ROUTES.bidDetail(editId), { replace: true });
-      return;
-    }
-    if (!canEditDraftRfq(user, existingRfq)) {
-      notify("error", {
-        message: "Permission denied",
-        description: "You can only edit draft RFQs you created.",
+        description:
+          existingRfq.status === "CANCELLED"
+            ? "You do not have permission to restore this cancelled RFQ."
+            : "Only draft or cancelled RFQs can be edited.",
       });
       navigate(BUYER_ROUTES.bidDetail(editId), { replace: true });
       return;
     }
 
     hydratedRef.current = true;
-    skipDefaultVendorReqsRef.current = true;
     if (
       (existingRfq.vendorSelectionMode ?? "") === VendorSelectionMode.CATEGORY
     ) {
@@ -274,15 +355,15 @@ export default function CreateBid() {
       vendorSelectionMode:
         existingRfq.vendorSelectionMode ?? VendorSelectionMode.SPECIFIC,
       allowQuotationRevisions: existingRfq.allowQuotationRevisions ?? true,
-      allowClarifications: existingRfq.allowClarifications ?? true,
       isBlindBidding: existingRfq.isBlindBidding ?? false,
-      isMultiRoundNegotiation: existingRfq.isMultiRoundNegotiation ?? false,
-      negotiationMaxRounds: existingRfq.negotiationMaxRounds ?? 3,
-      requireTechnicalBid: existingRfq.requireTechnicalBid ?? false,
+      allowNegotiations: existingRfq.allowNegotiations !== false,
+      negotiationMaxThreads: negotiationMaxThreadsFromRfq(existingRfq),
       leaderboardEnabled: existingRfq.leaderboardEnabled !== false,
-      technicalScoreWeight: existingRfq.technicalScoreWeight ?? 40,
-      commercialScoreWeight: existingRfq.commercialScoreWeight ?? 60,
-      maxBidRounds: existingRfq.maxBidRounds ?? 3,
+      leaderboardShowRank: existingRfq.leaderboardShowRank !== false,
+      leaderboardShowNames: existingRfq.leaderboardShowNames === true,
+      leaderboardShowPrices: existingRfq.leaderboardShowPrices !== false,
+      leaderboardOwnRankOnly: existingRfq.leaderboardOwnRankOnly === true,
+      termsAndConditions: existingRfq.termsAndConditions ?? "",
       commercialComparisonMode:
         existingRfq.commercialComparisonMode ?? "GRAND_TOTAL",
     });
@@ -308,15 +389,15 @@ export default function CreateBid() {
       vendorSelectionMode:
         existingRfq.vendorSelectionMode ?? VendorSelectionMode.SPECIFIC,
       allowQuotationRevisions: existingRfq.allowQuotationRevisions ?? true,
-      allowClarifications: existingRfq.allowClarifications ?? true,
       isBlindBidding: existingRfq.isBlindBidding ?? false,
-      isMultiRoundNegotiation: existingRfq.isMultiRoundNegotiation ?? false,
-      negotiationMaxRounds: existingRfq.negotiationMaxRounds ?? 3,
-      requireTechnicalBid: existingRfq.requireTechnicalBid ?? false,
+      allowNegotiations: existingRfq.allowNegotiations !== false,
+      negotiationMaxThreads: negotiationMaxThreadsFromRfq(existingRfq),
       leaderboardEnabled: existingRfq.leaderboardEnabled !== false,
-      technicalScoreWeight: existingRfq.technicalScoreWeight ?? 40,
-      commercialScoreWeight: existingRfq.commercialScoreWeight ?? 60,
-      maxBidRounds: existingRfq.maxBidRounds ?? 3,
+      leaderboardShowRank: existingRfq.leaderboardShowRank !== false,
+      leaderboardShowNames: existingRfq.leaderboardShowNames === true,
+      leaderboardShowPrices: existingRfq.leaderboardShowPrices !== false,
+      leaderboardOwnRankOnly: existingRfq.leaderboardOwnRankOnly === true,
+      termsAndConditions: existingRfq.termsAndConditions ?? "",
       commercialComparisonMode:
         existingRfq.commercialComparisonMode ?? "GRAND_TOTAL",
     });
@@ -333,12 +414,21 @@ export default function CreateBid() {
     setSelectedVendorIds(
       (existingRfq.invitedVendors ?? []).map((row) => row.vendorId),
     );
-    setDocuments(attachmentsToDocumentsValue(existingRfq.attachments ?? []));
+    const docsValue = attachmentsToDocumentsValue(existingRfq.attachments ?? []);
+    setDocuments(docsValue);
 
-    const buyerRequired = (existingRfq.documentRequirements ?? [])
-      .filter((r) => r.audience === "BUYER_PACKAGE" && r.isRequired)
-      .map((r) => r.documentType);
-    if (buyerRequired.length) setBuyerRequiredTypes(buyerRequired);
+    const buyerReqs = (existingRfq.documentRequirements ?? [])
+      .filter((r) => r.audience === "BUYER_PACKAGE")
+      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    setAddedBuyerTypes([
+      ...new Set([
+        ...buyerReqs.map((r) => r.documentType),
+        ...docsValue.map((d) => d.type).filter(Boolean),
+      ]),
+    ]);
+    setBuyerRequiredTypes(
+      buyerReqs.filter((r) => r.isRequired).map((r) => r.documentType),
+    );
 
     const vendorReqs = (existingRfq.documentRequirements ?? [])
       .filter((r) => r.audience === "VENDOR_SUBMISSION")
@@ -349,8 +439,57 @@ export default function CreateBid() {
         isRequired: Boolean(r.isRequired),
         isTechnical: Boolean(r.isTechnical),
       }));
-    if (vendorReqs.length) setVendorDocRequirements(vendorReqs);
+    setVendorDocRequirements(vendorReqs);
+
+    const saved = user?.id ? readCreateBidDraft(user.id, editId) : null;
+    if (typeof saved?.step === "number") {
+      setStep(Math.min(Math.max(saved.step, 0), STEPS.length - 1));
+    }
+    allowPersistRef.current = true;
   }, [isEdit, existingRfq, editId, navigate, notify, user]);
+
+  useEffect(() => {
+    if (isEdit || wizardRestoredRef.current || profileLoading) return;
+    wizardRestoredRef.current = true;
+    const draft = user?.id ? readCreateBidDraft(user.id) : null;
+    if (draft && draftHasProgress(draft)) {
+      if (typeof draft.step === "number") {
+        setStep(Math.min(Math.max(draft.step, 0), STEPS.length - 1));
+      }
+      if (draft.form) {
+        const restored = restoreFormDates(draft.form);
+        setForm((prev) => ({
+          ...prev,
+          ...restored,
+          requestingDept: restored.requestingDept || prev.requestingDept,
+          category: restored.category || prev.category,
+          currency: restored.currency || prev.currency,
+        }));
+        bidForm.setFieldsValue(restored);
+      }
+      if (Array.isArray(draft.lineItems) && draft.lineItems.length) {
+        setLineItems(draft.lineItems);
+      }
+      if (Array.isArray(draft.selectedVendorIds)) {
+        setSelectedVendorIds(draft.selectedVendorIds);
+      }
+      if (Array.isArray(draft.documents)) setDocuments(draft.documents);
+      if (Array.isArray(draft.addedBuyerTypes)) {
+        setAddedBuyerTypes(draft.addedBuyerTypes);
+      }
+      if (Array.isArray(draft.buyerRequiredTypes)) {
+        setBuyerRequiredTypes(draft.buyerRequiredTypes);
+      }
+      if (Array.isArray(draft.vendorDocRequirements)) {
+        setVendorDocRequirements(draft.vendorDocRequirements);
+      }
+      if (typeof draft.vendorInviteCategory === "string") {
+        setVendorInviteCategory(draft.vendorInviteCategory);
+      }
+      setResumedDraft(true);
+    }
+    allowPersistRef.current = true;
+  }, [isEdit, profileLoading, user?.id, bidForm]);
 
   useEffect(() => {
     let active = true;
@@ -434,59 +573,27 @@ export default function CreateBid() {
   }, [form.vendorSelectionMode, form.rfqType]);
 
   const [documents, setDocuments] = useState([]);
-  const [buyerRequiredTypes, setBuyerRequiredTypes] = useState(BUYER_REQUIRED_TYPES);
+  const [addedBuyerTypes, setAddedBuyerTypes] = useState([]);
+  const [buyerRequiredTypes, setBuyerRequiredTypes] = useState([]);
   const [vendorDocRequirements, setVendorDocRequirements] = useState([]);
-  const buyerDocTypes = useMemo(
+  const buyerDocCatalog = useMemo(
     () =>
       rfqOptions.buyerDocumentTypes?.length
         ? rfqOptions.buyerDocumentTypes.map((row) => row.value ?? row)
         : BUYER_DOC_TYPES,
     [rfqOptions.buyerDocumentTypes],
   );
-  const vendorDocTypes = useMemo(
+  const vendorDocCatalog = useMemo(
     () =>
       rfqOptions.vendorDocumentTypes?.length
         ? rfqOptions.vendorDocumentTypes.map((row) => row.value ?? row)
-        : [],
+        : VENDOR_COMMERCIAL_TYPES,
     [rfqOptions.vendorDocumentTypes],
   );
-
-  useEffect(() => {
-    if (!rfqOptions.defaultBuyerRequired?.length) return;
-    setBuyerRequiredTypes(rfqOptions.defaultBuyerRequired);
-  }, [rfqOptions.defaultBuyerRequired]);
-
-  useEffect(() => {
-    if (!vendorDocTypes.length) return;
-    if (isEdit && !hydratedRef.current) return;
-    if (isEdit && skipDefaultVendorReqsRef.current) {
-      skipDefaultVendorReqsRef.current = false;
-      return;
-    }
-    setVendorDocRequirements(
-      buildDefaultVendorRequirements(
-        vendorDocTypes,
-        form.requireTechnicalBid,
-        rfqOptions.defaultVendorRequired ?? [],
-      ),
-    );
-  }, [
-    vendorDocTypes,
-    form.requireTechnicalBid,
-    rfqOptions.defaultVendorRequired,
-    isEdit,
-  ]);
-
-  useEffect(() => {
-    if (!form.requireTechnicalBid) return;
-    setVendorDocRequirements((prev) =>
-      prev.map((row) =>
-        row.documentType === "Technical Proposal"
-          ? { ...row, enabled: true, isRequired: true, isTechnical: true }
-          : row,
-      ),
-    );
-  }, [form.requireTechnicalBid]);
+  const buyerDocTypes = useMemo(() => {
+    const fromDocs = documents.map((row) => row.type).filter(Boolean);
+    return [...new Set([...addedBuyerTypes, ...fromDocs])];
+  }, [addedBuyerTypes, documents]);
 
   const enabledVendorRequirements = useMemo(
     () => vendorDocRequirements.filter((row) => row.enabled !== false),
@@ -559,16 +666,17 @@ export default function CreateBid() {
         lineItems.some(
           (item) => item.name?.trim() && item.name.trim().length >= 2,
         ),
-      () =>
-        Number(form.technicalScoreWeight) +
-          Number(form.commercialScoreWeight) ===
-          100 &&
-        Number(form.maxBidRounds) >= 1 &&
-        (!form.isMultiRoundNegotiation ||
-          Number(form.negotiationMaxRounds) >= 1),
-      () =>
-        missingDocs.length === 0 &&
-        enabledVendorRequirements.length > 0,
+      () => {
+        const negotiationOk =
+          !form.allowNegotiations ||
+          (Number(form.negotiationMaxThreads) >= 1 &&
+            Number(form.negotiationMaxThreads) <= 10);
+        const leaderboardOk =
+          form.leaderboardEnabled === false ||
+          validateLeaderboardVisibility(form).length === 0;
+        return negotiationOk && leaderboardOk;
+      },
+      () => missingDocs.length === 0,
       () => validationErrors.length === 0,
     ],
     [
@@ -578,7 +686,6 @@ export default function CreateBid() {
       validationErrors,
       missingDocs,
       currentModeMeta,
-      enabledVendorRequirements.length,
     ],
   );
 
@@ -596,14 +703,65 @@ export default function CreateBid() {
     ["vendorSelectionMode"],
     [],
     [
-      "technicalScoreWeight",
-      "commercialScoreWeight",
-      "maxBidRounds",
-      "negotiationMaxRounds",
+      "negotiationMaxThreads",
     ],
     [],
     [],
   ];
+
+  const persistLocalWizard = (nextStep = step) => {
+    if (!user?.id) return;
+    writeCreateBidDraft(
+      user.id,
+      isEdit ? editId : null,
+      serializeCreateBidDraft({
+        step: nextStep,
+        form: { ...form, ...bidForm.getFieldsValue(true) },
+        lineItems,
+        selectedVendorIds,
+        documents,
+        addedBuyerTypes,
+        buyerRequiredTypes,
+        vendorDocRequirements,
+        vendorInviteCategory,
+      }),
+    );
+  };
+
+  const wizardSnapshot = useMemo(
+    () => ({
+      step,
+      form,
+      lineItems,
+      selectedVendorIds,
+      documents,
+      addedBuyerTypes,
+      buyerRequiredTypes,
+      vendorDocRequirements,
+      vendorInviteCategory,
+    }),
+    [
+      step,
+      form,
+      lineItems,
+      selectedVendorIds,
+      documents,
+      addedBuyerTypes,
+      buyerRequiredTypes,
+      vendorDocRequirements,
+      vendorInviteCategory,
+    ],
+  );
+  const debouncedWizard = useDebouncedValue(wizardSnapshot, 800);
+
+  useEffect(() => {
+    if (!allowPersistRef.current || !user?.id) return;
+    writeCreateBidDraft(
+      user.id,
+      isEdit ? editId : null,
+      serializeCreateBidDraft(debouncedWizard),
+    );
+  }, [debouncedWizard, user?.id, isEdit, editId]);
 
   const handleNext = async () => {
     const names = STEP_FIELDS[step];
@@ -621,7 +779,34 @@ export default function CreateBid() {
       });
       return;
     }
-    setStep((s) => s + 1);
+    const nextStep = Math.min(step + 1, STEPS.length - 1);
+    persistLocalWizard(nextStep);
+    setStep(nextStep);
+  };
+
+  const handlePrevious = () => {
+    const nextStep = Math.max(step - 1, 0);
+    persistLocalWizard(nextStep);
+    setStep(nextStep);
+  };
+
+  const startOver = () => {
+    allowPersistRef.current = false;
+    if (user?.id) clearCreateBidDraft(user.id, isEdit ? editId : null);
+    setResumedDraft(false);
+    setStep(0);
+    setForm({ ...INITIAL_FORM });
+    bidForm.setFieldsValue({ ...INITIAL_FORM });
+    setLineItems([defaultLineItem()]);
+    setSelectedVendorIds([]);
+    setDocuments([]);
+    setAddedBuyerTypes([]);
+    setBuyerRequiredTypes([]);
+    setVendorDocRequirements([]);
+    setVendorInviteCategory("");
+    window.setTimeout(() => {
+      allowPersistRef.current = true;
+    }, 900);
   };
 
   const handleCreate = async () => {
@@ -678,6 +863,7 @@ export default function CreateBid() {
 
       if (isEdit) {
         await updateRfq({ id: editId, ...payload }).unwrap();
+        if (user?.id) clearCreateBidDraft(user.id, editId);
         notify("success", {
           message: "RFQ Updated",
           description: `${existingRfq?.rfqCode ?? "Draft RFQ"} saved successfully.`,
@@ -685,6 +871,7 @@ export default function CreateBid() {
         navigate(BUYER_ROUTES.bidDetail(editId));
       } else {
         const result = await createRfq(payload).unwrap();
+        if (user?.id) clearCreateBidDraft(user.id);
         notify("success", {
           message: "RFQ Created",
           description: `${result.rfqCode ?? "Draft RFQ"} saved successfully.`,
@@ -735,14 +922,24 @@ export default function CreateBid() {
             <TextArea rows={3} placeholder="Detailed requirements..." />
           </Form.Item>
         </Col>
+        <Col span={24}>
+          <Form.Item
+            label="Terms and conditions"
+            name="termsAndConditions"
+            extra="Shown to vendors on the RFQ overview."
+          >
+            <RichTextEditor />
+          </Form.Item>
+        </Col>
         <Col xs={24} md={8}>
           <Form.Item
             label="Department"
             name="requestingDept"
             rules={[{ required: true, message: "Select a department" }]}
           >
-            <Select
+            <SearchableSelect
               options={rfqOptions.departments}
+              placeholder="Search department"
               onChange={(department) => {
                 const cats = categoriesForDepartment(
                   rfqOptions.departmentCategories,
@@ -765,11 +962,11 @@ export default function CreateBid() {
             name="category"
             rules={[{ required: true, message: "Select a category" }]}
           >
-            <Select
+            <SearchableSelect
               options={departmentCategoryOptions}
               placeholder={
                 form.requestingDept
-                  ? "Select a category of this department"
+                  ? "Search category"
                   : "Select a department first"
               }
               disabled={!form.requestingDept}
@@ -778,7 +975,10 @@ export default function CreateBid() {
         </Col>
         <Col xs={24} md={8}>
           <Form.Item label="Currency" name="currency">
-            <Select options={rfqOptions.currencies} />
+            <SearchableSelect
+              options={rfqOptions.currencies}
+              placeholder="Search currency"
+            />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
@@ -914,8 +1114,8 @@ export default function CreateBid() {
 
       {form.vendorSelectionMode === VendorSelectionMode.CATEGORY && (
         <Form.Item label="Supply category" style={{ marginBottom: 16 }}>
-          <Select
-            placeholder="Select category to auto-invite vendors"
+          <SearchableSelect
+            placeholder="Search category to auto-invite vendors"
             value={vendorInviteCategory || undefined}
             onChange={setVendorInviteCategory}
             options={rfqOptions.categories}
@@ -945,13 +1145,15 @@ export default function CreateBid() {
       {(form.vendorSelectionMode === VendorSelectionMode.SPECIFIC ||
         form.vendorSelectionMode === VendorSelectionMode.SEALED) && (
         <>
-          <Input.Search
-            placeholder="Search vendors..."
-            value={vendorSearch}
-            onChange={(e) => setVendorSearch(e.target.value)}
+          <VendorSelect
+            placeholder="Search and add by name, code, category, or city"
+            options={buildDirectoryVendorOptions(vendors, selectedVendorIds)}
+            value={undefined}
             onSearch={setVendorSearch}
-            style={{ marginBottom: 16 }}
-            allowClear
+            onSelect={(id) => {
+              if (id && !selectedVendorIds.includes(id)) toggleVendor(id);
+            }}
+            style={{ width: "100%", marginBottom: 16 }}
           />
           <Space orientation="vertical" style={{ width: "100%" }} size={8}>
             {vendors.length === 0 ? (
@@ -1136,8 +1338,9 @@ export default function CreateBid() {
               </Col>
               <Col xs={24} md={6}>
                 <Form.Item label="UOM" required style={{ marginBottom: 0 }}>
-                  <Select
+                  <SearchableSelect
                     style={{ width: "100%" }}
+                    placeholder="Search UOM"
                     value={item.uom}
                     onChange={(v) =>
                       setLineItems((prev) =>
@@ -1184,272 +1387,361 @@ export default function CreateBid() {
 
   const renderOptions = () => (
     <Card title="Procurement Options" style={{ borderRadius: 12 }}>
-      <Row gutter={[16, 16]}>
-        {[
-          ["allowQuotationRevisions", "Allow vendor revisions"],
-          ["allowClarifications", "Allow clarifications"],
-          ...(form.vendorSelectionMode !== VendorSelectionMode.SEALED
-            ? [["isBlindBidding", "Blind bidding"]]
-            : []),
-          ["isMultiRoundNegotiation", "Multi-round negotiation"],
-          ["requireTechnicalBid", "Require technical bid"],
-        ].map(([key, label]) => (
-          <Col xs={24} md={12} key={key}>
-            <Flex justify="space-between" align="center">
-              <Text>{label}</Text>
-              <Form.Item name={key} valuePropName="checked" noStyle>
+      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        <OptionRow
+          title="Allow vendor revisions"
+          description="Vendors can update their quotation while bidding is open."
+          control={
+            <Form.Item name="allowQuotationRevisions" valuePropName="checked" noStyle>
+              <Switch />
+            </Form.Item>
+          }
+        />
+        {form.vendorSelectionMode !== VendorSelectionMode.SEALED && (
+          <OptionRow
+            title="Blind bidding"
+            description="Vendors cannot see competing quotes while bidding is open."
+            control={
+              <Form.Item name="isBlindBidding" valuePropName="checked" noStyle>
                 <Switch />
               </Form.Item>
-            </Flex>
-          </Col>
-        ))}
-        <Col xs={24}>
-          <Flex justify="space-between" align="flex-start" gap={16} wrap="wrap">
-            <div>
-              <Text>Leaderboard</Text>
-              <div>
-                <Text type="secondary">
-                  Buyers always see rankings. Vendors see the leaderboard only
-                  when this is Active.
+            }
+          />
+        )}
+        <OptionRow
+          title="Allow Negotiations"
+          description="Buyer and vendor can start a private thread while bidding is open. Same for both sides."
+          control={
+            <Form.Item name="allowNegotiations" valuePropName="checked" noStyle>
+              <Switch checkedChildren="Active" unCheckedChildren="Not Active" />
+            </Form.Item>
+          }
+        />
+        {form.allowNegotiations !== false && (
+          <OptionRow
+            title="Max threads per vendor"
+            description="How many separate private chats each vendor can have on this RFQ. Use 1 for a single conversation; use 2–10 when you may need follow-up threads after closing one."
+            control={
+              <Form.Item
+                name="negotiationMaxThreads"
+                rules={[
+                  { required: true, message: "Enter max threads" },
+                  {
+                    type: "number",
+                    min: 1,
+                    max: 10,
+                    message: "1–10",
+                  },
+                ]}
+                style={{ marginBottom: 0 }}
+              >
+                <InputNumber min={1} max={10} style={{ width: 88 }} />
+              </Form.Item>
+            }
+          />
+        )}
+        <OptionRow
+          title="Leaderboard"
+          description="When active, choose what vendors see on the live and published leaderboard. Buyers always see the full ranking table."
+          hint="Vendors only see what you enable below. Use own rank only for a private reverse-auction feel; add names or prices when you want more transparency."
+          control={
+            <Tooltip title="Turn on to let vendors see live or published rankings (based on your visibility choices below).">
+              <Form.Item name="leaderboardEnabled" valuePropName="checked" noStyle>
+                <Switch checkedChildren="Active" unCheckedChildren="Not Active" />
+              </Form.Item>
+            </Tooltip>
+          }
+        />
+        {form.leaderboardEnabled !== false && (
+          <Card
+            size="small"
+            style={{
+              borderRadius: 10,
+              border: "1px solid #e5e7eb",
+              background: "#fafafa",
+            }}
+          >
+            <Space direction="vertical" size={12} style={{ width: "100%" }}>
+              <Text type="secondary">
+                Required when leaderboard is active — pick at least one option.
+                <Tooltip title="Hover the info icons beside each option for details.">
+                  <InfoCircleOutlined
+                    style={{ marginLeft: 6, color: "#8c8c8c", fontSize: 13 }}
+                  />
+                </Tooltip>
+              </Text>
+              <HintCheckbox
+                label="Own rank only (hide other vendors)"
+                hint="Vendors see only their position — not a table of competitors. Good for blind or low-disclosure bidding."
+                checked={form.leaderboardOwnRankOnly === true}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setField("leaderboardOwnRankOnly", checked);
+                  if (checked) {
+                    setField("leaderboardShowRank", true);
+                  }
+                }}
+              />
+              {!form.leaderboardOwnRankOnly && (
+                <Space wrap size={[16, 8]}>
+                  <HintCheckbox
+                    label="Show ranks (L1, L2…)"
+                    hint="Display rank labels on the vendor leaderboard. Lowest quote is L1."
+                    checked={form.leaderboardShowRank !== false}
+                    onChange={(e) =>
+                      setField("leaderboardShowRank", e.target.checked)
+                    }
+                  />
+                  <HintCheckbox
+                    label="Show vendor names"
+                    hint="Reveal competitor trading names on the board. Leave off to keep vendors anonymous."
+                    checked={form.leaderboardShowNames === true}
+                    onChange={(e) =>
+                      setField("leaderboardShowNames", e.target.checked)
+                    }
+                  />
+                  <HintCheckbox
+                    label="Show quoted prices"
+                    hint="Show each rank’s quoted amount so vendors can see how competitive they are."
+                    checked={form.leaderboardShowPrices !== false}
+                    onChange={(e) =>
+                      setField("leaderboardShowPrices", e.target.checked)
+                    }
+                  />
+                </Space>
+              )}
+              {form.leaderboardOwnRankOnly && (
+                <Space wrap size={[16, 8]}>
+                  <HintCheckbox
+                    label="Show my rank"
+                    hint="Tell the vendor their L-rank (e.g. L1, L2) without showing other vendors."
+                    checked={form.leaderboardShowRank !== false}
+                    onChange={(e) =>
+                      setField("leaderboardShowRank", e.target.checked)
+                    }
+                  />
+                  <HintCheckbox
+                    label="Show my quoted price"
+                    hint="Show the vendor their best quoted amount alongside their rank."
+                    checked={form.leaderboardShowPrices !== false}
+                    onChange={(e) =>
+                      setField("leaderboardShowPrices", e.target.checked)
+                    }
+                  />
+                </Space>
+              )}
+              {validateLeaderboardVisibility(form).map((message) => (
+                <Text key={message} type="danger">
+                  {message}
                 </Text>
-              </div>
-            </div>
-            <Form.Item name="leaderboardEnabled" valuePropName="checked" noStyle>
-              <Switch
-                checkedChildren="Active"
-                unCheckedChildren="Not Active"
+              ))}
+            </Space>
+          </Card>
+        )}
+        <OptionRow
+          title="Commercial comparison"
+          description="How vendor quotes are ranked commercially during evaluation. Freight is only requested from vendors when a pricing option that includes freight is selected."
+          control={
+            <Form.Item
+              name="commercialComparisonMode"
+              rules={[{ required: true, message: "Select a comparison mode" }]}
+              style={{ marginBottom: 0 }}
+            >
+              <SearchableSelect
+                style={{ width: 280 }}
+                placeholder="Select pricing basis"
+                options={COMMERCIAL_COMPARISON_OPTIONS.map((row) => ({
+                  value: row.value,
+                  label: row.label,
+                }))}
               />
             </Form.Item>
-          </Flex>
-        </Col>
-        {form.isMultiRoundNegotiation && (
-          <Col xs={24} md={12}>
-            <Form.Item
-              label="Max negotiation rounds"
-              name="negotiationMaxRounds"
-              tooltip="Required when multi-round negotiation is enabled"
-              rules={[
-                { required: true, message: "Enter negotiation rounds" },
-                {
-                  type: "number",
-                  min: 1,
-                  max: 10,
-                  message: "Must be between 1 and 10",
-                },
-              ]}
-            >
-              <InputNumber min={1} max={10} style={{ width: "100%" }} />
-            </Form.Item>
-          </Col>
-        )}
-        <Col xs={24} md={12}>
-          <Form.Item
-            label="Technical score weight (%)"
-            name="technicalScoreWeight"
-            tooltip="Must sum to 100 with commercial weight"
-            rules={[{ required: true, message: "Enter technical weight" }]}
-          >
-            <InputNumber
-              min={0}
-              max={100}
-              style={{ width: "100%" }}
-              onChange={(v) => {
-                const tech = v ?? 40;
-                bidForm.setFieldsValue({
-                  technicalScoreWeight: tech,
-                  commercialScoreWeight: 100 - tech,
-                });
-              }}
-            />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item
-            label="Commercial score weight (%)"
-            name="commercialScoreWeight"
-            rules={[
-              { required: true, message: "Enter commercial weight" },
-              {
-                validator: (_, value) => {
-                  const tech = Number(
-                    bidForm.getFieldValue("technicalScoreWeight") ?? 0,
-                  );
-                  if (Number(value) + tech !== 100) {
-                    return Promise.reject(
-                      new Error("Technical and commercial weights must sum to 100"),
-                    );
-                  }
-                  return Promise.resolve();
-                },
-              },
-            ]}
-          >
-            <InputNumber
-              min={0}
-              max={100}
-              style={{ width: "100%" }}
-              onChange={(v) => {
-                const comm = v ?? 60;
-                bidForm.setFieldsValue({
-                  commercialScoreWeight: comm,
-                  technicalScoreWeight: 100 - comm,
-                });
-              }}
-            />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item
-            label="Max bid rounds"
-            name="maxBidRounds"
-            tooltip="Cap on how many bidding rounds can be opened (including reopen)"
-            rules={[
-              { required: true, message: "Enter max bid rounds" },
-              {
-                type: "number",
-                min: 1,
-                max: 10,
-                message: "Must be between 1 and 10",
-              },
-            ]}
-          >
-            <InputNumber min={1} max={10} style={{ width: "100%" }} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item
-            label="Commercial comparison"
-            name="commercialComparisonMode"
-            tooltip="How vendor quotes are ranked commercially during evaluation"
-            rules={[{ required: true, message: "Select a comparison mode" }]}
-          >
-            <Select
-              options={[
-                { value: "GRAND_TOTAL", label: "Grand total (incl. GST)" },
-                { value: "LANDED_COST", label: "Landed cost (ex-GST + freight)" },
-              ]}
-            />
-          </Form.Item>
-        </Col>
-      </Row>
+          }
+        />
+        <Alert
+          type="info"
+          showIcon
+          message="Vendor will be asked for"
+          description={describeVendorQuoteRequirements(
+            form.commercialComparisonMode ?? "GRAND_TOTAL",
+          )}
+        />
+      </Space>
     </Card>
   );
+
+  const addBuyerDocumentType = ({ type, required }) => {
+    setAddedBuyerTypes((prev) =>
+      prev.includes(type) ? prev : [...prev, type],
+    );
+    setDocuments((prev) =>
+      prev.some((row) => row.type === type)
+        ? prev
+        : [...prev, { type, files: [] }],
+    );
+    if (required) {
+      setBuyerRequiredTypes((prev) =>
+        prev.includes(type) ? prev : [...prev, type],
+      );
+    }
+  };
+
+  const removeBuyerDocumentType = async (type) => {
+    const entry = documents.find((row) => row.type === type);
+    const hasFiles = (entry?.files ?? []).some(
+      (file) => file.fileUrl || file.uploading,
+    );
+    if (hasFiles) {
+      const ok = await confirmDeleteSoft({
+        title: "Remove this document type?",
+        content: `This also removes uploaded files for “${type}”.`,
+        okText: "Remove",
+      });
+      if (!ok) return;
+    }
+    setAddedBuyerTypes((prev) => prev.filter((item) => item !== type));
+    setBuyerRequiredTypes((prev) => prev.filter((item) => item !== type));
+    setDocuments((prev) => prev.filter((row) => row.type !== type));
+  };
+
+  const addVendorDocumentType = ({ type, required }) => {
+    setVendorDocRequirements((prev) =>
+      prev.some((row) => row.documentType === type)
+        ? prev
+        : [
+            ...prev,
+            {
+              documentType: type,
+              enabled: true,
+              isRequired: required,
+              isTechnical: type === "Technical Proposal",
+            },
+          ],
+    );
+  };
 
   const renderDocuments = () => (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
       <Card title="Buyer package documents" style={{ borderRadius: 12 }}>
-        <Alert
-          type="info"
-          showIcon
-          title={
-            <Text>
-              Mark which buyer package types are required before publish. Required
-              types must have at least one file uploaded.
-            </Text>
-          }
-          style={{ marginBottom: 16, borderRadius: 8 }}
+        <Text type="secondary" style={{ display: "block", marginBottom: 14 }}>
+          Select a document type, mark Required if it must be uploaded before
+          publish, then Add and drop the file.
+        </Text>
+        <DocumentTypeAdder
+          catalog={buyerDocCatalog}
+          added={buyerDocTypes}
+          onAdd={addBuyerDocumentType}
+          placeholder="Select buyer document type"
+          addLabel="Add"
         />
-        <DocumentUploads
-          value={documents}
-          onChange={setDocuments}
-          docTypes={buyerDocTypes}
-          requiredDocTypes={buyerRequiredTypes}
-          showRequiredToggle={true}
-          label="RFQ Documents"
-          entity="rfq"
-        />
-        <div style={{ marginTop: 16 }}>
-          <Text strong style={{ display: "block", marginBottom: 8 }}>
-            Required buyer document types
+        {buyerDocTypes.length === 0 ? (
+          <Text type="secondary" style={{ display: "block", marginTop: 16 }}>
+            No buyer documents yet. Add a type above, then upload the file.
           </Text>
-          <Space wrap>
-            {buyerDocTypes.map((type) => (
-              <Checkbox
-                key={type}
-                checked={buyerRequiredTypes.includes(type)}
-                onChange={(e) => {
-                  setBuyerRequiredTypes((prev) =>
-                    e.target.checked
-                      ? [...prev, type]
-                      : prev.filter((item) => item !== type),
-                  );
-                }}
-              >
-                {type}
-              </Checkbox>
-            ))}
-          </Space>
-        </div>
+        ) : (
+          <div style={{ marginTop: 16 }}>
+            <DocumentUploads
+              value={documents}
+              onChange={setDocuments}
+              docTypes={buyerDocTypes}
+              requiredDocTypes={buyerRequiredTypes}
+              strictDocTypes
+              allowCustomTypes={false}
+              showRequiredToggle={false}
+              hideHeader
+              onToggleRequired={(type, checked) => {
+                setBuyerRequiredTypes((prev) =>
+                  checked
+                    ? prev.includes(type)
+                      ? prev
+                      : [...prev, type]
+                    : prev.filter((item) => item !== type),
+                );
+              }}
+              onRemoveType={removeBuyerDocumentType}
+              label="RFQ Documents"
+              entity="rfq"
+            />
+          </div>
+        )}
+        {missingDocs.length > 0 && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginTop: 16, borderRadius: 8 }}
+            title="Required files missing"
+            description={`Upload at least one file for: ${missingDocs.join(", ")}`}
+          />
+        )}
       </Card>
 
       <Card title="Vendor submission requirements" style={{ borderRadius: 12 }}>
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16, borderRadius: 8 }}
-          title="Define what vendors must upload when quoting on this RFQ."
-          description="Enable a document type and turn on Required to make it mandatory for every vendor quotation."
+        <Text type="secondary" style={{ display: "block", marginBottom: 14 }}>
+          Optional. Add types only if you want vendors to attach files with
+          their quote.
+        </Text>
+        <DocumentTypeAdder
+          catalog={vendorDocCatalog}
+          added={vendorDocRequirements.map((row) => row.documentType)}
+          onAdd={addVendorDocumentType}
+          placeholder="Select vendor document type"
+          addLabel="Add"
         />
-        <Space direction="vertical" size={10} style={{ width: "100%" }}>
-          {vendorDocRequirements.map((row, index) => (
-            <Flex
-              key={row.documentType}
-              justify="space-between"
-              align="center"
-              wrap="wrap"
-              gap={8}
-              style={{
-                padding: "10px 12px",
-                border: "1px solid #e5e7eb",
-                borderRadius: 8,
-                background: row.enabled ? "#fff" : "#f9fafb",
-              }}
-            >
-              <Space wrap>
-                <Checkbox
-                  checked={row.enabled !== false}
-                  onChange={(e) => {
-                    setVendorDocRequirements((prev) =>
-                      prev.map((item, idx) =>
-                        idx === index
-                          ? { ...item, enabled: e.target.checked }
-                          : item,
-                      ),
-                    );
-                  }}
-                >
-                  {row.documentType}
-                </Checkbox>
-                {row.isTechnical && <Tag color="blue">Technical envelope</Tag>}
-              </Space>
-              <Space>
-                <Text type="secondary">
-                  Required
-                </Text>
-                <Switch
-                  size="small"
-                  checked={Boolean(row.isRequired)}
-                  disabled={row.enabled === false}
-                  onChange={(checked) => {
-                    setVendorDocRequirements((prev) =>
-                      prev.map((item, idx) =>
-                        idx === index ? { ...item, isRequired: checked } : item,
-                      ),
-                    );
-                  }}
-                />
-              </Space>
-            </Flex>
-          ))}
-        </Space>
-        {enabledVendorRequirements.length === 0 && (
-          <Alert
-            type="warning"
-            showIcon
-            style={{ marginTop: 16 }}
-            title="Enable at least one vendor document type"
-            description="Vendors need to know which files to submit with their quotation."
-          />
+        {vendorDocRequirements.length > 0 && (
+          <Space
+            direction="vertical"
+            size={10}
+            style={{ width: "100%", marginTop: 16 }}
+          >
+            {vendorDocRequirements.map((row, index) => (
+              <Flex
+                key={row.documentType}
+                justify="space-between"
+                align="center"
+                wrap="wrap"
+                gap={8}
+                style={{
+                  padding: "10px 12px",
+                  border: "1px solid #e5e7eb",
+                  borderRadius: 8,
+                  background: "#fff",
+                }}
+              >
+                <Text strong>{row.documentType}</Text>
+                <Space>
+                  <Text type="secondary">Required</Text>
+                  <Switch
+                    size="small"
+                    checked={Boolean(row.isRequired)}
+                    onChange={(checked) => {
+                      setVendorDocRequirements((prev) =>
+                        prev.map((item, idx) =>
+                          idx === index
+                            ? { ...item, isRequired: checked }
+                            : item,
+                        ),
+                      );
+                    }}
+                  />
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={() => {
+                      setVendorDocRequirements((prev) =>
+                        prev.filter((item) => item.documentType !== row.documentType),
+                      );
+                    }}
+                  />
+                </Space>
+              </Flex>
+            ))}
+          </Space>
+        )}
+        {vendorDocRequirements.length === 0 && (
+          <Text type="secondary" style={{ display: "block", marginTop: 16 }}>
+            No vendor documents requested. Vendors can still submit a quotation.
+          </Text>
         )}
       </Card>
     </Space>
@@ -1457,6 +1749,16 @@ export default function CreateBid() {
 
   const renderReview = () => (
     <Space orientation="vertical" style={{ width: "100%" }} size={16}>
+      <Alert
+        type="info"
+        showIcon
+        title={isEdit ? "Review this RFQ, then save your changes." : "Review this RFQ, then create it."}
+        description={
+          isEdit
+            ? "Check the summary below, then save. You can publish from Bid Detail when you are ready."
+            : "Check the summary below. Create RFQ saves it as a draft. Publish from Bid Detail when you are ready."
+        }
+      />
       {validationErrors.length > 0 && (
         <Alert
           type="error"
@@ -1515,15 +1817,15 @@ export default function CreateBid() {
           </Col>
           <Col span={8}>
             <Text type="secondary">Leaderboard</Text>
-            <div>{form.leaderboardEnabled ? "Active" : "Not Active"}</div>
+            <div>{describeLeaderboardVisibility(form)}</div>
+          </Col>
+          <Col span={8}>
+            <Text type="secondary">Negotiations</Text>
+            <div>{form.allowNegotiations ? "Active" : "Not Active"}</div>
           </Col>
           <Col span={8}>
             <Text type="secondary">Vendor revisions</Text>
             <div>{form.allowQuotationRevisions ? "Allowed" : "Off"}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Clarifications</Text>
-            <div>{form.allowClarifications ? "Allowed" : "Off"}</div>
           </Col>
           <Col span={8}>
             <Text type="secondary">Blind bidding</Text>
@@ -1535,27 +1837,8 @@ export default function CreateBid() {
             </div>
           </Col>
           <Col span={8}>
-            <Text type="secondary">Technical bid</Text>
-            <div>{form.requireTechnicalBid ? "Required" : "Not required"}</div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Score weights</Text>
-            <div>
-              Technical {form.technicalScoreWeight}% · Commercial{" "}
-              {form.commercialScoreWeight}%
-            </div>
-          </Col>
-          <Col span={8}>
-            <Text type="secondary">Max bid rounds</Text>
-            <div>{form.maxBidRounds}</div>
-          </Col>
-          <Col span={8}>
             <Text type="secondary">Commercial comparison</Text>
-            <div>
-              {form.commercialComparisonMode === "LANDED_COST"
-                ? "Landed cost (ex-GST + freight)"
-                : "Grand total (incl. GST)"}
-            </div>
+            <div>{describeCommercialComparisonMode(form.commercialComparisonMode)}</div>
           </Col>
           <Col span={8}>
             <Text type="secondary">Expected delivery</Text>
@@ -1573,10 +1856,14 @@ export default function CreateBid() {
                 : "—"}
             </div>
           </Col>
-          {form.isMultiRoundNegotiation ? (
+          {form.allowNegotiations !== false ? (
             <Col span={8}>
-              <Text type="secondary">Negotiation rounds</Text>
-              <div>{form.negotiationMaxRounds}</div>
+              <Text type="secondary">Negotiation threads</Text>
+              <div>
+                {Number(form.negotiationMaxThreads) <= 1
+                  ? "One private chat per vendor"
+                  : `Up to ${form.negotiationMaxThreads} per vendor`}
+              </div>
             </Col>
           ) : null}
           <Col span={8}>
@@ -1689,18 +1976,35 @@ export default function CreateBid() {
         title={isEdit ? "Edit Bid" : "Create Bid"}
         subtitle={
           isEdit
-            ? `Update draft ${existingRfq?.rfqCode ?? "RFQ"} before publishing`
+            ? existingRfq?.status === "CANCELLED"
+              ? `Restore ${existingRfq?.rfqCode ?? "RFQ"} to draft — save then publish again`
+              : `Update draft ${existingRfq?.rfqCode ?? "RFQ"} before publishing`
             : "Create a new RFQ and invite vendors"
         }
         backPath={
           isEdit ? BUYER_ROUTES.bidDetail(editId) : BUYER_ROUTES.allBids
         }
       >
+        {isEdit && existingRfq?.status === "CANCELLED" ? (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Cancelled bid"
+            description="Saving changes restores this RFQ to draft. Publish again when you are ready to reopen bidding."
+          />
+        ) : null}
         <Form
           form={bidForm}
           layout="vertical"
           initialValues={form}
-          onValuesChange={(_, all) => setForm((prev) => ({ ...prev, ...all }))}
+          onValuesChange={(changed, all) => {
+            const next = { ...all };
+            if (changed.allowNegotiations === false) {
+              next.negotiationMaxThreads = 1;
+            }
+            setForm((prev) => ({ ...prev, ...next }));
+          }}
           onFinish={() => {
             if (step === STEPS.length - 1) handleCreate();
           }}
@@ -1709,22 +2013,48 @@ export default function CreateBid() {
             current={step}
             items={STEPS}
             style={{ marginBottom: 24 }}
-            onChange={(s) => s < step && setStep(s)}
+            onChange={(target) => {
+              if (target >= step) return;
+              persistLocalWizard(target);
+              setStep(target);
+            }}
           />
+
+          {resumedDraft && !isEdit && (
+            <Alert
+              type="info"
+              showIcon
+              closable
+              onClose={() => setResumedDraft(false)}
+              style={{ marginBottom: 16, borderRadius: 8 }}
+              title={`Resumed from ${STEPS[step]?.title ?? "your last step"}.`}
+              description="Your progress was saved. Continue, or start over."
+              action={
+                <Button size="small" onClick={startOver}>
+                  Start over
+                </Button>
+              }
+            />
+          )}
 
           {stepContent[step]()}
 
           <Flex justify="space-between" style={{ marginTop: 24 }}>
             <Button
+              htmlType="button"
               icon={<ArrowLeftOutlined />}
               disabled={step === 0}
-              onClick={() => setStep((s) => s - 1)}
+              onClick={handlePrevious}
             >
               Previous
             </Button>
             {step < STEPS.length - 1 ? (
-              <Button type="primary" onClick={handleNext}>
-                Next
+              <Button
+                type="primary"
+                htmlType="button"
+                onClick={handleNext}
+              >
+                {step === STEPS.length - 2 ? "Review" : "Next"}
               </Button>
             ) : (
               <Button

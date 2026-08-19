@@ -6,8 +6,8 @@ export const RFQ_STATUS_META = {
   [RfqStatus.PUBLISHED]: { label: "Published", color: "blue" },
   [RfqStatus.CLARIFICATION]: { label: "Clarification", color: "geekblue" },
   [RfqStatus.OPEN]: { label: "Bid Open", color: "green" },
-  [RfqStatus.CLOSED]: { label: "Submission Closed", color: "cyan" },
-  [RfqStatus.EVALUATION]: { label: "Evaluation", color: "orange" },
+  [RfqStatus.CLOSED]: { label: "Bidding closed", color: "cyan" },
+  [RfqStatus.EVALUATION]: { label: "Bidding closed", color: "orange" },
   [RfqStatus.NEGOTIATION]: { label: "Negotiation", color: "volcano" },
   [RfqStatus.FINAL_EVALUATION]: { label: "Final Evaluation", color: "gold" },
   [RfqStatus.AWARD_RECOMMENDATION]: {
@@ -60,15 +60,16 @@ export const CREATE_RFQ_FIELDS = [
   "rfqType",
   "vendorSelectionMode",
   "allowQuotationRevisions",
-  "allowClarifications",
   "isBlindBidding",
+  "allowNegotiations",
   "isMultiRoundNegotiation",
   "negotiationMaxRounds",
-  "requireTechnicalBid",
-  "technicalScoreWeight",
-  "commercialScoreWeight",
-  "maxBidRounds",
+  "termsAndConditions",
   "leaderboardEnabled",
+  "leaderboardShowRank",
+  "leaderboardShowNames",
+  "leaderboardShowPrices",
+  "leaderboardOwnRankOnly",
   "commercialComparisonMode",
   "invitedVendorIds",
   "lineItems",
@@ -121,14 +122,7 @@ export const DOCUMENT_REQUIREMENT_FIELDS = [
 ];
 
 /** RFQ statuses where a vendor may submit buyer-requested price revisions. */
-export const PRICE_REVISION_RFQ_STATUSES = [
-  "EVALUATION",
-  "NEGOTIATION",
-  "FINAL_EVALUATION",
-  "AWARD_RECOMMENDATION",
-  "RE_EVALUATION",
-  "CLOSED",
-];
+export const PRICE_REVISION_RFQ_STATUSES = ["OPEN"];
 
 export function isPriceRevisionRfqStatus(status) {
   return PRICE_REVISION_RFQ_STATUSES.includes(String(status ?? ""));

@@ -579,7 +579,6 @@ export type VendorWhereInput = {
   rfqInvitations?: Prisma.RfqVendorListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   negotiations?: Prisma.NegotiationListRelationFilter
-  clarifications?: Prisma.ClarificationListRelationFilter
   priceRevisions?: Prisma.PriceRevisionListRelationFilter
   awardedRfqs?: Prisma.RfqListRelationFilter
   bidRankings?: Prisma.BidRankingListRelationFilter
@@ -645,7 +644,6 @@ export type VendorOrderByWithRelationInput = {
   rfqInvitations?: Prisma.RfqVendorOrderByRelationAggregateInput
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
   negotiations?: Prisma.NegotiationOrderByRelationAggregateInput
-  clarifications?: Prisma.ClarificationOrderByRelationAggregateInput
   priceRevisions?: Prisma.PriceRevisionOrderByRelationAggregateInput
   awardedRfqs?: Prisma.RfqOrderByRelationAggregateInput
   bidRankings?: Prisma.BidRankingOrderByRelationAggregateInput
@@ -714,7 +712,6 @@ export type VendorWhereUniqueInput = Prisma.AtLeast<{
   rfqInvitations?: Prisma.RfqVendorListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   negotiations?: Prisma.NegotiationListRelationFilter
-  clarifications?: Prisma.ClarificationListRelationFilter
   priceRevisions?: Prisma.PriceRevisionListRelationFilter
   awardedRfqs?: Prisma.RfqListRelationFilter
   bidRankings?: Prisma.BidRankingListRelationFilter
@@ -894,7 +891,6 @@ export type VendorCreateInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -960,7 +956,6 @@ export type VendorUncheckedCreateInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -1026,7 +1021,6 @@ export type VendorUpdateInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -1092,7 +1086,6 @@ export type VendorUncheckedUpdateInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -1633,20 +1626,6 @@ export type VendorUpdateOneRequiredWithoutNegotiationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutNegotiationsInput, Prisma.VendorUpdateWithoutNegotiationsInput>, Prisma.VendorUncheckedUpdateWithoutNegotiationsInput>
 }
 
-export type VendorCreateNestedOneWithoutClarificationsInput = {
-  create?: Prisma.XOR<Prisma.VendorCreateWithoutClarificationsInput, Prisma.VendorUncheckedCreateWithoutClarificationsInput>
-  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutClarificationsInput
-  connect?: Prisma.VendorWhereUniqueInput
-}
-
-export type VendorUpdateOneRequiredWithoutClarificationsNestedInput = {
-  create?: Prisma.XOR<Prisma.VendorCreateWithoutClarificationsInput, Prisma.VendorUncheckedCreateWithoutClarificationsInput>
-  connectOrCreate?: Prisma.VendorCreateOrConnectWithoutClarificationsInput
-  upsert?: Prisma.VendorUpsertWithoutClarificationsInput
-  connect?: Prisma.VendorWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.VendorUpdateToOneWithWhereWithoutClarificationsInput, Prisma.VendorUpdateWithoutClarificationsInput>, Prisma.VendorUncheckedUpdateWithoutClarificationsInput>
-}
-
 export type VendorCreateNestedOneWithoutPriceRevisionsInput = {
   create?: Prisma.XOR<Prisma.VendorCreateWithoutPriceRevisionsInput, Prisma.VendorUncheckedCreateWithoutPriceRevisionsInput>
   connectOrCreate?: Prisma.VendorCreateOrConnectWithoutPriceRevisionsInput
@@ -1762,7 +1741,6 @@ export type VendorCreateWithoutMembersInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -1827,7 +1805,6 @@ export type VendorUncheckedCreateWithoutMembersInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -1908,7 +1885,6 @@ export type VendorUpdateWithoutMembersInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -1973,7 +1949,6 @@ export type VendorUncheckedUpdateWithoutMembersInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -2038,7 +2013,6 @@ export type VendorCreateWithoutDocumentsInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -2103,7 +2077,6 @@ export type VendorUncheckedCreateWithoutDocumentsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -2184,7 +2157,6 @@ export type VendorUpdateWithoutDocumentsInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -2249,7 +2221,6 @@ export type VendorUncheckedUpdateWithoutDocumentsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -2314,7 +2285,6 @@ export type VendorCreateWithoutAddressesInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -2379,7 +2349,6 @@ export type VendorUncheckedCreateWithoutAddressesInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -2460,7 +2429,6 @@ export type VendorUpdateWithoutAddressesInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -2525,7 +2493,6 @@ export type VendorUncheckedUpdateWithoutAddressesInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -2590,7 +2557,6 @@ export type VendorCreateWithoutContactsInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -2655,7 +2621,6 @@ export type VendorUncheckedCreateWithoutContactsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -2736,7 +2701,6 @@ export type VendorUpdateWithoutContactsInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -2801,7 +2765,6 @@ export type VendorUncheckedUpdateWithoutContactsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -2867,7 +2830,6 @@ export type VendorCreateWithoutAwardedRfqsInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
@@ -2932,7 +2894,6 @@ export type VendorUncheckedCreateWithoutAwardedRfqsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
@@ -3013,7 +2974,6 @@ export type VendorUpdateWithoutAwardedRfqsInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
@@ -3078,7 +3038,6 @@ export type VendorUncheckedUpdateWithoutAwardedRfqsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
@@ -3142,7 +3101,6 @@ export type VendorCreateWithoutRfqInvitationsInput = {
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -3207,7 +3165,6 @@ export type VendorUncheckedCreateWithoutRfqInvitationsInput = {
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -3288,7 +3245,6 @@ export type VendorUpdateWithoutRfqInvitationsInput = {
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -3353,7 +3309,6 @@ export type VendorUncheckedUpdateWithoutRfqInvitationsInput = {
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -3418,7 +3373,6 @@ export type VendorCreateWithoutQuotationsInput = {
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -3483,7 +3437,6 @@ export type VendorUncheckedCreateWithoutQuotationsInput = {
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -3564,7 +3517,6 @@ export type VendorUpdateWithoutQuotationsInput = {
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -3629,7 +3581,6 @@ export type VendorUncheckedUpdateWithoutQuotationsInput = {
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -3694,7 +3645,6 @@ export type VendorCreateWithoutNegotiationsInput = {
   contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -3759,7 +3709,6 @@ export type VendorUncheckedCreateWithoutNegotiationsInput = {
   contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -3840,7 +3789,6 @@ export type VendorUpdateWithoutNegotiationsInput = {
   contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -3905,283 +3853,6 @@ export type VendorUncheckedUpdateWithoutNegotiationsInput = {
   contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
-  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
-  awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
-  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
-  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
-  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutVendorNestedInput
-}
-
-export type VendorCreateWithoutClarificationsInput = {
-  id?: string
-  vendorCode: string
-  tradingName: string
-  legalName?: string | null
-  gstNumber?: string | null
-  panNumber?: string | null
-  supplyCategory: string
-  website?: string | null
-  description?: string | null
-  primaryContactName?: string | null
-  primaryEmail: string
-  secondaryEmail?: string | null
-  primaryPhone?: string | null
-  addressLine1?: string | null
-  addressLine2?: string | null
-  city?: string | null
-  state?: string | null
-  pincode?: string | null
-  bankName?: string | null
-  bankAccountNumber?: string | null
-  bankIfscCode?: string | null
-  bankAccountHolder?: string | null
-  bankBranchName?: string | null
-  bankSwiftCode?: string | null
-  annualTurnoverBand?: string | null
-  certifications?: Prisma.VendorCreatecertificationsInput | string[]
-  logoUrl?: string | null
-  bannerUrl?: string | null
-  verificationStatus?: $Enums.VendorVerificationStatus
-  verifiedAt?: Date | string | null
-  businessType?: string | null
-  cinNumber?: string | null
-  msmeNumber?: string | null
-  taxRegistrationDetails?: string | null
-  otherRegistrations?: string | null
-  country?: string | null
-  corporateEmail?: string | null
-  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
-  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
-  brands?: Prisma.VendorCreatebrandsInput | string[]
-  manufacturingCapabilities?: string | null
-  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
-  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  totalPoCount?: number
-  status?: $Enums.VendorStatus
-  establishedYear?: number | null
-  employeeCount?: number | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  members?: Prisma.VendorMemberCreateNestedManyWithoutVendorInput
-  documents?: Prisma.VendorDocumentCreateNestedManyWithoutVendorInput
-  addresses?: Prisma.VendorAddressCreateNestedManyWithoutVendorInput
-  contacts?: Prisma.VendorContactCreateNestedManyWithoutVendorInput
-  rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
-  quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
-  awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
-  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
-  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
-  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutVendorInput
-}
-
-export type VendorUncheckedCreateWithoutClarificationsInput = {
-  id?: string
-  vendorCode: string
-  tradingName: string
-  legalName?: string | null
-  gstNumber?: string | null
-  panNumber?: string | null
-  supplyCategory: string
-  website?: string | null
-  description?: string | null
-  primaryContactName?: string | null
-  primaryEmail: string
-  secondaryEmail?: string | null
-  primaryPhone?: string | null
-  addressLine1?: string | null
-  addressLine2?: string | null
-  city?: string | null
-  state?: string | null
-  pincode?: string | null
-  bankName?: string | null
-  bankAccountNumber?: string | null
-  bankIfscCode?: string | null
-  bankAccountHolder?: string | null
-  bankBranchName?: string | null
-  bankSwiftCode?: string | null
-  annualTurnoverBand?: string | null
-  certifications?: Prisma.VendorCreatecertificationsInput | string[]
-  logoUrl?: string | null
-  bannerUrl?: string | null
-  verificationStatus?: $Enums.VendorVerificationStatus
-  verifiedAt?: Date | string | null
-  businessType?: string | null
-  cinNumber?: string | null
-  msmeNumber?: string | null
-  taxRegistrationDetails?: string | null
-  otherRegistrations?: string | null
-  country?: string | null
-  corporateEmail?: string | null
-  productCategories?: Prisma.VendorCreateproductCategoriesInput | string[]
-  servicesOffered?: Prisma.VendorCreateservicesOfferedInput | string[]
-  brands?: Prisma.VendorCreatebrandsInput | string[]
-  manufacturingCapabilities?: string | null
-  deliveryRegions?: Prisma.VendorCreatedeliveryRegionsInput | string[]
-  rating?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  cumulativePoValue?: runtime.Decimal | runtime.DecimalJsLike | number | string
-  totalPoCount?: number
-  status?: $Enums.VendorStatus
-  establishedYear?: number | null
-  employeeCount?: number | null
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  members?: Prisma.VendorMemberUncheckedCreateNestedManyWithoutVendorInput
-  documents?: Prisma.VendorDocumentUncheckedCreateNestedManyWithoutVendorInput
-  addresses?: Prisma.VendorAddressUncheckedCreateNestedManyWithoutVendorInput
-  contacts?: Prisma.VendorContactUncheckedCreateNestedManyWithoutVendorInput
-  rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
-  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
-  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
-  awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
-  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
-  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
-  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutVendorInput
-}
-
-export type VendorCreateOrConnectWithoutClarificationsInput = {
-  where: Prisma.VendorWhereUniqueInput
-  create: Prisma.XOR<Prisma.VendorCreateWithoutClarificationsInput, Prisma.VendorUncheckedCreateWithoutClarificationsInput>
-}
-
-export type VendorUpsertWithoutClarificationsInput = {
-  update: Prisma.XOR<Prisma.VendorUpdateWithoutClarificationsInput, Prisma.VendorUncheckedUpdateWithoutClarificationsInput>
-  create: Prisma.XOR<Prisma.VendorCreateWithoutClarificationsInput, Prisma.VendorUncheckedCreateWithoutClarificationsInput>
-  where?: Prisma.VendorWhereInput
-}
-
-export type VendorUpdateToOneWithWhereWithoutClarificationsInput = {
-  where?: Prisma.VendorWhereInput
-  data: Prisma.XOR<Prisma.VendorUpdateWithoutClarificationsInput, Prisma.VendorUncheckedUpdateWithoutClarificationsInput>
-}
-
-export type VendorUpdateWithoutClarificationsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
-  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
-  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
-  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
-  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
-  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
-  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
-  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
-  brands?: Prisma.VendorUpdatebrandsInput | string[]
-  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
-  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
-  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
-  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  members?: Prisma.VendorMemberUpdateManyWithoutVendorNestedInput
-  documents?: Prisma.VendorDocumentUpdateManyWithoutVendorNestedInput
-  addresses?: Prisma.VendorAddressUpdateManyWithoutVendorNestedInput
-  contacts?: Prisma.VendorContactUpdateManyWithoutVendorNestedInput
-  rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
-  quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
-  awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
-  bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
-  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
-  auditLogs?: Prisma.AuditLogUpdateManyWithoutVendorNestedInput
-}
-
-export type VendorUncheckedUpdateWithoutClarificationsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  vendorCode?: Prisma.StringFieldUpdateOperationsInput | string
-  tradingName?: Prisma.StringFieldUpdateOperationsInput | string
-  legalName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  gstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  panNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  supplyCategory?: Prisma.StringFieldUpdateOperationsInput | string
-  website?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  primaryContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  primaryEmail?: Prisma.StringFieldUpdateOperationsInput | string
-  secondaryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  primaryPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine1?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  addressLine2?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  city?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  state?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  pincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankIfscCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankAccountHolder?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankBranchName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bankSwiftCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  annualTurnoverBand?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  certifications?: Prisma.VendorUpdatecertificationsInput | string[]
-  logoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  bannerUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  verificationStatus?: Prisma.EnumVendorVerificationStatusFieldUpdateOperationsInput | $Enums.VendorVerificationStatus
-  verifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  businessType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  cinNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  msmeNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  taxRegistrationDetails?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  otherRegistrations?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  country?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  corporateEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  productCategories?: Prisma.VendorUpdateproductCategoriesInput | string[]
-  servicesOffered?: Prisma.VendorUpdateservicesOfferedInput | string[]
-  brands?: Prisma.VendorUpdatebrandsInput | string[]
-  manufacturingCapabilities?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  deliveryRegions?: Prisma.VendorUpdatedeliveryRegionsInput | string[]
-  rating?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  cumulativePoValue?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
-  totalPoCount?: Prisma.IntFieldUpdateOperationsInput | number
-  status?: Prisma.EnumVendorStatusFieldUpdateOperationsInput | $Enums.VendorStatus
-  establishedYear?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  employeeCount?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  members?: Prisma.VendorMemberUncheckedUpdateManyWithoutVendorNestedInput
-  documents?: Prisma.VendorDocumentUncheckedUpdateManyWithoutVendorNestedInput
-  addresses?: Prisma.VendorAddressUncheckedUpdateManyWithoutVendorNestedInput
-  contacts?: Prisma.VendorContactUncheckedUpdateManyWithoutVendorNestedInput
-  rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
-  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
-  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -4247,7 +3918,6 @@ export type VendorCreateWithoutPriceRevisionsInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
@@ -4312,7 +3982,6 @@ export type VendorUncheckedCreateWithoutPriceRevisionsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
@@ -4393,7 +4062,6 @@ export type VendorUpdateWithoutPriceRevisionsInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
@@ -4458,7 +4126,6 @@ export type VendorUncheckedUpdateWithoutPriceRevisionsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
@@ -4523,7 +4190,6 @@ export type VendorCreateWithoutBidRankingsInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutVendorInput
@@ -4588,7 +4254,6 @@ export type VendorUncheckedCreateWithoutBidRankingsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutVendorInput
@@ -4669,7 +4334,6 @@ export type VendorUpdateWithoutBidRankingsInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutVendorNestedInput
@@ -4734,7 +4398,6 @@ export type VendorUncheckedUpdateWithoutBidRankingsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutVendorNestedInput
@@ -4799,7 +4462,6 @@ export type VendorCreateWithoutPurchaseOrdersInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -4864,7 +4526,6 @@ export type VendorUncheckedCreateWithoutPurchaseOrdersInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -4945,7 +4606,6 @@ export type VendorUpdateWithoutPurchaseOrdersInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -5010,7 +4670,6 @@ export type VendorUncheckedUpdateWithoutPurchaseOrdersInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -5075,7 +4734,6 @@ export type VendorCreateWithoutAuditLogsInput = {
   rfqInvitations?: Prisma.RfqVendorCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutVendorInput
@@ -5140,7 +4798,6 @@ export type VendorUncheckedCreateWithoutAuditLogsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutVendorInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutVendorInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutVendorInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutVendorInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutVendorInput
   awardedRfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutAwardedVendorInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutVendorInput
@@ -5221,7 +4878,6 @@ export type VendorUpdateWithoutAuditLogsInput = {
   rfqInvitations?: Prisma.RfqVendorUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutVendorNestedInput
@@ -5286,7 +4942,6 @@ export type VendorUncheckedUpdateWithoutAuditLogsInput = {
   rfqInvitations?: Prisma.RfqVendorUncheckedUpdateManyWithoutVendorNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutVendorNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutVendorNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutVendorNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorNestedInput
   awardedRfqs?: Prisma.RfqUncheckedUpdateManyWithoutAwardedVendorNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutVendorNestedInput
@@ -5306,7 +4961,6 @@ export type VendorCountOutputType = {
   rfqInvitations: number
   quotations: number
   negotiations: number
-  clarifications: number
   priceRevisions: number
   awardedRfqs: number
   bidRankings: number
@@ -5322,7 +4976,6 @@ export type VendorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions
   rfqInvitations?: boolean | VendorCountOutputTypeCountRfqInvitationsArgs
   quotations?: boolean | VendorCountOutputTypeCountQuotationsArgs
   negotiations?: boolean | VendorCountOutputTypeCountNegotiationsArgs
-  clarifications?: boolean | VendorCountOutputTypeCountClarificationsArgs
   priceRevisions?: boolean | VendorCountOutputTypeCountPriceRevisionsArgs
   awardedRfqs?: boolean | VendorCountOutputTypeCountAwardedRfqsArgs
   bidRankings?: boolean | VendorCountOutputTypeCountBidRankingsArgs
@@ -5387,13 +5040,6 @@ export type VendorCountOutputTypeCountQuotationsArgs<ExtArgs extends runtime.Typ
  */
 export type VendorCountOutputTypeCountNegotiationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.NegotiationWhereInput
-}
-
-/**
- * VendorCountOutputType without action
- */
-export type VendorCountOutputTypeCountClarificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.ClarificationWhereInput
 }
 
 /**
@@ -5490,7 +5136,6 @@ export type VendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   rfqInvitations?: boolean | Prisma.Vendor$rfqInvitationsArgs<ExtArgs>
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   negotiations?: boolean | Prisma.Vendor$negotiationsArgs<ExtArgs>
-  clarifications?: boolean | Prisma.Vendor$clarificationsArgs<ExtArgs>
   priceRevisions?: boolean | Prisma.Vendor$priceRevisionsArgs<ExtArgs>
   awardedRfqs?: boolean | Prisma.Vendor$awardedRfqsArgs<ExtArgs>
   bidRankings?: boolean | Prisma.Vendor$bidRankingsArgs<ExtArgs>
@@ -5667,7 +5312,6 @@ export type VendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   rfqInvitations?: boolean | Prisma.Vendor$rfqInvitationsArgs<ExtArgs>
   quotations?: boolean | Prisma.Vendor$quotationsArgs<ExtArgs>
   negotiations?: boolean | Prisma.Vendor$negotiationsArgs<ExtArgs>
-  clarifications?: boolean | Prisma.Vendor$clarificationsArgs<ExtArgs>
   priceRevisions?: boolean | Prisma.Vendor$priceRevisionsArgs<ExtArgs>
   awardedRfqs?: boolean | Prisma.Vendor$awardedRfqsArgs<ExtArgs>
   bidRankings?: boolean | Prisma.Vendor$bidRankingsArgs<ExtArgs>
@@ -5688,7 +5332,6 @@ export type $VendorPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     rfqInvitations: Prisma.$RfqVendorPayload<ExtArgs>[]
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
     negotiations: Prisma.$NegotiationPayload<ExtArgs>[]
-    clarifications: Prisma.$ClarificationPayload<ExtArgs>[]
     priceRevisions: Prisma.$PriceRevisionPayload<ExtArgs>[]
     awardedRfqs: Prisma.$RfqPayload<ExtArgs>[]
     bidRankings: Prisma.$BidRankingPayload<ExtArgs>[]
@@ -6147,7 +5790,6 @@ export interface Prisma__VendorClient<T, Null = never, ExtArgs extends runtime.T
   rfqInvitations<T extends Prisma.Vendor$rfqInvitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$rfqInvitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.Vendor$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   negotiations<T extends Prisma.Vendor$negotiationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$negotiationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  clarifications<T extends Prisma.Vendor$clarificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$clarificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClarificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceRevisions<T extends Prisma.Vendor$priceRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$priceRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   awardedRfqs<T extends Prisma.Vendor$awardedRfqsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$awardedRfqsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bidRankings<T extends Prisma.Vendor$bidRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Vendor$bidRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BidRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -6790,30 +6432,6 @@ export type Vendor$negotiationsArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.NegotiationScalarFieldEnum | Prisma.NegotiationScalarFieldEnum[]
-}
-
-/**
- * Vendor.clarifications
- */
-export type Vendor$clarificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Clarification
-   */
-  select?: Prisma.ClarificationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Clarification
-   */
-  omit?: Prisma.ClarificationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ClarificationInclude<ExtArgs> | null
-  where?: Prisma.ClarificationWhereInput
-  orderBy?: Prisma.ClarificationOrderByWithRelationInput | Prisma.ClarificationOrderByWithRelationInput[]
-  cursor?: Prisma.ClarificationWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.ClarificationScalarFieldEnum | Prisma.ClarificationScalarFieldEnum[]
 }
 
 /**

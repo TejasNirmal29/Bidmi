@@ -396,14 +396,12 @@ export const ModelName = {
   RfqAttachment: 'RfqAttachment',
   RfqVendor: 'RfqVendor',
   RfqDocumentRequirement: 'RfqDocumentRequirement',
-  BidRound: 'BidRound',
   Quotation: 'Quotation',
   QuotationLine: 'QuotationLine',
   QuotationSnapshot: 'QuotationSnapshot',
   QuotationDocument: 'QuotationDocument',
   Negotiation: 'Negotiation',
   NegotiationMessage: 'NegotiationMessage',
-  Clarification: 'Clarification',
   PriceRevision: 'PriceRevision',
   BidRanking: 'BidRanking',
   BiddingTimer: 'BiddingTimer',
@@ -416,7 +414,8 @@ export const ModelName = {
   EntityCounter: 'EntityCounter',
   PlatformConfig: 'PlatformConfig',
   DepartmentBudget: 'DepartmentBudget',
-  DepartmentBudgetLine: 'DepartmentBudgetLine'
+  DepartmentBudgetLine: 'DepartmentBudgetLine',
+  BudgetTransaction: 'BudgetTransaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -432,7 +431,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "bidRound" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "clarification" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "platformConfig" | "departmentBudget" | "departmentBudgetLine"
+    modelProps: "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "platformConfig" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1324,80 +1323,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    BidRound: {
-      payload: Prisma.$BidRoundPayload<ExtArgs>
-      fields: Prisma.BidRoundFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.BidRoundFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.BidRoundFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>
-        }
-        findFirst: {
-          args: Prisma.BidRoundFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.BidRoundFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>
-        }
-        findMany: {
-          args: Prisma.BidRoundFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>[]
-        }
-        create: {
-          args: Prisma.BidRoundCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>
-        }
-        createMany: {
-          args: Prisma.BidRoundCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.BidRoundCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>[]
-        }
-        delete: {
-          args: Prisma.BidRoundDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>
-        }
-        update: {
-          args: Prisma.BidRoundUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>
-        }
-        deleteMany: {
-          args: Prisma.BidRoundDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.BidRoundUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.BidRoundUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>[]
-        }
-        upsert: {
-          args: Prisma.BidRoundUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BidRoundPayload>
-        }
-        aggregate: {
-          args: Prisma.BidRoundAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateBidRound>
-        }
-        groupBy: {
-          args: Prisma.BidRoundGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BidRoundGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.BidRoundCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BidRoundCountAggregateOutputType> | number
-        }
-      }
-    }
     Quotation: {
       payload: Prisma.$QuotationPayload<ExtArgs>
       fields: Prisma.QuotationFieldRefs
@@ -1839,80 +1764,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.NegotiationMessageCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.NegotiationMessageCountAggregateOutputType> | number
-        }
-      }
-    }
-    Clarification: {
-      payload: Prisma.$ClarificationPayload<ExtArgs>
-      fields: Prisma.ClarificationFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.ClarificationFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.ClarificationFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>
-        }
-        findFirst: {
-          args: Prisma.ClarificationFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.ClarificationFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>
-        }
-        findMany: {
-          args: Prisma.ClarificationFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>[]
-        }
-        create: {
-          args: Prisma.ClarificationCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>
-        }
-        createMany: {
-          args: Prisma.ClarificationCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.ClarificationCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>[]
-        }
-        delete: {
-          args: Prisma.ClarificationDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>
-        }
-        update: {
-          args: Prisma.ClarificationUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>
-        }
-        deleteMany: {
-          args: Prisma.ClarificationDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.ClarificationUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.ClarificationUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>[]
-        }
-        upsert: {
-          args: Prisma.ClarificationUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$ClarificationPayload>
-        }
-        aggregate: {
-          args: Prisma.ClarificationAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateClarification>
-        }
-        groupBy: {
-          args: Prisma.ClarificationGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.ClarificationGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.ClarificationCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.ClarificationCountAggregateOutputType> | number
         }
       }
     }
@@ -2878,6 +2729,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BudgetTransaction: {
+      payload: Prisma.$BudgetTransactionPayload<ExtArgs>
+      fields: Prisma.BudgetTransactionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BudgetTransactionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BudgetTransactionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>
+        }
+        findFirst: {
+          args: Prisma.BudgetTransactionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BudgetTransactionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>
+        }
+        findMany: {
+          args: Prisma.BudgetTransactionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>[]
+        }
+        create: {
+          args: Prisma.BudgetTransactionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>
+        }
+        createMany: {
+          args: Prisma.BudgetTransactionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BudgetTransactionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>[]
+        }
+        delete: {
+          args: Prisma.BudgetTransactionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>
+        }
+        update: {
+          args: Prisma.BudgetTransactionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BudgetTransactionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BudgetTransactionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BudgetTransactionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BudgetTransactionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BudgetTransactionPayload>
+        }
+        aggregate: {
+          args: Prisma.BudgetTransactionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBudgetTransaction>
+        }
+        groupBy: {
+          args: Prisma.BudgetTransactionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BudgetTransactionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BudgetTransactionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BudgetTransactionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3082,6 +3007,7 @@ export const RfqScalarFieldEnum = {
   currency: 'currency',
   deliveryLocation: 'deliveryLocation',
   description: 'description',
+  termsAndConditions: 'termsAndConditions',
   publishedAt: 'publishedAt',
   submissionDeadline: 'submissionDeadline',
   expectedDelivery: 'expectedDelivery',
@@ -3090,8 +3016,8 @@ export const RfqScalarFieldEnum = {
   rfqType: 'rfqType',
   vendorSelectionMode: 'vendorSelectionMode',
   allowQuotationRevisions: 'allowQuotationRevisions',
-  allowClarifications: 'allowClarifications',
   isBlindBidding: 'isBlindBidding',
+  allowNegotiations: 'allowNegotiations',
   isMultiRoundNegotiation: 'isMultiRoundNegotiation',
   negotiationMaxRounds: 'negotiationMaxRounds',
   requireTechnicalBid: 'requireTechnicalBid',
@@ -3104,11 +3030,11 @@ export const RfqScalarFieldEnum = {
   rankingsApprovedAt: 'rankingsApprovedAt',
   rankingsApprovedById: 'rankingsApprovedById',
   rankingsPublishedAt: 'rankingsPublishedAt',
-  technicalScoreWeight: 'technicalScoreWeight',
-  commercialScoreWeight: 'commercialScoreWeight',
-  currentBidRound: 'currentBidRound',
-  maxBidRounds: 'maxBidRounds',
   leaderboardEnabled: 'leaderboardEnabled',
+  leaderboardShowRank: 'leaderboardShowRank',
+  leaderboardShowNames: 'leaderboardShowNames',
+  leaderboardShowPrices: 'leaderboardShowPrices',
+  leaderboardOwnRankOnly: 'leaderboardOwnRankOnly',
   commercialComparisonMode: 'commercialComparisonMode',
   createdById: 'createdById',
   createdAt: 'createdAt',
@@ -3171,33 +3097,11 @@ export const RfqDocumentRequirementScalarFieldEnum = {
 export type RfqDocumentRequirementScalarFieldEnum = (typeof RfqDocumentRequirementScalarFieldEnum)[keyof typeof RfqDocumentRequirementScalarFieldEnum]
 
 
-export const BidRoundScalarFieldEnum = {
-  id: 'id',
-  rfqId: 'rfqId',
-  roundNumber: 'roundNumber',
-  status: 'status',
-  submissionDeadline: 'submissionDeadline',
-  openedAt: 'openedAt',
-  closedAt: 'closedAt',
-  evaluationCompletedAt: 'evaluationCompletedAt',
-  awardedVendorId: 'awardedVendorId',
-  awardedAt: 'awardedAt',
-  reopenReason: 'reopenReason',
-  reopenedByUserId: 'reopenedByUserId',
-  isBafoRound: 'isBafoRound',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BidRoundScalarFieldEnum = (typeof BidRoundScalarFieldEnum)[keyof typeof BidRoundScalarFieldEnum]
-
-
 export const QuotationScalarFieldEnum = {
   id: 'id',
   quotationCode: 'quotationCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
-  bidRoundNumber: 'bidRoundNumber',
   version: 'version',
   status: 'status',
   subtotalAmount: 'subtotalAmount',
@@ -3295,27 +3199,13 @@ export const NegotiationMessageScalarFieldEnum = {
 export type NegotiationMessageScalarFieldEnum = (typeof NegotiationMessageScalarFieldEnum)[keyof typeof NegotiationMessageScalarFieldEnum]
 
 
-export const ClarificationScalarFieldEnum = {
-  id: 'id',
-  rfqId: 'rfqId',
-  vendorId: 'vendorId',
-  questionText: 'questionText',
-  status: 'status',
-  answerText: 'answerText',
-  answeredAt: 'answeredAt',
-  isVisibleToAllVendors: 'isVisibleToAllVendors',
-  askedAt: 'askedAt'
-} as const
-
-export type ClarificationScalarFieldEnum = (typeof ClarificationScalarFieldEnum)[keyof typeof ClarificationScalarFieldEnum]
-
-
 export const PriceRevisionScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
   requestedById: 'requestedById',
   reasonText: 'reasonText',
+  offeredAmount: 'offeredAmount',
   respondBy: 'respondBy',
   internalNote: 'internalNote',
   status: 'status',
@@ -3330,16 +3220,12 @@ export const BidRankingScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
-  bidRoundNumber: 'bidRoundNumber',
   rankLabel: 'rankLabel',
   rankPosition: 'rankPosition',
   quotedAmount: 'quotedAmount',
   deliveryDays: 'deliveryDays',
   warrantyMonths: 'warrantyMonths',
   evaluationNotes: 'evaluationNotes',
-  technicalScore: 'technicalScore',
-  commercialScore: 'commercialScore',
-  totalScore: 'totalScore',
   status: 'status',
   buyerRemarks: 'buyerRemarks',
   rejectionReason: 'rejectionReason',
@@ -3410,6 +3296,9 @@ export const PurchaseOrderScalarFieldEnum = {
   amendmentReason: 'amendmentReason',
   parentPoId: 'parentPoId',
   revisionNumber: 'revisionNumber',
+  budgetLineId: 'budgetLineId',
+  budgetCommittedAt: 'budgetCommittedAt',
+  budgetSpentAt: 'budgetSpentAt',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -3508,6 +3397,13 @@ export type EntityCounterScalarFieldEnum = (typeof EntityCounterScalarFieldEnum)
 export const PlatformConfigScalarFieldEnum = {
   id: 'id',
   companyName: 'companyName',
+  companyAddress: 'companyAddress',
+  companyCity: 'companyCity',
+  companyState: 'companyState',
+  companyPincode: 'companyPincode',
+  companyPhone: 'companyPhone',
+  companyGstNumber: 'companyGstNumber',
+  companyContactName: 'companyContactName',
   companyLogoUrl: 'companyLogoUrl',
   poLetterheadUrl: 'poLetterheadUrl',
   poFooterImageUrl: 'poFooterImageUrl',
@@ -3557,6 +3453,25 @@ export const DepartmentBudgetLineScalarFieldEnum = {
 } as const
 
 export type DepartmentBudgetLineScalarFieldEnum = (typeof DepartmentBudgetLineScalarFieldEnum)[keyof typeof DepartmentBudgetLineScalarFieldEnum]
+
+
+export const BudgetTransactionScalarFieldEnum = {
+  id: 'id',
+  budgetLineId: 'budgetLineId',
+  purchaseOrderId: 'purchaseOrderId',
+  rfqId: 'rfqId',
+  type: 'type',
+  amount: 'amount',
+  department: 'department',
+  category: 'category',
+  year: 'year',
+  month: 'month',
+  note: 'note',
+  performedByUserId: 'performedByUserId',
+  occurredAt: 'occurredAt'
+} as const
+
+export type BudgetTransactionScalarFieldEnum = (typeof BudgetTransactionScalarFieldEnum)[keyof typeof BudgetTransactionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -3845,20 +3760,6 @@ export type ListEnumDocumentRequirementAudienceFieldRefInput<$PrismaModel> = Fie
 
 
 /**
- * Reference to a field of type 'BidRoundStatus'
- */
-export type EnumBidRoundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BidRoundStatus'>
-    
-
-
-/**
- * Reference to a field of type 'BidRoundStatus[]'
- */
-export type ListEnumBidRoundStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BidRoundStatus[]'>
-    
-
-
-/**
  * Reference to a field of type 'QuotationStatus'
  */
 export type EnumQuotationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuotationStatus'>
@@ -3897,20 +3798,6 @@ export type EnumMessageAuthorTypeFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'MessageAuthorType[]'
  */
 export type ListEnumMessageAuthorTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'MessageAuthorType[]'>
-    
-
-
-/**
- * Reference to a field of type 'ClarificationStatus'
- */
-export type EnumClarificationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClarificationStatus'>
-    
-
-
-/**
- * Reference to a field of type 'ClarificationStatus[]'
- */
-export type ListEnumClarificationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClarificationStatus[]'>
     
 
 
@@ -4009,6 +3896,20 @@ export type EnumBudgetPeriodTypeFieldRefInput<$PrismaModel> = FieldRefInputType<
  * Reference to a field of type 'BudgetPeriodType[]'
  */
 export type ListEnumBudgetPeriodTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BudgetPeriodType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BudgetTransactionType'
+ */
+export type EnumBudgetTransactionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BudgetTransactionType'>
+    
+
+
+/**
+ * Reference to a field of type 'BudgetTransactionType[]'
+ */
+export type ListEnumBudgetTransactionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BudgetTransactionType[]'>
     
 
 
@@ -4147,14 +4048,12 @@ export type GlobalOmitConfig = {
   rfqAttachment?: Prisma.RfqAttachmentOmit
   rfqVendor?: Prisma.RfqVendorOmit
   rfqDocumentRequirement?: Prisma.RfqDocumentRequirementOmit
-  bidRound?: Prisma.BidRoundOmit
   quotation?: Prisma.QuotationOmit
   quotationLine?: Prisma.QuotationLineOmit
   quotationSnapshot?: Prisma.QuotationSnapshotOmit
   quotationDocument?: Prisma.QuotationDocumentOmit
   negotiation?: Prisma.NegotiationOmit
   negotiationMessage?: Prisma.NegotiationMessageOmit
-  clarification?: Prisma.ClarificationOmit
   priceRevision?: Prisma.PriceRevisionOmit
   bidRanking?: Prisma.BidRankingOmit
   biddingTimer?: Prisma.BiddingTimerOmit
@@ -4168,6 +4067,7 @@ export type GlobalOmitConfig = {
   platformConfig?: Prisma.PlatformConfigOmit
   departmentBudget?: Prisma.DepartmentBudgetOmit
   departmentBudgetLine?: Prisma.DepartmentBudgetLineOmit
+  budgetTransaction?: Prisma.BudgetTransactionOmit
 }
 
 /* Types for Logging */

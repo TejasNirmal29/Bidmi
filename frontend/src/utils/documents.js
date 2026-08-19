@@ -1,9 +1,4 @@
 import { store } from "@redux/store";
-import {
-  BUYER_REQUIRED_TYPES,
-  VENDOR_COMMERCIAL_REQUIRED,
-  VENDOR_COMMERCIAL_TYPES,
-} from "@components/common/DocumentUploads";
 
 /**
  * Resolve stored /uploads/... paths to a browser-openable URL.
@@ -72,6 +67,7 @@ export function normalizeDocument(doc, extras = {}) {
 }
 
 const UNSEALED_STATUSES = new Set([
+  "OPEN",
   "CLOSED",
   "EVALUATION",
   "NEGOTIATION",
@@ -96,19 +92,13 @@ export function resolveVendorDocumentConfig(rfq) {
     ) ?? [];
 
   if (!reqs.length) {
-    const requiredCommercial = [...VENDOR_COMMERCIAL_REQUIRED];
-    const requiredTechnical = rfq?.requireTechnicalBid
-      ? ["Technical Proposal"]
-      : [];
     return {
-      allTypes: [...VENDOR_COMMERCIAL_TYPES],
-      requiredTypes: [...requiredCommercial, ...requiredTechnical],
-      technicalTypes: ["Technical Proposal"],
-      commercialTypes: VENDOR_COMMERCIAL_TYPES.filter(
-        (t) => t !== "Technical Proposal",
-      ),
-      requiredTechnical: requiredTechnical,
-      requiredCommercial: requiredCommercial,
+      allTypes: [],
+      requiredTypes: [],
+      technicalTypes: [],
+      commercialTypes: [],
+      requiredTechnical: [],
+      requiredCommercial: [],
     };
   }
 
@@ -138,22 +128,19 @@ export function resolveBuyerRequiredTypes(rfq) {
     rfq?.documentRequirements?.filter(
       (r) => r.audience === "BUYER_PACKAGE" && r.isRequired,
     ) ?? [];
-  if (!reqs.length) return [...BUYER_REQUIRED_TYPES];
+  if (!reqs.length) return [];
   return reqs.map((r) => r.documentType);
 }
 
 export function buildDefaultVendorRequirements(
   vendorDocumentTypes = [],
-  requireTechnicalBid = false,
   defaultVendorRequired = [],
 ) {
   return vendorDocumentTypes.map((documentType) => ({
     documentType: documentType.value ?? documentType,
     enabled: true,
     isRequired:
-      defaultVendorRequired.includes(documentType.value ?? documentType) ||
-      (requireTechnicalBid &&
-        (documentType.value ?? documentType) === "Technical Proposal"),
+      defaultVendorRequired.includes(documentType.value ?? documentType),
     isTechnical: (documentType.value ?? documentType) === "Technical Proposal",
   }));
 }

@@ -30,20 +30,12 @@ export type RfqAvgAggregateOutputType = {
   negotiationMaxRounds: number | null
   awardedAmount: runtime.Decimal | null
   budgetAmount: runtime.Decimal | null
-  technicalScoreWeight: number | null
-  commercialScoreWeight: number | null
-  currentBidRound: number | null
-  maxBidRounds: number | null
 }
 
 export type RfqSumAggregateOutputType = {
   negotiationMaxRounds: number | null
   awardedAmount: runtime.Decimal | null
   budgetAmount: runtime.Decimal | null
-  technicalScoreWeight: number | null
-  commercialScoreWeight: number | null
-  currentBidRound: number | null
-  maxBidRounds: number | null
 }
 
 export type RfqMinAggregateOutputType = {
@@ -56,6 +48,7 @@ export type RfqMinAggregateOutputType = {
   currency: string | null
   deliveryLocation: string | null
   description: string | null
+  termsAndConditions: string | null
   publishedAt: Date | null
   submissionDeadline: Date | null
   expectedDelivery: Date | null
@@ -64,8 +57,8 @@ export type RfqMinAggregateOutputType = {
   rfqType: $Enums.RfqType | null
   vendorSelectionMode: $Enums.VendorSelectionMode | null
   allowQuotationRevisions: boolean | null
-  allowClarifications: boolean | null
   isBlindBidding: boolean | null
+  allowNegotiations: boolean | null
   isMultiRoundNegotiation: boolean | null
   negotiationMaxRounds: number | null
   requireTechnicalBid: boolean | null
@@ -78,11 +71,11 @@ export type RfqMinAggregateOutputType = {
   rankingsApprovedAt: Date | null
   rankingsApprovedById: string | null
   rankingsPublishedAt: Date | null
-  technicalScoreWeight: number | null
-  commercialScoreWeight: number | null
-  currentBidRound: number | null
-  maxBidRounds: number | null
   leaderboardEnabled: boolean | null
+  leaderboardShowRank: boolean | null
+  leaderboardShowNames: boolean | null
+  leaderboardShowPrices: boolean | null
+  leaderboardOwnRankOnly: boolean | null
   commercialComparisonMode: string | null
   createdById: string | null
   createdAt: Date | null
@@ -99,6 +92,7 @@ export type RfqMaxAggregateOutputType = {
   currency: string | null
   deliveryLocation: string | null
   description: string | null
+  termsAndConditions: string | null
   publishedAt: Date | null
   submissionDeadline: Date | null
   expectedDelivery: Date | null
@@ -107,8 +101,8 @@ export type RfqMaxAggregateOutputType = {
   rfqType: $Enums.RfqType | null
   vendorSelectionMode: $Enums.VendorSelectionMode | null
   allowQuotationRevisions: boolean | null
-  allowClarifications: boolean | null
   isBlindBidding: boolean | null
+  allowNegotiations: boolean | null
   isMultiRoundNegotiation: boolean | null
   negotiationMaxRounds: number | null
   requireTechnicalBid: boolean | null
@@ -121,11 +115,11 @@ export type RfqMaxAggregateOutputType = {
   rankingsApprovedAt: Date | null
   rankingsApprovedById: string | null
   rankingsPublishedAt: Date | null
-  technicalScoreWeight: number | null
-  commercialScoreWeight: number | null
-  currentBidRound: number | null
-  maxBidRounds: number | null
   leaderboardEnabled: boolean | null
+  leaderboardShowRank: boolean | null
+  leaderboardShowNames: boolean | null
+  leaderboardShowPrices: boolean | null
+  leaderboardOwnRankOnly: boolean | null
   commercialComparisonMode: string | null
   createdById: string | null
   createdAt: Date | null
@@ -142,6 +136,7 @@ export type RfqCountAggregateOutputType = {
   currency: number
   deliveryLocation: number
   description: number
+  termsAndConditions: number
   publishedAt: number
   submissionDeadline: number
   expectedDelivery: number
@@ -150,8 +145,8 @@ export type RfqCountAggregateOutputType = {
   rfqType: number
   vendorSelectionMode: number
   allowQuotationRevisions: number
-  allowClarifications: number
   isBlindBidding: number
+  allowNegotiations: number
   isMultiRoundNegotiation: number
   negotiationMaxRounds: number
   requireTechnicalBid: number
@@ -164,11 +159,11 @@ export type RfqCountAggregateOutputType = {
   rankingsApprovedAt: number
   rankingsApprovedById: number
   rankingsPublishedAt: number
-  technicalScoreWeight: number
-  commercialScoreWeight: number
-  currentBidRound: number
-  maxBidRounds: number
   leaderboardEnabled: number
+  leaderboardShowRank: number
+  leaderboardShowNames: number
+  leaderboardShowPrices: number
+  leaderboardOwnRankOnly: number
   commercialComparisonMode: number
   createdById: number
   createdAt: number
@@ -181,20 +176,12 @@ export type RfqAvgAggregateInputType = {
   negotiationMaxRounds?: true
   awardedAmount?: true
   budgetAmount?: true
-  technicalScoreWeight?: true
-  commercialScoreWeight?: true
-  currentBidRound?: true
-  maxBidRounds?: true
 }
 
 export type RfqSumAggregateInputType = {
   negotiationMaxRounds?: true
   awardedAmount?: true
   budgetAmount?: true
-  technicalScoreWeight?: true
-  commercialScoreWeight?: true
-  currentBidRound?: true
-  maxBidRounds?: true
 }
 
 export type RfqMinAggregateInputType = {
@@ -207,6 +194,7 @@ export type RfqMinAggregateInputType = {
   currency?: true
   deliveryLocation?: true
   description?: true
+  termsAndConditions?: true
   publishedAt?: true
   submissionDeadline?: true
   expectedDelivery?: true
@@ -215,8 +203,8 @@ export type RfqMinAggregateInputType = {
   rfqType?: true
   vendorSelectionMode?: true
   allowQuotationRevisions?: true
-  allowClarifications?: true
   isBlindBidding?: true
+  allowNegotiations?: true
   isMultiRoundNegotiation?: true
   negotiationMaxRounds?: true
   requireTechnicalBid?: true
@@ -229,11 +217,11 @@ export type RfqMinAggregateInputType = {
   rankingsApprovedAt?: true
   rankingsApprovedById?: true
   rankingsPublishedAt?: true
-  technicalScoreWeight?: true
-  commercialScoreWeight?: true
-  currentBidRound?: true
-  maxBidRounds?: true
   leaderboardEnabled?: true
+  leaderboardShowRank?: true
+  leaderboardShowNames?: true
+  leaderboardShowPrices?: true
+  leaderboardOwnRankOnly?: true
   commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
@@ -250,6 +238,7 @@ export type RfqMaxAggregateInputType = {
   currency?: true
   deliveryLocation?: true
   description?: true
+  termsAndConditions?: true
   publishedAt?: true
   submissionDeadline?: true
   expectedDelivery?: true
@@ -258,8 +247,8 @@ export type RfqMaxAggregateInputType = {
   rfqType?: true
   vendorSelectionMode?: true
   allowQuotationRevisions?: true
-  allowClarifications?: true
   isBlindBidding?: true
+  allowNegotiations?: true
   isMultiRoundNegotiation?: true
   negotiationMaxRounds?: true
   requireTechnicalBid?: true
@@ -272,11 +261,11 @@ export type RfqMaxAggregateInputType = {
   rankingsApprovedAt?: true
   rankingsApprovedById?: true
   rankingsPublishedAt?: true
-  technicalScoreWeight?: true
-  commercialScoreWeight?: true
-  currentBidRound?: true
-  maxBidRounds?: true
   leaderboardEnabled?: true
+  leaderboardShowRank?: true
+  leaderboardShowNames?: true
+  leaderboardShowPrices?: true
+  leaderboardOwnRankOnly?: true
   commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
@@ -293,6 +282,7 @@ export type RfqCountAggregateInputType = {
   currency?: true
   deliveryLocation?: true
   description?: true
+  termsAndConditions?: true
   publishedAt?: true
   submissionDeadline?: true
   expectedDelivery?: true
@@ -301,8 +291,8 @@ export type RfqCountAggregateInputType = {
   rfqType?: true
   vendorSelectionMode?: true
   allowQuotationRevisions?: true
-  allowClarifications?: true
   isBlindBidding?: true
+  allowNegotiations?: true
   isMultiRoundNegotiation?: true
   negotiationMaxRounds?: true
   requireTechnicalBid?: true
@@ -315,11 +305,11 @@ export type RfqCountAggregateInputType = {
   rankingsApprovedAt?: true
   rankingsApprovedById?: true
   rankingsPublishedAt?: true
-  technicalScoreWeight?: true
-  commercialScoreWeight?: true
-  currentBidRound?: true
-  maxBidRounds?: true
   leaderboardEnabled?: true
+  leaderboardShowRank?: true
+  leaderboardShowNames?: true
+  leaderboardShowPrices?: true
+  leaderboardOwnRankOnly?: true
   commercialComparisonMode?: true
   createdById?: true
   createdAt?: true
@@ -423,6 +413,7 @@ export type RfqGroupByOutputType = {
   currency: string
   deliveryLocation: string | null
   description: string | null
+  termsAndConditions: string | null
   publishedAt: Date | null
   submissionDeadline: Date | null
   expectedDelivery: Date | null
@@ -431,8 +422,8 @@ export type RfqGroupByOutputType = {
   rfqType: $Enums.RfqType
   vendorSelectionMode: $Enums.VendorSelectionMode
   allowQuotationRevisions: boolean
-  allowClarifications: boolean
   isBlindBidding: boolean
+  allowNegotiations: boolean
   isMultiRoundNegotiation: boolean
   negotiationMaxRounds: number | null
   requireTechnicalBid: boolean
@@ -445,11 +436,11 @@ export type RfqGroupByOutputType = {
   rankingsApprovedAt: Date | null
   rankingsApprovedById: string | null
   rankingsPublishedAt: Date | null
-  technicalScoreWeight: number
-  commercialScoreWeight: number
-  currentBidRound: number
-  maxBidRounds: number | null
   leaderboardEnabled: boolean
+  leaderboardShowRank: boolean
+  leaderboardShowNames: boolean
+  leaderboardShowPrices: boolean
+  leaderboardOwnRankOnly: boolean
   commercialComparisonMode: string
   createdById: string
   createdAt: Date
@@ -489,6 +480,7 @@ export type RfqWhereInput = {
   currency?: Prisma.StringFilter<"Rfq"> | string
   deliveryLocation?: Prisma.StringNullableFilter<"Rfq"> | string | null
   description?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  termsAndConditions?: Prisma.StringNullableFilter<"Rfq"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   submissionDeadline?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   expectedDelivery?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
@@ -497,8 +489,8 @@ export type RfqWhereInput = {
   rfqType?: Prisma.EnumRfqTypeFilter<"Rfq"> | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFilter<"Rfq"> | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFilter<"Rfq"> | boolean
-  allowClarifications?: Prisma.BoolFilter<"Rfq"> | boolean
   isBlindBidding?: Prisma.BoolFilter<"Rfq"> | boolean
+  allowNegotiations?: Prisma.BoolFilter<"Rfq"> | boolean
   isMultiRoundNegotiation?: Prisma.BoolFilter<"Rfq"> | boolean
   negotiationMaxRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
   requireTechnicalBid?: Prisma.BoolFilter<"Rfq"> | boolean
@@ -511,11 +503,11 @@ export type RfqWhereInput = {
   rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   rankingsApprovedById?: Prisma.StringNullableFilter<"Rfq"> | string | null
   rankingsPublishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  technicalScoreWeight?: Prisma.IntFilter<"Rfq"> | number
-  commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
-  currentBidRound?: Prisma.IntFilter<"Rfq"> | number
-  maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
   leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowRank?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowNames?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowPrices?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -529,14 +521,13 @@ export type RfqWhereInput = {
   invitedVendors?: Prisma.RfqVendorListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   negotiations?: Prisma.NegotiationListRelationFilter
-  clarifications?: Prisma.ClarificationListRelationFilter
   priceRevisions?: Prisma.PriceRevisionListRelationFilter
   bidRankings?: Prisma.BidRankingListRelationFilter
-  bidRounds?: Prisma.BidRoundListRelationFilter
   biddingTimer?: Prisma.XOR<Prisma.BiddingTimerNullableScalarRelationFilter, Prisma.BiddingTimerWhereInput> | null
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
   activityFeed?: Prisma.RfqActivityEventListRelationFilter
+  budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
 }
 
 export type RfqOrderByWithRelationInput = {
@@ -549,6 +540,7 @@ export type RfqOrderByWithRelationInput = {
   currency?: Prisma.SortOrder
   deliveryLocation?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
+  termsAndConditions?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   submissionDeadline?: Prisma.SortOrderInput | Prisma.SortOrder
   expectedDelivery?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -557,8 +549,8 @@ export type RfqOrderByWithRelationInput = {
   rfqType?: Prisma.SortOrder
   vendorSelectionMode?: Prisma.SortOrder
   allowQuotationRevisions?: Prisma.SortOrder
-  allowClarifications?: Prisma.SortOrder
   isBlindBidding?: Prisma.SortOrder
+  allowNegotiations?: Prisma.SortOrder
   isMultiRoundNegotiation?: Prisma.SortOrder
   negotiationMaxRounds?: Prisma.SortOrderInput | Prisma.SortOrder
   requireTechnicalBid?: Prisma.SortOrder
@@ -571,11 +563,11 @@ export type RfqOrderByWithRelationInput = {
   rankingsApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingsApprovedById?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingsPublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrderInput | Prisma.SortOrder
   leaderboardEnabled?: Prisma.SortOrder
+  leaderboardShowRank?: Prisma.SortOrder
+  leaderboardShowNames?: Prisma.SortOrder
+  leaderboardShowPrices?: Prisma.SortOrder
+  leaderboardOwnRankOnly?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -589,14 +581,13 @@ export type RfqOrderByWithRelationInput = {
   invitedVendors?: Prisma.RfqVendorOrderByRelationAggregateInput
   quotations?: Prisma.QuotationOrderByRelationAggregateInput
   negotiations?: Prisma.NegotiationOrderByRelationAggregateInput
-  clarifications?: Prisma.ClarificationOrderByRelationAggregateInput
   priceRevisions?: Prisma.PriceRevisionOrderByRelationAggregateInput
   bidRankings?: Prisma.BidRankingOrderByRelationAggregateInput
-  bidRounds?: Prisma.BidRoundOrderByRelationAggregateInput
   biddingTimer?: Prisma.BiddingTimerOrderByWithRelationInput
   purchaseOrders?: Prisma.PurchaseOrderOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
   activityFeed?: Prisma.RfqActivityEventOrderByRelationAggregateInput
+  budgetTransactions?: Prisma.BudgetTransactionOrderByRelationAggregateInput
 }
 
 export type RfqWhereUniqueInput = Prisma.AtLeast<{
@@ -612,6 +603,7 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   currency?: Prisma.StringFilter<"Rfq"> | string
   deliveryLocation?: Prisma.StringNullableFilter<"Rfq"> | string | null
   description?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  termsAndConditions?: Prisma.StringNullableFilter<"Rfq"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   submissionDeadline?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   expectedDelivery?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
@@ -620,8 +612,8 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   rfqType?: Prisma.EnumRfqTypeFilter<"Rfq"> | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFilter<"Rfq"> | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFilter<"Rfq"> | boolean
-  allowClarifications?: Prisma.BoolFilter<"Rfq"> | boolean
   isBlindBidding?: Prisma.BoolFilter<"Rfq"> | boolean
+  allowNegotiations?: Prisma.BoolFilter<"Rfq"> | boolean
   isMultiRoundNegotiation?: Prisma.BoolFilter<"Rfq"> | boolean
   negotiationMaxRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
   requireTechnicalBid?: Prisma.BoolFilter<"Rfq"> | boolean
@@ -634,11 +626,11 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   rankingsApprovedById?: Prisma.StringNullableFilter<"Rfq"> | string | null
   rankingsPublishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  technicalScoreWeight?: Prisma.IntFilter<"Rfq"> | number
-  commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
-  currentBidRound?: Prisma.IntFilter<"Rfq"> | number
-  maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
   leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowRank?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowNames?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowPrices?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -652,14 +644,13 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   invitedVendors?: Prisma.RfqVendorListRelationFilter
   quotations?: Prisma.QuotationListRelationFilter
   negotiations?: Prisma.NegotiationListRelationFilter
-  clarifications?: Prisma.ClarificationListRelationFilter
   priceRevisions?: Prisma.PriceRevisionListRelationFilter
   bidRankings?: Prisma.BidRankingListRelationFilter
-  bidRounds?: Prisma.BidRoundListRelationFilter
   biddingTimer?: Prisma.XOR<Prisma.BiddingTimerNullableScalarRelationFilter, Prisma.BiddingTimerWhereInput> | null
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
   activityFeed?: Prisma.RfqActivityEventListRelationFilter
+  budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
 }, "id" | "rfqCode">
 
 export type RfqOrderByWithAggregationInput = {
@@ -672,6 +663,7 @@ export type RfqOrderByWithAggregationInput = {
   currency?: Prisma.SortOrder
   deliveryLocation?: Prisma.SortOrderInput | Prisma.SortOrder
   description?: Prisma.SortOrderInput | Prisma.SortOrder
+  termsAndConditions?: Prisma.SortOrderInput | Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   submissionDeadline?: Prisma.SortOrderInput | Prisma.SortOrder
   expectedDelivery?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -680,8 +672,8 @@ export type RfqOrderByWithAggregationInput = {
   rfqType?: Prisma.SortOrder
   vendorSelectionMode?: Prisma.SortOrder
   allowQuotationRevisions?: Prisma.SortOrder
-  allowClarifications?: Prisma.SortOrder
   isBlindBidding?: Prisma.SortOrder
+  allowNegotiations?: Prisma.SortOrder
   isMultiRoundNegotiation?: Prisma.SortOrder
   negotiationMaxRounds?: Prisma.SortOrderInput | Prisma.SortOrder
   requireTechnicalBid?: Prisma.SortOrder
@@ -694,11 +686,11 @@ export type RfqOrderByWithAggregationInput = {
   rankingsApprovedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingsApprovedById?: Prisma.SortOrderInput | Prisma.SortOrder
   rankingsPublishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrderInput | Prisma.SortOrder
   leaderboardEnabled?: Prisma.SortOrder
+  leaderboardShowRank?: Prisma.SortOrder
+  leaderboardShowNames?: Prisma.SortOrder
+  leaderboardShowPrices?: Prisma.SortOrder
+  leaderboardOwnRankOnly?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -723,6 +715,7 @@ export type RfqScalarWhereWithAggregatesInput = {
   currency?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   deliveryLocation?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   description?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
+  termsAndConditions?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
   submissionDeadline?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
   expectedDelivery?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
@@ -731,8 +724,8 @@ export type RfqScalarWhereWithAggregatesInput = {
   rfqType?: Prisma.EnumRfqTypeWithAggregatesFilter<"Rfq"> | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeWithAggregatesFilter<"Rfq"> | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
-  allowClarifications?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
   isBlindBidding?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
+  allowNegotiations?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
   isMultiRoundNegotiation?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
   negotiationMaxRounds?: Prisma.IntNullableWithAggregatesFilter<"Rfq"> | number | null
   requireTechnicalBid?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
@@ -745,11 +738,11 @@ export type RfqScalarWhereWithAggregatesInput = {
   rankingsApprovedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
   rankingsApprovedById?: Prisma.StringNullableWithAggregatesFilter<"Rfq"> | string | null
   rankingsPublishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Rfq"> | Date | string | null
-  technicalScoreWeight?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
-  commercialScoreWeight?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
-  currentBidRound?: Prisma.IntWithAggregatesFilter<"Rfq"> | number
-  maxBidRounds?: Prisma.IntNullableWithAggregatesFilter<"Rfq"> | number | null
   leaderboardEnabled?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
+  leaderboardShowRank?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
+  leaderboardShowNames?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
+  leaderboardShowPrices?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolWithAggregatesFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   createdById?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Rfq"> | Date | string
@@ -766,6 +759,7 @@ export type RfqCreateInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -774,8 +768,8 @@ export type RfqCreateInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -786,11 +780,11 @@ export type RfqCreateInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -803,14 +797,13 @@ export type RfqCreateInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateInput = {
@@ -823,6 +816,7 @@ export type RfqUncheckedCreateInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -831,8 +825,8 @@ export type RfqUncheckedCreateInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -845,11 +839,11 @@ export type RfqUncheckedCreateInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -860,14 +854,13 @@ export type RfqUncheckedCreateInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUpdateInput = {
@@ -880,6 +873,7 @@ export type RfqUpdateInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -888,8 +882,8 @@ export type RfqUpdateInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -900,11 +894,11 @@ export type RfqUpdateInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -917,14 +911,13 @@ export type RfqUpdateInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateInput = {
@@ -937,6 +930,7 @@ export type RfqUncheckedUpdateInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -945,8 +939,8 @@ export type RfqUncheckedUpdateInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -959,11 +953,11 @@ export type RfqUncheckedUpdateInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -974,14 +968,13 @@ export type RfqUncheckedUpdateInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateManyInput = {
@@ -994,6 +987,7 @@ export type RfqCreateManyInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -1002,8 +996,8 @@ export type RfqCreateManyInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -1016,11 +1010,11 @@ export type RfqCreateManyInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -1037,6 +1031,7 @@ export type RfqUpdateManyMutationInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1045,8 +1040,8 @@ export type RfqUpdateManyMutationInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1057,11 +1052,11 @@ export type RfqUpdateManyMutationInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1077,6 +1072,7 @@ export type RfqUncheckedUpdateManyInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1085,8 +1081,8 @@ export type RfqUncheckedUpdateManyInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1099,11 +1095,11 @@ export type RfqUncheckedUpdateManyInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1130,6 +1126,7 @@ export type RfqCountOrderByAggregateInput = {
   currency?: Prisma.SortOrder
   deliveryLocation?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  termsAndConditions?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   submissionDeadline?: Prisma.SortOrder
   expectedDelivery?: Prisma.SortOrder
@@ -1138,8 +1135,8 @@ export type RfqCountOrderByAggregateInput = {
   rfqType?: Prisma.SortOrder
   vendorSelectionMode?: Prisma.SortOrder
   allowQuotationRevisions?: Prisma.SortOrder
-  allowClarifications?: Prisma.SortOrder
   isBlindBidding?: Prisma.SortOrder
+  allowNegotiations?: Prisma.SortOrder
   isMultiRoundNegotiation?: Prisma.SortOrder
   negotiationMaxRounds?: Prisma.SortOrder
   requireTechnicalBid?: Prisma.SortOrder
@@ -1152,11 +1149,11 @@ export type RfqCountOrderByAggregateInput = {
   rankingsApprovedAt?: Prisma.SortOrder
   rankingsApprovedById?: Prisma.SortOrder
   rankingsPublishedAt?: Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrder
   leaderboardEnabled?: Prisma.SortOrder
+  leaderboardShowRank?: Prisma.SortOrder
+  leaderboardShowNames?: Prisma.SortOrder
+  leaderboardShowPrices?: Prisma.SortOrder
+  leaderboardOwnRankOnly?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1167,10 +1164,6 @@ export type RfqAvgOrderByAggregateInput = {
   negotiationMaxRounds?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
   budgetAmount?: Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrder
 }
 
 export type RfqMaxOrderByAggregateInput = {
@@ -1183,6 +1176,7 @@ export type RfqMaxOrderByAggregateInput = {
   currency?: Prisma.SortOrder
   deliveryLocation?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  termsAndConditions?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   submissionDeadline?: Prisma.SortOrder
   expectedDelivery?: Prisma.SortOrder
@@ -1191,8 +1185,8 @@ export type RfqMaxOrderByAggregateInput = {
   rfqType?: Prisma.SortOrder
   vendorSelectionMode?: Prisma.SortOrder
   allowQuotationRevisions?: Prisma.SortOrder
-  allowClarifications?: Prisma.SortOrder
   isBlindBidding?: Prisma.SortOrder
+  allowNegotiations?: Prisma.SortOrder
   isMultiRoundNegotiation?: Prisma.SortOrder
   negotiationMaxRounds?: Prisma.SortOrder
   requireTechnicalBid?: Prisma.SortOrder
@@ -1205,11 +1199,11 @@ export type RfqMaxOrderByAggregateInput = {
   rankingsApprovedAt?: Prisma.SortOrder
   rankingsApprovedById?: Prisma.SortOrder
   rankingsPublishedAt?: Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrder
   leaderboardEnabled?: Prisma.SortOrder
+  leaderboardShowRank?: Prisma.SortOrder
+  leaderboardShowNames?: Prisma.SortOrder
+  leaderboardShowPrices?: Prisma.SortOrder
+  leaderboardOwnRankOnly?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1226,6 +1220,7 @@ export type RfqMinOrderByAggregateInput = {
   currency?: Prisma.SortOrder
   deliveryLocation?: Prisma.SortOrder
   description?: Prisma.SortOrder
+  termsAndConditions?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   submissionDeadline?: Prisma.SortOrder
   expectedDelivery?: Prisma.SortOrder
@@ -1234,8 +1229,8 @@ export type RfqMinOrderByAggregateInput = {
   rfqType?: Prisma.SortOrder
   vendorSelectionMode?: Prisma.SortOrder
   allowQuotationRevisions?: Prisma.SortOrder
-  allowClarifications?: Prisma.SortOrder
   isBlindBidding?: Prisma.SortOrder
+  allowNegotiations?: Prisma.SortOrder
   isMultiRoundNegotiation?: Prisma.SortOrder
   negotiationMaxRounds?: Prisma.SortOrder
   requireTechnicalBid?: Prisma.SortOrder
@@ -1248,11 +1243,11 @@ export type RfqMinOrderByAggregateInput = {
   rankingsApprovedAt?: Prisma.SortOrder
   rankingsApprovedById?: Prisma.SortOrder
   rankingsPublishedAt?: Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrder
   leaderboardEnabled?: Prisma.SortOrder
+  leaderboardShowRank?: Prisma.SortOrder
+  leaderboardShowNames?: Prisma.SortOrder
+  leaderboardShowPrices?: Prisma.SortOrder
+  leaderboardOwnRankOnly?: Prisma.SortOrder
   commercialComparisonMode?: Prisma.SortOrder
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -1263,10 +1258,6 @@ export type RfqSumOrderByAggregateInput = {
   negotiationMaxRounds?: Prisma.SortOrder
   awardedAmount?: Prisma.SortOrder
   budgetAmount?: Prisma.SortOrder
-  technicalScoreWeight?: Prisma.SortOrder
-  commercialScoreWeight?: Prisma.SortOrder
-  currentBidRound?: Prisma.SortOrder
-  maxBidRounds?: Prisma.SortOrder
 }
 
 export type RfqScalarRelationFilter = {
@@ -1473,20 +1464,6 @@ export type RfqUpdateOneRequiredWithoutDocumentRequirementsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutDocumentRequirementsInput, Prisma.RfqUpdateWithoutDocumentRequirementsInput>, Prisma.RfqUncheckedUpdateWithoutDocumentRequirementsInput>
 }
 
-export type RfqCreateNestedOneWithoutBidRoundsInput = {
-  create?: Prisma.XOR<Prisma.RfqCreateWithoutBidRoundsInput, Prisma.RfqUncheckedCreateWithoutBidRoundsInput>
-  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutBidRoundsInput
-  connect?: Prisma.RfqWhereUniqueInput
-}
-
-export type RfqUpdateOneRequiredWithoutBidRoundsNestedInput = {
-  create?: Prisma.XOR<Prisma.RfqCreateWithoutBidRoundsInput, Prisma.RfqUncheckedCreateWithoutBidRoundsInput>
-  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutBidRoundsInput
-  upsert?: Prisma.RfqUpsertWithoutBidRoundsInput
-  connect?: Prisma.RfqWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutBidRoundsInput, Prisma.RfqUpdateWithoutBidRoundsInput>, Prisma.RfqUncheckedUpdateWithoutBidRoundsInput>
-}
-
 export type RfqCreateNestedOneWithoutQuotationsInput = {
   create?: Prisma.XOR<Prisma.RfqCreateWithoutQuotationsInput, Prisma.RfqUncheckedCreateWithoutQuotationsInput>
   connectOrCreate?: Prisma.RfqCreateOrConnectWithoutQuotationsInput
@@ -1513,20 +1490,6 @@ export type RfqUpdateOneRequiredWithoutNegotiationsNestedInput = {
   upsert?: Prisma.RfqUpsertWithoutNegotiationsInput
   connect?: Prisma.RfqWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutNegotiationsInput, Prisma.RfqUpdateWithoutNegotiationsInput>, Prisma.RfqUncheckedUpdateWithoutNegotiationsInput>
-}
-
-export type RfqCreateNestedOneWithoutClarificationsInput = {
-  create?: Prisma.XOR<Prisma.RfqCreateWithoutClarificationsInput, Prisma.RfqUncheckedCreateWithoutClarificationsInput>
-  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutClarificationsInput
-  connect?: Prisma.RfqWhereUniqueInput
-}
-
-export type RfqUpdateOneRequiredWithoutClarificationsNestedInput = {
-  create?: Prisma.XOR<Prisma.RfqCreateWithoutClarificationsInput, Prisma.RfqUncheckedCreateWithoutClarificationsInput>
-  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutClarificationsInput
-  upsert?: Prisma.RfqUpsertWithoutClarificationsInput
-  connect?: Prisma.RfqWhereUniqueInput
-  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutClarificationsInput, Prisma.RfqUpdateWithoutClarificationsInput>, Prisma.RfqUncheckedUpdateWithoutClarificationsInput>
 }
 
 export type RfqCreateNestedOneWithoutPriceRevisionsInput = {
@@ -1617,6 +1580,22 @@ export type RfqUpdateOneRequiredWithoutActivityFeedNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutActivityFeedInput, Prisma.RfqUpdateWithoutActivityFeedInput>, Prisma.RfqUncheckedUpdateWithoutActivityFeedInput>
 }
 
+export type RfqCreateNestedOneWithoutBudgetTransactionsInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutBudgetTransactionsInput, Prisma.RfqUncheckedCreateWithoutBudgetTransactionsInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutBudgetTransactionsInput
+  connect?: Prisma.RfqWhereUniqueInput
+}
+
+export type RfqUpdateOneWithoutBudgetTransactionsNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutBudgetTransactionsInput, Prisma.RfqUncheckedCreateWithoutBudgetTransactionsInput>
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutBudgetTransactionsInput
+  upsert?: Prisma.RfqUpsertWithoutBudgetTransactionsInput
+  disconnect?: Prisma.RfqWhereInput | boolean
+  delete?: Prisma.RfqWhereInput | boolean
+  connect?: Prisma.RfqWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutBudgetTransactionsInput, Prisma.RfqUpdateWithoutBudgetTransactionsInput>, Prisma.RfqUncheckedUpdateWithoutBudgetTransactionsInput>
+}
+
 export type RfqCreateWithoutCreatedByInput = {
   id?: string
   rfqCode: string
@@ -1627,6 +1606,7 @@ export type RfqCreateWithoutCreatedByInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -1635,8 +1615,8 @@ export type RfqCreateWithoutCreatedByInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -1647,11 +1627,11 @@ export type RfqCreateWithoutCreatedByInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1663,14 +1643,13 @@ export type RfqCreateWithoutCreatedByInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutCreatedByInput = {
@@ -1683,6 +1662,7 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -1691,8 +1671,8 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -1705,11 +1685,11 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1719,14 +1699,13 @@ export type RfqUncheckedCreateWithoutCreatedByInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutCreatedByInput = {
@@ -1749,6 +1728,7 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -1757,8 +1737,8 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -1769,11 +1749,11 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1785,14 +1765,13 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
@@ -1805,6 +1784,7 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -1813,8 +1793,8 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -1826,11 +1806,11 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -1841,14 +1821,13 @@ export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutRankingsApprovedByInput = {
@@ -1890,6 +1869,7 @@ export type RfqScalarWhereInput = {
   currency?: Prisma.StringFilter<"Rfq"> | string
   deliveryLocation?: Prisma.StringNullableFilter<"Rfq"> | string | null
   description?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  termsAndConditions?: Prisma.StringNullableFilter<"Rfq"> | string | null
   publishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   submissionDeadline?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   expectedDelivery?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
@@ -1898,8 +1878,8 @@ export type RfqScalarWhereInput = {
   rfqType?: Prisma.EnumRfqTypeFilter<"Rfq"> | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFilter<"Rfq"> | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFilter<"Rfq"> | boolean
-  allowClarifications?: Prisma.BoolFilter<"Rfq"> | boolean
   isBlindBidding?: Prisma.BoolFilter<"Rfq"> | boolean
+  allowNegotiations?: Prisma.BoolFilter<"Rfq"> | boolean
   isMultiRoundNegotiation?: Prisma.BoolFilter<"Rfq"> | boolean
   negotiationMaxRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
   requireTechnicalBid?: Prisma.BoolFilter<"Rfq"> | boolean
@@ -1912,11 +1892,11 @@ export type RfqScalarWhereInput = {
   rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
   rankingsApprovedById?: Prisma.StringNullableFilter<"Rfq"> | string | null
   rankingsPublishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  technicalScoreWeight?: Prisma.IntFilter<"Rfq"> | number
-  commercialScoreWeight?: Prisma.IntFilter<"Rfq"> | number
-  currentBidRound?: Prisma.IntFilter<"Rfq"> | number
-  maxBidRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
   leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowRank?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowNames?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowPrices?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFilter<"Rfq"> | boolean
   commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
@@ -1949,6 +1929,7 @@ export type RfqCreateWithoutAwardedVendorInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -1957,8 +1938,8 @@ export type RfqCreateWithoutAwardedVendorInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -1969,11 +1950,11 @@ export type RfqCreateWithoutAwardedVendorInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1985,14 +1966,13 @@ export type RfqCreateWithoutAwardedVendorInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutAwardedVendorInput = {
@@ -2005,6 +1985,7 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2013,8 +1994,8 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2026,11 +2007,11 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2041,14 +2022,13 @@ export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutAwardedVendorInput = {
@@ -2087,6 +2067,7 @@ export type RfqCreateWithoutLineItemsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2095,8 +2076,8 @@ export type RfqCreateWithoutLineItemsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2107,11 +2088,11 @@ export type RfqCreateWithoutLineItemsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2123,14 +2104,13 @@ export type RfqCreateWithoutLineItemsInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutLineItemsInput = {
@@ -2143,6 +2123,7 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2151,8 +2132,8 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2165,11 +2146,11 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2179,14 +2160,13 @@ export type RfqUncheckedCreateWithoutLineItemsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutLineItemsInput = {
@@ -2215,6 +2195,7 @@ export type RfqUpdateWithoutLineItemsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2223,8 +2204,8 @@ export type RfqUpdateWithoutLineItemsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2235,11 +2216,11 @@ export type RfqUpdateWithoutLineItemsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2251,14 +2232,13 @@ export type RfqUpdateWithoutLineItemsInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutLineItemsInput = {
@@ -2271,6 +2251,7 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2279,8 +2260,8 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2293,11 +2274,11 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2307,14 +2288,13 @@ export type RfqUncheckedUpdateWithoutLineItemsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutAttachmentsInput = {
@@ -2327,6 +2307,7 @@ export type RfqCreateWithoutAttachmentsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2335,8 +2316,8 @@ export type RfqCreateWithoutAttachmentsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2347,11 +2328,11 @@ export type RfqCreateWithoutAttachmentsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2363,14 +2344,13 @@ export type RfqCreateWithoutAttachmentsInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutAttachmentsInput = {
@@ -2383,6 +2363,7 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2391,8 +2372,8 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2405,11 +2386,11 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2419,14 +2400,13 @@ export type RfqUncheckedCreateWithoutAttachmentsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutAttachmentsInput = {
@@ -2455,6 +2435,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2463,8 +2444,8 @@ export type RfqUpdateWithoutAttachmentsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2475,11 +2456,11 @@ export type RfqUpdateWithoutAttachmentsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2491,14 +2472,13 @@ export type RfqUpdateWithoutAttachmentsInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutAttachmentsInput = {
@@ -2511,6 +2491,7 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2519,8 +2500,8 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2533,11 +2514,11 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2547,14 +2528,13 @@ export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutInvitedVendorsInput = {
@@ -2567,6 +2547,7 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2575,8 +2556,8 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2587,11 +2568,11 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2603,14 +2584,13 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
@@ -2623,6 +2603,7 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2631,8 +2612,8 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2645,11 +2626,11 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2659,14 +2640,13 @@ export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutInvitedVendorsInput = {
@@ -2695,6 +2675,7 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2703,8 +2684,8 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2715,11 +2696,11 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2731,14 +2712,13 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
@@ -2751,6 +2731,7 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2759,8 +2740,8 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2773,11 +2754,11 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2787,14 +2768,13 @@ export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutDocumentRequirementsInput = {
@@ -2807,6 +2787,7 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2815,8 +2796,8 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2827,11 +2808,11 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2843,14 +2824,13 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
@@ -2863,6 +2843,7 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -2871,8 +2852,8 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -2885,11 +2866,11 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -2899,14 +2880,13 @@ export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutDocumentRequirementsInput = {
@@ -2935,6 +2915,7 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2943,8 +2924,8 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -2955,11 +2936,11 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2971,14 +2952,13 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
@@ -2991,6 +2971,7 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -2999,8 +2980,8 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3013,11 +2994,11 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3027,254 +3008,13 @@ export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
-  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
-  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
-  biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
-  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
-  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
-  activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
-}
-
-export type RfqCreateWithoutBidRoundsInput = {
-  id?: string
-  rfqCode: string
-  title: string
-  category: string
-  requestingDept: string
-  projectReference?: string | null
-  currency?: string
-  deliveryLocation?: string | null
-  description?: string | null
-  publishedAt?: Date | string | null
-  submissionDeadline?: Date | string | null
-  expectedDelivery?: Date | string | null
-  awardedAt?: Date | string | null
-  status?: $Enums.RfqStatus
-  rfqType?: $Enums.RfqType
-  vendorSelectionMode?: $Enums.VendorSelectionMode
-  allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
-  isBlindBidding?: boolean
-  isMultiRoundNegotiation?: boolean
-  negotiationMaxRounds?: number | null
-  requireTechnicalBid?: boolean
-  commercialUnsealedAt?: Date | string | null
-  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: string | null
-  evaluationCompletedAt?: Date | string | null
-  rankingsApprovedAt?: Date | string | null
-  rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
-  leaderboardEnabled?: boolean
-  commercialComparisonMode?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
-  awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
-  rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
-  lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
-  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
-  documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
-  invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
-  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
-  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
-  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
-  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
-  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
-  activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
-}
-
-export type RfqUncheckedCreateWithoutBidRoundsInput = {
-  id?: string
-  rfqCode: string
-  title: string
-  category: string
-  requestingDept: string
-  projectReference?: string | null
-  currency?: string
-  deliveryLocation?: string | null
-  description?: string | null
-  publishedAt?: Date | string | null
-  submissionDeadline?: Date | string | null
-  expectedDelivery?: Date | string | null
-  awardedAt?: Date | string | null
-  status?: $Enums.RfqStatus
-  rfqType?: $Enums.RfqType
-  vendorSelectionMode?: $Enums.VendorSelectionMode
-  allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
-  isBlindBidding?: boolean
-  isMultiRoundNegotiation?: boolean
-  negotiationMaxRounds?: number | null
-  requireTechnicalBid?: boolean
-  commercialUnsealedAt?: Date | string | null
-  awardedVendorId?: string | null
-  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: string | null
-  evaluationCompletedAt?: Date | string | null
-  rankingsApprovedAt?: Date | string | null
-  rankingsApprovedById?: string | null
-  rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
-  leaderboardEnabled?: boolean
-  commercialComparisonMode?: string
-  createdById: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  lineItems?: Prisma.RfqLineItemUncheckedCreateNestedManyWithoutRfqInput
-  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
-  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
-  invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
-  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
-  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
-  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
-  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
-  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
-  activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
-}
-
-export type RfqCreateOrConnectWithoutBidRoundsInput = {
-  where: Prisma.RfqWhereUniqueInput
-  create: Prisma.XOR<Prisma.RfqCreateWithoutBidRoundsInput, Prisma.RfqUncheckedCreateWithoutBidRoundsInput>
-}
-
-export type RfqUpsertWithoutBidRoundsInput = {
-  update: Prisma.XOR<Prisma.RfqUpdateWithoutBidRoundsInput, Prisma.RfqUncheckedUpdateWithoutBidRoundsInput>
-  create: Prisma.XOR<Prisma.RfqCreateWithoutBidRoundsInput, Prisma.RfqUncheckedCreateWithoutBidRoundsInput>
-  where?: Prisma.RfqWhereInput
-}
-
-export type RfqUpdateToOneWithWhereWithoutBidRoundsInput = {
-  where?: Prisma.RfqWhereInput
-  data: Prisma.XOR<Prisma.RfqUpdateWithoutBidRoundsInput, Prisma.RfqUncheckedUpdateWithoutBidRoundsInput>
-}
-
-export type RfqUpdateWithoutBidRoundsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.StringFieldUpdateOperationsInput | string
-  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
-  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  currency?: Prisma.StringFieldUpdateOperationsInput | string
-  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
-  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
-  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
-  awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
-  rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
-  lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
-  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
-  documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
-  invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
-  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
-  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
-  bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
-  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
-  auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
-  activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
-}
-
-export type RfqUncheckedUpdateWithoutBidRoundsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.StringFieldUpdateOperationsInput | string
-  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
-  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  currency?: Prisma.StringFieldUpdateOperationsInput | string
-  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
-  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
-  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
-  createdById?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  lineItems?: Prisma.RfqLineItemUncheckedUpdateManyWithoutRfqNestedInput
-  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
-  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
-  invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
-  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutQuotationsInput = {
@@ -3287,6 +3027,7 @@ export type RfqCreateWithoutQuotationsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -3295,8 +3036,8 @@ export type RfqCreateWithoutQuotationsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -3307,11 +3048,11 @@ export type RfqCreateWithoutQuotationsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3323,14 +3064,13 @@ export type RfqCreateWithoutQuotationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutQuotationsInput = {
@@ -3343,6 +3083,7 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -3351,8 +3092,8 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -3365,11 +3106,11 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -3379,14 +3120,13 @@ export type RfqUncheckedCreateWithoutQuotationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutQuotationsInput = {
@@ -3415,6 +3155,7 @@ export type RfqUpdateWithoutQuotationsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3423,8 +3164,8 @@ export type RfqUpdateWithoutQuotationsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3435,11 +3176,11 @@ export type RfqUpdateWithoutQuotationsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3451,14 +3192,13 @@ export type RfqUpdateWithoutQuotationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutQuotationsInput = {
@@ -3471,6 +3211,7 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3479,8 +3220,8 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3493,11 +3234,11 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3507,14 +3248,13 @@ export type RfqUncheckedUpdateWithoutQuotationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutNegotiationsInput = {
@@ -3527,6 +3267,7 @@ export type RfqCreateWithoutNegotiationsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -3535,8 +3276,8 @@ export type RfqCreateWithoutNegotiationsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -3547,11 +3288,11 @@ export type RfqCreateWithoutNegotiationsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -3563,14 +3304,13 @@ export type RfqCreateWithoutNegotiationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutNegotiationsInput = {
@@ -3583,6 +3323,7 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -3591,8 +3332,8 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -3605,11 +3346,11 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -3619,14 +3360,13 @@ export type RfqUncheckedCreateWithoutNegotiationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutNegotiationsInput = {
@@ -3655,6 +3395,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3663,8 +3404,8 @@ export type RfqUpdateWithoutNegotiationsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3675,11 +3416,11 @@ export type RfqUpdateWithoutNegotiationsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3691,14 +3432,13 @@ export type RfqUpdateWithoutNegotiationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutNegotiationsInput = {
@@ -3711,6 +3451,7 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -3719,8 +3460,8 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -3733,11 +3474,11 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3747,254 +3488,13 @@ export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
-}
-
-export type RfqCreateWithoutClarificationsInput = {
-  id?: string
-  rfqCode: string
-  title: string
-  category: string
-  requestingDept: string
-  projectReference?: string | null
-  currency?: string
-  deliveryLocation?: string | null
-  description?: string | null
-  publishedAt?: Date | string | null
-  submissionDeadline?: Date | string | null
-  expectedDelivery?: Date | string | null
-  awardedAt?: Date | string | null
-  status?: $Enums.RfqStatus
-  rfqType?: $Enums.RfqType
-  vendorSelectionMode?: $Enums.VendorSelectionMode
-  allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
-  isBlindBidding?: boolean
-  isMultiRoundNegotiation?: boolean
-  negotiationMaxRounds?: number | null
-  requireTechnicalBid?: boolean
-  commercialUnsealedAt?: Date | string | null
-  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: string | null
-  evaluationCompletedAt?: Date | string | null
-  rankingsApprovedAt?: Date | string | null
-  rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
-  leaderboardEnabled?: boolean
-  commercialComparisonMode?: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
-  awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
-  rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
-  lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
-  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
-  documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
-  invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
-  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
-  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
-  biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
-  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
-  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
-  activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
-}
-
-export type RfqUncheckedCreateWithoutClarificationsInput = {
-  id?: string
-  rfqCode: string
-  title: string
-  category: string
-  requestingDept: string
-  projectReference?: string | null
-  currency?: string
-  deliveryLocation?: string | null
-  description?: string | null
-  publishedAt?: Date | string | null
-  submissionDeadline?: Date | string | null
-  expectedDelivery?: Date | string | null
-  awardedAt?: Date | string | null
-  status?: $Enums.RfqStatus
-  rfqType?: $Enums.RfqType
-  vendorSelectionMode?: $Enums.VendorSelectionMode
-  allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
-  isBlindBidding?: boolean
-  isMultiRoundNegotiation?: boolean
-  negotiationMaxRounds?: number | null
-  requireTechnicalBid?: boolean
-  commercialUnsealedAt?: Date | string | null
-  awardedVendorId?: string | null
-  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: string | null
-  evaluationCompletedAt?: Date | string | null
-  rankingsApprovedAt?: Date | string | null
-  rankingsApprovedById?: string | null
-  rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
-  leaderboardEnabled?: boolean
-  commercialComparisonMode?: string
-  createdById: string
-  createdAt?: Date | string
-  updatedAt?: Date | string
-  lineItems?: Prisma.RfqLineItemUncheckedCreateNestedManyWithoutRfqInput
-  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
-  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
-  invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
-  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
-  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
-  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
-  biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
-  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
-  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
-  activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
-}
-
-export type RfqCreateOrConnectWithoutClarificationsInput = {
-  where: Prisma.RfqWhereUniqueInput
-  create: Prisma.XOR<Prisma.RfqCreateWithoutClarificationsInput, Prisma.RfqUncheckedCreateWithoutClarificationsInput>
-}
-
-export type RfqUpsertWithoutClarificationsInput = {
-  update: Prisma.XOR<Prisma.RfqUpdateWithoutClarificationsInput, Prisma.RfqUncheckedUpdateWithoutClarificationsInput>
-  create: Prisma.XOR<Prisma.RfqCreateWithoutClarificationsInput, Prisma.RfqUncheckedCreateWithoutClarificationsInput>
-  where?: Prisma.RfqWhereInput
-}
-
-export type RfqUpdateToOneWithWhereWithoutClarificationsInput = {
-  where?: Prisma.RfqWhereInput
-  data: Prisma.XOR<Prisma.RfqUpdateWithoutClarificationsInput, Prisma.RfqUncheckedUpdateWithoutClarificationsInput>
-}
-
-export type RfqUpdateWithoutClarificationsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.StringFieldUpdateOperationsInput | string
-  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
-  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  currency?: Prisma.StringFieldUpdateOperationsInput | string
-  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
-  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
-  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
-  awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
-  rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
-  lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
-  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
-  documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
-  invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
-  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
-  bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
-  biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
-  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
-  auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
-  activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
-}
-
-export type RfqUncheckedUpdateWithoutClarificationsInput = {
-  id?: Prisma.StringFieldUpdateOperationsInput | string
-  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
-  title?: Prisma.StringFieldUpdateOperationsInput | string
-  category?: Prisma.StringFieldUpdateOperationsInput | string
-  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
-  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  currency?: Prisma.StringFieldUpdateOperationsInput | string
-  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
-  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
-  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
-  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
-  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
-  createdById?: Prisma.StringFieldUpdateOperationsInput | string
-  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  lineItems?: Prisma.RfqLineItemUncheckedUpdateManyWithoutRfqNestedInput
-  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
-  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
-  invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
-  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
-  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
-  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
-  biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
-  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
-  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
-  activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutPriceRevisionsInput = {
@@ -4007,6 +3507,7 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4015,8 +3516,8 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4027,11 +3528,11 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4044,13 +3545,12 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
@@ -4063,6 +3563,7 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4071,8 +3572,8 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4085,11 +3586,11 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4100,13 +3601,12 @@ export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutPriceRevisionsInput = {
@@ -4135,6 +3635,7 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4143,8 +3644,8 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4155,11 +3656,11 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4172,13 +3673,12 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
@@ -4191,6 +3691,7 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4199,8 +3700,8 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4213,11 +3714,11 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4228,13 +3729,12 @@ export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutBidRankingsInput = {
@@ -4247,6 +3747,7 @@ export type RfqCreateWithoutBidRankingsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4255,8 +3756,8 @@ export type RfqCreateWithoutBidRankingsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4267,11 +3768,11 @@ export type RfqCreateWithoutBidRankingsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4284,13 +3785,12 @@ export type RfqCreateWithoutBidRankingsInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutBidRankingsInput = {
@@ -4303,6 +3803,7 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4311,8 +3812,8 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4325,11 +3826,11 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4340,13 +3841,12 @@ export type RfqUncheckedCreateWithoutBidRankingsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutBidRankingsInput = {
@@ -4375,6 +3875,7 @@ export type RfqUpdateWithoutBidRankingsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4383,8 +3884,8 @@ export type RfqUpdateWithoutBidRankingsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4395,11 +3896,11 @@ export type RfqUpdateWithoutBidRankingsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4412,13 +3913,12 @@ export type RfqUpdateWithoutBidRankingsInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutBidRankingsInput = {
@@ -4431,6 +3931,7 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4439,8 +3940,8 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4453,11 +3954,11 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4468,13 +3969,12 @@ export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutBiddingTimerInput = {
@@ -4487,6 +3987,7 @@ export type RfqCreateWithoutBiddingTimerInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4495,8 +3996,8 @@ export type RfqCreateWithoutBiddingTimerInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4507,11 +4008,11 @@ export type RfqCreateWithoutBiddingTimerInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4524,13 +4025,12 @@ export type RfqCreateWithoutBiddingTimerInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutBiddingTimerInput = {
@@ -4543,6 +4043,7 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4551,8 +4052,8 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4565,11 +4066,11 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4580,13 +4081,12 @@ export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutBiddingTimerInput = {
@@ -4615,6 +4115,7 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4623,8 +4124,8 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4635,11 +4136,11 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4652,13 +4153,12 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
@@ -4671,6 +4171,7 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4679,8 +4180,8 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4693,11 +4194,11 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4708,13 +4209,12 @@ export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutPurchaseOrdersInput = {
@@ -4727,6 +4227,7 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4735,8 +4236,8 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4747,11 +4248,11 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -4764,13 +4265,12 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
@@ -4783,6 +4283,7 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4791,8 +4292,8 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4805,11 +4306,11 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -4820,13 +4321,12 @@ export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutPurchaseOrdersInput = {
@@ -4855,6 +4355,7 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4863,8 +4364,8 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4875,11 +4376,11 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4892,13 +4393,12 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
@@ -4911,6 +4411,7 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -4919,8 +4420,8 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -4933,11 +4434,11 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -4948,13 +4449,12 @@ export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutAuditLogsInput = {
@@ -4967,6 +4467,7 @@ export type RfqCreateWithoutAuditLogsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -4975,8 +4476,8 @@ export type RfqCreateWithoutAuditLogsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -4987,11 +4488,11 @@ export type RfqCreateWithoutAuditLogsInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5004,13 +4505,12 @@ export type RfqCreateWithoutAuditLogsInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutAuditLogsInput = {
@@ -5023,6 +4523,7 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -5031,8 +4532,8 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -5045,11 +4546,11 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5060,13 +4561,12 @@ export type RfqUncheckedCreateWithoutAuditLogsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutAuditLogsInput = {
@@ -5095,6 +4595,7 @@ export type RfqUpdateWithoutAuditLogsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5103,8 +4604,8 @@ export type RfqUpdateWithoutAuditLogsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5115,11 +4616,11 @@ export type RfqUpdateWithoutAuditLogsInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5132,13 +4633,12 @@ export type RfqUpdateWithoutAuditLogsInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutAuditLogsInput = {
@@ -5151,6 +4651,7 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5159,8 +4660,8 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5173,11 +4674,11 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5188,13 +4689,12 @@ export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqCreateWithoutActivityFeedInput = {
@@ -5207,6 +4707,7 @@ export type RfqCreateWithoutActivityFeedInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -5215,8 +4716,8 @@ export type RfqCreateWithoutActivityFeedInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -5227,11 +4728,11 @@ export type RfqCreateWithoutActivityFeedInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5244,13 +4745,12 @@ export type RfqCreateWithoutActivityFeedInput = {
   invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
 }
 
 export type RfqUncheckedCreateWithoutActivityFeedInput = {
@@ -5263,6 +4763,7 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -5271,8 +4772,8 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -5285,11 +4786,11 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5300,13 +4801,12 @@ export type RfqUncheckedCreateWithoutActivityFeedInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
   quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
-  clarifications?: Prisma.ClarificationUncheckedCreateNestedManyWithoutRfqInput
   priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
   bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
-  bidRounds?: Prisma.BidRoundUncheckedCreateNestedManyWithoutRfqInput
   biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
 }
 
 export type RfqCreateOrConnectWithoutActivityFeedInput = {
@@ -5335,6 +4835,7 @@ export type RfqUpdateWithoutActivityFeedInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5343,8 +4844,8 @@ export type RfqUpdateWithoutActivityFeedInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5355,11 +4856,11 @@ export type RfqUpdateWithoutActivityFeedInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5372,13 +4873,12 @@ export type RfqUpdateWithoutActivityFeedInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutActivityFeedInput = {
@@ -5391,6 +4891,7 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5399,8 +4900,8 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5413,11 +4914,11 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5428,16 +4929,15 @@ export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
-export type RfqCreateManyCreatedByInput = {
+export type RfqCreateWithoutBudgetTransactionsInput = {
   id?: string
   rfqCode: string
   title: string
@@ -5447,6 +4947,7 @@ export type RfqCreateManyCreatedByInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -5455,8 +4956,64 @@ export type RfqCreateManyCreatedByInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
+  isMultiRoundNegotiation?: boolean
+  negotiationMaxRounds?: number | null
+  requireTechnicalBid?: boolean
+  commercialUnsealedAt?: Date | string | null
+  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: string | null
+  evaluationCompletedAt?: Date | string | null
+  rankingsApprovedAt?: Date | string | null
+  rankingsPublishedAt?: Date | string | null
+  leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
+  commercialComparisonMode?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
+  awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
+  rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
+  lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
+  documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
+  invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
+  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
+  biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
+  activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+}
+
+export type RfqUncheckedCreateWithoutBudgetTransactionsInput = {
+  id?: string
+  rfqCode: string
+  title: string
+  category: string
+  requestingDept: string
+  projectReference?: string | null
+  currency?: string
+  deliveryLocation?: string | null
+  description?: string | null
+  termsAndConditions?: string | null
+  publishedAt?: Date | string | null
+  submissionDeadline?: Date | string | null
+  expectedDelivery?: Date | string | null
+  awardedAt?: Date | string | null
+  status?: $Enums.RfqStatus
+  rfqType?: $Enums.RfqType
+  vendorSelectionMode?: $Enums.VendorSelectionMode
+  allowQuotationRevisions?: boolean
+  isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -5469,11 +5026,195 @@ export type RfqCreateManyCreatedByInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
+  commercialComparisonMode?: string
+  createdById: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lineItems?: Prisma.RfqLineItemUncheckedCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
+  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
+  invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
+  biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
+  activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+}
+
+export type RfqCreateOrConnectWithoutBudgetTransactionsInput = {
+  where: Prisma.RfqWhereUniqueInput
+  create: Prisma.XOR<Prisma.RfqCreateWithoutBudgetTransactionsInput, Prisma.RfqUncheckedCreateWithoutBudgetTransactionsInput>
+}
+
+export type RfqUpsertWithoutBudgetTransactionsInput = {
+  update: Prisma.XOR<Prisma.RfqUpdateWithoutBudgetTransactionsInput, Prisma.RfqUncheckedUpdateWithoutBudgetTransactionsInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutBudgetTransactionsInput, Prisma.RfqUncheckedCreateWithoutBudgetTransactionsInput>
+  where?: Prisma.RfqWhereInput
+}
+
+export type RfqUpdateToOneWithWhereWithoutBudgetTransactionsInput = {
+  where?: Prisma.RfqWhereInput
+  data: Prisma.XOR<Prisma.RfqUpdateWithoutBudgetTransactionsInput, Prisma.RfqUncheckedUpdateWithoutBudgetTransactionsInput>
+}
+
+export type RfqUpdateWithoutBudgetTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
+  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
+  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
+  awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
+  rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
+  lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
+  documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
+  invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
+  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
+  biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
+  activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqUncheckedUpdateWithoutBudgetTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
+  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
+  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lineItems?: Prisma.RfqLineItemUncheckedUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
+  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
+  invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
+  biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
+  activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqCreateManyCreatedByInput = {
+  id?: string
+  rfqCode: string
+  title: string
+  category: string
+  requestingDept: string
+  projectReference?: string | null
+  currency?: string
+  deliveryLocation?: string | null
+  description?: string | null
+  termsAndConditions?: string | null
+  publishedAt?: Date | string | null
+  submissionDeadline?: Date | string | null
+  expectedDelivery?: Date | string | null
+  awardedAt?: Date | string | null
+  status?: $Enums.RfqStatus
+  rfqType?: $Enums.RfqType
+  vendorSelectionMode?: $Enums.VendorSelectionMode
+  allowQuotationRevisions?: boolean
+  isBlindBidding?: boolean
+  allowNegotiations?: boolean
+  isMultiRoundNegotiation?: boolean
+  negotiationMaxRounds?: number | null
+  requireTechnicalBid?: boolean
+  commercialUnsealedAt?: Date | string | null
+  awardedVendorId?: string | null
+  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: string | null
+  evaluationCompletedAt?: Date | string | null
+  rankingsApprovedAt?: Date | string | null
+  rankingsApprovedById?: string | null
+  rankingsPublishedAt?: Date | string | null
+  leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -5489,6 +5230,7 @@ export type RfqCreateManyRankingsApprovedByInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -5497,8 +5239,8 @@ export type RfqCreateManyRankingsApprovedByInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -5510,11 +5252,11 @@ export type RfqCreateManyRankingsApprovedByInput = {
   evaluationCompletedAt?: Date | string | null
   rankingsApprovedAt?: Date | string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5531,6 +5273,7 @@ export type RfqUpdateWithoutCreatedByInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5539,8 +5282,8 @@ export type RfqUpdateWithoutCreatedByInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5551,11 +5294,11 @@ export type RfqUpdateWithoutCreatedByInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5567,14 +5310,13 @@ export type RfqUpdateWithoutCreatedByInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutCreatedByInput = {
@@ -5587,6 +5329,7 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5595,8 +5338,8 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5609,11 +5352,11 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5623,14 +5366,13 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
@@ -5643,6 +5385,7 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5651,8 +5394,8 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5665,11 +5408,11 @@ export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5685,6 +5428,7 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5693,8 +5437,8 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5705,11 +5449,11 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5721,14 +5465,13 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
@@ -5741,6 +5484,7 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5749,8 +5493,8 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5762,11 +5506,11 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5777,14 +5521,13 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
@@ -5797,6 +5540,7 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5805,8 +5549,8 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5818,11 +5562,11 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5839,6 +5583,7 @@ export type RfqCreateManyAwardedVendorInput = {
   currency?: string
   deliveryLocation?: string | null
   description?: string | null
+  termsAndConditions?: string | null
   publishedAt?: Date | string | null
   submissionDeadline?: Date | string | null
   expectedDelivery?: Date | string | null
@@ -5847,8 +5592,8 @@ export type RfqCreateManyAwardedVendorInput = {
   rfqType?: $Enums.RfqType
   vendorSelectionMode?: $Enums.VendorSelectionMode
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: number | null
   requireTechnicalBid?: boolean
@@ -5860,11 +5605,11 @@ export type RfqCreateManyAwardedVendorInput = {
   rankingsApprovedAt?: Date | string | null
   rankingsApprovedById?: string | null
   rankingsPublishedAt?: Date | string | null
-  technicalScoreWeight?: number
-  commercialScoreWeight?: number
-  currentBidRound?: number
-  maxBidRounds?: number | null
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: string
   createdById: string
   createdAt?: Date | string
@@ -5881,6 +5626,7 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5889,8 +5635,8 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5901,11 +5647,11 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5917,14 +5663,13 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
@@ -5937,6 +5682,7 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -5945,8 +5691,8 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -5958,11 +5704,11 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -5973,14 +5719,13 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
   quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
-  clarifications?: Prisma.ClarificationUncheckedUpdateManyWithoutRfqNestedInput
   priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
   bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
-  bidRounds?: Prisma.BidRoundUncheckedUpdateManyWithoutRfqNestedInput
   biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
 }
 
 export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
@@ -5993,6 +5738,7 @@ export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -6001,8 +5747,8 @@ export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
   vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
   allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  allowClarifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
   negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -6014,11 +5760,11 @@ export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-  technicalScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  commercialScoreWeight?: Prisma.IntFieldUpdateOperationsInput | number
-  currentBidRound?: Prisma.IntFieldUpdateOperationsInput | number
-  maxBidRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -6037,13 +5783,12 @@ export type RfqCountOutputType = {
   invitedVendors: number
   quotations: number
   negotiations: number
-  clarifications: number
   priceRevisions: number
   bidRankings: number
-  bidRounds: number
   purchaseOrders: number
   auditLogs: number
   activityFeed: number
+  budgetTransactions: number
 }
 
 export type RfqCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6053,13 +5798,12 @@ export type RfqCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.In
   invitedVendors?: boolean | RfqCountOutputTypeCountInvitedVendorsArgs
   quotations?: boolean | RfqCountOutputTypeCountQuotationsArgs
   negotiations?: boolean | RfqCountOutputTypeCountNegotiationsArgs
-  clarifications?: boolean | RfqCountOutputTypeCountClarificationsArgs
   priceRevisions?: boolean | RfqCountOutputTypeCountPriceRevisionsArgs
   bidRankings?: boolean | RfqCountOutputTypeCountBidRankingsArgs
-  bidRounds?: boolean | RfqCountOutputTypeCountBidRoundsArgs
   purchaseOrders?: boolean | RfqCountOutputTypeCountPurchaseOrdersArgs
   auditLogs?: boolean | RfqCountOutputTypeCountAuditLogsArgs
   activityFeed?: boolean | RfqCountOutputTypeCountActivityFeedArgs
+  budgetTransactions?: boolean | RfqCountOutputTypeCountBudgetTransactionsArgs
 }
 
 /**
@@ -6117,13 +5861,6 @@ export type RfqCountOutputTypeCountNegotiationsArgs<ExtArgs extends runtime.Type
 /**
  * RfqCountOutputType without action
  */
-export type RfqCountOutputTypeCountClarificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.ClarificationWhereInput
-}
-
-/**
- * RfqCountOutputType without action
- */
 export type RfqCountOutputTypeCountPriceRevisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PriceRevisionWhereInput
 }
@@ -6133,13 +5870,6 @@ export type RfqCountOutputTypeCountPriceRevisionsArgs<ExtArgs extends runtime.Ty
  */
 export type RfqCountOutputTypeCountBidRankingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.BidRankingWhereInput
-}
-
-/**
- * RfqCountOutputType without action
- */
-export type RfqCountOutputTypeCountBidRoundsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  where?: Prisma.BidRoundWhereInput
 }
 
 /**
@@ -6163,6 +5893,13 @@ export type RfqCountOutputTypeCountActivityFeedArgs<ExtArgs extends runtime.Type
   where?: Prisma.RfqActivityEventWhereInput
 }
 
+/**
+ * RfqCountOutputType without action
+ */
+export type RfqCountOutputTypeCountBudgetTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BudgetTransactionWhereInput
+}
+
 
 export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -6174,6 +5911,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   currency?: boolean
   deliveryLocation?: boolean
   description?: boolean
+  termsAndConditions?: boolean
   publishedAt?: boolean
   submissionDeadline?: boolean
   expectedDelivery?: boolean
@@ -6182,8 +5920,8 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   rfqType?: boolean
   vendorSelectionMode?: boolean
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: boolean
   requireTechnicalBid?: boolean
@@ -6196,11 +5934,11 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   rankingsApprovedAt?: boolean
   rankingsApprovedById?: boolean
   rankingsPublishedAt?: boolean
-  technicalScoreWeight?: boolean
-  commercialScoreWeight?: boolean
-  currentBidRound?: boolean
-  maxBidRounds?: boolean
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -6214,14 +5952,13 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   invitedVendors?: boolean | Prisma.Rfq$invitedVendorsArgs<ExtArgs>
   quotations?: boolean | Prisma.Rfq$quotationsArgs<ExtArgs>
   negotiations?: boolean | Prisma.Rfq$negotiationsArgs<ExtArgs>
-  clarifications?: boolean | Prisma.Rfq$clarificationsArgs<ExtArgs>
   priceRevisions?: boolean | Prisma.Rfq$priceRevisionsArgs<ExtArgs>
   bidRankings?: boolean | Prisma.Rfq$bidRankingsArgs<ExtArgs>
-  bidRounds?: boolean | Prisma.Rfq$bidRoundsArgs<ExtArgs>
   biddingTimer?: boolean | Prisma.Rfq$biddingTimerArgs<ExtArgs>
   purchaseOrders?: boolean | Prisma.Rfq$purchaseOrdersArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Rfq$auditLogsArgs<ExtArgs>
   activityFeed?: boolean | Prisma.Rfq$activityFeedArgs<ExtArgs>
+  budgetTransactions?: boolean | Prisma.Rfq$budgetTransactionsArgs<ExtArgs>
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["rfq"]>
 
@@ -6235,6 +5972,7 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   currency?: boolean
   deliveryLocation?: boolean
   description?: boolean
+  termsAndConditions?: boolean
   publishedAt?: boolean
   submissionDeadline?: boolean
   expectedDelivery?: boolean
@@ -6243,8 +5981,8 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   rfqType?: boolean
   vendorSelectionMode?: boolean
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: boolean
   requireTechnicalBid?: boolean
@@ -6257,11 +5995,11 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   rankingsApprovedAt?: boolean
   rankingsApprovedById?: boolean
   rankingsPublishedAt?: boolean
-  technicalScoreWeight?: boolean
-  commercialScoreWeight?: boolean
-  currentBidRound?: boolean
-  maxBidRounds?: boolean
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -6281,6 +6019,7 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   currency?: boolean
   deliveryLocation?: boolean
   description?: boolean
+  termsAndConditions?: boolean
   publishedAt?: boolean
   submissionDeadline?: boolean
   expectedDelivery?: boolean
@@ -6289,8 +6028,8 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   rfqType?: boolean
   vendorSelectionMode?: boolean
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: boolean
   requireTechnicalBid?: boolean
@@ -6303,11 +6042,11 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   rankingsApprovedAt?: boolean
   rankingsApprovedById?: boolean
   rankingsPublishedAt?: boolean
-  technicalScoreWeight?: boolean
-  commercialScoreWeight?: boolean
-  currentBidRound?: boolean
-  maxBidRounds?: boolean
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
@@ -6327,6 +6066,7 @@ export type RfqSelectScalar = {
   currency?: boolean
   deliveryLocation?: boolean
   description?: boolean
+  termsAndConditions?: boolean
   publishedAt?: boolean
   submissionDeadline?: boolean
   expectedDelivery?: boolean
@@ -6335,8 +6075,8 @@ export type RfqSelectScalar = {
   rfqType?: boolean
   vendorSelectionMode?: boolean
   allowQuotationRevisions?: boolean
-  allowClarifications?: boolean
   isBlindBidding?: boolean
+  allowNegotiations?: boolean
   isMultiRoundNegotiation?: boolean
   negotiationMaxRounds?: boolean
   requireTechnicalBid?: boolean
@@ -6349,18 +6089,18 @@ export type RfqSelectScalar = {
   rankingsApprovedAt?: boolean
   rankingsApprovedById?: boolean
   rankingsPublishedAt?: boolean
-  technicalScoreWeight?: boolean
-  commercialScoreWeight?: boolean
-  currentBidRound?: boolean
-  maxBidRounds?: boolean
   leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
   commercialComparisonMode?: boolean
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "allowClarifications" | "isBlindBidding" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "budgetAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "technicalScoreWeight" | "commercialScoreWeight" | "currentBidRound" | "maxBidRounds" | "leaderboardEnabled" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
+export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "termsAndConditions" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "isBlindBidding" | "allowNegotiations" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "budgetAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "leaderboardEnabled" | "leaderboardShowRank" | "leaderboardShowNames" | "leaderboardShowPrices" | "leaderboardOwnRankOnly" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
 export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
@@ -6371,14 +6111,13 @@ export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   invitedVendors?: boolean | Prisma.Rfq$invitedVendorsArgs<ExtArgs>
   quotations?: boolean | Prisma.Rfq$quotationsArgs<ExtArgs>
   negotiations?: boolean | Prisma.Rfq$negotiationsArgs<ExtArgs>
-  clarifications?: boolean | Prisma.Rfq$clarificationsArgs<ExtArgs>
   priceRevisions?: boolean | Prisma.Rfq$priceRevisionsArgs<ExtArgs>
   bidRankings?: boolean | Prisma.Rfq$bidRankingsArgs<ExtArgs>
-  bidRounds?: boolean | Prisma.Rfq$bidRoundsArgs<ExtArgs>
   biddingTimer?: boolean | Prisma.Rfq$biddingTimerArgs<ExtArgs>
   purchaseOrders?: boolean | Prisma.Rfq$purchaseOrdersArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Rfq$auditLogsArgs<ExtArgs>
   activityFeed?: boolean | Prisma.Rfq$activityFeedArgs<ExtArgs>
+  budgetTransactions?: boolean | Prisma.Rfq$budgetTransactionsArgs<ExtArgs>
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RfqIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6404,14 +6143,13 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     invitedVendors: Prisma.$RfqVendorPayload<ExtArgs>[]
     quotations: Prisma.$QuotationPayload<ExtArgs>[]
     negotiations: Prisma.$NegotiationPayload<ExtArgs>[]
-    clarifications: Prisma.$ClarificationPayload<ExtArgs>[]
     priceRevisions: Prisma.$PriceRevisionPayload<ExtArgs>[]
     bidRankings: Prisma.$BidRankingPayload<ExtArgs>[]
-    bidRounds: Prisma.$BidRoundPayload<ExtArgs>[]
     biddingTimer: Prisma.$BiddingTimerPayload<ExtArgs> | null
     purchaseOrders: Prisma.$PurchaseOrderPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
     activityFeed: Prisma.$RfqActivityEventPayload<ExtArgs>[]
+    budgetTransactions: Prisma.$BudgetTransactionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6423,6 +6161,7 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     currency: string
     deliveryLocation: string | null
     description: string | null
+    termsAndConditions: string | null
     publishedAt: Date | null
     submissionDeadline: Date | null
     expectedDelivery: Date | null
@@ -6431,8 +6170,11 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     rfqType: $Enums.RfqType
     vendorSelectionMode: $Enums.VendorSelectionMode
     allowQuotationRevisions: boolean
-    allowClarifications: boolean
     isBlindBidding: boolean
+    /**
+     * When true, buyer and vendor can start a private negotiation while bidding is open.
+     */
+    allowNegotiations: boolean
     isMultiRoundNegotiation: boolean
     /**
      * Cap on how many negotiation rounds are allowed when isMultiRoundNegotiation = true.
@@ -6452,21 +6194,18 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
     rankingsApprovedAt: Date | null
     rankingsApprovedById: string | null
     rankingsPublishedAt: Date | null
-    technicalScoreWeight: number
-    commercialScoreWeight: number
-    /**
-     * Active bidding round (1 = initial). Incremented on Reopen Bidding.
-     */
-    currentBidRound: number
-    /**
-     * Cap on how many bid rounds (including round 1). NULL = unlimited.
-     */
-    maxBidRounds: number | null
     /**
      * When true, vendors can see the ranking leaderboard after it is published.
      * Buyers always see rankings regardless of this flag.
      */
     leaderboardEnabled: boolean
+    /**
+     * What vendors see when leaderboard is active (buyer must pick at least one).
+     */
+    leaderboardShowRank: boolean
+    leaderboardShowNames: boolean
+    leaderboardShowPrices: boolean
+    leaderboardOwnRankOnly: boolean
     /**
      * GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
      */
@@ -6877,14 +6616,13 @@ export interface Prisma__RfqClient<T, Null = never, ExtArgs extends runtime.Type
   invitedVendors<T extends Prisma.Rfq$invitedVendorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$invitedVendorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqVendorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   quotations<T extends Prisma.Rfq$quotationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$quotationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   negotiations<T extends Prisma.Rfq$negotiationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$negotiationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NegotiationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  clarifications<T extends Prisma.Rfq$clarificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$clarificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ClarificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceRevisions<T extends Prisma.Rfq$priceRevisionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$priceRevisionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bidRankings<T extends Prisma.Rfq$bidRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$bidRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BidRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-  bidRounds<T extends Prisma.Rfq$bidRoundsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$bidRoundsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BidRoundPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   biddingTimer<T extends Prisma.Rfq$biddingTimerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$biddingTimerArgs<ExtArgs>>): Prisma.Prisma__BiddingTimerClient<runtime.Types.Result.GetResult<Prisma.$BiddingTimerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   purchaseOrders<T extends Prisma.Rfq$purchaseOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$purchaseOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.Rfq$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   activityFeed<T extends Prisma.Rfq$activityFeedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$activityFeedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqActivityEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  budgetTransactions<T extends Prisma.Rfq$budgetTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$budgetTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6923,6 +6661,7 @@ export interface RfqFieldRefs {
   readonly currency: Prisma.FieldRef<"Rfq", 'String'>
   readonly deliveryLocation: Prisma.FieldRef<"Rfq", 'String'>
   readonly description: Prisma.FieldRef<"Rfq", 'String'>
+  readonly termsAndConditions: Prisma.FieldRef<"Rfq", 'String'>
   readonly publishedAt: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly submissionDeadline: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly expectedDelivery: Prisma.FieldRef<"Rfq", 'DateTime'>
@@ -6931,8 +6670,8 @@ export interface RfqFieldRefs {
   readonly rfqType: Prisma.FieldRef<"Rfq", 'RfqType'>
   readonly vendorSelectionMode: Prisma.FieldRef<"Rfq", 'VendorSelectionMode'>
   readonly allowQuotationRevisions: Prisma.FieldRef<"Rfq", 'Boolean'>
-  readonly allowClarifications: Prisma.FieldRef<"Rfq", 'Boolean'>
   readonly isBlindBidding: Prisma.FieldRef<"Rfq", 'Boolean'>
+  readonly allowNegotiations: Prisma.FieldRef<"Rfq", 'Boolean'>
   readonly isMultiRoundNegotiation: Prisma.FieldRef<"Rfq", 'Boolean'>
   readonly negotiationMaxRounds: Prisma.FieldRef<"Rfq", 'Int'>
   readonly requireTechnicalBid: Prisma.FieldRef<"Rfq", 'Boolean'>
@@ -6945,11 +6684,11 @@ export interface RfqFieldRefs {
   readonly rankingsApprovedAt: Prisma.FieldRef<"Rfq", 'DateTime'>
   readonly rankingsApprovedById: Prisma.FieldRef<"Rfq", 'String'>
   readonly rankingsPublishedAt: Prisma.FieldRef<"Rfq", 'DateTime'>
-  readonly technicalScoreWeight: Prisma.FieldRef<"Rfq", 'Int'>
-  readonly commercialScoreWeight: Prisma.FieldRef<"Rfq", 'Int'>
-  readonly currentBidRound: Prisma.FieldRef<"Rfq", 'Int'>
-  readonly maxBidRounds: Prisma.FieldRef<"Rfq", 'Int'>
   readonly leaderboardEnabled: Prisma.FieldRef<"Rfq", 'Boolean'>
+  readonly leaderboardShowRank: Prisma.FieldRef<"Rfq", 'Boolean'>
+  readonly leaderboardShowNames: Prisma.FieldRef<"Rfq", 'Boolean'>
+  readonly leaderboardShowPrices: Prisma.FieldRef<"Rfq", 'Boolean'>
+  readonly leaderboardOwnRankOnly: Prisma.FieldRef<"Rfq", 'Boolean'>
   readonly commercialComparisonMode: Prisma.FieldRef<"Rfq", 'String'>
   readonly createdById: Prisma.FieldRef<"Rfq", 'String'>
   readonly createdAt: Prisma.FieldRef<"Rfq", 'DateTime'>
@@ -7537,30 +7276,6 @@ export type Rfq$negotiationsArgs<ExtArgs extends runtime.Types.Extensions.Intern
 }
 
 /**
- * Rfq.clarifications
- */
-export type Rfq$clarificationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the Clarification
-   */
-  select?: Prisma.ClarificationSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the Clarification
-   */
-  omit?: Prisma.ClarificationOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.ClarificationInclude<ExtArgs> | null
-  where?: Prisma.ClarificationWhereInput
-  orderBy?: Prisma.ClarificationOrderByWithRelationInput | Prisma.ClarificationOrderByWithRelationInput[]
-  cursor?: Prisma.ClarificationWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.ClarificationScalarFieldEnum | Prisma.ClarificationScalarFieldEnum[]
-}
-
-/**
  * Rfq.priceRevisions
  */
 export type Rfq$priceRevisionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -7606,30 +7321,6 @@ export type Rfq$bidRankingsArgs<ExtArgs extends runtime.Types.Extensions.Interna
   take?: number
   skip?: number
   distinct?: Prisma.BidRankingScalarFieldEnum | Prisma.BidRankingScalarFieldEnum[]
-}
-
-/**
- * Rfq.bidRounds
- */
-export type Rfq$bidRoundsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
-  /**
-   * Select specific fields to fetch from the BidRound
-   */
-  select?: Prisma.BidRoundSelect<ExtArgs> | null
-  /**
-   * Omit specific fields from the BidRound
-   */
-  omit?: Prisma.BidRoundOmit<ExtArgs> | null
-  /**
-   * Choose, which related nodes to fetch as well
-   */
-  include?: Prisma.BidRoundInclude<ExtArgs> | null
-  where?: Prisma.BidRoundWhereInput
-  orderBy?: Prisma.BidRoundOrderByWithRelationInput | Prisma.BidRoundOrderByWithRelationInput[]
-  cursor?: Prisma.BidRoundWhereUniqueInput
-  take?: number
-  skip?: number
-  distinct?: Prisma.BidRoundScalarFieldEnum | Prisma.BidRoundScalarFieldEnum[]
 }
 
 /**
@@ -7721,6 +7412,30 @@ export type Rfq$activityFeedArgs<ExtArgs extends runtime.Types.Extensions.Intern
   take?: number
   skip?: number
   distinct?: Prisma.RfqActivityEventScalarFieldEnum | Prisma.RfqActivityEventScalarFieldEnum[]
+}
+
+/**
+ * Rfq.budgetTransactions
+ */
+export type Rfq$budgetTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BudgetTransaction
+   */
+  select?: Prisma.BudgetTransactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BudgetTransaction
+   */
+  omit?: Prisma.BudgetTransactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BudgetTransactionInclude<ExtArgs> | null
+  where?: Prisma.BudgetTransactionWhereInput
+  orderBy?: Prisma.BudgetTransactionOrderByWithRelationInput | Prisma.BudgetTransactionOrderByWithRelationInput[]
+  cursor?: Prisma.BudgetTransactionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BudgetTransactionScalarFieldEnum | Prisma.BudgetTransactionScalarFieldEnum[]
 }
 
 /**

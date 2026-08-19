@@ -30,6 +30,7 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
       baseApi.util.invalidateTags([
         ...tags,
         ...tags.map(({ id }) => ({ type: "Rfq", id: `${id}-vendor-result` })),
+        ...tags.map(({ id }) => ({ type: "Rfq", id: `${id}-evaluation` })),
         ...RFQ_LIST_TAGS,
         { type: "Quotations", id: "LIST" },
         { type: "VendorInvitations", id: "LIST" },
@@ -83,11 +84,6 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
     scheduleRfqInvalidation(payload?.rfqId);
   };
 
-  const onClarificationEvent = (payload) => {
-    handlers.onClarificationEvent?.(payload);
-    scheduleRfqInvalidation(payload?.rfqId);
-  };
-
   const onNegotiationMessage = (payload) => {
     handlers.onNegotiationMessage?.(payload);
     invalidateNegotiations(payload?.rfqId);
@@ -113,10 +109,6 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
   socket.on(SOCKET_EVENTS.RFQ_CANCELLED, onRfqEvent);
   socket.on(SOCKET_EVENTS.RFQ_DELETED, onRfqEvent);
 
-  socket.on(SOCKET_EVENTS.CLARIFICATION_NEW, onClarificationEvent);
-  socket.on(SOCKET_EVENTS.CLARIFICATION_ANSWERED, onClarificationEvent);
-  socket.on(SOCKET_EVENTS.CLARIFICATION_UPDATED, onClarificationEvent);
-
   socket.on(SOCKET_EVENTS.NEGOTIATION_MESSAGE, onNegotiationMessage);
   socket.on(SOCKET_EVENTS.NEGOTIATION_TYPING, onNegotiationTyping);
   socket.on(SOCKET_EVENTS.NEGOTIATION_READ, onNegotiationRead);
@@ -134,9 +126,6 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
     socket.off(SOCKET_EVENTS.RFQ_AWARDED, onRfqEvent);
     socket.off(SOCKET_EVENTS.RFQ_CANCELLED, onRfqEvent);
     socket.off(SOCKET_EVENTS.RFQ_DELETED, onRfqEvent);
-    socket.off(SOCKET_EVENTS.CLARIFICATION_NEW, onClarificationEvent);
-    socket.off(SOCKET_EVENTS.CLARIFICATION_ANSWERED, onClarificationEvent);
-    socket.off(SOCKET_EVENTS.CLARIFICATION_UPDATED, onClarificationEvent);
     socket.off(SOCKET_EVENTS.NEGOTIATION_MESSAGE, onNegotiationMessage);
     socket.off(SOCKET_EVENTS.NEGOTIATION_TYPING, onNegotiationTyping);
     socket.off(SOCKET_EVENTS.NEGOTIATION_READ, onNegotiationRead);

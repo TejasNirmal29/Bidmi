@@ -28,6 +28,13 @@ export const platformConfigRepository = {
       where: { id: 1 },
       select: {
         companyName: true,
+        companyAddress: true,
+        companyCity: true,
+        companyState: true,
+        companyPincode: true,
+        companyPhone: true,
+        companyGstNumber: true,
+        companyContactName: true,
         companyLogoUrl: true,
         poLetterheadUrl: true,
         poFooterImageUrl: true,
@@ -120,20 +127,35 @@ export const platformConfigRepository = {
   },
 
   async getPoBranding() {
+    const sel = {
+      companyName: true,
+      companyAddress: true,
+      companyCity: true,
+      companyState: true,
+      companyPincode: true,
+      companyPhone: true,
+      companyGstNumber: true,
+      companyContactName: true,
+      companyLogoUrl: true,
+      poLetterheadUrl: true,
+      poFooterImageUrl: true,
+      poRequireApproval: true,
+      poApprovalThreshold: true,
+      poDefaultTerms: true,
+    } as const;
     const row = await prisma.platformConfig.findUnique({
       where: { id: 1 },
-      select: {
-        companyName: true,
-        companyLogoUrl: true,
-        poLetterheadUrl: true,
-        poFooterImageUrl: true,
-        poRequireApproval: true,
-        poApprovalThreshold: true,
-        poDefaultTerms: true,
-      },
+      select: sel,
     });
     return {
       companyName: row?.companyName ?? "My Company",
+      companyAddress: row?.companyAddress ?? null,
+      companyCity: row?.companyCity ?? null,
+      companyState: row?.companyState ?? null,
+      companyPincode: row?.companyPincode ?? null,
+      companyPhone: row?.companyPhone ?? null,
+      companyGstNumber: row?.companyGstNumber ?? null,
+      companyContactName: row?.companyContactName ?? null,
       companyLogoUrl: row?.companyLogoUrl ?? null,
       poLetterheadUrl: row?.poLetterheadUrl ?? null,
       poFooterImageUrl: row?.poFooterImageUrl ?? null,
@@ -143,27 +165,28 @@ export const platformConfigRepository = {
     };
   },
 
-  async updatePoBranding(data: {
-    companyLogoUrl?: string | null;
-    poLetterheadUrl?: string | null;
-    poFooterImageUrl?: string | null;
-    poRequireApproval?: boolean;
-    poApprovalThreshold?: number;
-    poDefaultTerms?: string | null;
-  }) {
+  async updatePoBranding(data: Record<string, unknown>) {
+    const sel = {
+      companyName: true,
+      companyAddress: true,
+      companyCity: true,
+      companyState: true,
+      companyPincode: true,
+      companyPhone: true,
+      companyGstNumber: true,
+      companyContactName: true,
+      companyLogoUrl: true,
+      poLetterheadUrl: true,
+      poFooterImageUrl: true,
+      poRequireApproval: true,
+      poApprovalThreshold: true,
+      poDefaultTerms: true,
+    } as const;
     return prisma.platformConfig.upsert({
       where: { id: 1 },
       update: data,
       create: { id: 1, ...data },
-      select: {
-        companyName: true,
-        companyLogoUrl: true,
-        poLetterheadUrl: true,
-        poFooterImageUrl: true,
-        poRequireApproval: true,
-        poApprovalThreshold: true,
-        poDefaultTerms: true,
-      },
+      select: sel,
     });
   },
 };

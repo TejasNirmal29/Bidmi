@@ -146,4 +146,38 @@ export const budgetRepository = {
       },
     });
   },
+
+  async listTransactions(params: {
+    department?: string;
+    year?: number;
+    purchaseOrderId?: string;
+    rfqId?: string;
+    limit?: number;
+  }) {
+    return prisma.budgetTransaction.findMany({
+      where: {
+        ...(params.department
+          ? { department: { equals: params.department, mode: "insensitive" } }
+          : {}),
+        ...(params.year ? { year: params.year } : {}),
+        ...(params.purchaseOrderId
+          ? { purchaseOrderId: params.purchaseOrderId }
+          : {}),
+        ...(params.rfqId ? { rfqId: params.rfqId } : {}),
+      },
+      include: {
+        purchaseOrder: { select: { id: true, poCode: true } },
+        rfq: { select: { id: true, rfqCode: true, title: true } },
+        performedBy: { select: { id: true, name: true } },
+      },
+      orderBy: { occurredAt: "desc" },
+      take: params.limit ?? 100,
+    });
+  },
+
+  async listTransactionsForLine(budgetLineId: string) {
+    return prisma.budgetTransaction.findMany({
+      where: { budgetLineId },
+    });
+  },
 };

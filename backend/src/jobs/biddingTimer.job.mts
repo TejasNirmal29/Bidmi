@@ -4,11 +4,13 @@ import { notifyFire } from "@/modules/shared/lib/side-effects.mts";
 import { rfqRealtimeFire } from "@/modules/shared/lib/realtime-events.mts";
 import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
-import { rfqRepository } from "@/modules/rfq/repository.mts";
+import { negotiationRepository } from "@/modules/negotiation/repository.mts";
+import { bidRankingService } from "@/modules/bid-ranking/service.mts";
+import { getRfqBiddingEndsAt } from "@/modules/shared/lib/bidding-timer.mts";
 
 const CRON_LOCK_ID = 3001;
 const BATCH_SIZE = 50;
-const CRON_SCHEDULE = process.env.BIDDING_TIMER_CRON ?? "*/5 * * * *";
+const CRON_SCHEDULE = process.env.BIDDING_TIMER_CRON ?? "* * * * *";
 
 let _isRunning = false;
 
@@ -41,6 +43,7 @@ export async function processExpiredBiddingTimers(): Promise<number> {
         select: {
           id: true,
           rfqId: true,
+          status: true,
           startedAt: true,
           durationValue: true,
           durationUnit: true,
@@ -48,6 +51,7 @@ export async function processExpiredBiddingTimers(): Promise<number> {
             select: {
               status: true,
               rfqCode: true,
+              submissionDeadline: true,
               invitedVendors: { select: { vendorId: true } },
             },
           },
@@ -57,12 +61,16 @@ export async function processExpiredBiddingTimers(): Promise<number> {
       });
 
       const expiredTimers = activeTimers.filter((timer) => {
-        const durationMs =
-          timer.durationUnit === "HOURS"
-            ? timer.durationValue * 60 * 60 * 1000
-            : timer.durationValue * 24 * 60 * 60 * 1000;
-        const expiresAt = new Date(timer.startedAt.getTime() + durationMs);
-        return expiresAt <= now;
+        const endsAt = getRfqBiddingEndsAt({
+          submissionDeadline: timer.rfq.submissionDeadline,
+          biddingTimer: {
+            status: timer.status,
+            startedAt: timer.startedAt,
+            durationValue: timer.durationValue,
+            durationUnit: timer.durationUnit,
+          },
+        });
+        return endsAt != null && endsAt <= now;
       });
 
       if (!expiredTimers.length) return 0;
@@ -73,24 +81,15 @@ export async function processExpiredBiddingTimers(): Promise<number> {
             where: { id: timer.rfqId },
             data: { status: "CLOSED", commercialUnsealedAt: now },
           });
-          const currentRound = await tx.rfq.findUnique({
-            where: { id: timer.rfqId },
-            select: { currentBidRound: true },
+          await tx.priceRevision.updateMany({
+            where: { rfqId: timer.rfqId, status: "PENDING" },
+            data: { status: "EXPIRED" },
           });
-          if (currentRound) {
-            await tx.bidRound.updateMany({
-              where: {
-                rfqId: timer.rfqId,
-                roundNumber: currentRound.currentBidRound,
-              },
-              data: { status: "SUBMISSION_CLOSED", closedAt: now },
-            });
-          }
           await tx.rfqActivityEvent.create({
             data: {
               rfqId: timer.rfqId,
               eventLabel: "Bidding closed (deadline reached)",
-              eventDetail: `Submission window closed for ${timer.rfq.rfqCode}. Sealed quotes are now visible to the buyer.`,
+              eventDetail: `Submission window closed for ${timer.rfq.rfqCode}. Award L1 or reopen for re-evaluation.`,
               occurredAt: now,
             },
           });
@@ -114,25 +113,25 @@ export async function processExpiredBiddingTimers(): Promise<number> {
     });
 
     for (const event of closedEvents) {
-      if (!event.vendorIds.length) continue;
-      const vendorUserIds =
-        await vendorMemberRepository.findUserIdsByVendorIds(event.vendorIds);
-      notifyFire(vendorUserIds, {
-        title: "Bidding closed",
-        bodyText: `The submission window for ${event.rfqCode} has ended.`,
-        actionUrl: `/vendor/bids/${event.rfqId}`,
-      });
+      await negotiationRepository.closeOpenByRfq(event.rfqId);
+      await bidRankingService.recalculateSilently(event.rfqId);
 
-      const rfq = await rfqRepository.findById(event.rfqId);
-      if (rfq) {
-        rfqRealtimeFire(SOCKET_EVENTS.RFQ_CLOSED, {
-          rfqId: event.rfqId,
-          rfqCode: rfq.rfqCode,
-          title: rfq.title,
-          status: rfq.status,
-          updatedAt: new Date().toISOString(),
+      if (event.vendorIds.length) {
+        const vendorUserIds =
+          await vendorMemberRepository.findUserIdsByVendorIds(event.vendorIds);
+        notifyFire(vendorUserIds, {
+          title: "Bidding closed",
+          bodyText: `The submission window for ${event.rfqCode} has ended. The buyer can award or reopen the RFQ for re-evaluation.`,
+          actionUrl: `/vendor/bids/${event.rfqId}`,
         });
       }
+
+      rfqRealtimeFire(SOCKET_EVENTS.RFQ_CLOSED, {
+        rfqId: event.rfqId,
+        rfqCode: event.rfqCode,
+        status: "CLOSED",
+        updatedAt: new Date().toISOString(),
+      });
     }
 
     return count;

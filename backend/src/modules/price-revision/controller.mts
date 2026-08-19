@@ -19,6 +19,34 @@ export const priceRevisionController = {
       actor(req),
       req.ip,
     );
-    HttpResponse.created(res, data, "Price revision requested successfully");
+    HttpResponse.created(res, data, "Price offer sent to vendor");
+  }),
+
+  acceptOffer: asyncHandler(async (req, res) => {
+    const { rfqId, revisionId } = (req.parsedParams ?? req.params) as {
+      rfqId: string;
+      revisionId: string;
+    };
+    const data = await priceRevisionService.acceptOffer(
+      rfqId,
+      revisionId,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Price offer accepted");
+  }),
+
+  declineOffer: asyncHandler(async (req, res) => {
+    const { rfqId, revisionId } = (req.parsedParams ?? req.params) as {
+      rfqId: string;
+      revisionId: string;
+    };
+    const data = await priceRevisionService.declineOffer(
+      rfqId,
+      revisionId,
+      actor(req),
+      req.ip,
+    );
+    HttpResponse.ok(res, data, "Price offer declined");
   }),
 };

@@ -63,6 +63,9 @@ const PO_DETAIL_SELECT = {
   amendmentReason: true,
   parentPoId: true,
   revisionNumber: true,
+  budgetLineId: true,
+  budgetCommittedAt: true,
+  budgetSpentAt: true,
   status: true,
   origin: true,
   createdAt: true,
@@ -75,6 +78,8 @@ const PO_DETAIL_SELECT = {
       title: true,
       currency: true,
       deliveryLocation: true,
+      requestingDept: true,
+      category: true,
       status: true,
     },
   },
@@ -351,7 +356,7 @@ export const purchaseOrderRepository = {
   ) {
     return prisma.$transaction(async (tx) => {
       const issued = await tx.purchaseOrder.updateMany({
-        where: { id, status: "ISSUED" },
+        where: { id, status: { in: ["ISSUED", "ACKNOWLEDGED"] } },
         data: { status: "CANCELLED" },
       });
       if (issued.count === 1) {

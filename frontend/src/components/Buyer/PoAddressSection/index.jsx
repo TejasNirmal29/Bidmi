@@ -1,14 +1,15 @@
 import React, { useEffect } from "react";
-import { Card, Checkbox, Col, Form, Input, Row, Typography } from "antd";
+import { Alert, Card, Checkbox, Col, Form, Input, Row, Typography } from "antd";
 import {
   BILLING_KEYS,
   SHIPPING_KEYS,
   billingValuesToShipping,
 } from "@utils/buyer/poAddress";
+import { PO_SECTION_IDS } from "@utils/buyer/poCompleteness";
 
 const { Text } = Typography;
 
-function AddressFields({ prefix, disabled = false }) {
+function AddressFields({ prefix, disabled = false, requireStreet = false }) {
   const company = `${prefix}CompanyName`;
   const contact = `${prefix}ContactName`;
   const phone = `${prefix}Phone`;
@@ -35,7 +36,15 @@ function AddressFields({ prefix, disabled = false }) {
           </Form.Item>
         </Col>
       </Row>
-      <Form.Item name={address} label="Street address">
+      <Form.Item
+        name={address}
+        label="Street address"
+        rules={
+          requireStreet
+            ? [{ required: true, message: "Street address is required" }]
+            : undefined
+        }
+      >
         <Input.TextArea
           disabled={disabled}
           rows={2}
@@ -67,7 +76,11 @@ function AddressFields({ prefix, disabled = false }) {
   );
 }
 
-export default function PoAddressSection({ form, disabled = false }) {
+export default function PoAddressSection({
+  form,
+  disabled = false,
+  rfqDeliveryLocation = null,
+}) {
   const shippingSameAsBilling =
     Form.useWatch("shippingSameAsBilling", form) !== false;
   const billingSnapshot = Form.useWatch(BILLING_KEYS, form);
@@ -83,13 +96,17 @@ export default function PoAddressSection({ form, disabled = false }) {
   }, [billingSnapshot, shippingSameAsBilling, form]);
 
   return (
-    <Row gutter={[16, 16]}>
+    <Row gutter={[16, 16]} id={PO_SECTION_IDS.addresses}>
       <Col xs={24} lg={12}>
         <Card title="Bill to" style={{ borderRadius: 12, height: "100%" }}>
           <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
-            Buyer company address on the purchase order.
+            Buyer company address printed on the purchase order.
           </Text>
-          <AddressFields prefix="billing" disabled={disabled} />
+          <AddressFields
+            prefix="billing"
+            disabled={disabled}
+            requireStreet={shippingSameAsBilling}
+          />
         </Card>
       </Col>
       <Col xs={24} lg={12}>
@@ -103,9 +120,42 @@ export default function PoAddressSection({ form, disabled = false }) {
           }
         >
           <Text type="secondary" style={{ display: "block", marginBottom: 12 }}>
-            Delivery / consignee address. Prefills from the RFQ delivery location.
+            Delivery / consignee address on the PO.
+            {rfqDeliveryLocation ? (
+              <>
+                {" "}
+                Bid delivery location: <Text strong>{rfqDeliveryLocation}</Text>
+              </>
+            ) : null}
           </Text>
-          <AddressFields prefix="shipping" disabled={disabled || shippingSameAsBilling} />
+          {!shippingSameAsBilling && rfqDeliveryLocation ? (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 12 }}
+              title="Quick fill"
+              description={
+                <Button
+                  type="link"
+                  size="small"
+                  style={{ padding: 0, height: "auto" }}
+                  onClick={() =>
+                    form.setFieldsValue({
+                      shippingAddress: rfqDeliveryLocation,
+                      shippingSameAsBilling: false,
+                    })
+                  }
+                >
+                  Use bid delivery location as ship-to address
+                </Button>
+              }
+            />
+          ) : null}
+          <AddressFields
+            prefix="shipping"
+            disabled={disabled || shippingSameAsBilling}
+            requireStreet={!shippingSameAsBilling}
+          />
         </Card>
       </Col>
     </Row>

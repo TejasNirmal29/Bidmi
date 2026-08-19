@@ -159,26 +159,22 @@ class OptionsService {
       if (value == null || value.trim() === "") return null;
       return value;
     };
-    const updated = await platformConfigRepository.updatePoBranding({
-      ...(dto.companyLogoUrl !== undefined
-        ? { companyLogoUrl: emptyToNull(dto.companyLogoUrl) }
-        : {}),
-      ...(dto.poLetterheadUrl !== undefined
-        ? { poLetterheadUrl: emptyToNull(dto.poLetterheadUrl) }
-        : {}),
-      ...(dto.poFooterImageUrl !== undefined
-        ? { poFooterImageUrl: emptyToNull(dto.poFooterImageUrl) }
-        : {}),
-      ...(dto.poRequireApproval !== undefined
-        ? { poRequireApproval: dto.poRequireApproval }
-        : {}),
-      ...(dto.poApprovalThreshold !== undefined
-        ? { poApprovalThreshold: dto.poApprovalThreshold }
-        : {}),
-      ...(dto.poDefaultTerms !== undefined
-        ? { poDefaultTerms: emptyToNull(dto.poDefaultTerms) }
-        : {}),
-    });
+    const strFields = [
+      "companyLogoUrl", "poLetterheadUrl", "poFooterImageUrl",
+      "poDefaultTerms", "companyName", "companyAddress", "companyCity",
+      "companyState", "companyPincode", "companyPhone", "companyGstNumber",
+      "companyContactName",
+    ] as const;
+    const patch: Record<string, unknown> = {};
+    for (const key of strFields) {
+      if ((dto as Record<string, unknown>)[key] !== undefined) {
+        patch[key] = emptyToNull((dto as Record<string, unknown>)[key] as string);
+      }
+    }
+    if (dto.poRequireApproval !== undefined) patch.poRequireApproval = dto.poRequireApproval;
+    if (dto.poApprovalThreshold !== undefined) patch.poApprovalThreshold = dto.poApprovalThreshold;
+
+    const updated = await platformConfigRepository.updatePoBranding(patch);
 
     void AuditService.log({
       action: AUDIT.PLATFORM_CONFIG_UPDATED,

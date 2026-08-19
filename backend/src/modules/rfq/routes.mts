@@ -10,7 +10,6 @@ import {
   validateCreateRfq,
   validateUpdateRfq,
   validateRfqListQuery,
-  validateReopenBidding,
   validateReopenRfq,
   validateAwardRfq,
   validateCancelRfq,
@@ -50,16 +49,7 @@ router.get(
 router.patch("/rfqs/:id", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, validateUpdateRfq, rfqController.updateRfq);
 router.post("/rfqs/:id/publish", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.publishRfq);
 router.post("/rfqs/:id/open", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.openBidding);
-router.post("/rfqs/:id/reopen", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, validateReopenBidding, rfqController.reopenBidding);
 router.post("/rfqs/:id/reopen-rfq", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, validateReopenRfq, rfqController.reopenRfq);
-router.get("/rfqs/:id/bid-rounds", authenticate, requireBuyer, validateIdParam, rfqController.listBidRounds);
-router.get(
-  "/rfqs/:id/bid-rounds/compare",
-  authenticate,
-  requireBuyer,
-  validateIdParam,
-  rfqController.compareBidRounds,
-);
 router.post("/rfqs/:id/complete", authenticate, requireBuyer, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, rfqController.completeRfq);
 router.post("/rfqs/:id/close", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.closeBidding);
 router.post("/rfqs/:id/evaluate", authenticate, requireBuyer, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, rfqController.moveToEvaluation);

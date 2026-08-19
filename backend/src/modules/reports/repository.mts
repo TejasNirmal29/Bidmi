@@ -14,7 +14,7 @@ export const reportsRepository = {
     const createdAt = buildDateRange(params.fromDate, params.toDate);
     const rfqWhere = createdAt ? { createdAt } : {};
 
-    const [rfqs, vendors, auditLogs, negotiations, purchaseOrders] =
+    const [rfqs, vendors, auditLogs, negotiations, purchaseOrders, spendTransactions] =
       await Promise.all([
         prisma.rfq.findMany({
           where: rfqWhere,
@@ -37,7 +37,6 @@ export const reportsRepository = {
             evaluationCompletedAt: true,
             rankingsApprovedAt: true,
             rankingsPublishedAt: true,
-            currentBidRound: true,
             createdById: true,
             createdBy: { select: { id: true, name: true, email: true } },
             awardedVendor: {
@@ -48,7 +47,6 @@ export const reportsRepository = {
                 invitedVendors: true,
                 quotations: true,
                 negotiations: true,
-                bidRounds: true,
               },
             },
             quotations: {
@@ -64,7 +62,6 @@ export const reportsRepository = {
               select: {
                 vendorId: true,
                 rankPosition: true,
-                totalScore: true,
                 quotedAmount: true,
                 publishedAt: true,
                 vendor: { select: { tradingName: true, vendorCode: true } },
@@ -159,9 +156,65 @@ export const reportsRepository = {
           },
           take: 500,
         }),
+        prisma.budgetTransaction.findMany({
+          where: {
+            type: "SPEND",
+            ...(createdAt ? { occurredAt: createdAt } : {}),
+          },
+          select: {
+            amount: true,
+            occurredAt: true,
+            department: true,
+            category: true,
+            rfqId: true,
+            purchaseOrderId: true,
+            purchaseOrder: {
+              select: {
+                id: true,
+                poCode: true,
+                netPayableAmount: true,
+                issuedAt: true,
+                status: true,
+                vendorId: true,
+                vendor: { select: { tradingName: true, vendorCode: true } },
+                rfq: {
+                  select: {
+                    rfqCode: true,
+                    category: true,
+                    requestingDept: true,
+                    currency: true,
+                  },
+                },
+              },
+            },
+            rfq: {
+              select: {
+                id: true,
+                rfqCode: true,
+                title: true,
+                category: true,
+                requestingDept: true,
+                currency: true,
+                awardedAt: true,
+                awardedVendor: {
+                  select: { tradingName: true, vendorCode: true },
+                },
+              },
+            },
+          },
+          orderBy: { occurredAt: "desc" },
+          take: 2000,
+        }),
       ]);
 
-    return { rfqs, vendors, auditLogs, negotiations, purchaseOrders };
+    return {
+      rfqs,
+      vendors,
+      auditLogs,
+      negotiations,
+      purchaseOrders,
+      spendTransactions,
+    };
   },
 
   async fetchVendorDataset(vendorId: string, params: ReportQueryDtoType) {
@@ -172,7 +225,7 @@ export const reportsRepository = {
       ...(createdAt ? { invitedAt: createdAt } : {}),
     };
 
-    const [invitations, quotations, rankings, purchaseOrders, negotiations] =
+    const [invitations, quotations, rankings, purchaseOrders, negotiations, spendTransactions] =
       await Promise.all([
         prisma.rfqVendor.findMany({
           where: rfqVendorWhere,
@@ -224,9 +277,6 @@ export const reportsRepository = {
           select: {
             rankPosition: true,
             rankLabel: true,
-            totalScore: true,
-            technicalScore: true,
-            commercialScore: true,
             quotedAmount: true,
             status: true,
             publishedAt: true,
@@ -275,8 +325,40 @@ export const reportsRepository = {
             _count: { select: { messages: true } },
           },
         }),
+        prisma.budgetTransaction.findMany({
+          where: {
+            type: "SPEND",
+            purchaseOrder: { vendorId },
+            ...(createdAt ? { occurredAt: createdAt } : {}),
+          },
+          select: {
+            amount: true,
+            occurredAt: true,
+            category: true,
+            purchaseOrderId: true,
+            purchaseOrder: {
+              select: {
+                id: true,
+                poCode: true,
+                netPayableAmount: true,
+                issuedAt: true,
+                status: true,
+                rfq: { select: { rfqCode: true, category: true, currency: true } },
+              },
+            },
+          },
+          orderBy: { occurredAt: "desc" },
+          take: 500,
+        }),
       ]);
 
-    return { invitations, quotations, rankings, purchaseOrders, negotiations };
+    return {
+      invitations,
+      quotations,
+      rankings,
+      purchaseOrders,
+      negotiations,
+      spendTransactions,
+    };
   },
 };

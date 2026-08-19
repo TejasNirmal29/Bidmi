@@ -9,10 +9,13 @@ export function computeBiddingTimerExpiresAt(timer) {
   const start = toTimestamp(timer.startedAt);
   if (start == null) return null;
   const value = Number(timer.durationValue) || 0;
+  const unit = String(timer.durationUnit).toUpperCase();
   const ms =
-    String(timer.durationUnit).toUpperCase() === "HOURS"
-      ? value * 3_600_000
-      : value * 86_400_000;
+    unit === "MINUTES"
+      ? value * 60_000
+      : unit === "HOURS"
+        ? value * 3_600_000
+        : value * 86_400_000;
   return start + ms;
 }
 
@@ -23,6 +26,11 @@ export function getBiddingEndsAt(rfq) {
   const ends = [deadline, timerEnd].filter((v) => v != null);
   if (!ends.length) return null;
   return Math.min(...ends);
+}
+
+export function isBiddingDeadlinePassed(rfq, now = Date.now()) {
+  const endsAt = getBiddingEndsAt(rfq);
+  return endsAt != null && endsAt <= now;
 }
 
 export function splitRemaining(ms) {
@@ -46,5 +54,5 @@ export function pad2(n) {
 }
 
 export function isBiddingWindowOpen(rfq) {
-  return String(rfq?.status ?? "") === "OPEN";
+  return String(rfq?.status ?? "") === "OPEN" && !isBiddingDeadlinePassed(rfq);
 }

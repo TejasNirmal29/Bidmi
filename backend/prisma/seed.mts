@@ -563,7 +563,6 @@ async function resetSeedData() {
 
   await prisma.negotiationMessage.deleteMany();
   await prisma.negotiation.deleteMany();
-  await prisma.clarification.deleteMany();
   await prisma.priceRevision.deleteMany();
   await prisma.quotationDocument.deleteMany();
   await prisma.quotationLine.deleteMany();
@@ -579,7 +578,6 @@ async function resetSeedData() {
   await prisma.rfqDocumentRequirement.deleteMany();
   await prisma.rfqLineItem.deleteMany();
   await prisma.rfqVendor.deleteMany();
-  await prisma.bidRound.deleteMany();
   await prisma.rfq.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.auditLog.deleteMany();

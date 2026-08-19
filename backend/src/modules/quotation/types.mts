@@ -4,7 +4,6 @@
 export interface CreateQuotationPayload {
   rfqId: string;
   vendorId: string;
-  bidRoundNumber?: number;
   lines: QuotationLinePayload[];
   asDraft?: boolean;
   warrantyMonths?: number;

@@ -69,22 +69,32 @@ export const CreateRfqDto = z
       .default("INR"),
     deliveryLocation: z.string().max(200).trim().optional(),
     description: z.string().max(2000).trim().optional(),
+    termsAndConditions: z.string().max(20000).optional(),
 
     submissionDeadline: isoDate("Submission deadline").optional(),
     expectedDelivery: isoDate("Expected delivery date").optional(),
 
     allowQuotationRevisions: z.boolean().default(true),
-    allowClarifications: z.boolean().default(true),
     isBlindBidding: z.boolean().default(false),
+    allowNegotiations: z.boolean().default(true),
     isMultiRoundNegotiation: z.boolean().default(false),
-    negotiationMaxRounds: z.number().int().min(1).max(10).optional(),
-    requireTechnicalBid: z.boolean().default(false),
-    technicalScoreWeight: z.number().int().min(0).max(100).default(40),
-    commercialScoreWeight: z.number().int().min(0).max(100).default(60),
-    maxBidRounds: z.number().int().min(1).max(10).optional(),
+    negotiationMaxRounds: z.number().int().min(2).max(10).nullable().optional().transform((v) => v ?? undefined),
     leaderboardEnabled: z.boolean().default(true),
+    leaderboardShowRank: z.boolean().default(true),
+    leaderboardShowNames: z.boolean().default(false),
+    leaderboardShowPrices: z.boolean().default(true),
+    leaderboardOwnRankOnly: z.boolean().default(false),
     commercialComparisonMode: z
-      .enum(["GRAND_TOTAL", "LANDED_COST"])
+      .enum([
+        // Kept for backward compatibility:
+        // - GRAND_TOTAL: Incl. GST + Freight
+        // - LANDED_COST: Ex-GST + Freight
+        "GRAND_TOTAL",
+        "LANDED_COST",
+        // New options:
+        "EX_GST_EXCLUDING_FREIGHT",
+        "INCL_GST_EXCLUDING_FREIGHT",
+      ])
       .default("GRAND_TOTAL"),
 
     rfqType: z.enum(["PUBLIC", "PRIVATE"]).default("PRIVATE"),
@@ -97,7 +107,7 @@ export const CreateRfqDto = z
     budgetAmount: z.coerce.number().min(0).max(1_000_000_000_000),
 
     timerDurationValue: z.number().int().positive().optional(),
-    timerDurationUnit: z.enum(["HOURS", "DAYS"]).default("DAYS"),
+    timerDurationUnit: z.enum(["MINUTES", "HOURS", "DAYS"]).default("DAYS"),
 
     lineItems: z
       .array(RfqLineItemInputDto)
@@ -136,7 +146,10 @@ export const CreateRfqDto = z
     path: ["submissionDeadline"],
   })
   .refine(
-    (d) => !d.isMultiRoundNegotiation || d.negotiationMaxRounds !== undefined,
+    (d) =>
+      d.allowNegotiations === false ||
+      !d.isMultiRoundNegotiation ||
+      d.negotiationMaxRounds !== undefined,
     {
       message:
         "negotiationMaxRounds is required when isMultiRoundNegotiation is true",
@@ -168,13 +181,35 @@ export const CreateRfqDto = z
       path: ["invitedVendorIds"],
     },
   )
-  .refine(
-    (d) => d.technicalScoreWeight + d.commercialScoreWeight === 100,
-    {
-      message: "Technical and commercial score weights must sum to 100",
-      path: ["commercialScoreWeight"],
-    },
-  );
+  .superRefine((d, ctx) => {
+    if (d.leaderboardEnabled === false) return;
+    const ownRankOnly = d.leaderboardOwnRankOnly === true;
+    if (ownRankOnly) {
+      const showRank = d.leaderboardShowRank !== false;
+      const showPrices = d.leaderboardShowPrices !== false;
+      if (!showRank && !showPrices) {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "When using own rank only, enable show rank and/or show quoted price",
+          path: ["leaderboardShowRank"],
+        });
+      }
+      return;
+    }
+    const hasBoardColumn =
+      d.leaderboardShowRank !== false ||
+      d.leaderboardShowNames === true ||
+      d.leaderboardShowPrices !== false;
+    if (!hasBoardColumn) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "When the leaderboard is active, select at least one of ranks, vendor names, or prices — or choose own rank only",
+        path: ["leaderboardShowRank"],
+      });
+    }
+  });
 export type CreateRfqDtoType = z.infer<typeof CreateRfqDto>;
 
 export const UpdateRfqDto = z
@@ -186,19 +221,29 @@ export const UpdateRfqDto = z
     currency: z.string().length(3).optional(),
     deliveryLocation: z.string().max(200).trim().nullable().optional(),
     description: z.string().max(2000).trim().nullable().optional(),
+    termsAndConditions: z.string().max(20000).nullable().optional(),
     submissionDeadline: isoDate("Submission deadline").optional(),
     expectedDelivery: isoDate("Expected delivery date").optional(),
     allowQuotationRevisions: z.boolean().optional(),
-    allowClarifications: z.boolean().optional(),
     isBlindBidding: z.boolean().optional(),
+    allowNegotiations: z.boolean().optional(),
     isMultiRoundNegotiation: z.boolean().optional(),
-    negotiationMaxRounds: z.number().int().min(1).max(10).nullable().optional(),
-    requireTechnicalBid: z.boolean().optional(),
-    technicalScoreWeight: z.number().int().min(0).max(100).optional(),
-    commercialScoreWeight: z.number().int().min(0).max(100).optional(),
-    commercialComparisonMode: z.enum(["GRAND_TOTAL", "LANDED_COST"]).optional(),
-    maxBidRounds: z.number().int().min(1).max(10).nullable().optional(),
+    negotiationMaxRounds: z.number().int().min(2).max(10).nullable().optional(),
+    commercialComparisonMode: z
+      .enum([
+        // Backward compatible values:
+        "GRAND_TOTAL",
+        "LANDED_COST",
+        // New options:
+        "EX_GST_EXCLUDING_FREIGHT",
+        "INCL_GST_EXCLUDING_FREIGHT",
+      ])
+      .optional(),
     leaderboardEnabled: z.boolean().optional(),
+    leaderboardShowRank: z.boolean().optional(),
+    leaderboardShowNames: z.boolean().optional(),
+    leaderboardShowPrices: z.boolean().optional(),
+    leaderboardOwnRankOnly: z.boolean().optional(),
     rfqType: z.enum(["PUBLIC", "PRIVATE"]).optional(),
     vendorSelectionMode: z
       .enum(["OPEN", "SPECIFIC", "CATEGORY", "SEALED"])
@@ -206,7 +251,7 @@ export const UpdateRfqDto = z
     invitedVendorIds: z.array(cuidField("vendorId")).optional(),
     budgetAmount: z.coerce.number().min(0).max(1_000_000_000_000).optional(),
     timerDurationValue: z.number().int().positive().optional(),
-    timerDurationUnit: z.enum(["HOURS", "DAYS"]).optional(),
+    timerDurationUnit: z.enum(["MINUTES", "HOURS", "DAYS"]).optional(),
     lineItems: z.array(RfqLineItemInputDto).min(1).optional(),
     attachments: z
       .array(
@@ -225,16 +270,6 @@ export const UpdateRfqDto = z
   .refine((d) => Object.values(d).some((v) => v !== undefined), {
     message: "At least one field must be provided",
   })
-  .refine(
-    (d) =>
-      d.technicalScoreWeight == null ||
-      d.commercialScoreWeight == null ||
-      d.technicalScoreWeight + d.commercialScoreWeight === 100,
-    {
-      message: "Technical and commercial score weights must sum to 100",
-      path: ["commercialScoreWeight"],
-    },
-  )
   .refine(
     (d) => {
       if (d.rfqType == null && d.vendorSelectionMode == null) return true;
@@ -259,7 +294,23 @@ export const UpdateRfqDto = z
       message: "Expected delivery must be after the submission deadline",
       path: ["expectedDelivery"],
     },
-  );
+  )
+  .superRefine((d, ctx) => {
+    if (d.leaderboardEnabled !== true) return;
+    const ownRankOnly = d.leaderboardOwnRankOnly === true;
+    if (ownRankOnly) return;
+    const showRank = d.leaderboardShowRank !== false;
+    const showNames = d.leaderboardShowNames === true;
+    const showPrices = d.leaderboardShowPrices !== false;
+    if (!showRank && !showNames && !showPrices) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "When the leaderboard is active, select at least one of ranks, vendor names, or prices — or choose own rank only",
+        path: ["leaderboardShowRank"],
+      });
+    }
+  });
 export type UpdateRfqDtoType = z.infer<typeof UpdateRfqDto>;
 
 const RFQ_STATUS_VALUES = Object.values(RfqStatus) as [
@@ -303,26 +354,17 @@ export type RfqListQueryDtoType = z.infer<typeof RfqListQueryDto>;
 export const PublishRfqDto = z.object({}).strict();
 export type PublishRfqDtoType = z.infer<typeof PublishRfqDto>;
 
-export const ReopenBiddingDto = z.object({
-  durationValue: z
-    .number()
-    .int()
-    .positive("Duration must be a positive integer"),
-  durationUnit: z.enum(["HOURS", "DAYS"], {
-    message: "durationUnit must be HOURS or DAYS",
-  }),
-  reason: z.string().min(5).max(1000).trim().optional(),
-  submissionDeadline: isoDate("Submission deadline").optional(),
-  isBafoRound: z.boolean().default(false),
-});
-export type ReopenBiddingDtoType = z.infer<typeof ReopenBiddingDto>;
-
 export const ReopenRfqDto = z.object({
   reason: z
     .string({ message: "Reason is required" })
     .min(5, "Reason must be at least 5 characters")
     .max(1000)
     .trim(),
+  submissionDeadline: isoDate("Submission deadline")
+    .refine((d) => d > new Date(), {
+      message: "New submission deadline must be in the future",
+    })
+    .optional(),
 });
 export type ReopenRfqDtoType = z.infer<typeof ReopenRfqDto>;
 

@@ -42,8 +42,6 @@ router.get(
 router.post(
   "/rfqs/:rfqId/negotiations",
   authenticate,
-  requireBuyer,
-  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateRfqIdParam,
   validateOpenNegotiation,
   negotiationController.openNegotiation,

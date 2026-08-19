@@ -6,7 +6,8 @@ type RfqForQuotationGuard = {
   status: string;
   submissionDeadline: Date | null;
   requireTechnicalBid: boolean;
-  lineItems: Array<{ id: string }>;
+  commercialComparisonMode?: string | null;
+  lineItems: Array<{ id: string; quantity?: number | string | { toString(): string } }>;
   biddingTimer?: {
     status: string;
     startedAt: Date | null;
@@ -15,14 +16,7 @@ type RfqForQuotationGuard = {
   } | null;
 };
 
-export const PRICE_REVISION_RFQ_STATUSES = [
-  "EVALUATION",
-  "NEGOTIATION",
-  "FINAL_EVALUATION",
-  "AWARD_RECOMMENDATION",
-  "RE_EVALUATION",
-  "CLOSED",
-] as const;
+export const PRICE_REVISION_RFQ_STATUSES = ["OPEN"] as const;
 
 export function isPriceRevisionRfqStatus(status: string): boolean {
   return (PRICE_REVISION_RFQ_STATUSES as readonly string[]).includes(status);
@@ -49,11 +43,11 @@ export function assertRfqAcceptingQuotations(rfq: RfqForQuotationGuard): void {
   }
 }
 
-/** Buyer-requested price revision — vendor may revise commercial pricing after bidding closed. */
+/** Buyer-offered price — vendor may requote while bidding is still open. */
 export function assertRfqPriceRevisionSubmission(rfq: { status: string }): void {
   if (!isPriceRevisionRfqStatus(rfq.status)) {
     throw new AppError(
-      `Revised pricing can only be submitted while the RFQ is under evaluation (current status: ${rfq.status}). If the buyer has already awarded this RFQ, the revision request is no longer valid.`,
+      "Revised pricing can only be submitted while bidding is open",
       400,
     );
   }
@@ -64,6 +58,10 @@ export function assertQuotationFinalizePayload(
   dto: SubmitQuotationDtoType,
   existingLineCount: number,
 ): void {
+  const pricingMode = rfq.commercialComparisonMode ?? "GRAND_TOTAL";
+  const includesFreight =
+    pricingMode === "GRAND_TOTAL" || pricingMode === "LANDED_COST";
+
   if (dto.deliveryLeadDays == null || dto.deliveryLeadDays < 1) {
     throw new AppError(
       "Overall delivery lead time (days) is required to submit",
@@ -91,10 +89,44 @@ export function assertQuotationFinalizePayload(
     }
   }
 
+  const requestedById = new Map(
+    rfq.lineItems.map((li) => [li.id, Number(li.quantity)]),
+  );
+
   for (const line of dto.lines) {
     if (line.unitPrice <= 0) {
       throw new AppError(
         "Every line must have a unit price greater than zero",
+        400,
+      );
+    }
+
+    const freightProvided = line.freightAmount !== undefined;
+    if (includesFreight && !freightProvided) {
+      throw new AppError(
+        "Freight amount is required for this pricing basis",
+        400,
+      );
+    }
+    if (!includesFreight && freightProvided) {
+      throw new AppError(
+        "Freight amount must not be provided for this pricing basis",
+        400,
+      );
+    }
+
+    const requested = requestedById.get(line.rfqLineItemId);
+    const requestedQty = Number(requested ?? 0);
+    const quantity = line.quantity ?? requestedQty ?? 0;
+    if (!(quantity > 0)) {
+      throw new AppError(
+        "Every line must include available quantity greater than zero",
+        400,
+      );
+    }
+    if (requestedQty > 0 && Number(quantity) > requestedQty) {
+      throw new AppError(
+        "Available quantity cannot exceed the requested quantity for an item",
         400,
       );
     }
@@ -113,10 +145,4 @@ export function assertQuotationFinalizePayload(
     );
   }
 
-  if (rfq.requireTechnicalBid && dto.isTechnicallyCompliant !== true) {
-    throw new AppError(
-      "Technical compliance must be confirmed before submitting",
-      400,
-    );
-  }
 }

@@ -22,6 +22,7 @@ import {
   validateRejectPurchaseOrder,
   validateAmendPurchaseOrder,
   validateListPurchaseOrdersQuery,
+  validatePoBudgetPreviewQuery,
   validateRfqIdParam,
   validateIdParam,
   validatePoAndDocIdParam,
@@ -59,6 +60,15 @@ router.get(
   authenticate,
   validateIdParam,
   purchaseOrderController.exportPdf,
+);
+router.get(
+  "/purchase-orders/:id/budget-preview",
+  authenticate,
+  requireBuyer,
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
+  validateIdParam,
+  validatePoBudgetPreviewQuery,
+  purchaseOrderController.getBudgetPreview,
 );
 router.get(
   "/purchase-orders/:id",

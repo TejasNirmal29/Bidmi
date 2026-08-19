@@ -73,7 +73,7 @@ export default function VendorNegotiations() {
             loading={isLoading}
             sending={sending}
             onSendMessage={handleSend}
-            emptyDescription="When a buyer opens negotiation with you, it will appear here"
+            emptyDescription="Start a negotiation from Bid Detail while bidding is Open, or wait for the buyer to open a thread"
           />
         )}
       </PageShell>

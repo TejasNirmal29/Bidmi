@@ -96,14 +96,6 @@ enum RfqStatus {
   CANCELLED
 }
 
-enum BidRoundStatus {
-  OPEN
-  SUBMISSION_CLOSED
-  EVALUATION
-  COMPLETED
-  ARCHIVED
-}
-
 enum VendorEvaluationStatus {
   UNDER_EVALUATION
   QUALIFIED
@@ -140,14 +132,10 @@ enum DocumentRequirementAudience {
   VENDOR_SUBMISSION
 }
 
-enum ClarificationStatus {
-  PENDING
-  ANSWERED
-}
-
 enum PriceRevisionStatus {
   PENDING
   COMPLETED
+  DECLINED
   EXPIRED
 }
 
@@ -168,6 +156,7 @@ enum PurchaseOrderOrigin {
 }
 
 enum TimerUnit {
+  MINUTES
   HOURS
   DAYS
 }
@@ -196,6 +185,12 @@ enum BudgetPeriodType {
   YEAR
   MONTH
   BOTH
+}
+
+enum BudgetTransactionType {
+  COMMIT
+  SPEND
+  RELEASE
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -232,6 +227,7 @@ model User {
   vendorMembership    VendorMember?
   sessions            UserSession[]
   notifications       Notification[]
+  budgetTransactions  BudgetTransaction[] @relation("BudgetTransactionActor")
 
   @@index([role])
   @@index([isActive])
@@ -323,7 +319,6 @@ model Vendor {
   rfqInvitations RfqVendor[]
   quotations     Quotation[]
   negotiations   Negotiation[]
-  clarifications Clarification[]
   priceRevisions PriceRevision[]
   awardedRfqs    Rfq[]            @relation("RfqAwardedToVendor")
   bidRankings    BidRanking[]
@@ -421,7 +416,8 @@ model Rfq {
   projectReference String?
   currency         String  @default("INR")
   deliveryLocation String?
-  description      String?
+  description          String?
+  termsAndConditions   String? @db.Text
 
   publishedAt        DateTime?
   submissionDeadline DateTime?
@@ -434,8 +430,9 @@ model Rfq {
   vendorSelectionMode VendorSelectionMode @default(SPECIFIC)
 
   allowQuotationRevisions Boolean @default(true)
-  allowClarifications     Boolean @default(true)
   isBlindBidding          Boolean @default(false)
+  /// When true, buyer and vendor can start a private negotiation while bidding is open.
+  allowNegotiations       Boolean @default(true)
   isMultiRoundNegotiation Boolean @default(false)
   /// Cap on how many negotiation rounds are allowed when isMultiRoundNegotiation = true.
   /// NULL means unlimited (not recommended — set a sensible default in PlatformConfig).
@@ -453,15 +450,14 @@ model Rfq {
   rankingsApprovedAt     DateTime?
   rankingsApprovedById   String?
   rankingsPublishedAt    DateTime?
-  technicalScoreWeight   Int @default(40)
-  commercialScoreWeight  Int @default(60)
-  /// Active bidding round (1 = initial). Incremented on Reopen Bidding.
-  currentBidRound        Int @default(1)
-  /// Cap on how many bid rounds (including round 1). NULL = unlimited.
-  maxBidRounds           Int?
   /// When true, vendors can see the ranking leaderboard after it is published.
   /// Buyers always see rankings regardless of this flag.
   leaderboardEnabled     Boolean @default(true)
+  /// What vendors see when leaderboard is active (buyer must pick at least one).
+  leaderboardShowRank      Boolean @default(true)
+  leaderboardShowNames     Boolean @default(false)
+  leaderboardShowPrices    Boolean @default(true)
+  leaderboardOwnRankOnly   Boolean @default(false)
   /// GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
   commercialComparisonMode String @default("GRAND_TOTAL")
 
@@ -479,14 +475,13 @@ model Rfq {
   invitedVendors       RfqVendor[]
   quotations     Quotation[]
   negotiations   Negotiation[]
-  clarifications Clarification[]
   priceRevisions PriceRevision[]
   bidRankings    BidRanking[]
-  bidRounds      BidRound[]
   biddingTimer   BiddingTimer?
   purchaseOrders PurchaseOrder[]
   auditLogs      AuditLog[]
   activityFeed   RfqActivityEvent[]
+  budgetTransactions BudgetTransaction[]
 
   @@index([status])
   @@index([createdById])
@@ -560,30 +555,6 @@ model RfqDocumentRequirement {
   @@map("rfq_document_requirements")
 }
 
-model BidRound {
-  id                    String         @id @default(cuid())
-  rfqId                 String
-  roundNumber           Int
-  status                BidRoundStatus @default(OPEN)
-  submissionDeadline    DateTime?
-  openedAt              DateTime       @default(now())
-  closedAt              DateTime?
-  evaluationCompletedAt DateTime?
-  awardedVendorId       String?
-  awardedAt             DateTime?
-  reopenReason          String?
-  reopenedByUserId      String?
-  isBafoRound           Boolean        @default(false)
-  createdAt             DateTime       @default(now())
-  updatedAt             DateTime       @updatedAt
-
-  rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
-
-  @@unique([rfqId, roundNumber])
-  @@index([rfqId])
-  @@map("bid_rounds")
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // QUOTATION
 // ─────────────────────────────────────────────────────────────────────────────
@@ -593,7 +564,6 @@ model Quotation {
   quotationCode String          @unique
   rfqId          String
   vendorId       String
-  bidRoundNumber Int             @default(1)
   version        Int             @default(1)
   status         QuotationStatus @default(DRAFT)
 
@@ -622,10 +592,9 @@ model Quotation {
   documents QuotationDocument[]
   snapshots QuotationSnapshot[]
 
-  @@unique([rfqId, vendorId, bidRoundNumber])
+  @@unique([rfqId, vendorId])
   @@index([rfqId])
   @@index([vendorId])
-  @@index([rfqId, bidRoundNumber])
   @@index([status])
   @@map("quotations")
 }
@@ -733,30 +702,6 @@ model NegotiationMessage {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CLARIFICATION
-// ─────────────────────────────────────────────────────────────────────────────
-
-model Clarification {
-  id                    String              @id @default(cuid())
-  rfqId                 String
-  vendorId              String
-  questionText          String
-  status                ClarificationStatus @default(PENDING)
-  answerText            String?
-  answeredAt            DateTime?
-  isVisibleToAllVendors Boolean             @default(false)
-  askedAt               DateTime            @default(now())
-
-  rfq    Rfq    @relation(fields: [rfqId], references: [id], onDelete: Cascade)
-  vendor Vendor @relation(fields: [vendorId], references: [id])
-
-  @@index([rfqId])
-  @@index([vendorId])
-  @@index([status])
-  @@map("clarifications")
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // PRICE REVISION REQUEST
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -765,10 +710,11 @@ model PriceRevision {
   rfqId         String
   vendorId      String
   requestedById String
-  reasonText    String?
-  respondBy     DateTime?
-  internalNote  String?
-  status        PriceRevisionStatus @default(PENDING)
+  reasonText     String?
+  offeredAmount  Decimal?            @db.Decimal(15, 2)
+  respondBy      DateTime?
+  internalNote   String?
+  status         PriceRevisionStatus @default(PENDING)
   requestedAt   DateTime            @default(now())
   respondedAt   DateTime?
 
@@ -788,7 +734,6 @@ model BidRanking {
   id              String  @id @default(cuid())
   rfqId           String
   vendorId        String
-  bidRoundNumber  Int     @default(1)
   rankLabel       String // "L1" | "L2" | "L3" …
   rankPosition    Int?
   quotedAmount    Decimal @db.Decimal(15, 2)
@@ -796,9 +741,6 @@ model BidRanking {
   warrantyMonths  Int?
   evaluationNotes String?
 
-  technicalScore   Decimal? @db.Decimal(5, 2)
-  commercialScore  Decimal? @db.Decimal(5, 2)
-  totalScore       Decimal? @db.Decimal(5, 2)
   status           VendorEvaluationStatus @default(UNDER_EVALUATION)
   buyerRemarks     String?
   rejectionReason  String?
@@ -813,10 +755,9 @@ model BidRanking {
   vendor      Vendor @relation(fields: [vendorId], references: [id])
   evaluatedBy User?  @relation("RankingEvaluatedBy", fields: [evaluatedByUserId], references: [id])
 
-  @@unique([rfqId, vendorId, bidRoundNumber])
+  @@unique([rfqId, vendorId])
   @@index([rfqId])
   @@index([vendorId])
-  @@index([rfqId, bidRoundNumber])
   @@index([rfqId, rankPosition])
   @@map("bid_rankings")
 }
@@ -895,6 +836,9 @@ model PurchaseOrder {
   amendmentReason      String?
   parentPoId           String?
   revisionNumber       Int      @default(1)
+  budgetLineId         String?
+  budgetCommittedAt    DateTime?
+  budgetSpentAt        DateTime?
 
   status    PurchaseOrderStatus @default(DRAFT)
   createdAt DateTime            @default(now())
@@ -907,12 +851,15 @@ model PurchaseOrder {
 
   lineItems PurchaseOrderLine[]
   documents PurchaseOrderDocument[]
+  budgetLine DepartmentBudgetLine? @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
+  budgetTransactions BudgetTransaction[]
 
   @@index([rfqId])
   @@index([vendorId])
   @@index([status])
   @@index([origin])
   @@index([parentPoId])
+  @@index([budgetLineId])
   @@map("purchase_orders")
 }
 
@@ -1047,6 +994,13 @@ model EntityCounter {
 model PlatformConfig {
   id                          Int      @id @default(1)
   companyName                 String   @default("My Company")
+  companyAddress              String?
+  companyCity                 String?
+  companyState                String?
+  companyPincode              String?
+  companyPhone                String?
+  companyGstNumber            String?
+  companyContactName          String?
   companyLogoUrl              String?
   poLetterheadUrl             String?
   poFooterImageUrl            String?
@@ -1100,7 +1054,38 @@ model DepartmentBudgetLine {
   category String
   amount   Decimal           @db.Decimal(15, 2)
   budget   DepartmentBudget  @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  purchaseOrders PurchaseOrder[]
+  transactions   BudgetTransaction[]
 
   @@unique([budgetId, category])
   @@map("department_budget_lines")
+}
+
+model BudgetTransaction {
+  id                String                @id @default(cuid())
+  budgetLineId      String
+  purchaseOrderId   String?
+  rfqId             String?
+  type              BudgetTransactionType
+  amount            Decimal               @db.Decimal(15, 2)
+  department        String
+  category          String
+  year              Int
+  month             Int                   @default(0)
+  note              String?
+  performedByUserId String?
+  occurredAt        DateTime              @default(now())
+
+  budgetLine    DepartmentBudgetLine @relation(fields: [budgetLineId], references: [id], onDelete: Cascade)
+  purchaseOrder PurchaseOrder?       @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  rfq           Rfq?                 @relation(fields: [rfqId], references: [id], onDelete: SetNull)
+  performedBy   User?                @relation("BudgetTransactionActor", fields: [performedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([budgetLineId])
+  @@index([purchaseOrderId])
+  @@index([rfqId])
+  @@index([department, year, month])
+  @@index([type])
+  @@index([occurredAt])
+  @@map("budget_transactions")
 }

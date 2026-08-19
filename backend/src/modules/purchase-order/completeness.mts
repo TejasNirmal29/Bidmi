@@ -25,6 +25,7 @@ export function missingPoInformation(po: {
   shippingAddress?: string | null;
   billingAddress?: string | null;
   billingGstNumber?: string | null;
+  shippingSameAsBilling?: boolean | null;
   netPayableAmount?: Decimalish;
   vendor?: { gstNumber?: string | null } | null;
   lineItems?: { length: number } | null;
@@ -53,8 +54,19 @@ export function missingPoInformation(po: {
   if (!trim(po.vendor?.gstNumber)) {
     missing.push({ key: "vendorGstin", label: "Vendor GSTIN missing" });
   }
-  if (!trim(po.shippingAddress) && !trim(po.billingAddress)) {
-    missing.push({ key: "deliveryAddress", label: "Delivery address missing" });
+  const sameAsBilling = po.shippingSameAsBilling !== false;
+  if (sameAsBilling) {
+    if (!trim(po.billingAddress)) {
+      missing.push({
+        key: "deliveryAddress",
+        label: "Bill-to address required for delivery",
+      });
+    }
+  } else if (!trim(po.shippingAddress)) {
+    missing.push({
+      key: "deliveryAddress",
+      label: "Ship-to address required",
+    });
   }
   if (!trim(po.paymentTerms)) {
     missing.push({ key: "paymentTerms", label: "Payment terms missing" });
