@@ -4,6 +4,11 @@ import {
   AuthTokenError,
 } from "@/lib/auth-token.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
+import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
+import { runWithOrganization } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import { assertFeature, type PlanFeatureKey } from "@/lib/planLimits.mts";
 
 // ─── Augment Express Request ──────────────────────────────────────────────────
 
@@ -40,8 +45,15 @@ export const authenticate = async (
   }
 
   try {
-    (req as AuthRequest).user = await authenticateAccessToken(token);
-    next();
+    const user = await authenticateAccessToken(token);
+    const ctx = await resolveOrgPlanContext(user.organizationId ?? null);
+    (req as AuthRequest).user = {
+      ...user,
+      organizationId: ctx.organizationId,
+      planCode: ctx.planCode,
+      features: ctx.features,
+    };
+    runWithOrganization(ctx.organizationId, () => next());
   } catch (err) {
     if (err instanceof AuthTokenError) {
       res.status(401).json({ success: false, message: err.message });
@@ -51,23 +63,15 @@ export const authenticate = async (
   }
 };
 
-/** Accepts Bearer header or ?access_token= for browser file links (img, anchor). */
+/** Accepts Bearer header only (no access_token query — prevents Referer leakage). */
 export const authenticateFileAccess = async (
   req: Request,
   res: Response,
   next: NextFunction,
 ): Promise<void> => {
-  const headerToken = req.headers.authorization?.startsWith("Bearer ")
+  const token = req.headers.authorization?.startsWith("Bearer ")
     ? req.headers.authorization.slice(7).trim()
     : null;
-  const queryToken =
-    typeof req.query.access_token === "string"
-      ? req.query.access_token.trim()
-      : null;
-  const token = headerToken || queryToken;
-  if (queryToken) {
-    delete req.query.access_token;
-  }
 
   if (!token) {
     res.status(401).json({ success: false, message: "Unauthorized: No token provided" });
@@ -75,8 +79,15 @@ export const authenticateFileAccess = async (
   }
 
   try {
-    (req as AuthRequest).user = await authenticateAccessToken(token);
-    next();
+    const user = await authenticateAccessToken(token);
+    const ctx = await resolveOrgPlanContext(user.organizationId ?? null);
+    (req as AuthRequest).user = {
+      ...user,
+      organizationId: ctx.organizationId,
+      planCode: ctx.planCode,
+      features: ctx.features,
+    };
+    runWithOrganization(ctx.organizationId, () => next());
   } catch (err) {
     if (err instanceof AuthTokenError) {
       res.status(401).json({ success: false, message: err.message });
@@ -106,6 +117,13 @@ export const requireBuyer = (
     return;
   }
 
+  try {
+    requireOrganizationId(user.organizationId);
+  } catch (err) {
+    next(err);
+    return;
+  }
+
   next();
 };
 
@@ -131,7 +149,11 @@ export const requirePermission =
     }
 
     if (!permissions.includes(user.buyerPermission ?? "")) {
-      res.status(403).json({ success: false, message: "Forbidden: Insufficient permission level" });
+      const message =
+        user.buyerPermission === "VIEWER"
+          ? "You have view-only access"
+          : "Forbidden: Insufficient permission level";
+      res.status(403).json({ success: false, message });
       return;
     }
 
@@ -155,6 +177,44 @@ export const requireAdmin = (
 
   if (user.actorType !== "BUYER" || !user.isSystemAdmin) {
     res.status(403).json({ success: false, message: "Forbidden: Admin access required" });
+    return;
+  }
+
+  try {
+    requireOrganizationId(user.organizationId);
+  } catch (err) {
+    next(err);
+    return;
+  }
+
+  next();
+};
+
+/** Buyer or vendor (never platform) for shared bid entity reads. */
+export const requireBuyerOrVendor = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  const user = (req as AuthRequest).user;
+
+  if (!user) {
+    res.status(401).json({ success: false, message: "Unauthorized" });
+    return;
+  }
+
+  if (user.actorType !== "BUYER" && user.actorType !== "VENDOR") {
+    res.status(403).json({
+      success: false,
+      message: "Forbidden: Buyer or vendor access required",
+    });
+    return;
+  }
+
+  try {
+    requireOrganizationId(user.organizationId);
+  } catch (err) {
+    next(err);
     return;
   }
 
@@ -185,5 +245,46 @@ export const requireVendor = (
     return;
   }
 
+  try {
+    requireOrganizationId(user.organizationId);
+  } catch (err) {
+    next(err);
+    return;
+  }
+
   next();
 };
+
+export const requirePlatform = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  const user = (req as AuthRequest).user;
+  if (!user) {
+    res.status(401).json({ success: false, message: "Unauthorized" });
+    return;
+  }
+  if (user.role !== "PLATFORM_SUPER_ADMIN" || user.organizationId) {
+    res.status(403).json({ success: false, message: "Forbidden: Platform access required" });
+    return;
+  }
+  next();
+};
+
+export const requirePlanFeature =
+  (feature: PlanFeatureKey) =>
+  async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const user = (req as AuthRequest).user;
+    if (!user) {
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return;
+    }
+    try {
+      const orgId = requireOrganizationId(user.organizationId);
+      await assertFeature(orgId, feature);
+      next();
+    } catch (err) {
+      next(err instanceof AppError ? err : new AppError("Plan check failed", 403));
+    }
+  };

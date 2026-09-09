@@ -19,6 +19,7 @@ import {
 } from "@utils/rfq/commercial-comparison";
 import {
   EvaluationStatusTag,
+  AwardStatusTag,
   RankMedalTag,
 } from "@utils/evaluation/display";
 import AppTable from "@components/common/AppTable";
@@ -260,7 +261,12 @@ export default function VendorRankingResults({ rfqId, rfq, compact = false }) {
           type={data?.awardStatus === "Awarded" ? "success" : "info"}
           showIcon
           icon={<TrophyOutlined />}
-          title={data?.awardStatus ?? "Evaluation update"}
+          title={
+            <Space size={8} wrap>
+              <span>Evaluation update</span>
+              <AwardStatusTag status={data?.awardStatus} />
+            </Space>
+          }
           description={`RFQ ${data?.rfqCode} · ${data?.title}`}
         />
       )}
@@ -297,7 +303,7 @@ export default function VendorRankingResults({ rfqId, rfq, compact = false }) {
             <EvaluationStatusTag status={data?.evaluationStatus} />
           </Descriptions.Item>
           <Descriptions.Item label="Award status">
-            {data?.awardStatus ?? "—"}
+            <AwardStatusTag status={data?.awardStatus} />
           </Descriptions.Item>
           {visibility.showRank && result && (
             <Descriptions.Item label="Rank">

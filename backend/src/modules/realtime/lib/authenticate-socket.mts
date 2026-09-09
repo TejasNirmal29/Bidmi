@@ -1,5 +1,6 @@
 import type { Socket } from "socket.io";
 import { authenticateAccessToken, AuthTokenError } from "@/lib/auth-token.mts";
+import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
 import { realtimeLogger } from "@/lib/realtime-logger.mts";
 import type {
   ClientToServerEvents,
@@ -35,6 +36,10 @@ export async function authenticateSocket(
   const token = extractToken(socket);
   try {
     const user = await authenticateAccessToken(token);
+    // Re-check org status (suspend) on every socket connect.
+    if (user.organizationId) {
+      await resolveOrgPlanContext(user.organizationId);
+    }
     socket.data.user = user;
     socket.data.joinedRfqIds = new Set();
     socket.data.joinedNegotiationIds = new Set();

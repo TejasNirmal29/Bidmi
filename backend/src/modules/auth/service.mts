@@ -5,6 +5,7 @@ import AuditService from "@/utils/audit.service.mts";
 import type {
   BuyerLoginDto,
   VendorLoginDto,
+  PlatformLoginDto,
   ForgotPasswordDto,
   RefreshTokenDto,
   ResetPasswordDto,
@@ -17,13 +18,12 @@ import type {
 } from "./interface.mts";
 import JWTService from "@/lib/jwt.mts";
 import PasswordService from "@/lib/brcypt.mts";
-import MailService from "@/utils/mailer.mts";
+import { issuePasswordResetEmail } from "./password-reset.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { AUDIT } from "@/constants/main.mts";
 import type { UpdateBuyerPermissionDto } from "./dto/buyer-team.dto.mts";
 import type { CreateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
 import type { UpdateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
-import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { MfaService } from "./mfa.service.mts";
 import type {
@@ -34,6 +34,44 @@ import type {
   MfaVerifyDto,
 } from "./dto/mfa.dto.mts";
 import type { ActorType } from "./interface.mts";
+import {
+  resolveOrgIdFromSlug,
+  withPlanClaims,
+} from "./plan-payload.mts";
+import {
+  assertCanAddEmployee,
+  assertCanAddSuperAdmin,
+  withOrgQuotaLock,
+} from "@/lib/planLimits.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+
+const INVALID_CREDENTIALS = "Invalid email or password";
+const isSecureRuntime =
+  process.env.NODE_ENV === "production" || process.env.NODE_ENV === "staging";
+
+async function verifyLoginPassword(
+  plain: string,
+  hash: string | null | undefined,
+): Promise<boolean> {
+  const compareHash = hash ?? (await PasswordService.dummyHash());
+  return PasswordService.compare(plain, compareHash);
+}
+
+async function orgIdForLogin(slug?: string | null): Promise<string | undefined> {
+  if (isSecureRuntime && !slug) {
+    await verifyLoginPassword("x", null);
+    throw new AppError(INVALID_CREDENTIALS, 401);
+  }
+  try {
+    return await resolveOrgIdFromSlug(slug);
+  } catch (err) {
+    if (err instanceof AppError && err.statusCode === 404) {
+      throw new AppError(INVALID_CREDENTIALS, 401);
+    }
+    throw err;
+  }
+}
 
 function hashToken(raw: string): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
@@ -86,23 +124,7 @@ async function sendPasswordResetLink(identity: {
   name: string;
   type: "BUYER" | "VENDOR";
 }) {
-  const token = JWTService.signPasswordResetToken({
-    userId: identity.id,
-    email: identity.email,
-    actorType: identity.type,
-  });
-
-  const frontendUrl = (
-    process.env.FRONTEND_URL ?? "http://localhost:5173"
-  ).replace(/\/$/, "");
-  const resetUrl = `${frontendUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
-
-  await MailService.sendPasswordResetEmail({
-    to: identity.email,
-    name: identity.name,
-    resetUrl,
-    expiresInMinutes: Math.floor(JWTService.resetTokenExpirySeconds / 60),
-  });
+  await issuePasswordResetEmail(identity);
 }
 
 function toBuyerAuthUser(user: BuyerRecord) {
@@ -134,6 +156,7 @@ async function completeAuthenticatedLogin(
     entityType: "User",
     entityId: userId,
     performedByUserId: userId,
+    organizationId: payload.organizationId ?? null,
     vendorId,
     description,
     ipAddress: meta.ip,
@@ -163,7 +186,8 @@ class AuthService {
       createdAt: Date;
     }>
   > {
-    const rows = await authRepository.listBuyerTeam();
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const rows = await authRepository.listBuyerTeam(organizationId);
     return rows.map((member) => ({
       ...member,
       inviteStatus: member.lastLoginAt ? "Active" : "Invited",
@@ -176,7 +200,11 @@ class AuthService {
     meta: { ip?: string; ua?: string },
     performedByUserId: string,
   ) {
-    const existing = await authRepository.findBuyerByEmail(dto.email);
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const existing = await authRepository.findBuyerByEmail(
+      dto.email,
+      organizationId,
+    );
     if (existing) {
       throw new AppError("A buyer with this email already exists", 409);
     }
@@ -185,12 +213,21 @@ class AuthService {
       crypto.randomBytes(32).toString("hex"),
     );
 
-    const member = await authRepository.createBuyerUser({
-      email: dto.email,
-      name: dto.name,
-      passwordHash: placeholderHash,
-      buyerPermission: dto.buyerPermission,
-      jobTitle: dto.department?.trim() || null,
+    const quota = dto.buyerPermission === "PROCUREMENT_ADMIN" ? "admins" : "employees";
+    const member = await withOrgQuotaLock(organizationId, quota, async () => {
+      if (dto.buyerPermission === "PROCUREMENT_ADMIN") {
+        await assertCanAddSuperAdmin(organizationId);
+      } else {
+        await assertCanAddEmployee(organizationId);
+      }
+      return authRepository.createBuyerUser({
+        email: dto.email,
+        name: dto.name,
+        passwordHash: placeholderHash,
+        buyerPermission: dto.buyerPermission,
+        jobTitle: dto.department?.trim() || null,
+        organizationId,
+      });
     });
 
     await sendPasswordResetLink({
@@ -223,7 +260,11 @@ class AuthService {
     meta: { ip?: string; ua?: string },
     performedByUserId: string,
   ): Promise<void> {
-    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const member = await authRepository.findBuyerTeamMemberById(
+      buyerId,
+      organizationId,
+    );
     if (!member) throw new AppError("Buyer team member not found", 404);
 
     if (member.buyerPermission === dto.buyerPermission) return;
@@ -232,16 +273,37 @@ class AuthService {
       member.buyerPermission === "PROCUREMENT_ADMIN" &&
       dto.buyerPermission !== "PROCUREMENT_ADMIN"
     ) {
-      const remainingAdmins =
-        await authRepository.countActiveBuyerAdmins(buyerId);
+      const remainingAdmins = await authRepository.countActiveBuyerAdmins(
+        organizationId,
+        buyerId,
+      );
       if (remainingAdmins < 1) {
         throw new AppError("At least one active buyer admin is required", 400);
       }
     }
 
-    await authRepository.updateBuyerPermission(buyerId, dto.buyerPermission);
-    await authRepository.incrementTokenVersion(buyerId);
-    await authRepository.deleteAllSessions(buyerId);
+    if (
+      dto.buyerPermission === "PROCUREMENT_ADMIN" &&
+      member.buyerPermission !== "PROCUREMENT_ADMIN"
+    ) {
+      await withOrgQuotaLock(organizationId, "admins", async () => {
+        await assertCanAddSuperAdmin(organizationId);
+        const updated = await authRepository.updateBuyerPermission(
+          buyerId,
+          organizationId,
+          dto.buyerPermission,
+        );
+        if (!updated) throw new AppError("Buyer team member not found", 404);
+      });
+    } else {
+      const updated = await authRepository.updateBuyerPermission(
+        buyerId,
+        organizationId,
+        dto.buyerPermission,
+      );
+      if (!updated) throw new AppError("Buyer team member not found", 404);
+    }
+    // tokenVersion + sessions revoked inside updateBuyerPermission.
 
     void AuditService.log({
       action: AUDIT.USER_UPDATED,
@@ -260,7 +322,11 @@ class AuthService {
     meta: { ip?: string; ua?: string },
     performedByUserId: string,
   ) {
-    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const member = await authRepository.findBuyerTeamMemberById(
+      buyerId,
+      organizationId,
+    );
     if (!member) throw new AppError("Buyer team member not found", 404);
     if (buyerId === performedByUserId) {
       throw new AppError("You cannot edit your own team profile here", 400);
@@ -271,29 +337,38 @@ class AuthService {
       member.buyerPermission === "PROCUREMENT_ADMIN" &&
       dto.buyerPermission !== "PROCUREMENT_ADMIN"
     ) {
-      const remainingAdmins =
-        await authRepository.countActiveBuyerAdmins(buyerId);
+      const remainingAdmins = await authRepository.countActiveBuyerAdmins(
+        organizationId,
+        buyerId,
+      );
       if (remainingAdmins < 1) {
         throw new AppError("At least one active buyer admin is required", 400);
       }
     }
 
-    const permissionChanged =
-      Boolean(dto.buyerPermission) &&
-      dto.buyerPermission !== member.buyerPermission;
+    const applyUpdate = async () => {
+      if (
+        dto.buyerPermission === "PROCUREMENT_ADMIN" &&
+        member.buyerPermission !== "PROCUREMENT_ADMIN"
+      ) {
+        await assertCanAddSuperAdmin(organizationId);
+      }
+      return authRepository.updateBuyerTeamMember(buyerId, organizationId, {
+        ...(dto.name ? { name: dto.name } : {}),
+        ...(dto.department !== undefined
+          ? { jobTitle: dto.department.trim() || null }
+          : {}),
+        ...(dto.buyerPermission ? { buyerPermission: dto.buyerPermission } : {}),
+      });
+    };
 
-    const updated = await authRepository.updateBuyerTeamMember(buyerId, {
-      ...(dto.name ? { name: dto.name } : {}),
-      ...(dto.department !== undefined
-        ? { jobTitle: dto.department.trim() || null }
-        : {}),
-      ...(dto.buyerPermission ? { buyerPermission: dto.buyerPermission } : {}),
-    });
-
-    if (permissionChanged) {
-      await authRepository.incrementTokenVersion(buyerId);
-      await authRepository.deleteAllSessions(buyerId);
-    }
+    const updated =
+      dto.buyerPermission === "PROCUREMENT_ADMIN" &&
+      member.buyerPermission !== "PROCUREMENT_ADMIN"
+        ? await withOrgQuotaLock(organizationId, "admins", applyUpdate)
+        : await applyUpdate();
+    if (!updated) throw new AppError("Buyer team member not found", 404);
+    // Permission change revokes sessions inside updateBuyerTeamMember.
 
     void AuditService.log({
       action: AUDIT.USER_UPDATED,
@@ -317,7 +392,11 @@ class AuthService {
     meta: { ip?: string; ua?: string },
     performedByUserId: string,
   ): Promise<void> {
-    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const member = await authRepository.findBuyerTeamMemberById(
+      buyerId,
+      organizationId,
+    );
     if (!member) throw new AppError("Buyer team member not found", 404);
 
     await sendPasswordResetLink({
@@ -347,21 +426,31 @@ class AuthService {
       throw new AppError("You cannot remove your own account", 400);
     }
 
-    const member = await authRepository.findBuyerTeamMemberById(buyerId);
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const member = await authRepository.findBuyerTeamMemberById(
+      buyerId,
+      organizationId,
+    );
     if (!member) throw new AppError("Buyer team member not found", 404);
     if (!member.isActive) {
       throw new AppError("Team member is already inactive", 400);
     }
 
     if (member.buyerPermission === "PROCUREMENT_ADMIN") {
-      const remainingAdmins =
-        await authRepository.countActiveBuyerAdmins(buyerId);
+      const remainingAdmins = await authRepository.countActiveBuyerAdmins(
+        organizationId,
+        buyerId,
+      );
       if (remainingAdmins < 1) {
         throw new AppError("At least one active buyer admin is required", 400);
       }
     }
 
-    const updated = await authRepository.deactivateBuyerTeamMember(buyerId);
+    const updated = await authRepository.deactivateBuyerTeamMember(
+      buyerId,
+      organizationId,
+    );
+    if (!updated) throw new AppError("Buyer team member not found", 404);
     const { invalidateTokenVersionCache } = await import(
       "@/lib/auth-token.mts"
     );
@@ -381,16 +470,25 @@ class AuthService {
   }
 
   async buyerLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
-    const user = await authRepository.findBuyerByEmail(dto.email);
-    const passwordOk = user
-      ? await PasswordService.compare(dto.password, user.passwordHash)
-      : false;
+    const orgId = await orgIdForLogin(dto.orgSlug);
+    if (!isSecureRuntime && !dto.orgSlug) {
+      const matches = await authRepository.countBuyersByEmail(dto.email);
+      if (matches > 1) {
+        throw new AppError(INVALID_CREDENTIALS, 401);
+      }
+    }
+    const user = await authRepository.findBuyerByEmail(dto.email, orgId);
+    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
 
     if (!user || !passwordOk)
-      throw new AppError("Invalid email or password", 401);
+      throw new AppError(INVALID_CREDENTIALS, 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
+    if (!user.organizationId)
+      throw new AppError("Organization context required", 403);
 
-    const policy = await platformConfigRepository.getMfaPolicy();
+    const policy = await platformConfigRepository.getMfaPolicy(
+      user.organizationId,
+    );
 
     if (user.mfaEnabled) {
       return {
@@ -420,7 +518,7 @@ class AuthService {
       };
     }
 
-    const payload: Omit<JWTPayload, "sessionId"> = {
+    const payload = await withPlanClaims({
       sub: user.id,
       email: user.email,
       name: user.name,
@@ -433,7 +531,8 @@ class AuthService {
         user.buyerPermission === "PROCUREMENT_ADMIN"
           ? "PROCUREMENT_ADMIN"
           : null,
-    };
+      organizationId: user.organizationId,
+    });
 
     const { tokens } = await completeAuthenticatedLogin(
       user.id,
@@ -444,18 +543,23 @@ class AuthService {
 
     return {
       tokens,
-      user: toBuyerAuthUser(user),
+      user: { ...toBuyerAuthUser(user), organizationId: user.organizationId },
     };
   }
 
   async vendorLogin(dto: VendorLoginDto, meta: { ip?: string; ua?: string }) {
-    const user = await authRepository.findVendorByEmail(dto.email);
-    const passwordOk = user
-      ? await PasswordService.compare(dto.password, user.passwordHash)
-      : false;
+    const orgId = await orgIdForLogin(dto.orgSlug);
+    if (!isSecureRuntime && !dto.orgSlug) {
+      const matches = await authRepository.countVendorsByEmail(dto.email);
+      if (matches > 1) {
+        throw new AppError(INVALID_CREDENTIALS, 401);
+      }
+    }
+    const user = await authRepository.findVendorByEmail(dto.email, orgId);
+    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
 
     if (!user || !passwordOk)
-      throw new AppError("Invalid email or password", 401);
+      throw new AppError(INVALID_CREDENTIALS, 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
     if (!user.vendorMembership)
       throw new AppError("No vendor company linked.", 403);
@@ -464,7 +568,8 @@ class AuthService {
     if (vendor.status !== VendorStatus.ACTIVE)
       throw new AppError("Vendor company status inactive", 403);
 
-    const policy = await platformConfigRepository.getMfaPolicy();
+    const organizationId = vendor.organizationId;
+    const policy = await platformConfigRepository.getMfaPolicy(organizationId);
 
     if (user.mfaEnabled) {
       return {
@@ -483,6 +588,7 @@ class AuthService {
           name: user.name,
           role: user.role,
           vendorId: vendor.id,
+          organizationId,
           mfaEnabled: user.mfaEnabled,
         },
       };
@@ -505,12 +611,13 @@ class AuthService {
           name: user.name,
           role: user.role,
           vendorId: vendor.id,
+          organizationId,
           mfaEnabled: false,
         },
       };
     }
 
-    const payload: Omit<JWTPayload, "sessionId"> = {
+    const payload = await withPlanClaims({
       sub: user.id,
       email: user.email,
       name: user.name,
@@ -520,7 +627,8 @@ class AuthService {
       tokenVersion: user.tokenVersion,
       isSystemAdmin: false,
       superAdminLevel: null,
-    };
+      organizationId,
+    });
 
     const { tokens } = await completeAuthenticatedLogin(
       user.id,
@@ -538,22 +646,88 @@ class AuthService {
         name: user.name,
         role: user.role,
         vendorId: vendor.id,
+        organizationId,
         mfaEnabled: user.mfaEnabled,
       },
     };
   }
 
+  async platformLogin(
+    dto: PlatformLoginDto,
+    meta: { ip?: string; ua?: string },
+  ) {
+    const user = await authRepository.findPlatformByEmail(dto.email);
+    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
+
+    if (!user || !passwordOk)
+      throw new AppError(INVALID_CREDENTIALS, 401);
+    if (!user.isActive) throw new AppError("Account is deactivated", 403);
+
+    if (user.mfaEnabled) {
+      return {
+        mfaRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "PLATFORM",
+          tokenVersion: user.tokenVersion,
+          purpose: "login",
+        }),
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          actorType: "PLATFORM",
+          isSystemAdmin: true,
+          organizationId: null,
+          mfaEnabled: user.mfaEnabled,
+        },
+      };
+    }
+
+    return {
+      mfaSetupRequired: true,
+      mfaToken: mfaService.buildPendingToken({
+        userId: user.id,
+        email: user.email,
+        actorType: "PLATFORM",
+        tokenVersion: user.tokenVersion,
+        purpose: "setup",
+      }),
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        actorType: "PLATFORM",
+        isSystemAdmin: true,
+        organizationId: null,
+        mfaEnabled: false,
+      },
+    };
+  }
+
   async adminLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
-    const user = await authRepository.findAdminByEmail(dto.email);
-    const passwordOk = user
-      ? await PasswordService.compare(dto.password, user.passwordHash)
-      : false;
+    const orgId = await orgIdForLogin(dto.orgSlug);
+    if (!isSecureRuntime && !dto.orgSlug) {
+      const matches = await authRepository.countAdminsByEmail(dto.email);
+      if (matches > 1) {
+        throw new AppError(INVALID_CREDENTIALS, 401);
+      }
+    }
+    const user = await authRepository.findAdminByEmail(dto.email, orgId);
+    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
 
     if (!user || !passwordOk)
       throw new AppError("Invalid admin credentials", 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
+    if (!user.organizationId)
+      throw new AppError("Organization context required", 403);
 
-    const policy = await platformConfigRepository.getMfaPolicy();
+    const policy = await platformConfigRepository.getMfaPolicy(
+      user.organizationId,
+    );
 
     if (user.mfaEnabled) {
       return {
@@ -583,7 +757,7 @@ class AuthService {
       };
     }
 
-    const payload: Omit<JWTPayload, "sessionId"> = {
+    const payload = await withPlanClaims({
       sub: user.id,
       email: user.email,
       name: user.name,
@@ -593,7 +767,8 @@ class AuthService {
       tokenVersion: user.tokenVersion,
       isSystemAdmin: true,
       superAdminLevel: "PROCUREMENT_ADMIN",
-    };
+      organizationId: user.organizationId,
+    });
 
     const tokens = await issueAuthTokens(user.id, payload, meta);
     void authRepository.updateLastLogin(user.id).catch(() => {});
@@ -603,6 +778,7 @@ class AuthService {
       entityType: "User",
       entityId: user.id,
       performedByUserId: user.id,
+      organizationId: user.organizationId,
       description: `${user.name} logged in (admin)`,
       ipAddress: meta.ip,
       userAgent: meta.ua,
@@ -610,7 +786,7 @@ class AuthService {
 
     return {
       tokens,
-      user: toBuyerAuthUser(user),
+      user: { ...toBuyerAuthUser(user), organizationId: user.organizationId },
     };
   }
 
@@ -644,13 +820,33 @@ class AuthService {
 
     let payload: Omit<JWTPayload, "sessionId">;
     let actorName = "";
-    let actorType: "BUYER" | "VENDOR" = "BUYER";
+    let actorType: "BUYER" | "VENDOR" | "PLATFORM" = "BUYER";
     let vendorId: string | undefined;
 
     const buyer = await authRepository.findUserById(decoded.sub);
-    if (buyer) {
+    if (buyer && !buyer.isActive) {
+      void authRepository.deleteSession(session.id);
+      throw new AppError("Account is deactivated", 403);
+    }
+    if (buyer?.role === "PLATFORM_SUPER_ADMIN") {
       actorName = buyer.name;
+      actorType = "PLATFORM";
       payload = {
+        sub: decoded.sub,
+        email: buyer.email,
+        name: buyer.name,
+        actorType: "PLATFORM",
+        role: buyer.role,
+        tokenVersion: currentVersion,
+        isSystemAdmin: true,
+        superAdminLevel: "PLATFORM",
+        organizationId: null,
+        planCode: null,
+        features: null,
+      };
+    } else if (buyer) {
+      actorName = buyer.name;
+      payload = await withPlanClaims({
         sub: decoded.sub,
         email: buyer.email,
         name: buyer.name,
@@ -663,15 +859,20 @@ class AuthService {
           buyer.buyerPermission === "PROCUREMENT_ADMIN"
             ? "PROCUREMENT_ADMIN"
             : null,
-      };
+        organizationId: buyer.organizationId,
+      });
     } else {
       const vendor = await authRepository.findVendorUserById(decoded.sub);
       if (!vendor || !vendor.vendorMembership)
         throw new AppError("Identity payload detached", 401);
+      if (!vendor.isActive) {
+        void authRepository.deleteSession(session.id);
+        throw new AppError("Account is deactivated", 403);
+      }
       actorName = vendor.name;
       actorType = "VENDOR";
       vendorId = vendor.vendorMembership.vendorId;
-      payload = {
+      payload = await withPlanClaims({
         sub: decoded.sub,
         email: vendor.email,
         name: vendor.name,
@@ -681,7 +882,8 @@ class AuthService {
         tokenVersion: currentVersion,
         isSystemAdmin: false,
         superAdminLevel: null,
-      };
+        organizationId: vendor.vendorMembership.vendor.organizationId,
+      });
     }
 
     const tokens = buildTokens(payload, session.id);
@@ -697,6 +899,7 @@ class AuthService {
       entityType: "User",
       entityId: decoded.sub,
       performedByUserId: decoded.sub,
+      organizationId: payload.organizationId ?? null,
       vendorId,
       description: `${actorName} refreshed token (${actorType})`,
       ipAddress: meta.ip,
@@ -710,6 +913,33 @@ class AuthService {
     dto: ForgotPasswordDto,
     meta: { ip?: string; ua?: string },
   ): Promise<void> {
+    let orgId: string | undefined;
+    try {
+      if (isSecureRuntime && !dto.orgSlug) {
+        return;
+      }
+      orgId = await resolveOrgIdFromSlug(dto.orgSlug);
+    } catch (err) {
+      if (err instanceof AppError && err.statusCode === 404) {
+        return;
+      }
+      throw err;
+    }
+
+    if (!dto.orgSlug) {
+      const buyerMatches = await authRepository.countBuyersByEmail(dto.email);
+      const vendorMatches = await authRepository.countVendorsByEmail(dto.email);
+      const total =
+        dto.actorType === "BUYER"
+          ? buyerMatches
+          : dto.actorType === "VENDOR"
+            ? vendorMatches
+            : buyerMatches + vendorMatches;
+      if (total > 1) {
+        return;
+      }
+    }
+
     let identity: {
       id: string;
       email: string;
@@ -717,23 +947,31 @@ class AuthService {
       type: "BUYER" | "VENDOR";
     } | null = null;
 
-    const buyer = await authRepository.findBuyerByEmail(dto.email);
-    if (buyer) {
-      identity = {
-        id: buyer.id,
-        email: buyer.email,
-        name: buyer.name,
-        type: "BUYER",
-      };
-    } else {
-      const vendor = await authRepository.findVendorByEmail(dto.email);
-      if (vendor)
+    const tryBuyer = dto.actorType !== "VENDOR";
+    const tryVendor = dto.actorType !== "BUYER";
+
+    if (tryBuyer) {
+      const buyer = await authRepository.findBuyerByEmail(dto.email, orgId);
+      if (buyer) {
+        identity = {
+          id: buyer.id,
+          email: buyer.email,
+          name: buyer.name,
+          type: "BUYER",
+        };
+      }
+    }
+
+    if (!identity && tryVendor) {
+      const vendor = await authRepository.findVendorByEmail(dto.email, orgId);
+      if (vendor) {
         identity = {
           id: vendor.id,
           email: vendor.email,
           name: vendor.name,
           type: "VENDOR",
         };
+      }
     }
 
     if (!identity) return;
@@ -745,6 +983,7 @@ class AuthService {
       entityType: "User",
       entityId: identity.id,
       performedByUserId: identity.id,
+      organizationId: orgId ?? null,
       description: `Password reset requested for ${identity.email}`,
       ipAddress: meta.ip,
       userAgent: meta.ua,
@@ -759,27 +998,34 @@ class AuthService {
     try {
       decoded = JWTService.verifyPasswordResetToken(dto.token);
     } catch {
-      throw new AppError("Expired or deformed security token payload", 400);
+      throw new AppError(
+        "This link was already used or expired. Request a new password reset email.",
+        400,
+      );
     }
 
     const hashed = await PasswordService.hash(dto.password);
-    await authRepository.updatePassword(decoded.sub, hashed);
-    await authRepository.incrementTokenVersion(decoded.sub);
-    await authRepository.deleteAllSessions(decoded.sub);
+    await authRepository.completePasswordReset({
+      userId: decoded.sub,
+      passwordHash: hashed,
+      jti: decoded.jti,
+      tokenVersion: decoded.tokenVersion,
+    });
 
-    const role = await authRepository.findUserRoleById(decoded.sub);
-    if (role === "VENDOR") {
-      const vendorId = await authRepository.findVendorIdForUser(decoded.sub);
-      if (vendorId) {
-        await vendorRepository.activate(vendorId);
-      }
-    }
+    const resetUser =
+      (await authRepository.findUserById(decoded.sub)) ??
+      (await authRepository.findVendorUserById(decoded.sub));
+    const resetOrgId =
+      resetUser && "organizationId" in resetUser
+        ? resetUser.organizationId
+        : resetUser?.vendorMembership?.vendor.organizationId ?? null;
 
     void AuditService.log({
       action: AUDIT.PASSWORD_RESET_COMPLETED,
       entityType: "User",
       entityId: decoded.sub,
       performedByUserId: decoded.sub,
+      organizationId: resetOrgId,
       description: `Password reset completed for ${decoded.email}`,
       ipAddress: meta.ip,
     });
@@ -787,15 +1033,15 @@ class AuthService {
 
   async changePassword(
     userId: string,
-    actorType: "BUYER" | "VENDOR",
+    actorType: ActorType,
     dto: ChangePasswordDto,
     currentSessionId: string,
     meta: { ip?: string; ua?: string },
   ): Promise<void> {
     const user =
-      actorType === "BUYER"
-        ? await authRepository.findUserById(userId)
-        : await authRepository.findVendorUserById(userId);
+      actorType === "VENDOR"
+        ? await authRepository.findVendorUserById(userId)
+        : await authRepository.findUserById(userId);
     if (!user) throw new AppError("Identity trace not found", 401);
 
     const match = await PasswordService.compare(
@@ -823,20 +1069,25 @@ class AuthService {
   async logout(
     sessionId: string,
     userId: string,
-    actorType: "BUYER" | "VENDOR",
+    actorType: ActorType,
     meta: { ip?: string },
   ): Promise<void> {
     const user =
-      actorType === "BUYER"
-        ? await authRepository.findUserById(userId)
-        : await authRepository.findVendorUserById(userId);
+      actorType === "VENDOR"
+        ? await authRepository.findVendorUserById(userId)
+        : await authRepository.findUserById(userId);
     await authRepository.deleteSession(sessionId);
+    await authRepository.incrementTokenVersion(userId);
 
     void AuditService.log({
       action: AUDIT.USER_LOGOUT,
       entityType: "User",
       entityId: userId,
       performedByUserId: userId,
+      organizationId:
+        user && "organizationId" in user
+          ? user.organizationId
+          : user?.vendorMembership?.vendor.organizationId ?? null,
       description: `${user?.name ?? "User"} logged out`,
       ipAddress: meta.ip,
     });
@@ -844,13 +1095,13 @@ class AuthService {
 
   async logoutAllDevices(
     userId: string,
-    actorType: "BUYER" | "VENDOR",
+    actorType: ActorType,
     meta: { ip?: string; ua?: string },
   ): Promise<void> {
     const user =
-      actorType === "BUYER"
-        ? await authRepository.findUserById(userId)
-        : await authRepository.findVendorUserById(userId);
+      actorType === "VENDOR"
+        ? await authRepository.findVendorUserById(userId)
+        : await authRepository.findUserById(userId);
     await authRepository.deleteAllSessions(userId);
     await authRepository.incrementTokenVersion(userId);
 
@@ -859,6 +1110,10 @@ class AuthService {
       entityType: "User",
       entityId: userId,
       performedByUserId: userId,
+      organizationId:
+        user && "organizationId" in user
+          ? user.organizationId
+          : user?.vendorMembership?.vendor.organizationId ?? null,
       description: `${user?.name ?? "User"} logged out from all devices`,
       ipAddress: meta.ip,
       userAgent: meta.ua,

@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
-import { Card, DatePicker, Input, Space, Typography, Button } from "antd";
+import { Card, DatePicker, Space, Typography, Button } from "antd";
 import { DownloadOutlined } from "@ant-design/icons";
-import useDebouncedValue from "@hooks/useDebouncedValue";
 import DebouncedSearch from "@components/common/DebouncedSearch";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -25,13 +24,17 @@ export default function AuditLogs() {
   const { data: profile } = useGetMeQuery(undefined, { skip: skipQuery });
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(20);
-  const [actionInput, setActionInput] = useState("");
-  const action = useDebouncedValue(actionInput);
+  const [action, setAction] = useState("");
   const [searchRfqId, setSearchRfqId] = useState("");
   const [dateRange, setDateRange] = useState(null);
 
   const handleDebouncedRfqSearch = useCallback((value) => {
     setSearchRfqId(value);
+    setPage(1);
+  }, []);
+
+  const handleDebouncedAction = useCallback((value) => {
+    setAction(value);
     setPage(1);
   }, []);
 
@@ -131,18 +134,9 @@ export default function AuditLogs() {
             onDebouncedChange={handleDebouncedRfqSearch}
             style={{ width: 240 }}
           />
-          <Input.Search
+          <DebouncedSearch
             placeholder="Filter by action..."
-            allowClear
-            value={actionInput}
-            onChange={(e) => {
-              setActionInput(e.target.value);
-              setPage(1);
-            }}
-            onSearch={(value) => {
-              setActionInput(value);
-              setPage(1);
-            }}
+            onDebouncedChange={handleDebouncedAction}
             style={{ width: 200 }}
           />
           <RangePicker

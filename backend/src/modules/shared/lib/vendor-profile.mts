@@ -31,7 +31,7 @@ type ProfileLike = {
   legalName?: string | null;
   description?: string | null;
   businessType?: string | null;
-  supplyCategory?: string | null;
+  supplyCategories?: string[] | null;
   establishedYear?: number | null;
   employeeCount?: number | null;
   annualTurnoverBand?: string | null;
@@ -73,6 +73,15 @@ export function maskBankAccount(account?: string | null): string | null {
   return `****${digits.slice(-4)}`;
 }
 
+/** Strip spaces; returns null when empty. */
+export function normalizeBankAccountNumber(
+  value?: string | null,
+): string | null {
+  if (value == null) return null;
+  const digits = String(value).replace(/\s/g, "");
+  return digits || null;
+}
+
 export function validateGstNumber(value?: string | null): boolean {
   if (!value?.trim()) return true;
   return GST_REGEX.test(value.trim().toUpperCase());
@@ -86,6 +95,20 @@ export function validatePanNumber(value?: string | null): boolean {
 export function validateIfscCode(value?: string | null): boolean {
   if (!value?.trim()) return true;
   return IFSC_REGEX.test(value.trim().toUpperCase());
+}
+
+const BANK_ACCOUNT_RE = /^[0-9]{9,18}$/;
+const SWIFT_RE = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i;
+
+export function validateBankAccountNumber(value?: string | null): boolean {
+  const digits = normalizeBankAccountNumber(value);
+  if (!digits) return true;
+  return BANK_ACCOUNT_RE.test(digits);
+}
+
+export function validateSwiftCode(value?: string | null): boolean {
+  if (!value?.trim()) return true;
+  return SWIFT_RE.test(value.trim());
 }
 
 function hasDoc(
@@ -120,7 +143,7 @@ export function computeProfileCompletion(profile: ProfileLike) {
     {
       sectionKey: "company",
       key: "companyName",
-      label: "Company name",
+      label: "Trading Name",
       done: Boolean(profile.tradingName?.trim()),
     },
     {
@@ -144,8 +167,8 @@ export function computeProfileCompletion(profile: ProfileLike) {
     {
       sectionKey: "company",
       key: "industry",
-      label: "Industry / category",
-      done: Boolean(profile.supplyCategory?.trim()),
+      label: "Supply categories",
+      done: Boolean(profile.supplyCategories?.some((item) => item?.trim())),
     },
     {
       sectionKey: "registration",

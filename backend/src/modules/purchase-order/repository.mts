@@ -1,8 +1,15 @@
 import { prisma } from "@/lib/prisma.mts";
 import type { Prisma } from "@prisma/client";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
 import { DOCUMENT_FILE_SELECT } from "@/modules/shared/prisma/selects.mts";
 import { VENDOR_SUMMARY_SELECT } from "@/modules/shared/prisma/selects.mts";
-import type { AddPoDocumentDtoType } from "./dto.mts";
+import type {
+  AddPoDocumentDtoType,
+  ListPurchaseOrdersQueryDtoType,
+  ListVendorPurchaseOrdersQueryDtoType,
+} from "./dto.mts";
 import type { GeneratePurchaseOrderPayload } from "./types.mts";
 
 const PO_VENDOR_SELECT = {
@@ -40,6 +47,7 @@ const PO_ADDRESS_SELECT = {
 
 const PO_DETAIL_SELECT = {
   id: true,
+  organizationId: true,
   poCode: true,
   rfqId: true,
   vendorId: true,
@@ -55,6 +63,7 @@ const PO_DETAIL_SELECT = {
   validUntil: true,
   issuedAt: true,
   submittedAt: true,
+  submittedByUserId: true,
   approvedAt: true,
   approvedByUserId: true,
   acknowledgedAt: true,
@@ -111,6 +120,7 @@ const PO_DETAIL_SELECT = {
 
 const PO_LIST_SELECT = {
   id: true,
+  organizationId: true,
   poCode: true,
   rfqId: true,
   vendorId: true,
@@ -160,45 +170,74 @@ export const purchaseOrderRepository = {
   },
 
   async findByPoCode(poCode: string) {
-    return prisma.purchaseOrder.findUnique({
+    return prisma.purchaseOrder.findFirst({
       where: { poCode },
       select: { id: true },
     });
   },
 
-  async findAllForBuyer(origin?: "LIVE" | "LEGACY") {
-    return prisma.purchaseOrder.findMany({
-      where: origin ? { origin } : undefined,
-      select: PO_LIST_SELECT,
-      orderBy: { createdAt: "desc" },
-    });
+  async findAllForBuyer(params: ListPurchaseOrdersQueryDtoType) {
+    const { page, limit, origin, status } = params;
+    const where: Prisma.PurchaseOrderWhereInput = {
+      ...(origin ? { origin } : {}),
+      ...(status ? { status } : {}),
+    };
+
+    const [data, total] = await Promise.all([
+      prisma.purchaseOrder.findMany({
+        where,
+        select: PO_LIST_SELECT,
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.purchaseOrder.count({ where }),
+    ]);
+
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   },
 
-  async findByVendor(vendorId: string) {
-    return prisma.purchaseOrder.findMany({
-      where: {
-        vendorId,
-        status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
-      },
-      select: {
-        ...PO_LIST_SELECT,
-        paymentTerms: true,
-        deliveryTerms: true,
-        expectedDeliveryDate: true,
-      },
-      orderBy: { createdAt: "desc" },
-    });
+  async findByVendor(
+    vendorId: string,
+    params: ListVendorPurchaseOrdersQueryDtoType,
+  ) {
+    const { page, limit } = params;
+    const where: Prisma.PurchaseOrderWhereInput = {
+      vendorId,
+      status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
+    };
+
+    const [data, total] = await Promise.all([
+      prisma.purchaseOrder.findMany({
+        where,
+        select: {
+          ...PO_LIST_SELECT,
+          paymentTerms: true,
+          deliveryTerms: true,
+          expectedDeliveryDate: true,
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.purchaseOrder.count({ where }),
+    ]);
+
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   },
 
   async create(
     data: GeneratePurchaseOrderPayload,
     client?: { purchaseOrder: typeof prisma.purchaseOrder },
   ) {
-    const { lineItems, ...poData } = data;
+    const { lineItems, organizationId: _payloadOrgId, ...poData } = data;
+    // Never trust client-supplied organizationId — ALS is authoritative.
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     const db = client ?? prisma;
     return db.purchaseOrder.create({
       data: {
         ...poData,
+        organizationId,
         status: poData.status ?? "DRAFT",
         origin: poData.origin ?? "LIVE",
         lineItems: lineItems.length ? { create: lineItems } : undefined,
@@ -253,6 +292,7 @@ export const purchaseOrderRepository = {
     data: {
       status: GeneratePurchaseOrderPayload["status"] | "PENDING_APPROVAL" | "APPROVED" | "SUPERSEDED" | "CANCELLED";
       submittedAt?: Date | null;
+      submittedByUserId?: string | null;
       approvedAt?: Date | null;
       approvedByUserId?: string | null;
       rejectionReason?: string | null;
@@ -411,6 +451,13 @@ export const purchaseOrderRepository = {
     purchaseOrderId: string,
     data: AddPoDocumentDtoType & { uploadedByUserId?: string; sendToVendor?: boolean },
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const po = await prisma.purchaseOrder.findFirst({
+      where: { id: purchaseOrderId, organizationId },
+      select: { id: true },
+    });
+    if (!po) throw new AppError("Purchase order not found", 404);
+
     return prisma.purchaseOrderDocument.create({
       data: { purchaseOrderId, ...data },
     });
@@ -421,15 +468,25 @@ export const purchaseOrderRepository = {
     documentId: string,
     data: { sendToVendor: boolean },
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     return prisma.purchaseOrderDocument.updateMany({
-      where: { id: documentId, purchaseOrderId },
+      where: {
+        id: documentId,
+        purchaseOrderId,
+        purchaseOrder: { organizationId },
+      },
       data,
     });
   },
 
   async deleteDocument(purchaseOrderId: string, documentId: string) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     return prisma.purchaseOrderDocument.deleteMany({
-      where: { id: documentId, purchaseOrderId },
+      where: {
+        id: documentId,
+        purchaseOrderId,
+        purchaseOrder: { organizationId },
+      },
     });
   },
 };

@@ -15,14 +15,20 @@ export class AuthTokenError extends Error {
   }
 }
 
-/** Short-TTL cache: tokenVersion rarely changes; avoids DB on every request. */
-const TOKEN_VERSION_TTL_MS = 5_000;
+/** Short-TTL cache: skipped in production so revocation is immediate. */
+const TOKEN_VERSION_TTL_MS =
+  process.env.NODE_ENV === "production" || process.env.NODE_ENV === "staging"
+    ? 0
+    : 5_000;
 const tokenVersionCache = new Map<
   string,
   { version: number | null; expiresAt: number }
 >();
 
 async function getCachedTokenVersion(userId: string): Promise<number | null> {
+  if (TOKEN_VERSION_TTL_MS <= 0) {
+    return authRepository.getTokenVersion(userId);
+  }
   const now = Date.now();
   const hit = tokenVersionCache.get(userId);
   if (hit && hit.expiresAt > now) return hit.version;
@@ -73,6 +79,10 @@ export async function authenticateAccessToken(
     );
   }
 
+  // Invariant: privilege mutations (isActive / role / buyerPermission / vendor
+  // deactivate / org suspend|soft-delete) must bump User.tokenVersion and clear
+  // sessions. Access auth deliberately does NOT re-load full user state each
+  // request — revocation is bump-on-mutation, not per-request DB re-bind.
   const dbTokenVersion = await getCachedTokenVersion(decoded.sub);
   if (dbTokenVersion === null || dbTokenVersion !== decoded.tokenVersion) {
     throw new AuthTokenError(

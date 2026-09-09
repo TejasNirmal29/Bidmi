@@ -11,9 +11,12 @@ export default function BuyerMfaFlow() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const state = location.state ?? {};
+  const loginPath = state.orgSlug
+    ? `/auth/buyer-login/${state.orgSlug}`
+    : "/auth/buyer-login";
 
   if (!state.mfaToken) {
-    navigate("/auth/buyer-login", { replace: true });
+    navigate(loginPath, { replace: true });
     return null;
   }
 
@@ -39,7 +42,7 @@ export default function BuyerMfaFlow() {
     <MfaVerifyPage
       mfaToken={state.mfaToken}
       user={state.user}
-      onCancelPath="/auth/buyer-login"
+      onCancelPath={loginPath}
       successPath="/buyer/home"
     />
   );

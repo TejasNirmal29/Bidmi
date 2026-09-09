@@ -1,9 +1,10 @@
 import { canEditRfq as isRfqEditable } from "@utils/rfq/lifecycle";
-import  { BUYER_LOGIN_PATH, BUYER_ROUTES } from "@constants/buyer";
+import { BUYER_LOGIN_PATH, BUYER_ROUTES } from "@constants/buyer";
 import { VENDOR_ROUTES } from "@constants/vendor";
 import Constants from "@constants";
 
 const VENDOR_LOGIN_PATH = "/auth/vendor-login";
+const PLATFORM_LOGIN_PATH = "/auth/platform";
 
 export function normalizeRole(role) {
   return role?.toUpperCase?.() ?? null;
@@ -12,6 +13,7 @@ export function normalizeRole(role) {
 export function getLoginPathForRole(role) {
   const normalized = normalizeRole(role);
   if (normalized === Constants.Role.VENDOR) return VENDOR_LOGIN_PATH;
+  if (normalized === Constants.Role.PLATFORM_SUPER_ADMIN) return PLATFORM_LOGIN_PATH;
   return BUYER_LOGIN_PATH;
 }
 
@@ -20,6 +22,9 @@ export function getHomePathForRole(role) {
   const normalized = normalizeRole(role);
   if (normalized === Constants.Role.VENDOR) return VENDOR_ROUTES.home;
   if (normalized === Constants.Role.BUYER) return BUYER_ROUTES.home;
+  if (normalized === Constants.Role.PLATFORM_SUPER_ADMIN) {
+    return Constants.Paths.PLATFORM_HOME;
+  }
   return BUYER_LOGIN_PATH;
 }
 
@@ -27,6 +32,7 @@ export function getNavRoleFromUser(user) {
   const normalized = normalizeRole(user?.role);
   if (normalized === Constants.Role.VENDOR) return "vendor";
   if (normalized === Constants.Role.BUYER) return "buyer";
+  if (normalized === Constants.Role.PLATFORM_SUPER_ADMIN) return "platform";
   return null;
 }
 
@@ -34,7 +40,16 @@ export function getSettingsPathForUser(user) {
   const navRole = getNavRoleFromUser(user);
   if (navRole === "vendor") return "/vendor/settings";
   if (navRole === "buyer") return "/buyer/settings";
+  if (navRole === "platform") return Constants.Paths.PLATFORM_SETTINGS;
   return BUYER_LOGIN_PATH;
+}
+
+/** JWT / session plan feature flags (camelCase). Fail-closed when claims missing. */
+export function hasPlanFeature(user, key) {
+  if (!key) return true;
+  const features = user?.features;
+  if (!features || typeof features !== "object") return false;
+  return features[key] === true;
 }
 
 export function getBuyerPermission(user) {
@@ -55,6 +70,11 @@ export function canAdminRfqActions(user) {
 
 export function canCreateRfq(user) {
   return isBuyerAdmin(user) || isBuyerStaff(user);
+}
+
+/** Exports (Excel/CSV) match write permission — viewers are read-only. */
+export function canExport(user) {
+  return canCreateRfq(user);
 }
 
 export function canManageRfqLifecycle(user) {
@@ -95,7 +115,25 @@ export function canAccessAuditLogs(user) {
   return isBuyerAdmin(user);
 }
 
-/** Filter buyer home nav cards by role. */
+const BUYER_NAV_FEATURE_KEYS = {
+  "create-bid": "rfq",
+  "all-bids": "rfq",
+  vendors: "vendorPortal",
+  "purchase-orders": "purchaseOrders",
+  budgetary: "budget",
+  reports: "advancedAnalytics",
+  "audit-logs": "auditLogs",
+};
+
+const VENDOR_NAV_FEATURE_KEYS = {
+  "all-bids": "rfq",
+  awarded: "rfq",
+  negotiations: "negotiations",
+  "purchase-orders": "purchaseOrders",
+  reports: "advancedAnalytics",
+};
+
+/** Filter buyer home nav cards by role and plan features. */
 export function filterBuyerNavItems(items = [], user) {
   const permission = getBuyerPermission(user);
   const hidden = new Set();
@@ -107,8 +145,22 @@ export function filterBuyerNavItems(items = [], user) {
   if (permission === "VIEWER") {
     hidden.add("create-bid");
   }
-  if (!hidden.size) return items;
-  return items.filter((item) => !hidden.has(item.key));
+
+  return items.filter((item) => {
+    if (hidden.has(item.key)) return false;
+    const featureKey = item.featureKey ?? BUYER_NAV_FEATURE_KEYS[item.key];
+    if (featureKey && !hasPlanFeature(user, featureKey)) return false;
+    return true;
+  });
+}
+
+/** Filter vendor home nav cards by plan features. */
+export function filterVendorNavItems(items = [], user) {
+  return items.filter((item) => {
+    const featureKey = item.featureKey ?? VENDOR_NAV_FEATURE_KEYS[item.key];
+    if (featureKey && !hasPlanFeature(user, featureKey)) return false;
+    return true;
+  });
 }
 
 export function getSelectedNavKey(pathname, navItems = []) {

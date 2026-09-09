@@ -22,6 +22,7 @@ import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useUpload from "@hooks/useUpload";
 import { BUYER_ROUTES } from "@constants/buyer";
 import { DEFAULT_PO_TERMS, PO_PAYMENT_TERMS } from "@utils/buyer/poTerms";
+import TermsClausesEditor from "@components/common/TermsClausesEditor";
 import rfqOptionsAPI from "@services/rfqOptionsApi";
 import Helpers from "@helpers/common";
 import {
@@ -30,7 +31,6 @@ import {
 } from "@redux/features/bid/bidApi";
 
 const { Dragger } = Upload;
-const { TextArea } = Input;
 
 export default function LegacyPurchaseOrderForm() {
   const navigate = useNavigate();
@@ -159,7 +159,8 @@ export default function LegacyPurchaseOrderForm() {
                         vendor.gstNumber,
                         vendor.gstin,
                         vendor.primaryEmail,
-                        vendor.supplyCategory,
+                        vendor.supplyCategories?.join?.(" "),
+                        vendor.category,
                         vendor.city,
                       ]
                         .filter(Boolean)
@@ -228,14 +229,14 @@ export default function LegacyPurchaseOrderForm() {
                 <Form.Item
                   name="termsAndConditions"
                   label="Terms of Purchase"
-                  extra="Shown in the vendor portal. The original file you upload is what we send."
+                  extra="Shown in the vendor portal as a numbered list."
                 >
-                  <TextArea rows={8} maxLength={12000} />
+                  <TermsClausesEditor format="plain" template="po" />
                 </Form.Item>
               </Col>
               <Col span={24}>
                 <Form.Item name="internalNotes" label="Internal notes">
-                  <TextArea rows={2} maxLength={1000} />
+                  <Input.TextArea rows={2} maxLength={1000} />
                 </Form.Item>
               </Col>
               <Col span={24}>

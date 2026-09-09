@@ -1,6 +1,8 @@
-import { prisma } from "@/lib/prisma.mts";
+import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { Prisma, UserRole, VendorStatus, BuyerPermission } from "@prisma/client";
-import { REFRESH_TOKEN_EXPIRY_SECONDS } from "@/constants/main.mts";
+import crypto from "crypto";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import JWTService from "@/lib/jwt.mts";
 
 export interface BuyerRecord {
   id: string;
@@ -16,6 +18,7 @@ export interface BuyerRecord {
   phone: string | null;
   lastLoginAt: Date | null;
   mfaEnabled: boolean;
+  organizationId: string | null;
 }
 
 export interface VendorUserRecord {
@@ -37,7 +40,8 @@ export interface VendorUserRecord {
       vendorCode: string;
       tradingName: string;
       status: VendorStatus;
-      supplyCategory: string;
+      supplyCategories: string[];
+      organizationId: string;
     };
   } | null;
 }
@@ -71,6 +75,7 @@ const buyerSelect = {
   phone: true,
   lastLoginAt: true,
   mfaEnabled: true,
+  organizationId: true,
 } satisfies Prisma.UserSelect;
 
 const vendorSelect = {
@@ -92,7 +97,8 @@ const vendorSelect = {
           vendorCode: true,
           tradingName: true,
           status: true,
-          supplyCategory: true,
+          supplyCategories: true,
+          organizationId: true,
         },
       },
     },
@@ -115,33 +121,74 @@ const buyerTeamSelect = {
 } satisfies Prisma.UserSelect;
 
 class AuthRepository {
-  async findBuyerByEmail(email: string): Promise<BuyerRecord | null> {
+  async findBuyerByEmail(
+    email: string,
+    organizationId?: string | null,
+  ): Promise<BuyerRecord | null> {
     return prisma.user.findFirst({
       where: {
         email: email.toLowerCase().trim(),
         role: UserRole.BUYER,
+        ...(organizationId ? { organizationId } : {}),
       },
       select: buyerSelect,
     });
   }
 
-  async findVendorByEmail(email: string): Promise<VendorUserRecord | null> {
+  async countBuyersByEmail(email: string): Promise<number> {
+    return prisma.user.count({
+      where: {
+        email: email.toLowerCase().trim(),
+        role: UserRole.BUYER,
+      },
+    });
+  }
+
+  async countVendorsByEmail(email: string): Promise<number> {
+    return prisma.user.count({
+      where: {
+        email: email.toLowerCase().trim(),
+        role: UserRole.VENDOR,
+      },
+    });
+  }
+
+  async findPlatformByEmail(email: string): Promise<BuyerRecord | null> {
+    return prisma.user.findFirst({
+      where: {
+        email: email.toLowerCase().trim(),
+        role: UserRole.PLATFORM_SUPER_ADMIN,
+        organizationId: null,
+      },
+      select: buyerSelect,
+    });
+  }
+
+  async findVendorByEmail(
+    email: string,
+    organizationId?: string | null,
+  ): Promise<VendorUserRecord | null> {
     return prisma.user.findFirst({
       where: {
         email: email.toLowerCase().trim(),
         role: UserRole.VENDOR,
+        ...(organizationId ? { organizationId } : {}),
       },
       select: vendorSelect,
     }) as Promise<VendorUserRecord | null>;
   }
 
-  async findAdminByEmail(email: string): Promise<BuyerRecord | null> {
+  async findAdminByEmail(
+    email: string,
+    organizationId?: string | null,
+  ): Promise<BuyerRecord | null> {
     return prisma.user.findFirst({
       where: {
         email: email.toLowerCase().trim(),
         role: UserRole.BUYER,
         buyerPermission: "PROCUREMENT_ADMIN",
         isActive: true,
+        ...(organizationId ? { organizationId } : {}),
       },
       select: buyerSelect,
     });
@@ -149,7 +196,10 @@ class AuthRepository {
 
   async findUserById(id: string): Promise<BuyerRecord | null> {
     return prisma.user.findFirst({
-      where: { id, role: UserRole.BUYER },
+      where: {
+        id,
+        role: { in: [UserRole.BUYER, UserRole.PLATFORM_SUPER_ADMIN] },
+      },
       select: buyerSelect,
     });
   }
@@ -161,47 +211,86 @@ class AuthRepository {
     }) as Promise<VendorUserRecord | null>;
   }
 
-  async listBuyerTeam(): Promise<BuyerTeamRecord[]> {
+  async listBuyerTeam(organizationId: string): Promise<BuyerTeamRecord[]> {
     return prisma.user.findMany({
-      where: { role: UserRole.BUYER, isActive: true },
+      where: {
+        organizationId,
+        role: UserRole.BUYER,
+        isActive: true,
+      },
       select: buyerTeamSelect,
       orderBy: [{ buyerPermission: "asc" }, { name: "asc" }],
     }) as Promise<BuyerTeamRecord[]>;
   }
 
-  async findBuyerTeamMemberById(id: string): Promise<BuyerTeamRecord | null> {
+  async findBuyerTeamMemberById(
+    id: string,
+    organizationId: string,
+  ): Promise<BuyerTeamRecord | null> {
     return prisma.user.findFirst({
-      where: { id, role: UserRole.BUYER },
+      where: { id, organizationId, role: UserRole.BUYER },
       select: buyerTeamSelect,
     }) as Promise<BuyerTeamRecord | null>;
   }
 
   async updateBuyerTeamMember(
     id: string,
+    organizationId: string,
     data: {
       name?: string;
       jobTitle?: string | null;
       buyerPermission?: BuyerPermission;
     },
   ) {
-    return prisma.user.update({
+    const existing = await this.findBuyerTeamMemberById(id, organizationId);
+    if (!existing) return null;
+    const permissionChanged =
+      data.buyerPermission !== undefined &&
+      data.buyerPermission !== existing.buyerPermission;
+    const updated = await prisma.user.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        ...(permissionChanged
+          ? { tokenVersion: { increment: 1 } }
+          : {}),
+      },
       select: buyerTeamSelect,
     });
+    if (permissionChanged) {
+      await prisma.userSession.deleteMany({ where: { userId: id } });
+      const { invalidateTokenVersionCache } = await import(
+        "@/lib/auth-token.mts"
+      );
+      invalidateTokenVersionCache(id);
+    }
+    return updated;
   }
 
   async updateBuyerPermission(
     id: string,
+    organizationId: string,
     buyerPermission: BuyerPermission,
-  ): Promise<void> {
+  ): Promise<boolean> {
+    const existing = await this.findBuyerTeamMemberById(id, organizationId);
+    if (!existing) return false;
+    // Privilege mutation must bump tokenVersion + clear sessions (AUTHZ invariant).
     await prisma.user.update({
       where: { id },
-      data: { buyerPermission },
+      data: { buyerPermission, tokenVersion: { increment: 1 } },
     });
+    await prisma.userSession.deleteMany({ where: { userId: id } });
+    const { invalidateTokenVersionCache } = await import("@/lib/auth-token.mts");
+    invalidateTokenVersionCache(id);
+    return true;
   }
 
-  async deactivateBuyerTeamMember(id: string): Promise<BuyerTeamRecord> {
+  async deactivateBuyerTeamMember(
+    id: string,
+    organizationId: string,
+  ): Promise<BuyerTeamRecord | null> {
+    const existing = await this.findBuyerTeamMemberById(id, organizationId);
+    if (!existing) return null;
     const updated = await prisma.user.update({
       where: { id },
       data: { isActive: false, tokenVersion: { increment: 1 } },
@@ -211,13 +300,29 @@ class AuthRepository {
     return updated as BuyerTeamRecord;
   }
 
-  async countActiveBuyerAdmins(excludeUserId?: string): Promise<number> {
+  async countActiveBuyerAdmins(
+    organizationId: string,
+    excludeUserId?: string,
+  ): Promise<number> {
     return prisma.user.count({
       where: {
+        organizationId,
         role: UserRole.BUYER,
         isActive: true,
         buyerPermission: "PROCUREMENT_ADMIN",
         ...(excludeUserId ? { NOT: { id: excludeUserId } } : {}),
+      },
+    });
+  }
+
+  async countAdminsByEmail(email: string): Promise<number> {
+    return prisma.user.count({
+      where: {
+        email: email.toLowerCase().trim(),
+        role: UserRole.BUYER,
+        buyerPermission: "PROCUREMENT_ADMIN",
+        isActive: true,
+        organizationId: { not: null },
       },
     });
   }
@@ -234,7 +339,7 @@ class AuthRepository {
         tokenHash,
         ipAddress: ip ?? null,
         userAgent: ua ?? null,
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY_SECONDS * 1000),
+        expiresAt: new Date(Date.now() + JWTService.refreshTokenExpirySeconds * 1000),
       },
     });
     return session.id;
@@ -263,7 +368,7 @@ class AuthRepository {
         tokenHash: newHash,
         ipAddress: ip ?? null,
         userAgent: ua ?? null,
-        expiresAt: new Date(Date.now() + REFRESH_TOKEN_EXPIRY_SECONDS * 1000),
+        expiresAt: new Date(Date.now() + JWTService.refreshTokenExpirySeconds * 1000),
       },
     });
     return updated.id;
@@ -297,6 +402,87 @@ class AuthRepository {
     return user?.tokenVersion ?? null;
   }
 
+  async setPasswordResetJtiHash(userId: string, jtiHash: string): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordResetJtiHash: jtiHash },
+    });
+  }
+
+  /**
+   * Consume the reset jti, set the new password, bump tokenVersion, drop
+   * sessions, and activate a PENDING vendor in one unscoped transaction.
+   */
+  async completePasswordReset(input: {
+    userId: string;
+    passwordHash: string;
+    jti?: string;
+    tokenVersion?: number;
+  }): Promise<void> {
+    const USED =
+      "This link was already used or expired. Request a new password reset email.";
+
+    await prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({
+        where: { id: input.userId },
+        select: {
+          id: true,
+          tokenVersion: true,
+          passwordResetJtiHash: true,
+          role: true,
+          vendorMembership: {
+            select: {
+              vendor: { select: { id: true, status: true } },
+            },
+          },
+        },
+      });
+
+      if (!user || !input.jti || !user.passwordResetJtiHash) {
+        throw new AppError(USED, 400);
+      }
+
+      const incomingHash = crypto.createHash("sha256").update(input.jti).digest("hex");
+      const a = Buffer.from(incomingHash, "utf8");
+      const b = Buffer.from(user.passwordResetJtiHash, "utf8");
+      if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        throw new AppError(USED, 400);
+      }
+
+      if (
+        typeof input.tokenVersion === "number" &&
+        input.tokenVersion !== user.tokenVersion
+      ) {
+        throw new AppError(USED, 400);
+      }
+
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash: input.passwordHash,
+          tokenVersion: { increment: 1 },
+          passwordResetJtiHash: null,
+        },
+      });
+      await tx.userSession.deleteMany({ where: { userId: user.id } });
+
+      const vendor = user.vendorMembership?.vendor;
+      if (user.role === UserRole.VENDOR && vendor) {
+        if (vendor.status === VendorStatus.BLACKLISTED) {
+          // Password reset must not resurrect a blacklisted vendor.
+        } else if (vendor.status === VendorStatus.PENDING) {
+          await tx.vendor.update({
+            where: { id: vendor.id },
+            data: { status: VendorStatus.ACTIVE },
+          });
+        }
+      }
+    });
+
+    const { invalidateTokenVersionCache } = await import("@/lib/auth-token.mts");
+    invalidateTokenVersionCache(input.userId);
+  }
+
   async incrementTokenVersion(userId: string): Promise<void> {
     await prisma.user.update({
       where: { id: userId },
@@ -328,6 +514,12 @@ class AuthRepository {
     isAdmin?: boolean;
   }) {
     return prisma.$transaction(async (tx) => {
+      const vendor = await tx.vendor.findUnique({
+        where: { id: data.vendorId },
+        select: { organizationId: true },
+      });
+      if (!vendor) throw new Error("Vendor not found");
+
       const user = await tx.user.create({
         data: {
           email: data.email.toLowerCase().trim(),
@@ -335,6 +527,7 @@ class AuthRepository {
           passwordHash: data.passwordHash,
           role: UserRole.VENDOR,
           isActive: true,
+          organizationId: vendor.organizationId,
         },
         select: { id: true, email: true, name: true },
       });
@@ -357,6 +550,7 @@ class AuthRepository {
     passwordHash: string;
     buyerPermission: BuyerPermission;
     jobTitle?: string | null;
+    organizationId: string;
   }) {
     return prisma.user.create({
       data: {
@@ -367,6 +561,7 @@ class AuthRepository {
         buyerPermission: data.buyerPermission,
         jobTitle: data.jobTitle ?? null,
         isActive: true,
+        organizationId: data.organizationId,
       },
       select: buyerTeamSelect,
     });
@@ -403,8 +598,14 @@ class AuthRepository {
         mfaBackupCodesHash: true,
         mfaVerifiedAt: true,
         buyerPermission: true,
+        organizationId: true,
         vendorMembership: {
-          select: { vendorId: true, vendor: { select: { id: true, status: true } } },
+          select: {
+            vendorId: true,
+            vendor: {
+              select: { id: true, status: true, organizationId: true },
+            },
+          },
         },
       },
     });

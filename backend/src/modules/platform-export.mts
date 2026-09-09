@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
 import { authRepository } from "@/modules/auth/repository.mts";
 import type { AuditLogQueryDtoType } from "@/modules/audit/dto.mts";
 import { auditLogRepository } from "@/modules/audit/repository.mts";
@@ -6,8 +8,7 @@ import type { JWTPayload } from "@/modules/auth/interface.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { ReportQueryDtoType } from "@/modules/reports/dto.mts";
 import { reportsService } from "@/modules/reports/service.mts";
-import { assertBuyer } from "@/modules/shared/lib/guards.mts";
-import { VENDOR_LIST_SELECT } from "@/modules/shared/prisma/selects.mts";
+import { assertBuyer, assertBuyerCanWrite } from "@/modules/shared/lib/guards.mts";
 import {
   buildStyledWorkbook,
   type ExportColumn,
@@ -76,12 +77,30 @@ export async function buildAuditLogsExport(
 }
 
 export async function buildVendorsExport(actor: JWTPayload): Promise<Buffer> {
-  assertBuyer(actor);
+  assertBuyerCanWrite(actor);
 
   const vendors = await prisma.vendor.findMany({
     where: { status: { in: ["PENDING", "ACTIVE", "INACTIVE"] } },
     orderBy: { tradingName: "asc" },
-    select: VENDOR_LIST_SELECT,
+    select: {
+      vendorCode: true,
+      tradingName: true,
+      legalName: true,
+      supplyCategories: true,
+      status: true,
+      primaryContactName: true,
+      primaryEmail: true,
+      secondaryEmail: true,
+      primaryPhone: true,
+      city: true,
+      state: true,
+      website: true,
+      rating: true,
+      cumulativePoValue: true,
+      totalPoCount: true,
+      annualTurnoverBand: true,
+      _count: { select: { members: true } },
+    },
   });
 
   const sheet: ExportSheet = {
@@ -90,7 +109,7 @@ export async function buildVendorsExport(actor: JWTPayload): Promise<Buffer> {
       { header: "Vendor Code", key: "vendorCode" },
       { header: "Trading Name", key: "tradingName", width: 28 },
       { header: "Legal Name", key: "legalName", width: 24 },
-      { header: "Category", key: "supplyCategory" },
+      { header: "Categories", key: "supplyCategories", width: 28 },
       { header: "Status", key: "status" },
       { header: "Contact", key: "primaryContactName" },
       { header: "Email", key: "primaryEmail", width: 28 },
@@ -109,7 +128,7 @@ export async function buildVendorsExport(actor: JWTPayload): Promise<Buffer> {
       vendorCode: v.vendorCode,
       tradingName: v.tradingName,
       legalName: v.legalName ?? "—",
-      supplyCategory: v.supplyCategory,
+      supplyCategories: (v.supplyCategories ?? []).join(", ") || "—",
       status: v.status,
       primaryContactName: v.primaryContactName ?? "—",
       primaryEmail: v.primaryEmail,
@@ -138,7 +157,10 @@ export async function buildBuyerTeamExport(actor: JWTPayload): Promise<Buffer> {
     throw new AppError("Procurement admin access required", 403);
   }
 
-  const team = await authRepository.listBuyerTeam();
+  const organizationId = requireOrganizationId(
+    actor.organizationId ?? getRequestOrganizationId(),
+  );
+  const team = await authRepository.listBuyerTeam(organizationId);
 
   const sheet: ExportSheet = {
     name: "Buyer Team",
@@ -182,7 +204,7 @@ export async function buildBuyerReportExport(
   params: ReportQueryDtoType,
   actor: JWTPayload,
 ): Promise<Buffer> {
-  assertBuyer(actor);
+  assertBuyerCanWrite(actor);
   const report = await reportsService.getBuyerReport(params, actor);
 
   const sheets: ExportSheet[] = [

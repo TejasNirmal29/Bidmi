@@ -40,7 +40,7 @@ import {
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { RfqCountdowns } from "@components/common/DeadlineCountdown";
 import { canDeleteRfq, effectiveRfqStatus } from "@utils/rfq/lifecycle";
-import { canEditRfq } from "@utils/auth/roles";
+import { canEditRfq, hasPlanFeature } from "@utils/auth/roles";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import { useNotifier } from "@components/NotificationProvider";
@@ -80,6 +80,14 @@ export default function AllBids() {
       active = false;
     };
   }, []);
+
+  const showNegotiations = hasPlanFeature(user, "negotiations");
+
+  useEffect(() => {
+    if (tab === "negotiations" && !showNegotiations) {
+      setTab("ongoing");
+    }
+  }, [tab, showNegotiations]);
 
   const handleDebouncedSearch = useCallback((value) => {
     setSearch(value);
@@ -134,9 +142,10 @@ export default function AllBids() {
 
   const apiRfqs = data?.data ?? [];
 
-  const { data: allNegotiations } = useListAllNegotiationsQuery(undefined, {
-    skip: skipQuery,
-  });
+  const { data: negotiationInbox } = useListAllNegotiationsQuery(
+    { scope: "live" },
+    { skip: skipQuery || !showNegotiations },
+  );
 
   const rfqs = apiRfqs;
 
@@ -146,7 +155,9 @@ export default function AllBids() {
     total: data?.total ?? 0,
   };
 
-  const negotiationCount = allNegotiations?.length ?? 0;
+  const negotiationLiveCount = Array.isArray(negotiationInbox)
+    ? negotiationInbox.length
+    : (negotiationInbox?.counts?.live ?? negotiationInbox?.items?.length ?? 0);
 
   const columns = useMemo(
     () => [
@@ -311,6 +322,7 @@ export default function AllBids() {
       
           </Space>
           <Space>
+            {canCreateRfq && (
             <Button
               icon={<DownloadOutlined />}
               loading={exporting}
@@ -318,6 +330,7 @@ export default function AllBids() {
             >
               Export All Bids
             </Button>
+            )}
             {canCreateRfq && (
             <Button
               type="primary"
@@ -340,24 +353,32 @@ export default function AllBids() {
           items={[
             { key: "ongoing", label: "Ongoing Bids" },
             { key: "past", label: "Past Bids" },
-            {
-              key: "negotiations",
-              label: (
-                <Space size={8}>
-                  <SvgIcon icon={<MessageOutlined />} color="var(--primary)" />
-                  <span>Negotiations</span>
-                  <Badge
-                    count={negotiationCount}
-                    style={{ backgroundColor: "var(--primary)" }}
-                    overflowCount={99}
-                  />
-                </Space>
-              ),
-            },
+            ...(showNegotiations
+              ? [
+                  {
+                    key: "negotiations",
+                    label: (
+                      <Space size={8}>
+                        <SvgIcon
+                          icon={<MessageOutlined />}
+                          color="var(--primary)"
+                        />
+                        <span>Negotiations</span>
+                        <Badge
+                          count={negotiationLiveCount}
+                          style={{ backgroundColor: "var(--primary)" }}
+                          overflowCount={99}
+                          title={`${negotiationLiveCount} live thread${negotiationLiveCount === 1 ? "" : "s"}`}
+                        />
+                      </Space>
+                    ),
+                  },
+                ]
+              : []),
           ]}
         />
 
-        {tab === "negotiations" ? (
+        {tab === "negotiations" && showNegotiations ? (
           <BuyerNegotiations embedded />
         ) : (
           <Card style={{ borderRadius: 12 }}>

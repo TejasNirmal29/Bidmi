@@ -21,26 +21,30 @@ class CommonHelpers {
       }
 
       const message = messages[0];
+      let text;
 
       if (typeof message === "object") {
         if (message.errors) {
-          return (
-            message.errors.message ?? message.errors.msg ?? "Validation error"
-          );
+          text =
+            message.errors.message ?? message.errors.msg ?? "Validation error";
+        } else if (message.message) {
+          text = message.message;
+        } else if (message.error) {
+          text =
+            message.error?.message ?? message.error?.msg ?? "Unknown error";
+        } else {
+          text = String(message);
         }
-
-        if (message.message) {
-          return message.message;
-        }
-
-        if (message.error) {
-          return (
-            message.error?.message ?? message.error?.msg ?? "Unknown error"
-          );
-        }
+      } else {
+        text = String(message);
       }
 
-      return String(message);
+      const missing = err?.missing ?? err?.data?.missing ?? err?.data?.data?.missing;
+      if (Array.isArray(missing) && missing.length) {
+        return `${text}: ${missing.join(", ")}`;
+      }
+
+      return text;
     } catch {
       return "Error occurred while processing your request";
     }

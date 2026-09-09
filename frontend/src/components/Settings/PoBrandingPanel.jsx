@@ -5,9 +5,10 @@ import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
 import useUpload from "@hooks/useUpload";
 import rfqOptionsAPI from "@services/rfqOptionsApi";
-import { resolveUploadUrl } from "@utils/documents";
+import AuthenticatedImage from "@components/common/AuthenticatedImage";
 import { PO_BRANDING_SLOTS } from "@utils/buyer/poBrandingSpec";
 import { DEFAULT_PO_TERMS } from "@utils/buyer/poTerms";
+import TermsClausesEditor from "@components/common/TermsClausesEditor";
 
 const { Text } = Typography;
 
@@ -89,7 +90,6 @@ function BrandingSlot({
   onRemove,
 }) {
   const filename = brandingFilename(currentPath);
-  const preview = resolveUploadUrl(currentPath);
 
   return (
     <Card size="small" style={{ marginBottom: 12, borderRadius: 12 }}>
@@ -144,15 +144,17 @@ function BrandingSlot({
           ) : null}
         </Space>
       </Flex>
-      {preview ? (
-        <img
-          src={preview}
+      {currentPath ? (
+        <AuthenticatedImage
+          fileUrl={currentPath}
           alt={label}
           style={{
             display: "block",
             marginTop: 12,
             maxWidth: "100%",
             maxHeight: specKind === "logo" ? 80 : 96,
+            width: specKind === "logo" ? 160 : "100%",
+            height: specKind === "logo" ? 80 : 96,
             objectFit: "contain",
             background: "#f5f5f5",
             borderRadius: 8,
@@ -165,6 +167,7 @@ function BrandingSlot({
 
 const ADDRESS_FIELDS = [
   { name: "companyName", label: "Company name", span: 24 },
+  { name: "companyWebsite", label: "Company website", span: 24 },
   { name: "companyContactName", label: "Contact person", span: 12 },
   { name: "companyPhone", label: "Phone", span: 12 },
   { name: "companyAddress", label: "Street address", span: 24, textarea: true },
@@ -402,13 +405,12 @@ export default function PoBrandingPanel() {
           title="Applied to every new purchase order"
           description="These print at the bottom of the PO PDF. Buyers can edit them on a draft PO before approval. Payment terms from the awarded quote stay separate."
         />
-        <Input.TextArea
-          rows={10}
-          maxLength={12000}
+        <TermsClausesEditor
+          format="plain"
+          template="po"
           value={defaultTerms}
           disabled={Boolean(busyField)}
-          onChange={(event) => setTermsDraft(event.target.value)}
-          placeholder={DEFAULT_PO_TERMS}
+          onChange={(next) => setTermsDraft(next)}
         />
         <Button
           type="primary"

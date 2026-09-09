@@ -1,4 +1,5 @@
-import { prisma } from "@/lib/prisma.mts";
+import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
 
 const notificationSelect = {
   id: true,
@@ -18,8 +19,24 @@ export const notificationRepository = {
   ) {
     if (!userIds.length) return [];
     const uniqueUserIds = [...new Set(userIds)];
+    const requestOrgId = getRequestOrganizationId();
+
+    // When ALS has an org, never create inbox rows for users of another tenant.
+    const users = await prisma.user.findMany({
+      where: {
+        id: { in: uniqueUserIds },
+        ...(requestOrgId ? { organizationId: requestOrgId } : {}),
+      },
+      select: { id: true, organizationId: true },
+    });
+    if (!users.length) return [];
+
     return prisma.notification.createManyAndReturn({
-      data: uniqueUserIds.map((userId) => ({ userId, ...data })),
+      data: users.map((user) => ({
+        userId: user.id,
+        organizationId: user.organizationId ?? requestOrgId,
+        ...data,
+      })),
       select: notificationSelect,
     });
   },

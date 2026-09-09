@@ -6,6 +6,7 @@ import {
   RfqStatus,
   RfqType,
   VendorSelectionMode,
+  OrganizationStatus,
 } from "./generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import PasswordService from "../src/lib/brcypt.mts";
@@ -44,11 +45,61 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 
+const DEFAULT_ORG_SLUG = "default";
+
+/** Stable UUIDs for seeded plan/org rows (must match cuid→uuid migration). */
+const SEED_PLAN_BUSINESS_ID = "01900000-0000-7000-8000-000000000001";
+const SEED_PLAN_ENTERPRISE_ID = "01900000-0000-7000-8000-000000000002";
+const SEED_DEFAULT_ORG_ID = "01900000-0000-7000-8000-000000000010";
+
 const DEV_PASSWORDS = {
   admin: getSeedValue("SEED_ADMIN_PASSWORD", "Admin@1234"),
   staff: getSeedValue("SEED_STAFF_PASSWORD", "Staff@1234"),
   vendor: getSeedValue("SEED_VENDOR_PASSWORD", "Vendor@1234"),
+  platform: getSeedValue("PLATFORM_SA_PASSWORD", "Platform@1234"),
 } as const;
+
+const PLATFORM_SA_EMAIL = getSeedValue(
+  "PLATFORM_SA_EMAIL",
+  "platform@bidmi.local",
+);
+
+const departmentCategoriesJson = Object.fromEntries(
+  Object.entries(DEPARTMENT_CATEGORIES).map(([key, value]) => [key, [...value]]),
+);
+
+const PLAN_SEEDS = [
+  {
+    id: SEED_PLAN_BUSINESS_ID,
+    code: "BUSINESS",
+    name: "Business",
+    description:
+      "Designed for growing organizations managing multiple vendors & tenders.",
+    supportTier: "48h",
+    sortOrder: 1,
+    maxVendors: 1000,
+    maxSuperAdmins: 2,
+    maxEmployees: 10,
+    storageMb: 51200,
+    featurePurchaseOrders: false,
+    featureWhiteLabel: false,
+  },
+  {
+    id: SEED_PLAN_ENTERPRISE_ID,
+    code: "ENTERPRISE",
+    name: "Enterprise",
+    description:
+      "Built for enterprises requiring complete procurement automation.",
+    supportTier: "8x5",
+    sortOrder: 2,
+    maxVendors: null,
+    maxSuperAdmins: null,
+    maxEmployees: null,
+    storageMb: null,
+    featurePurchaseOrders: true,
+    featureWhiteLabel: true,
+  },
+] as const;
 
 // ─── Buyer Users ──────────────────────────────────────────────────────────────
 const buyerUsers = [
@@ -77,7 +128,7 @@ type VendorSeed = {
   legalName?: string;
   gstNumber?: string;
   panNumber?: string;
-  supplyCategory: string;
+  supplyCategories: string[];
   primaryEmail: string;
   primaryContactName?: string;
   primaryPhone?: string;
@@ -98,7 +149,7 @@ const vendorSeeds: VendorSeed[] = [
     legalName: "Racca Infotech Pvt Ltd",
     gstNumber: "27AABCR1111A1Z1",
     panNumber: "AABCR1111A",
-    supplyCategory: "IT Services",
+    supplyCategories: ["IT Services"],
     primaryEmail: "contact@raccainfotech.com",
     primaryContactName: "Racca Admin",
     primaryPhone: "+91-98200-10001",
@@ -117,7 +168,7 @@ const vendorSeeds: VendorSeed[] = [
     legalName: "Iravya Technologies Pvt Ltd",
     gstNumber: "27AABCI2222B1Z2",
     panNumber: "AABCI2222B",
-    supplyCategory: "IT Services",
+    supplyCategories: ["IT Services"],
     primaryEmail: "contact@iravya.ai",
     primaryContactName: "Iravya Admin",
     primaryPhone: "+91-98200-10002",
@@ -136,7 +187,7 @@ const vendorSeeds: VendorSeed[] = [
     legalName: "Decorspace Interiors Pvt Ltd",
     gstNumber: "29AABCD3333C1Z3",
     panNumber: "AABCD3333C",
-    supplyCategory: "Interior Design",
+    supplyCategories: ["Interior Design"],
     primaryEmail: "contact@decorspace.in",
     primaryContactName: "Decorspace Admin",
     primaryPhone: "+91-98200-10003",
@@ -155,7 +206,7 @@ const vendorSeeds: VendorSeed[] = [
     legalName: "Tata Consultancy Services Limited",
     gstNumber: "27AABCT4444D1Z4",
     panNumber: "AABCT4444D",
-    supplyCategory: "IT Services",
+    supplyCategories: ["IT Services"],
     primaryEmail: "vendor@tcs.com",
     primaryContactName: "TCS Vendor Desk",
     primaryPhone: "+91-98200-10004",
@@ -174,7 +225,7 @@ const vendorSeeds: VendorSeed[] = [
     legalName: "Tata Group",
     gstNumber: "27AABCT5555E1Z5",
     panNumber: "AABCT5555E",
-    supplyCategory: "Manufacturing",
+    supplyCategories: ["Manufacturing"],
     primaryEmail: "contact@tata.com",
     primaryContactName: "Tata Procurement",
     primaryPhone: "+91-98200-10005",
@@ -193,7 +244,7 @@ const vendorSeeds: VendorSeed[] = [
     legalName: "Ri Interior Solutions Pvt Ltd",
     gstNumber: "36AABCR6666F1Z6",
     panNumber: "AABCR6666F",
-    supplyCategory: "Interior Design",
+    supplyCategories: ["Interior Design"],
     primaryEmail: "contact@riinterior.in",
     primaryContactName: "Ri Interior Admin",
     primaryPhone: "+91-98200-10006",
@@ -301,11 +352,14 @@ function buyerPackageAttachments(uploadedById: string) {
 
 /** Backfill required buyer-package attachments (idempotent — safe on re-seed). */
 async function ensureBuyerPackageAttachments(
+  organizationId: string,
   rfqCode: string,
   uploadedById: string,
 ) {
   const rfq = await prisma.rfq.findUnique({
-    where: { rfqCode },
+    where: {
+      organizationId_rfqCode: { organizationId, rfqCode },
+    },
     select: {
       id: true,
       attachments: { select: { documentType: true } },
@@ -347,7 +401,11 @@ async function ensureBuyerPackageAttachments(
   await prisma.rfqAttachment.createMany({ data: toCreate });
 }
 
-async function seedEntityCounters(year: number, rfqCount: number) {
+async function seedEntityCounters(
+  organizationId: string,
+  year: number,
+  rfqCount: number,
+) {
   const counters = [
     { entityType: "RFQ", lastValue: rfqCount },
     { entityType: "QUO", lastValue: 0 },
@@ -358,13 +416,22 @@ async function seedEntityCounters(year: number, rfqCount: number) {
   for (const counter of counters) {
     const existing = await prisma.entityCounter.findUnique({
       where: {
-        entityType_year: { entityType: counter.entityType, year },
+        organizationId_entityType_year: {
+          organizationId,
+          entityType: counter.entityType,
+          year,
+        },
       },
     });
 
     if (!existing) {
       await prisma.entityCounter.create({
-        data: { entityType: counter.entityType, year, lastValue: counter.lastValue },
+        data: {
+          organizationId,
+          entityType: counter.entityType,
+          year,
+          lastValue: counter.lastValue,
+        },
       });
       continue;
     }
@@ -372,7 +439,11 @@ async function seedEntityCounters(year: number, rfqCount: number) {
     if (existing.lastValue < counter.lastValue) {
       await prisma.entityCounter.update({
         where: {
-          entityType_year: { entityType: counter.entityType, year },
+          organizationId_entityType_year: {
+            organizationId,
+            entityType: counter.entityType,
+            year,
+          },
         },
         data: { lastValue: counter.lastValue },
       });
@@ -380,7 +451,11 @@ async function seedEntityCounters(year: number, rfqCount: number) {
   }
 }
 
-async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
+async function seedSampleRfqs(
+  organizationId: string,
+  adminUserId: string,
+  vendorIds: string[],
+) {
   console.log("\nSeeding sample RFQs (document requirements)...");
 
   const invitedVendorIds = vendorIds.slice(0, 6);
@@ -392,9 +467,15 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
   const technicalReqs = mapDocumentRequirements(true);
 
   await prisma.rfq.upsert({
-    where: { rfqCode: "RFQ-2026-0001" },
+    where: {
+      organizationId_rfqCode: {
+        organizationId,
+        rfqCode: "RFQ-2026-0001",
+      },
+    },
     update: {},
     create: {
+      organizationId,
       rfqCode: "RFQ-2026-0001",
       title: "Office Laptop Refresh — Standard Bidding",
       category: "IT Hardware",
@@ -444,9 +525,15 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
   });
 
   await prisma.rfq.upsert({
-    where: { rfqCode: "RFQ-2026-0002" },
+    where: {
+      organizationId_rfqCode: {
+        organizationId,
+        rfqCode: "RFQ-2026-0002",
+      },
+    },
     update: {},
     create: {
+      organizationId,
       rfqCode: "RFQ-2026-0002",
       title: "Data Centre UPS — Two-Envelope Technical Bid",
       category: "IT Hardware",
@@ -489,9 +576,15 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
   });
 
   await prisma.rfq.upsert({
-    where: { rfqCode: "RFQ-2026-0003" },
+    where: {
+      organizationId_rfqCode: {
+        organizationId,
+        rfqCode: "RFQ-2026-0003",
+      },
+    },
     update: {},
     create: {
+      organizationId,
       rfqCode: "RFQ-2026-0003",
       title: "Draft RFQ — Office Supplies",
       category: "Office Supplies",
@@ -540,7 +633,7 @@ async function seedSampleRfqs(adminUserId: string, vendorIds: string[]) {
   console.log("  OK  RFQ-2026-0003 — DRAFT (buyer package complete — publishable)");
 
   for (const rfqCode of ["RFQ-2026-0001", "RFQ-2026-0002", "RFQ-2026-0003"]) {
-    await ensureBuyerPackageAttachments(rfqCode, adminUserId);
+    await ensureBuyerPackageAttachments(organizationId, rfqCode, adminUserId);
   }
 }
 
@@ -548,9 +641,34 @@ function printLoginSummary() {
   console.log("\n────────────────────────────────────────────────────────");
   console.log("  Bidmi seed login credentials");
   console.log("────────────────────────────────────────────────────────");
-  console.log("  Buyer (Admin)   ", buyerUsers[0].email, " / ", DEV_PASSWORDS.admin);
-  console.log("  Buyer (Staff)   ", buyerUsers[1].email, " / ", DEV_PASSWORDS.staff);
-  console.log("  Vendor (any)    ", vendorUserSeeds[0].email, " / ", DEV_PASSWORDS.vendor);
+  console.log(
+    "  Platform SA     ",
+    PLATFORM_SA_EMAIL,
+    " / ",
+    DEV_PASSWORDS.platform,
+  );
+  console.log("  (platform login — no orgSlug)");
+  console.log(
+    "  Buyer (Admin)   ",
+    buyerUsers[0].email,
+    " / ",
+    DEV_PASSWORDS.admin,
+    "  orgSlug=default",
+  );
+  console.log(
+    "  Buyer (Staff)   ",
+    buyerUsers[1].email,
+    " / ",
+    DEV_PASSWORDS.staff,
+    "  orgSlug=default",
+  );
+  console.log(
+    "  Vendor (any)    ",
+    vendorUserSeeds[0].email,
+    " / ",
+    DEV_PASSWORDS.vendor,
+    "  orgSlug=default",
+  );
   console.log("────────────────────────────────────────────────────────");
   console.log("  Vendors: Racca Infotech, Iravya, Decorspace, TCS, Tata, Ri Interior");
   console.log("  Sample RFQs: RFQ-2026-0001 (open), RFQ-2026-0002 (technical),");
@@ -602,6 +720,120 @@ async function resetSeedData() {
   console.log("  OK  Cleared vendors, RFQs, and legacy viewer accounts");
 }
 
+async function seedPlans() {
+  console.log("Seeding Plans...");
+  const byCode: Record<string, string> = {};
+
+  for (const plan of PLAN_SEEDS) {
+    const row = await prisma.plan.upsert({
+      where: { code: plan.code },
+      update: {
+        name: plan.name,
+        description: plan.description,
+        supportTier: plan.supportTier,
+        sortOrder: plan.sortOrder,
+        maxVendors: plan.maxVendors,
+        maxSuperAdmins: plan.maxSuperAdmins,
+        maxEmployees: plan.maxEmployees,
+        storageMb: plan.storageMb,
+        featurePurchaseOrders: plan.featurePurchaseOrders,
+        featureWhiteLabel: plan.featureWhiteLabel,
+        isActive: true,
+      },
+      create: {
+        id: plan.id,
+        code: plan.code,
+        name: plan.name,
+        description: plan.description,
+        supportTier: plan.supportTier,
+        sortOrder: plan.sortOrder,
+        maxVendors: plan.maxVendors,
+        maxSuperAdmins: plan.maxSuperAdmins,
+        maxEmployees: plan.maxEmployees,
+        storageMb: plan.storageMb,
+        featurePurchaseOrders: plan.featurePurchaseOrders,
+        featureWhiteLabel: plan.featureWhiteLabel,
+        isActive: true,
+      },
+    });
+    byCode[plan.code] = row.id;
+    console.log(`  OK  Plan ${plan.code} — ${plan.name}`);
+  }
+
+  return byCode;
+}
+
+async function seedDefaultOrganization(businessPlanId: string) {
+  console.log("\nSeeding default Organization...");
+
+  const org = await prisma.organization.upsert({
+    where: { slug: DEFAULT_ORG_SLUG },
+    update: {
+      name: "Iravya Enterprises Ltd",
+      companyName: "Iravya Enterprises Ltd",
+      planId: businessPlanId,
+      status: OrganizationStatus.ACTIVE,
+      departments: [...DEPARTMENTS],
+      rfqCategories: [...RFQ_CATEGORIES],
+      departmentCategories: departmentCategoriesJson,
+    },
+    create: {
+      id: SEED_DEFAULT_ORG_ID,
+      slug: DEFAULT_ORG_SLUG,
+      name: "Iravya Enterprises Ltd",
+      companyName: "Iravya Enterprises Ltd",
+      planId: businessPlanId,
+      status: OrganizationStatus.ACTIVE,
+      departments: [...DEPARTMENTS],
+      rfqCategories: [...RFQ_CATEGORIES],
+      departmentCategories: departmentCategoriesJson,
+    },
+  });
+
+  console.log(`  OK  Organization slug=${org.slug} — ${org.companyName}`);
+  return org;
+}
+
+/** Platform users use a partial unique index on email WHERE organizationId IS NULL. */
+async function seedPlatformSuperAdmin() {
+  console.log("\nSeeding Platform Super Admin...");
+
+  const email = PLATFORM_SA_EMAIL.toLowerCase().trim();
+  const passwordHash = await PasswordService.hash(DEV_PASSWORDS.platform);
+
+  const existing = await prisma.user.findFirst({
+    where: {
+      email,
+      organizationId: null,
+      role: UserRole.PLATFORM_SUPER_ADMIN,
+    },
+  });
+
+  const user = existing
+    ? await prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          name: "Platform Super Admin",
+          passwordHash,
+          isActive: true,
+          organizationId: null,
+        },
+      })
+    : await prisma.user.create({
+        data: {
+          email,
+          name: "Platform Super Admin",
+          passwordHash,
+          role: UserRole.PLATFORM_SUPER_ADMIN,
+          isActive: true,
+          organizationId: null,
+        },
+      });
+
+  console.log(`  OK  ${user.name} — ${user.email} (organizationId=null)`);
+  return user;
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 async function main() {
   const nodeEnv = process.env.NODE_ENV ?? "development";
@@ -620,25 +852,43 @@ async function main() {
     await resetSeedData();
   }
 
-  // ── 1. Buyer Users ──────────────────────────────────────────────────────────
-  console.log("Seeding Buyer Users...");
+  // ── 1. Plans ────────────────────────────────────────────────────────────────
+  const plansByCode = await seedPlans();
+  const businessPlanId = plansByCode.BUSINESS;
+  if (!businessPlanId) {
+    throw new Error("BUSINESS plan was not seeded");
+  }
+
+  // ── 2. Default organization ─────────────────────────────────────────────────
+  const org = await seedDefaultOrganization(businessPlanId);
+  const organizationId = org.id;
+
+  // ── 3. Platform super admin (no tenant) ─────────────────────────────────────
+  await seedPlatformSuperAdmin();
+
+  // ── 4. Buyer Users (org-scoped) ─────────────────────────────────────────────
+  console.log("\nSeeding Buyer Users...");
 
   let adminUserId = "";
 
   for (const buyer of buyerUsers) {
     const passwordHash = await PasswordService.hash(buyer.password);
+    const email = buyer.email.toLowerCase().trim();
 
     const user = await prisma.user.upsert({
-      where: { email: buyer.email },
+      where: {
+        organizationId_email: { organizationId, email },
+      },
       update: {
         name: buyer.name,
         buyerPermission: buyer.buyerPermission,
         jobTitle: buyer.jobTitle,
         passwordHash,
         isActive: true,
+        organizationId,
       },
       create: {
-        email: buyer.email,
+        email,
         name: buyer.name,
         passwordHash,
         role: UserRole.BUYER,
@@ -646,6 +896,7 @@ async function main() {
         jobTitle: buyer.jobTitle,
         phone: buyer.phone,
         isActive: true,
+        organizationId,
       },
     });
 
@@ -656,26 +907,33 @@ async function main() {
     console.log(`  OK  ${user.name} (${user.buyerPermission}) — ${user.email}`);
   }
 
-  // ── 2. Vendors ──────────────────────────────────────────────────────────────
+  // ── 5. Vendors (org-scoped) ─────────────────────────────────────────────────
   console.log("\nSeeding Vendors...");
 
   const vendorMap: Record<string, { id: string }> = {};
 
   for (const v of vendorSeeds) {
     const vendor = await prisma.vendor.upsert({
-      where: { primaryEmail: v.primaryEmail },
+      where: {
+        organizationId_vendorCode: {
+          organizationId,
+          vendorCode: v.vendorCode,
+        },
+      },
       update: {
         tradingName: v.tradingName,
         status: v.status,
-        vendorCode: v.vendorCode,
+        primaryEmail: v.primaryEmail,
+        organizationId,
       },
       create: {
+        organizationId,
         vendorCode: v.vendorCode,
         tradingName: v.tradingName,
         legalName: v.legalName ?? null,
         gstNumber: v.gstNumber ?? null,
         panNumber: v.panNumber ?? null,
-        supplyCategory: v.supplyCategory,
+        supplyCategories: v.supplyCategories,
         primaryEmail: v.primaryEmail,
         primaryContactName: v.primaryContactName ?? null,
         primaryPhone: v.primaryPhone ?? null,
@@ -694,7 +952,7 @@ async function main() {
     console.log(`  OK  ${v.tradingName} (${v.status}) — ${v.primaryEmail}`);
   }
 
-  // ── 3. Vendor Users ─────────────────────────────────────────────────────────
+  // ── 6. Vendor Users (org-scoped) ────────────────────────────────────────────
   console.log("\nSeeding Vendor Users...");
 
   const vendorPasswordHash = await PasswordService.hash(DEV_PASSWORDS.vendor);
@@ -706,21 +964,27 @@ async function main() {
       continue;
     }
 
+    const email = vu.email.toLowerCase().trim();
+
     const user = await prisma.user.upsert({
-      where: { email: vu.email },
+      where: {
+        organizationId_email: { organizationId, email },
+      },
       update: {
         name: vu.name,
         jobTitle: vu.jobTitle,
         passwordHash: vendorPasswordHash,
         isActive: true,
+        organizationId,
       },
       create: {
-        email: vu.email,
+        email,
         name: vu.name,
         passwordHash: vendorPasswordHash,
         role: UserRole.VENDOR,
         jobTitle: vu.jobTitle,
         isActive: true,
+        organizationId,
       },
     });
 
@@ -737,45 +1001,12 @@ async function main() {
     console.log(`  OK  ${user.name} — ${user.email} → ${vu.vendorCode}`);
   }
 
-  // ── 4. Platform Config ──────────────────────────────────────────────────────
-  console.log("\nSeeding Platform Config...");
-
-  const config = await prisma.platformConfig.upsert({
-    where: { id: 1 },
-    update: {
-      quotationCodePrefix: "QUO",
-      companyName: "Iravya Enterprises Ltd",
-    },
-    create: {
-      id: 1,
-      companyName: "Iravya Enterprises Ltd",
-      defaultCurrency: "INR",
-      defaultGstPercent: 18,
-      rfqCodePrefix: "RFQ",
-      poCodePrefix: "PO",
-      vendorCodePrefix: "VEN",
-      quotationCodePrefix: "QUO",
-      submissionReminderLeadHours: 24,
-      allowVendorSelfRegistration: false,
-      departments: [...DEPARTMENTS],
-      rfqCategories: [...RFQ_CATEGORIES],
-      departmentCategories: Object.fromEntries(
-        Object.entries(DEPARTMENT_CATEGORIES).map(([key, value]) => [
-          key,
-          [...value],
-        ]),
-      ),
-    },
-  });
-
-  console.log(`  OK  PlatformConfig — ${config.companyName}`);
-
-  // ── 5. Entity counters ────────────────────────────────────────────────────
+  // ── 7. Entity counters ────────────────────────────────────────────────────
   console.log("\nSeeding Entity Counters...");
-  await seedEntityCounters(new Date().getFullYear(), 3);
+  await seedEntityCounters(organizationId, new Date().getFullYear(), 3);
   console.log("  OK  RFQ/QUO/PO/VEN counters initialized");
 
-  // ── 6. Sample RFQs with document requirements ─────────────────────────────
+  // ── 8. Sample RFQs with document requirements ─────────────────────────────
   const activeVendorIds = [
     "VEN-0001",
     "VEN-0002",
@@ -788,7 +1019,7 @@ async function main() {
     .filter(Boolean) as string[];
 
   if (adminUserId && activeVendorIds.length) {
-    await seedSampleRfqs(adminUserId, activeVendorIds);
+    await seedSampleRfqs(organizationId, adminUserId, activeVendorIds);
   } else {
     console.warn("\n  ⚠  Skipping sample RFQs — admin user or vendors missing");
   }

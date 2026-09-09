@@ -11,10 +11,20 @@ class Constants {
     VENDOR: "VENDOR",
     SUPER_ADMIN: "SUPER_ADMIN",
     MANAGER: "MANAGER",
+    PLATFORM_SUPER_ADMIN: "PLATFORM_SUPER_ADMIN",
   };
-  static LOGO_MAIN =
-    "/logo.png";
-
+  static Paths = {
+    PLATFORM_HOME: "/platform/home",
+    PLATFORM_DASHBOARD: "/platform/dashboard",
+    PLATFORM_PLANS: "/platform/plans",
+    PLATFORM_COMPANIES: "/platform/companies",
+    PLATFORM_ORG_NEW: "/platform/companies/new",
+    PLATFORM_ORG_DETAIL: "/platform/companies",
+    PLATFORM_ADMINS: "/platform/admins",
+    PLATFORM_AUDIT: "/platform/audit-trail",
+    PLATFORM_SETTINGS: "/platform/settings",
+  };
+  static LOGO_MAIN = "/logo.png";
 }
 
 export default Constants;

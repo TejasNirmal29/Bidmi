@@ -6,6 +6,7 @@ import {
   Empty,
   Flex,
   Popconfirm,
+  Segmented,
   Space,
   Typography,
 } from "antd";
@@ -17,6 +18,7 @@ import {
   UploadOutlined,
   EditOutlined,
   EyeOutlined,
+  UndoOutlined,
 } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -26,6 +28,7 @@ import { BUYER_ROUTES } from "@constants/buyer";
 import {
   useDeactivateVendorMutation,
   useListVendorsQuery,
+  useReactivateVendorMutation,
   useSendVendorLoginInviteMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
@@ -33,9 +36,11 @@ import Helpers from "@helpers/common";
 import { confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   InviteStatusTag,
+  canShowReactivate,
   canShowSendInvite,
   getSendInviteLabel,
   isVendorActive,
+  isVendorInactive,
 } from "@utils/onboarding.jsx";
 import { formatCurrency } from "@utils/buyer/format";
 import { downloadVendorsExport } from "@utils/downloadExport";
@@ -59,8 +64,9 @@ export default function BuyerVendors() {
   const { skipQuery, canManageVendors, canAdminRfqActions } = useBuyerAuth();
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
+  const [statusFilter, setStatusFilter] = useState("directory");
   const { data: vendorData, isLoading: vendorsLoading } = useListVendorsQuery(
-    { page, limit },
+    { page, limit, status: statusFilter },
     { skip: skipQuery },
   );
   const vendors = vendorData?.data ?? [];
@@ -69,6 +75,8 @@ export default function BuyerVendors() {
     useSendVendorLoginInviteMutation();
   const [deactivateVendor, { isLoading: deactivating }] =
     useDeactivateVendorMutation();
+  const [reactivateVendor, { isLoading: reactivating }] =
+    useReactivateVendorMutation();
   const { exporting, runExport } = useExcelExport(downloadVendorsExport, {
     successMessage: "Vendor directory exported",
     successDescription: "Excel file includes contact, status, and PO metrics.",
@@ -77,7 +85,7 @@ export default function BuyerVendors() {
   const handleDeactivate = async (record) => {
     const ok = await confirmDeleteSoft({
       title: "Remove this vendor?",
-      content: `${record.name || record.tradingName} will be deactivated and lose portal access. This cannot be undone from the directory.`,
+      content: `${record.name || record.tradingName} will be deactivated and lose portal access. You can restore them later from Inactive vendors.`,
       okText: "Remove",
     });
     if (!ok) return;
@@ -87,6 +95,26 @@ export default function BuyerVendors() {
     } catch (error) {
       notify("error", {
         message: "Failed to remove vendor",
+        description: Helpers.errorHandler(error?.data ?? error),
+      });
+    }
+  };
+
+  const handleReactivate = async (record) => {
+    try {
+      const updated = await reactivateVendor(record.id).unwrap();
+      notify("success", {
+        message: "Vendor reactivated",
+        description:
+          updated?.status === "PENDING"
+            ? "Send a login invite so they can set a password and access the portal."
+            : "Portal access is restored.",
+      });
+      setStatusFilter("directory");
+      setPage(1);
+    } catch (error) {
+      notify("error", {
+        message: "Failed to reactivate vendor",
         description: Helpers.errorHandler(error?.data ?? error),
       });
     }
@@ -141,13 +169,21 @@ export default function BuyerVendors() {
         ),
       },
       {
-        title: "Category",
-        dataIndex: "category",
-        key: "category",
+        title: "Categories",
+        dataIndex: "categories",
+        key: "categories",
         ellipsis: true,
-        width: 140,
-        render: (value, record) =>
-          toDisplayValue(value || record.supplyCategory),
+        width: 180,
+        render: (value, record) => {
+          const list = Array.isArray(value) && value.length
+            ? value
+            : Array.isArray(record.supplyCategories) && record.supplyCategories.length
+              ? record.supplyCategories
+              : [record.category].filter(Boolean);
+          if (!list.length) return "—";
+          if (list.length === 1) return toDisplayValue(list[0]);
+          return `${list[0]} +${list.length - 1}`;
+        },
       },
       {
         title: "Contact",
@@ -197,7 +233,7 @@ export default function BuyerVendors() {
       {
         title: "Actions",
         key: "actions",
-        width: canManageVendors ? 300 : 80,
+        width: canManageVendors ? 320 : 80,
         render: (_, record) => (
           <Space size={0} wrap={false}>
             <Button
@@ -211,7 +247,7 @@ export default function BuyerVendors() {
             >
               View
             </Button>
-            {canManageVendors ? (
+            {canManageVendors && !isVendorInactive(record) ? (
               <Button
                 type="link"
                 size="small"
@@ -247,7 +283,30 @@ export default function BuyerVendors() {
                 </Button>
               </Popconfirm>
             ) : null}
-            {canManageVendors && canAdminRfqActions ? (
+            {canManageVendors &&
+            canAdminRfqActions &&
+            canShowReactivate(record) ? (
+              <Popconfirm
+                title="Reactivate this vendor?"
+                description="Restores the vendor and re-enables portal login when applicable."
+                onConfirm={() => handleReactivate(record)}
+                okText="Reactivate"
+                cancelText="Cancel"
+              >
+                <Button
+                  type="link"
+                  size="small"
+                  icon={<UndoOutlined />}
+                  loading={reactivating}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  Reactivate
+                </Button>
+              </Popconfirm>
+            ) : null}
+            {canManageVendors &&
+            canAdminRfqActions &&
+            !isVendorInactive(record) ? (
               <Button
                 type="link"
                 size="small"
@@ -271,6 +330,7 @@ export default function BuyerVendors() {
       canAdminRfqActions,
       inviting,
       deactivating,
+      reactivating,
       navigate,
     ],
   );
@@ -304,6 +364,7 @@ export default function BuyerVendors() {
             </Space>
 
             <Space wrap>
+              {canManageVendors && (
               <Button
                 icon={<DownloadOutlined />}
                 loading={exporting}
@@ -311,6 +372,7 @@ export default function BuyerVendors() {
               >
                 Export Excel
               </Button>
+              )}
               {canManageVendors && (
                 <>
                   <Button
@@ -334,28 +396,49 @@ export default function BuyerVendors() {
           </Flex>
 
           <Card style={{ borderRadius: 16 }}>
-            <DataTable
-              rowKey="id"
-              columns={columns}
-              dataSource={vendors}
-              loading={vendorsLoading}
-              onRow={(record) => ({
-                onClick: () => openView(record),
-                style: { cursor: "pointer" },
-              })}
-              meta={{
-                page: vendorData?.page ?? 1,
-                limit: vendorData?.limit ?? (vendors.length || 10),
-                total: vendorData?.total ?? vendors.length,
-              }}
-              onChange={(nextPage, nextLimit) => {
-                setPage(nextPage);
-                setLimit(nextLimit);
-              }}
-              locale={{
-                emptyText: <Empty description="No vendors found" />,
-              }}
-            />
+            <Flex vertical gap={12}>
+              <Segmented
+                value={statusFilter}
+                onChange={(value) => {
+                  setStatusFilter(value);
+                  setPage(1);
+                }}
+                options={[
+                  { label: "Directory", value: "directory" },
+                  { label: "Inactive", value: "inactive" },
+                ]}
+              />
+              <DataTable
+                rowKey="id"
+                columns={columns}
+                dataSource={vendors}
+                loading={vendorsLoading}
+                onRow={(record) => ({
+                  onClick: () => openView(record),
+                  style: { cursor: "pointer" },
+                })}
+                meta={{
+                  page: vendorData?.page ?? 1,
+                  limit: vendorData?.limit ?? (vendors.length || 10),
+                  total: vendorData?.total ?? vendors.length,
+                }}
+                onChange={(nextPage, nextLimit) => {
+                  setPage(nextPage);
+                  setLimit(nextLimit);
+                }}
+                locale={{
+                  emptyText: (
+                    <Empty
+                      description={
+                        statusFilter === "inactive"
+                          ? "No inactive vendors"
+                          : "No vendors found"
+                      }
+                    />
+                  ),
+                }}
+              />
+            </Flex>
           </Card>
         </Flex>
       </PageShell>

@@ -11,9 +11,12 @@ export default function VendorMfaFlow() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const state = location.state ?? {};
+  const loginPath = state.orgSlug
+    ? `/auth/vendor-login/${state.orgSlug}`
+    : "/auth/vendor-login";
 
   if (!state.mfaToken) {
-    navigate("/auth/vendor-login", { replace: true });
+    navigate(loginPath, { replace: true });
     return null;
   }
 
@@ -39,7 +42,7 @@ export default function VendorMfaFlow() {
     <MfaVerifyPage
       mfaToken={state.mfaToken}
       user={state.user}
-      onCancelPath="/auth/vendor-login"
+      onCancelPath={loginPath}
       successPath="/vendor/home"
     />
   );

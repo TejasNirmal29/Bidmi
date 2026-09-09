@@ -41,6 +41,7 @@ export type RfqSumAggregateOutputType = {
 export type RfqMinAggregateOutputType = {
   id: string | null
   rfqCode: string | null
+  organizationId: string | null
   title: string | null
   category: string | null
   requestingDept: string | null
@@ -85,6 +86,7 @@ export type RfqMinAggregateOutputType = {
 export type RfqMaxAggregateOutputType = {
   id: string | null
   rfqCode: string | null
+  organizationId: string | null
   title: string | null
   category: string | null
   requestingDept: string | null
@@ -129,6 +131,7 @@ export type RfqMaxAggregateOutputType = {
 export type RfqCountAggregateOutputType = {
   id: number
   rfqCode: number
+  organizationId: number
   title: number
   category: number
   requestingDept: number
@@ -187,6 +190,7 @@ export type RfqSumAggregateInputType = {
 export type RfqMinAggregateInputType = {
   id?: true
   rfqCode?: true
+  organizationId?: true
   title?: true
   category?: true
   requestingDept?: true
@@ -231,6 +235,7 @@ export type RfqMinAggregateInputType = {
 export type RfqMaxAggregateInputType = {
   id?: true
   rfqCode?: true
+  organizationId?: true
   title?: true
   category?: true
   requestingDept?: true
@@ -275,6 +280,7 @@ export type RfqMaxAggregateInputType = {
 export type RfqCountAggregateInputType = {
   id?: true
   rfqCode?: true
+  organizationId?: true
   title?: true
   category?: true
   requestingDept?: true
@@ -406,6 +412,7 @@ export type RfqGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs
 export type RfqGroupByOutputType = {
   id: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -473,6 +480,7 @@ export type RfqWhereInput = {
   NOT?: Prisma.RfqWhereInput | Prisma.RfqWhereInput[]
   id?: Prisma.StringFilter<"Rfq"> | string
   rfqCode?: Prisma.StringFilter<"Rfq"> | string
+  organizationId?: Prisma.StringFilter<"Rfq"> | string
   title?: Prisma.StringFilter<"Rfq"> | string
   category?: Prisma.StringFilter<"Rfq"> | string
   requestingDept?: Prisma.StringFilter<"Rfq"> | string
@@ -512,6 +520,7 @@ export type RfqWhereInput = {
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   awardedVendor?: Prisma.XOR<Prisma.VendorNullableScalarRelationFilter, Prisma.VendorWhereInput> | null
   rankingsApprovedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -533,6 +542,7 @@ export type RfqWhereInput = {
 export type RfqOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   rfqCode?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   category?: Prisma.SortOrder
   requestingDept?: Prisma.SortOrder
@@ -572,6 +582,7 @@ export type RfqOrderByWithRelationInput = {
   createdById?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organization?: Prisma.OrganizationOrderByWithRelationInput
   createdBy?: Prisma.UserOrderByWithRelationInput
   awardedVendor?: Prisma.VendorOrderByWithRelationInput
   rankingsApprovedBy?: Prisma.UserOrderByWithRelationInput
@@ -592,10 +603,12 @@ export type RfqOrderByWithRelationInput = {
 
 export type RfqWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  rfqCode?: string
+  organizationId_rfqCode?: Prisma.RfqOrganizationIdRfqCodeCompoundUniqueInput
   AND?: Prisma.RfqWhereInput | Prisma.RfqWhereInput[]
   OR?: Prisma.RfqWhereInput[]
   NOT?: Prisma.RfqWhereInput | Prisma.RfqWhereInput[]
+  rfqCode?: Prisma.StringFilter<"Rfq"> | string
+  organizationId?: Prisma.StringFilter<"Rfq"> | string
   title?: Prisma.StringFilter<"Rfq"> | string
   category?: Prisma.StringFilter<"Rfq"> | string
   requestingDept?: Prisma.StringFilter<"Rfq"> | string
@@ -635,6 +648,7 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   createdById?: Prisma.StringFilter<"Rfq"> | string
   createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   createdBy?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   awardedVendor?: Prisma.XOR<Prisma.VendorNullableScalarRelationFilter, Prisma.VendorWhereInput> | null
   rankingsApprovedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
@@ -651,11 +665,12 @@ export type RfqWhereUniqueInput = Prisma.AtLeast<{
   auditLogs?: Prisma.AuditLogListRelationFilter
   activityFeed?: Prisma.RfqActivityEventListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
-}, "id" | "rfqCode">
+}, "id" | "organizationId_rfqCode">
 
 export type RfqOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   rfqCode?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   category?: Prisma.SortOrder
   requestingDept?: Prisma.SortOrder
@@ -708,6 +723,7 @@ export type RfqScalarWhereWithAggregatesInput = {
   NOT?: Prisma.RfqScalarWhereWithAggregatesInput | Prisma.RfqScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   rfqCode?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
+  organizationId?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   title?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   category?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
   requestingDept?: Prisma.StringWithAggregatesFilter<"Rfq"> | string
@@ -788,6 +804,7 @@ export type RfqCreateInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -809,6 +826,7 @@ export type RfqCreateInput = {
 export type RfqUncheckedCreateInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -902,6 +920,7 @@ export type RfqUpdateInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -923,6 +942,7 @@ export type RfqUpdateInput = {
 export type RfqUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -980,6 +1000,7 @@ export type RfqUncheckedUpdateInput = {
 export type RfqCreateManyInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -1065,6 +1086,7 @@ export type RfqUpdateManyMutationInput = {
 export type RfqUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1116,9 +1138,15 @@ export type RfqOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type RfqOrganizationIdRfqCodeCompoundUniqueInput = {
+  organizationId: string
+  rfqCode: string
+}
+
 export type RfqCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqCode?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   category?: Prisma.SortOrder
   requestingDept?: Prisma.SortOrder
@@ -1169,6 +1197,7 @@ export type RfqAvgOrderByAggregateInput = {
 export type RfqMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqCode?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   category?: Prisma.SortOrder
   requestingDept?: Prisma.SortOrder
@@ -1213,6 +1242,7 @@ export type RfqMaxOrderByAggregateInput = {
 export type RfqMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqCode?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   title?: Prisma.SortOrder
   category?: Prisma.SortOrder
   requestingDept?: Prisma.SortOrder
@@ -1268,6 +1298,48 @@ export type RfqScalarRelationFilter = {
 export type RfqNullableScalarRelationFilter = {
   is?: Prisma.RfqWhereInput | null
   isNot?: Prisma.RfqWhereInput | null
+}
+
+export type RfqCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutOrganizationInput, Prisma.RfqUncheckedCreateWithoutOrganizationInput> | Prisma.RfqCreateWithoutOrganizationInput[] | Prisma.RfqUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutOrganizationInput | Prisma.RfqCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.RfqCreateManyOrganizationInputEnvelope
+  connect?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+}
+
+export type RfqUncheckedCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutOrganizationInput, Prisma.RfqUncheckedCreateWithoutOrganizationInput> | Prisma.RfqCreateWithoutOrganizationInput[] | Prisma.RfqUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutOrganizationInput | Prisma.RfqCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.RfqCreateManyOrganizationInputEnvelope
+  connect?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+}
+
+export type RfqUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutOrganizationInput, Prisma.RfqUncheckedCreateWithoutOrganizationInput> | Prisma.RfqCreateWithoutOrganizationInput[] | Prisma.RfqUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutOrganizationInput | Prisma.RfqCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.RfqUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.RfqUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.RfqCreateManyOrganizationInputEnvelope
+  set?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  disconnect?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  delete?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  connect?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  update?: Prisma.RfqUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.RfqUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.RfqUpdateManyWithWhereWithoutOrganizationInput | Prisma.RfqUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
+}
+
+export type RfqUncheckedUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.RfqCreateWithoutOrganizationInput, Prisma.RfqUncheckedCreateWithoutOrganizationInput> | Prisma.RfqCreateWithoutOrganizationInput[] | Prisma.RfqUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.RfqCreateOrConnectWithoutOrganizationInput | Prisma.RfqCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.RfqUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.RfqUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.RfqCreateManyOrganizationInputEnvelope
+  set?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  disconnect?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  delete?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  connect?: Prisma.RfqWhereUniqueInput | Prisma.RfqWhereUniqueInput[]
+  update?: Prisma.RfqUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.RfqUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.RfqUpdateManyWithWhereWithoutOrganizationInput | Prisma.RfqUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
 }
 
 export type RfqCreateNestedManyWithoutCreatedByInput = {
@@ -1596,6 +1668,194 @@ export type RfqUpdateOneWithoutBudgetTransactionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RfqUpdateToOneWithWhereWithoutBudgetTransactionsInput, Prisma.RfqUpdateWithoutBudgetTransactionsInput>, Prisma.RfqUncheckedUpdateWithoutBudgetTransactionsInput>
 }
 
+export type RfqCreateWithoutOrganizationInput = {
+  id?: string
+  rfqCode: string
+  title: string
+  category: string
+  requestingDept: string
+  projectReference?: string | null
+  currency?: string
+  deliveryLocation?: string | null
+  description?: string | null
+  termsAndConditions?: string | null
+  publishedAt?: Date | string | null
+  submissionDeadline?: Date | string | null
+  expectedDelivery?: Date | string | null
+  awardedAt?: Date | string | null
+  status?: $Enums.RfqStatus
+  rfqType?: $Enums.RfqType
+  vendorSelectionMode?: $Enums.VendorSelectionMode
+  allowQuotationRevisions?: boolean
+  isBlindBidding?: boolean
+  allowNegotiations?: boolean
+  isMultiRoundNegotiation?: boolean
+  negotiationMaxRounds?: number | null
+  requireTechnicalBid?: boolean
+  commercialUnsealedAt?: Date | string | null
+  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: string | null
+  evaluationCompletedAt?: Date | string | null
+  rankingsApprovedAt?: Date | string | null
+  rankingsPublishedAt?: Date | string | null
+  leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
+  commercialComparisonMode?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
+  awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
+  rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
+  lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentCreateNestedManyWithoutRfqInput
+  documentRequirements?: Prisma.RfqDocumentRequirementCreateNestedManyWithoutRfqInput
+  invitedVendors?: Prisma.RfqVendorCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutRfqInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutRfqInput
+  priceRevisions?: Prisma.PriceRevisionCreateNestedManyWithoutRfqInput
+  bidRankings?: Prisma.BidRankingCreateNestedManyWithoutRfqInput
+  biddingTimer?: Prisma.BiddingTimerCreateNestedOneWithoutRfqInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutRfqInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutRfqInput
+  activityFeed?: Prisma.RfqActivityEventCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutRfqInput
+}
+
+export type RfqUncheckedCreateWithoutOrganizationInput = {
+  id?: string
+  rfqCode: string
+  title: string
+  category: string
+  requestingDept: string
+  projectReference?: string | null
+  currency?: string
+  deliveryLocation?: string | null
+  description?: string | null
+  termsAndConditions?: string | null
+  publishedAt?: Date | string | null
+  submissionDeadline?: Date | string | null
+  expectedDelivery?: Date | string | null
+  awardedAt?: Date | string | null
+  status?: $Enums.RfqStatus
+  rfqType?: $Enums.RfqType
+  vendorSelectionMode?: $Enums.VendorSelectionMode
+  allowQuotationRevisions?: boolean
+  isBlindBidding?: boolean
+  allowNegotiations?: boolean
+  isMultiRoundNegotiation?: boolean
+  negotiationMaxRounds?: number | null
+  requireTechnicalBid?: boolean
+  commercialUnsealedAt?: Date | string | null
+  awardedVendorId?: string | null
+  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: string | null
+  evaluationCompletedAt?: Date | string | null
+  rankingsApprovedAt?: Date | string | null
+  rankingsApprovedById?: string | null
+  rankingsPublishedAt?: Date | string | null
+  leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
+  commercialComparisonMode?: string
+  createdById: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lineItems?: Prisma.RfqLineItemUncheckedCreateNestedManyWithoutRfqInput
+  attachments?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutRfqInput
+  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedCreateNestedManyWithoutRfqInput
+  invitedVendors?: Prisma.RfqVendorUncheckedCreateNestedManyWithoutRfqInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutRfqInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutRfqInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRfqInput
+  bidRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutRfqInput
+  biddingTimer?: Prisma.BiddingTimerUncheckedCreateNestedOneWithoutRfqInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutRfqInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutRfqInput
+  activityFeed?: Prisma.RfqActivityEventUncheckedCreateNestedManyWithoutRfqInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutRfqInput
+}
+
+export type RfqCreateOrConnectWithoutOrganizationInput = {
+  where: Prisma.RfqWhereUniqueInput
+  create: Prisma.XOR<Prisma.RfqCreateWithoutOrganizationInput, Prisma.RfqUncheckedCreateWithoutOrganizationInput>
+}
+
+export type RfqCreateManyOrganizationInputEnvelope = {
+  data: Prisma.RfqCreateManyOrganizationInput | Prisma.RfqCreateManyOrganizationInput[]
+  skipDuplicates?: boolean
+}
+
+export type RfqUpsertWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.RfqWhereUniqueInput
+  update: Prisma.XOR<Prisma.RfqUpdateWithoutOrganizationInput, Prisma.RfqUncheckedUpdateWithoutOrganizationInput>
+  create: Prisma.XOR<Prisma.RfqCreateWithoutOrganizationInput, Prisma.RfqUncheckedCreateWithoutOrganizationInput>
+}
+
+export type RfqUpdateWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.RfqWhereUniqueInput
+  data: Prisma.XOR<Prisma.RfqUpdateWithoutOrganizationInput, Prisma.RfqUncheckedUpdateWithoutOrganizationInput>
+}
+
+export type RfqUpdateManyWithWhereWithoutOrganizationInput = {
+  where: Prisma.RfqScalarWhereInput
+  data: Prisma.XOR<Prisma.RfqUpdateManyMutationInput, Prisma.RfqUncheckedUpdateManyWithoutOrganizationInput>
+}
+
+export type RfqScalarWhereInput = {
+  AND?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
+  OR?: Prisma.RfqScalarWhereInput[]
+  NOT?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
+  id?: Prisma.StringFilter<"Rfq"> | string
+  rfqCode?: Prisma.StringFilter<"Rfq"> | string
+  organizationId?: Prisma.StringFilter<"Rfq"> | string
+  title?: Prisma.StringFilter<"Rfq"> | string
+  category?: Prisma.StringFilter<"Rfq"> | string
+  requestingDept?: Prisma.StringFilter<"Rfq"> | string
+  projectReference?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  currency?: Prisma.StringFilter<"Rfq"> | string
+  deliveryLocation?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  description?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  termsAndConditions?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  publishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  submissionDeadline?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  expectedDelivery?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  awardedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  status?: Prisma.EnumRfqStatusFilter<"Rfq"> | $Enums.RfqStatus
+  rfqType?: Prisma.EnumRfqTypeFilter<"Rfq"> | $Enums.RfqType
+  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFilter<"Rfq"> | $Enums.VendorSelectionMode
+  allowQuotationRevisions?: Prisma.BoolFilter<"Rfq"> | boolean
+  isBlindBidding?: Prisma.BoolFilter<"Rfq"> | boolean
+  allowNegotiations?: Prisma.BoolFilter<"Rfq"> | boolean
+  isMultiRoundNegotiation?: Prisma.BoolFilter<"Rfq"> | boolean
+  negotiationMaxRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
+  requireTechnicalBid?: Prisma.BoolFilter<"Rfq"> | boolean
+  commercialUnsealedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  awardedVendorId?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  awardedAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  evaluationCompletedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  rankingsApprovedById?: Prisma.StringNullableFilter<"Rfq"> | string | null
+  rankingsPublishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
+  leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowRank?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowNames?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardShowPrices?: Prisma.BoolFilter<"Rfq"> | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFilter<"Rfq"> | boolean
+  commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
+  createdById?: Prisma.StringFilter<"Rfq"> | string
+  createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
+}
+
 export type RfqCreateWithoutCreatedByInput = {
   id?: string
   rfqCode: string
@@ -1635,6 +1895,7 @@ export type RfqCreateWithoutCreatedByInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
   lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
@@ -1655,6 +1916,7 @@ export type RfqCreateWithoutCreatedByInput = {
 export type RfqUncheckedCreateWithoutCreatedByInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -1757,6 +2019,7 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
@@ -1777,6 +2040,7 @@ export type RfqCreateWithoutRankingsApprovedByInput = {
 export type RfqUncheckedCreateWithoutRankingsApprovedByInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -1856,53 +2120,6 @@ export type RfqUpdateManyWithWhereWithoutCreatedByInput = {
   data: Prisma.XOR<Prisma.RfqUpdateManyMutationInput, Prisma.RfqUncheckedUpdateManyWithoutCreatedByInput>
 }
 
-export type RfqScalarWhereInput = {
-  AND?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
-  OR?: Prisma.RfqScalarWhereInput[]
-  NOT?: Prisma.RfqScalarWhereInput | Prisma.RfqScalarWhereInput[]
-  id?: Prisma.StringFilter<"Rfq"> | string
-  rfqCode?: Prisma.StringFilter<"Rfq"> | string
-  title?: Prisma.StringFilter<"Rfq"> | string
-  category?: Prisma.StringFilter<"Rfq"> | string
-  requestingDept?: Prisma.StringFilter<"Rfq"> | string
-  projectReference?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  currency?: Prisma.StringFilter<"Rfq"> | string
-  deliveryLocation?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  description?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  termsAndConditions?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  publishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  submissionDeadline?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  expectedDelivery?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  awardedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  status?: Prisma.EnumRfqStatusFilter<"Rfq"> | $Enums.RfqStatus
-  rfqType?: Prisma.EnumRfqTypeFilter<"Rfq"> | $Enums.RfqType
-  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFilter<"Rfq"> | $Enums.VendorSelectionMode
-  allowQuotationRevisions?: Prisma.BoolFilter<"Rfq"> | boolean
-  isBlindBidding?: Prisma.BoolFilter<"Rfq"> | boolean
-  allowNegotiations?: Prisma.BoolFilter<"Rfq"> | boolean
-  isMultiRoundNegotiation?: Prisma.BoolFilter<"Rfq"> | boolean
-  negotiationMaxRounds?: Prisma.IntNullableFilter<"Rfq"> | number | null
-  requireTechnicalBid?: Prisma.BoolFilter<"Rfq"> | boolean
-  commercialUnsealedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  awardedVendorId?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  awardedAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  budgetAmount?: Prisma.DecimalNullableFilter<"Rfq"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  awardNotes?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  evaluationCompletedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  rankingsApprovedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  rankingsApprovedById?: Prisma.StringNullableFilter<"Rfq"> | string | null
-  rankingsPublishedAt?: Prisma.DateTimeNullableFilter<"Rfq"> | Date | string | null
-  leaderboardEnabled?: Prisma.BoolFilter<"Rfq"> | boolean
-  leaderboardShowRank?: Prisma.BoolFilter<"Rfq"> | boolean
-  leaderboardShowNames?: Prisma.BoolFilter<"Rfq"> | boolean
-  leaderboardShowPrices?: Prisma.BoolFilter<"Rfq"> | boolean
-  leaderboardOwnRankOnly?: Prisma.BoolFilter<"Rfq"> | boolean
-  commercialComparisonMode?: Prisma.StringFilter<"Rfq"> | string
-  createdById?: Prisma.StringFilter<"Rfq"> | string
-  createdAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"Rfq"> | Date | string
-}
-
 export type RfqUpsertWithWhereUniqueWithoutRankingsApprovedByInput = {
   where: Prisma.RfqWhereUniqueInput
   update: Prisma.XOR<Prisma.RfqUpdateWithoutRankingsApprovedByInput, Prisma.RfqUncheckedUpdateWithoutRankingsApprovedByInput>
@@ -1958,6 +2175,7 @@ export type RfqCreateWithoutAwardedVendorInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
   lineItems?: Prisma.RfqLineItemCreateNestedManyWithoutRfqInput
@@ -1978,6 +2196,7 @@ export type RfqCreateWithoutAwardedVendorInput = {
 export type RfqUncheckedCreateWithoutAwardedVendorInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -2096,6 +2315,7 @@ export type RfqCreateWithoutLineItemsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -2116,6 +2336,7 @@ export type RfqCreateWithoutLineItemsInput = {
 export type RfqUncheckedCreateWithoutLineItemsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -2224,6 +2445,7 @@ export type RfqUpdateWithoutLineItemsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -2244,6 +2466,7 @@ export type RfqUpdateWithoutLineItemsInput = {
 export type RfqUncheckedUpdateWithoutLineItemsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2336,6 +2559,7 @@ export type RfqCreateWithoutAttachmentsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -2356,6 +2580,7 @@ export type RfqCreateWithoutAttachmentsInput = {
 export type RfqUncheckedCreateWithoutAttachmentsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -2464,6 +2689,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -2484,6 +2710,7 @@ export type RfqUpdateWithoutAttachmentsInput = {
 export type RfqUncheckedUpdateWithoutAttachmentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2576,6 +2803,7 @@ export type RfqCreateWithoutInvitedVendorsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -2596,6 +2824,7 @@ export type RfqCreateWithoutInvitedVendorsInput = {
 export type RfqUncheckedCreateWithoutInvitedVendorsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -2704,6 +2933,7 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -2724,6 +2954,7 @@ export type RfqUpdateWithoutInvitedVendorsInput = {
 export type RfqUncheckedUpdateWithoutInvitedVendorsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2816,6 +3047,7 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -2836,6 +3068,7 @@ export type RfqCreateWithoutDocumentRequirementsInput = {
 export type RfqUncheckedCreateWithoutDocumentRequirementsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -2944,6 +3177,7 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -2964,6 +3198,7 @@ export type RfqUpdateWithoutDocumentRequirementsInput = {
 export type RfqUncheckedUpdateWithoutDocumentRequirementsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3056,6 +3291,7 @@ export type RfqCreateWithoutQuotationsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -3076,6 +3312,7 @@ export type RfqCreateWithoutQuotationsInput = {
 export type RfqUncheckedCreateWithoutQuotationsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -3184,6 +3421,7 @@ export type RfqUpdateWithoutQuotationsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -3204,6 +3442,7 @@ export type RfqUpdateWithoutQuotationsInput = {
 export type RfqUncheckedUpdateWithoutQuotationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3296,6 +3535,7 @@ export type RfqCreateWithoutNegotiationsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -3316,6 +3556,7 @@ export type RfqCreateWithoutNegotiationsInput = {
 export type RfqUncheckedCreateWithoutNegotiationsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -3424,6 +3665,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -3444,6 +3686,7 @@ export type RfqUpdateWithoutNegotiationsInput = {
 export type RfqUncheckedUpdateWithoutNegotiationsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3536,6 +3779,7 @@ export type RfqCreateWithoutPriceRevisionsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -3556,6 +3800,7 @@ export type RfqCreateWithoutPriceRevisionsInput = {
 export type RfqUncheckedCreateWithoutPriceRevisionsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -3664,6 +3909,7 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -3684,6 +3930,7 @@ export type RfqUpdateWithoutPriceRevisionsInput = {
 export type RfqUncheckedUpdateWithoutPriceRevisionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -3776,6 +4023,7 @@ export type RfqCreateWithoutBidRankingsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -3796,6 +4044,7 @@ export type RfqCreateWithoutBidRankingsInput = {
 export type RfqUncheckedCreateWithoutBidRankingsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -3904,6 +4153,7 @@ export type RfqUpdateWithoutBidRankingsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -3924,6 +4174,7 @@ export type RfqUpdateWithoutBidRankingsInput = {
 export type RfqUncheckedUpdateWithoutBidRankingsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4016,6 +4267,7 @@ export type RfqCreateWithoutBiddingTimerInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -4036,6 +4288,7 @@ export type RfqCreateWithoutBiddingTimerInput = {
 export type RfqUncheckedCreateWithoutBiddingTimerInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -4144,6 +4397,7 @@ export type RfqUpdateWithoutBiddingTimerInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -4164,6 +4418,7 @@ export type RfqUpdateWithoutBiddingTimerInput = {
 export type RfqUncheckedUpdateWithoutBiddingTimerInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4256,6 +4511,7 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -4276,6 +4532,7 @@ export type RfqCreateWithoutPurchaseOrdersInput = {
 export type RfqUncheckedCreateWithoutPurchaseOrdersInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -4384,6 +4641,7 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -4404,6 +4662,7 @@ export type RfqUpdateWithoutPurchaseOrdersInput = {
 export type RfqUncheckedUpdateWithoutPurchaseOrdersInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4496,6 +4755,7 @@ export type RfqCreateWithoutAuditLogsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -4516,6 +4776,7 @@ export type RfqCreateWithoutAuditLogsInput = {
 export type RfqUncheckedCreateWithoutAuditLogsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -4624,6 +4885,7 @@ export type RfqUpdateWithoutAuditLogsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -4644,6 +4906,7 @@ export type RfqUpdateWithoutAuditLogsInput = {
 export type RfqUncheckedUpdateWithoutAuditLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4736,6 +4999,7 @@ export type RfqCreateWithoutActivityFeedInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -4756,6 +5020,7 @@ export type RfqCreateWithoutActivityFeedInput = {
 export type RfqUncheckedCreateWithoutActivityFeedInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -4864,6 +5129,7 @@ export type RfqUpdateWithoutActivityFeedInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -4884,6 +5150,7 @@ export type RfqUpdateWithoutActivityFeedInput = {
 export type RfqUncheckedUpdateWithoutActivityFeedInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -4976,6 +5243,7 @@ export type RfqCreateWithoutBudgetTransactionsInput = {
   commercialComparisonMode?: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutRfqsInput
   createdBy: Prisma.UserCreateNestedOneWithoutRfqsCreatedInput
   awardedVendor?: Prisma.VendorCreateNestedOneWithoutAwardedRfqsInput
   rankingsApprovedBy?: Prisma.UserCreateNestedOneWithoutRankingsApprovedInput
@@ -4996,6 +5264,7 @@ export type RfqCreateWithoutBudgetTransactionsInput = {
 export type RfqUncheckedCreateWithoutBudgetTransactionsInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -5104,6 +5373,7 @@ export type RfqUpdateWithoutBudgetTransactionsInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
@@ -5124,6 +5394,7 @@ export type RfqUpdateWithoutBudgetTransactionsInput = {
 export type RfqUncheckedUpdateWithoutBudgetTransactionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5177,9 +5448,212 @@ export type RfqUncheckedUpdateWithoutBudgetTransactionsInput = {
   activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
 }
 
+export type RfqCreateManyOrganizationInput = {
+  id?: string
+  rfqCode: string
+  title: string
+  category: string
+  requestingDept: string
+  projectReference?: string | null
+  currency?: string
+  deliveryLocation?: string | null
+  description?: string | null
+  termsAndConditions?: string | null
+  publishedAt?: Date | string | null
+  submissionDeadline?: Date | string | null
+  expectedDelivery?: Date | string | null
+  awardedAt?: Date | string | null
+  status?: $Enums.RfqStatus
+  rfqType?: $Enums.RfqType
+  vendorSelectionMode?: $Enums.VendorSelectionMode
+  allowQuotationRevisions?: boolean
+  isBlindBidding?: boolean
+  allowNegotiations?: boolean
+  isMultiRoundNegotiation?: boolean
+  negotiationMaxRounds?: number | null
+  requireTechnicalBid?: boolean
+  commercialUnsealedAt?: Date | string | null
+  awardedVendorId?: string | null
+  awardedAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: string | null
+  evaluationCompletedAt?: Date | string | null
+  rankingsApprovedAt?: Date | string | null
+  rankingsApprovedById?: string | null
+  rankingsPublishedAt?: Date | string | null
+  leaderboardEnabled?: boolean
+  leaderboardShowRank?: boolean
+  leaderboardShowNames?: boolean
+  leaderboardShowPrices?: boolean
+  leaderboardOwnRankOnly?: boolean
+  commercialComparisonMode?: string
+  createdById: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type RfqUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
+  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
+  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
+  awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
+  rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
+  lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUpdateManyWithoutRfqNestedInput
+  documentRequirements?: Prisma.RfqDocumentRequirementUpdateManyWithoutRfqNestedInput
+  invitedVendors?: Prisma.RfqVendorUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutRfqNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutRfqNestedInput
+  priceRevisions?: Prisma.PriceRevisionUpdateManyWithoutRfqNestedInput
+  bidRankings?: Prisma.BidRankingUpdateManyWithoutRfqNestedInput
+  biddingTimer?: Prisma.BiddingTimerUpdateOneWithoutRfqNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutRfqNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutRfqNestedInput
+  activityFeed?: Prisma.RfqActivityEventUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqUncheckedUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
+  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
+  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lineItems?: Prisma.RfqLineItemUncheckedUpdateManyWithoutRfqNestedInput
+  attachments?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutRfqNestedInput
+  documentRequirements?: Prisma.RfqDocumentRequirementUncheckedUpdateManyWithoutRfqNestedInput
+  invitedVendors?: Prisma.RfqVendorUncheckedUpdateManyWithoutRfqNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutRfqNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutRfqNestedInput
+  priceRevisions?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqNestedInput
+  bidRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutRfqNestedInput
+  biddingTimer?: Prisma.BiddingTimerUncheckedUpdateOneWithoutRfqNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutRfqNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutRfqNestedInput
+  activityFeed?: Prisma.RfqActivityEventUncheckedUpdateManyWithoutRfqNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutRfqNestedInput
+}
+
+export type RfqUncheckedUpdateManyWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  deliveryLocation?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  termsAndConditions?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  submissionDeadline?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expectedDelivery?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  status?: Prisma.EnumRfqStatusFieldUpdateOperationsInput | $Enums.RfqStatus
+  rfqType?: Prisma.EnumRfqTypeFieldUpdateOperationsInput | $Enums.RfqType
+  vendorSelectionMode?: Prisma.EnumVendorSelectionModeFieldUpdateOperationsInput | $Enums.VendorSelectionMode
+  allowQuotationRevisions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isBlindBidding?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  allowNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isMultiRoundNegotiation?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  negotiationMaxRounds?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  requireTechnicalBid?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialUnsealedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  awardedVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  awardedAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  budgetAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  awardNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  evaluationCompletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rankingsApprovedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rankingsPublishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  leaderboardEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowRank?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowNames?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardShowPrices?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  leaderboardOwnRankOnly?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type RfqCreateManyCreatedByInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -5223,6 +5697,7 @@ export type RfqCreateManyCreatedByInput = {
 export type RfqCreateManyRankingsApprovedByInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -5302,6 +5777,7 @@ export type RfqUpdateWithoutCreatedByInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
   lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
@@ -5322,6 +5798,7 @@ export type RfqUpdateWithoutCreatedByInput = {
 export type RfqUncheckedUpdateWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5378,6 +5855,7 @@ export type RfqUncheckedUpdateWithoutCreatedByInput = {
 export type RfqUncheckedUpdateManyWithoutCreatedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5457,6 +5935,7 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   awardedVendor?: Prisma.VendorUpdateOneWithoutAwardedRfqsNestedInput
   lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
@@ -5477,6 +5956,7 @@ export type RfqUpdateWithoutRankingsApprovedByInput = {
 export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5533,6 +6013,7 @@ export type RfqUncheckedUpdateWithoutRankingsApprovedByInput = {
 export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5576,6 +6057,7 @@ export type RfqUncheckedUpdateManyWithoutRankingsApprovedByInput = {
 export type RfqCreateManyAwardedVendorInput = {
   id?: string
   rfqCode: string
+  organizationId: string
   title: string
   category: string
   requestingDept: string
@@ -5655,6 +6137,7 @@ export type RfqUpdateWithoutAwardedVendorInput = {
   commercialComparisonMode?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutRfqsNestedInput
   createdBy?: Prisma.UserUpdateOneRequiredWithoutRfqsCreatedNestedInput
   rankingsApprovedBy?: Prisma.UserUpdateOneWithoutRankingsApprovedNestedInput
   lineItems?: Prisma.RfqLineItemUpdateManyWithoutRfqNestedInput
@@ -5675,6 +6158,7 @@ export type RfqUpdateWithoutAwardedVendorInput = {
 export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5731,6 +6215,7 @@ export type RfqUncheckedUpdateWithoutAwardedVendorInput = {
 export type RfqUncheckedUpdateManyWithoutAwardedVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   title?: Prisma.StringFieldUpdateOperationsInput | string
   category?: Prisma.StringFieldUpdateOperationsInput | string
   requestingDept?: Prisma.StringFieldUpdateOperationsInput | string
@@ -5904,6 +6389,7 @@ export type RfqCountOutputTypeCountBudgetTransactionsArgs<ExtArgs extends runtim
 export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   rfqCode?: boolean
+  organizationId?: boolean
   title?: boolean
   category?: boolean
   requestingDept?: boolean
@@ -5943,6 +6429,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
   rankingsApprovedBy?: boolean | Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>
@@ -5965,6 +6452,7 @@ export type RfqSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = ru
 export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   rfqCode?: boolean
+  organizationId?: boolean
   title?: boolean
   category?: boolean
   requestingDept?: boolean
@@ -6004,6 +6492,7 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
   rankingsApprovedBy?: boolean | Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>
@@ -6012,6 +6501,7 @@ export type RfqSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extension
 export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   rfqCode?: boolean
+  organizationId?: boolean
   title?: boolean
   category?: boolean
   requestingDept?: boolean
@@ -6051,6 +6541,7 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
   rankingsApprovedBy?: boolean | Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>
@@ -6059,6 +6550,7 @@ export type RfqSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extension
 export type RfqSelectScalar = {
   id?: boolean
   rfqCode?: boolean
+  organizationId?: boolean
   title?: boolean
   category?: boolean
   requestingDept?: boolean
@@ -6100,8 +6592,9 @@ export type RfqSelectScalar = {
   updatedAt?: boolean
 }
 
-export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "termsAndConditions" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "isBlindBidding" | "allowNegotiations" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "budgetAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "leaderboardEnabled" | "leaderboardShowRank" | "leaderboardShowNames" | "leaderboardShowPrices" | "leaderboardOwnRankOnly" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
+export type RfqOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqCode" | "organizationId" | "title" | "category" | "requestingDept" | "projectReference" | "currency" | "deliveryLocation" | "description" | "termsAndConditions" | "publishedAt" | "submissionDeadline" | "expectedDelivery" | "awardedAt" | "status" | "rfqType" | "vendorSelectionMode" | "allowQuotationRevisions" | "isBlindBidding" | "allowNegotiations" | "isMultiRoundNegotiation" | "negotiationMaxRounds" | "requireTechnicalBid" | "commercialUnsealedAt" | "awardedVendorId" | "awardedAmount" | "budgetAmount" | "awardNotes" | "evaluationCompletedAt" | "rankingsApprovedAt" | "rankingsApprovedById" | "rankingsPublishedAt" | "leaderboardEnabled" | "leaderboardShowRank" | "leaderboardShowNames" | "leaderboardShowPrices" | "leaderboardOwnRankOnly" | "commercialComparisonMode" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["rfq"]>
 export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
   rankingsApprovedBy?: boolean | Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>
@@ -6121,11 +6614,13 @@ export type RfqInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   _count?: boolean | Prisma.RfqCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RfqIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
   rankingsApprovedBy?: boolean | Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>
 }
 export type RfqIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   createdBy?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   awardedVendor?: boolean | Prisma.Rfq$awardedVendorArgs<ExtArgs>
   rankingsApprovedBy?: boolean | Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>
@@ -6134,6 +6629,7 @@ export type RfqIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
 export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Rfq"
   objects: {
+    organization: Prisma.$OrganizationPayload<ExtArgs>
     createdBy: Prisma.$UserPayload<ExtArgs>
     awardedVendor: Prisma.$VendorPayload<ExtArgs> | null
     rankingsApprovedBy: Prisma.$UserPayload<ExtArgs> | null
@@ -6154,6 +6650,7 @@ export type $RfqPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     rfqCode: string
+    organizationId: string
     title: string
     category: string
     requestingDept: string
@@ -6607,6 +7104,7 @@ readonly fields: RfqFieldRefs;
  */
 export interface Prisma__RfqClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   createdBy<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   awardedVendor<T extends Prisma.Rfq$awardedVendorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$awardedVendorArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   rankingsApprovedBy<T extends Prisma.Rfq$rankingsApprovedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rfq$rankingsApprovedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
@@ -6654,6 +7152,7 @@ export interface Prisma__RfqClient<T, Null = never, ExtArgs extends runtime.Type
 export interface RfqFieldRefs {
   readonly id: Prisma.FieldRef<"Rfq", 'String'>
   readonly rfqCode: Prisma.FieldRef<"Rfq", 'String'>
+  readonly organizationId: Prisma.FieldRef<"Rfq", 'String'>
   readonly title: Prisma.FieldRef<"Rfq", 'String'>
   readonly category: Prisma.FieldRef<"Rfq", 'String'>
   readonly requestingDept: Prisma.FieldRef<"Rfq", 'String'>

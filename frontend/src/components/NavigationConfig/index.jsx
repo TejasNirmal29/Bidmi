@@ -11,7 +11,11 @@ import {
   TrophyOutlined,
   ShoppingCartOutlined,
   ApartmentOutlined,
+  BankOutlined,
+  CloudOutlined,
+  DashboardOutlined,
 } from "@ant-design/icons";
+import Constants from "@constants";
 
 export const NAV_CONFIG = {
   buyer: {
@@ -26,6 +30,7 @@ export const NAV_CONFIG = {
         icon: <PlusCircleOutlined />,
         path: "/buyer/create-bid",
         color: "#2563eb",
+        featureKey: "rfq",
       },
       {
         key: "all-bids",
@@ -34,6 +39,7 @@ export const NAV_CONFIG = {
         icon: <FileTextOutlined />,
         path: "/buyer/all-bids",
         color: "#7c3aed",
+        featureKey: "rfq",
       },
       {
         key: "vendors",
@@ -42,6 +48,7 @@ export const NAV_CONFIG = {
         path: "/buyer/vendors",
         desc: "Directory & onboarding",
         color: "#10b981",
+        featureKey: "vendorPortal",
       },
       {
         key: "teamManagement",
@@ -58,6 +65,7 @@ export const NAV_CONFIG = {
         icon: <ApartmentOutlined />,
         path: "/buyer/budgets",
         color: "#0f766e",
+        featureKey: "budget",
       },
       {
         key: "purchase-orders",
@@ -66,6 +74,7 @@ export const NAV_CONFIG = {
         icon: <ShoppingCartOutlined />,
         path: "/buyer/purchase-orders",
         color: "#0ea5e9",
+        featureKey: "purchaseOrders",
       },
       {
         key: "reports",
@@ -74,6 +83,7 @@ export const NAV_CONFIG = {
         icon: <BarChartOutlined />,
         path: "/buyer/reports",
         color: "#f97316",
+        featureKey: "advancedAnalytics",
       },
       {
         key: "settings",
@@ -88,6 +98,7 @@ export const NAV_CONFIG = {
         icon: <AuditOutlined />,
         path: "/buyer/audit-logs",
         color: "#64748b",
+        featureKey: "auditLogs",
       },
     ],
   },
@@ -104,6 +115,7 @@ export const NAV_CONFIG = {
         icon: <FileTextOutlined />,
         path: "/vendor/all-bids",
         color: "#2563eb",
+        featureKey: "rfq",
       },
       {
         key: "negotiations",
@@ -112,6 +124,7 @@ export const NAV_CONFIG = {
         icon: <MessageOutlined />,
         path: "/vendor/negotiations",
         color: "#7c3aed",
+        featureKey: "negotiations",
       },
       {
         key: "awarded",
@@ -120,6 +133,7 @@ export const NAV_CONFIG = {
         icon: <TrophyOutlined />,
         path: "/vendor/awarded",
         color: "#10b981",
+        featureKey: "rfq",
       },
       {
         key: "purchase-orders",
@@ -128,6 +142,7 @@ export const NAV_CONFIG = {
         icon: <ShoppingCartOutlined />,
         path: "/vendor/purchase-orders",
         color: "#0ea5e9",
+        featureKey: "purchaseOrders",
       },
       {
         key: "reports",
@@ -136,6 +151,7 @@ export const NAV_CONFIG = {
         icon: <BarChartOutlined />,
         path: "/vendor/reports",
         color: "#f97316",
+        featureKey: "advancedAnalytics",
       },
       {
         key: "profile",
@@ -143,6 +159,62 @@ export const NAV_CONFIG = {
         desc: "Organization details & documents",
         icon: <SettingOutlined />,
         path: "/vendor/profile",
+        color: "#64748b",
+      },
+    ],
+  },
+
+  platform: {
+    label: "Platform Portal",
+    accentColor: "#701a40",
+    homePath: Constants.Paths.PLATFORM_HOME,
+    items: [
+      {
+        key: "dashboard",
+        label: "Dashboard",
+        desc: "Platform overview",
+        icon: <DashboardOutlined />,
+        path: Constants.Paths.PLATFORM_DASHBOARD,
+        color: "#701a40",
+      },
+      {
+        key: "companies",
+        label: "Companies",
+        desc: "Tenant organizations",
+        icon: <BankOutlined />,
+        path: Constants.Paths.PLATFORM_COMPANIES,
+        color: "#2563eb",
+      },
+      {
+        key: "plans",
+        label: "Plans",
+        desc: "Subscription catalog",
+        icon: <CloudOutlined />,
+        path: Constants.Paths.PLATFORM_PLANS,
+        color: "#0ea5e9",
+      },
+      {
+        key: "admins",
+        label: "Admins",
+        desc: "Platform operators",
+        icon: <TeamOutlined />,
+        path: Constants.Paths.PLATFORM_ADMINS,
+        color: "#1e1b4b",
+      },
+      {
+        key: "audit-trail",
+        label: "Audit Trail",
+        desc: "Platform actions",
+        icon: <AuditOutlined />,
+        path: Constants.Paths.PLATFORM_AUDIT,
+        color: "#7c3aed",
+      },
+      {
+        key: "settings",
+        label: "Settings",
+        desc: "MFA and password",
+        icon: <SettingOutlined />,
+        path: Constants.Paths.PLATFORM_SETTINGS,
         color: "#64748b",
       },
     ],

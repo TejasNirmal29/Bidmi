@@ -2,32 +2,133 @@ import { store } from "@redux/store";
 
 /**
  * Resolve stored /uploads/... paths to a browser-openable URL.
- * Appends access_token for authenticated file downloads in production.
+ * Does NOT append access tokens to the query string (Referer/history leak risk).
+ * Use `fetchAuthenticatedUpload` for binary downloads that need Authorization.
  */
 export function resolveUploadUrl(fileUrl) {
   if (!fileUrl) return null;
-  if (/^https?:\/\//i.test(fileUrl)) return fileUrl;
+  const trimmed = String(fileUrl).trim();
 
-  const path = fileUrl.startsWith("/") ? fileUrl : `/${fileUrl}`;
-  const token = store.getState().auth?.accessToken;
-  const tokenQuery = token
-    ? `${path.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(token)}`
-    : "";
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.pathname.startsWith("/uploads/")) return null;
+      const allowed = new Set();
+      if (typeof window !== "undefined" && window.location?.origin) {
+        allowed.add(window.location.origin);
+      }
+      const configured = (import.meta.env.VITE_BASE_URL ?? "").trim();
+      if (configured) {
+        const base = configured.replace(/\/api\/v1\/?$/, "");
+        allowed.add(new URL(base).origin);
+      }
+      if (!allowed.has(parsed.origin)) return null;
+      return trimmed;
+    } catch {
+      return null;
+    }
+  }
+
+  const path = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  if (!path.startsWith("/uploads/")) return null;
 
   if (import.meta.env.DEV) {
-    return `${path}${tokenQuery}`;
+    return path;
   }
 
   const configured = (import.meta.env.VITE_BASE_URL ?? "").trim().replace(/\/$/, "");
   if (!configured) {
-    return `${path}${tokenQuery}`;
+    return path;
   }
 
   let base = configured;
   if (base.endsWith("/api/v1")) {
     base = base.slice(0, -"/api/v1".length);
   }
-  return `${base}${path}${tokenQuery}`;
+  return `${base}${path}`;
+}
+
+async function fetchUploadOnce(url, token, signal) {
+  return fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    credentials: "include",
+    signal,
+  });
+}
+
+/** Fetch an upload with Bearer auth and return an object URL (caller should revoke). */
+export async function fetchAuthenticatedUpload(fileUrl, { signal } = {}) {
+  const url = resolveUploadUrl(fileUrl);
+  if (!url) return null;
+  let token = store.getState().auth?.accessToken;
+  let res = await fetchUploadOnce(url, token, signal);
+  if (res.status === 401) {
+    try {
+      const { refreshAccessToken } = await import("@services/https");
+      token = await refreshAccessToken();
+      res = await fetchUploadOnce(url, token, signal);
+    } catch {
+      try {
+        const { logout } = await import("@redux/features/auth/slice");
+        store.dispatch(logout());
+      } catch {
+        /* ignore */
+      }
+      throw new Error("Sign in again to open this file.");
+    }
+  }
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error("Sign in again to open this file.");
+    }
+    if (res.status === 403) {
+      throw new Error("You do not have access to this file.");
+    }
+    if (res.status === 404) {
+      throw new Error("This file was not found.");
+    }
+    throw new Error(`Could not load this file (${res.status}).`);
+  }
+  const blob = await res.blob();
+  return {
+    objectUrl: URL.createObjectURL(blob),
+    filename: filenameFromContentDisposition(
+      res.headers.get("Content-Disposition"),
+    ),
+  };
+}
+
+function filenameFromContentDisposition(header) {
+  if (!header) return null;
+  const utf = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf?.[1]) return decodeURIComponent(utf[1]);
+  const plain = header.match(/filename="?([^";]+)"?/i);
+  return plain?.[1] ?? null;
+}
+
+/** Open or download an authenticated /uploads file without putting JWT in the URL. */
+export async function openAuthenticatedUpload(
+  fileUrl,
+  { download = false, filename } = {},
+) {
+  const result = await fetchAuthenticatedUpload(fileUrl);
+  if (!result?.objectUrl) {
+    throw new Error("This file is not available.");
+  }
+  const name = filename || result.filename || "download";
+  const a = document.createElement("a");
+  a.href = result.objectUrl;
+  a.rel = "noopener noreferrer";
+  if (download) {
+    a.download = name;
+  } else {
+    a.target = "_blank";
+  }
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(result.objectUrl), 60_000);
+  return result.objectUrl;
 }
 export function formatFileSize(bytes) {
   if (bytes == null || Number.isNaN(Number(bytes))) return "—";
@@ -67,7 +168,6 @@ export function normalizeDocument(doc, extras = {}) {
 }
 
 const UNSEALED_STATUSES = new Set([
-  "OPEN",
   "CLOSED",
   "EVALUATION",
   "NEGOTIATION",

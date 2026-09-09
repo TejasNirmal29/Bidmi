@@ -1,11 +1,11 @@
-export const DEFAULT_PO_TERMS = `Terms of Purchase
+import {
+  clausesFromDefaultTemplate,
+  serializeTermsPlain,
+} from "@utils/termsClauses";
 
-(1) Pricing is as awarded on this purchase order unless otherwise stated.
-(2) GST is applicable as per government regulations.
-(3) Delivery is subject to product availability and the agreed ship-to address.
-(4) Payment terms are as agreed between the parties.
-(5) Warranty and support are as per manufacturer / supplier policy.
-(6) Title and risk pass upon delivery to the agreed ship-to address.`;
+export const DEFAULT_PO_TERMS = serializeTermsPlain(
+  clausesFromDefaultTemplate("po"),
+);
 
 export const PO_PAYMENT_TERMS = [
   "Net 15",

@@ -29,6 +29,8 @@ export type RfqVendorMinAggregateOutputType = {
   vendorId: string | null
   invitedAt: Date | null
   inviteEmailSentAt: Date | null
+  closingReminderClaimedAt: Date | null
+  closingReminderSentAt: Date | null
   firstViewedAt: Date | null
 }
 
@@ -37,6 +39,8 @@ export type RfqVendorMaxAggregateOutputType = {
   vendorId: string | null
   invitedAt: Date | null
   inviteEmailSentAt: Date | null
+  closingReminderClaimedAt: Date | null
+  closingReminderSentAt: Date | null
   firstViewedAt: Date | null
 }
 
@@ -45,6 +49,8 @@ export type RfqVendorCountAggregateOutputType = {
   vendorId: number
   invitedAt: number
   inviteEmailSentAt: number
+  closingReminderClaimedAt: number
+  closingReminderSentAt: number
   firstViewedAt: number
   _all: number
 }
@@ -55,6 +61,8 @@ export type RfqVendorMinAggregateInputType = {
   vendorId?: true
   invitedAt?: true
   inviteEmailSentAt?: true
+  closingReminderClaimedAt?: true
+  closingReminderSentAt?: true
   firstViewedAt?: true
 }
 
@@ -63,6 +71,8 @@ export type RfqVendorMaxAggregateInputType = {
   vendorId?: true
   invitedAt?: true
   inviteEmailSentAt?: true
+  closingReminderClaimedAt?: true
+  closingReminderSentAt?: true
   firstViewedAt?: true
 }
 
@@ -71,6 +81,8 @@ export type RfqVendorCountAggregateInputType = {
   vendorId?: true
   invitedAt?: true
   inviteEmailSentAt?: true
+  closingReminderClaimedAt?: true
+  closingReminderSentAt?: true
   firstViewedAt?: true
   _all?: true
 }
@@ -152,6 +164,8 @@ export type RfqVendorGroupByOutputType = {
   vendorId: string
   invitedAt: Date
   inviteEmailSentAt: Date | null
+  closingReminderClaimedAt: Date | null
+  closingReminderSentAt: Date | null
   firstViewedAt: Date | null
   _count: RfqVendorCountAggregateOutputType | null
   _min: RfqVendorMinAggregateOutputType | null
@@ -181,6 +195,8 @@ export type RfqVendorWhereInput = {
   vendorId?: Prisma.StringFilter<"RfqVendor"> | string
   invitedAt?: Prisma.DateTimeFilter<"RfqVendor"> | Date | string
   inviteEmailSentAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
+  closingReminderClaimedAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
+  closingReminderSentAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
   firstViewedAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
@@ -191,6 +207,8 @@ export type RfqVendorOrderByWithRelationInput = {
   vendorId?: Prisma.SortOrder
   invitedAt?: Prisma.SortOrder
   inviteEmailSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  closingReminderClaimedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  closingReminderSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rfq?: Prisma.RfqOrderByWithRelationInput
   vendor?: Prisma.VendorOrderByWithRelationInput
@@ -205,6 +223,8 @@ export type RfqVendorWhereUniqueInput = Prisma.AtLeast<{
   vendorId?: Prisma.StringFilter<"RfqVendor"> | string
   invitedAt?: Prisma.DateTimeFilter<"RfqVendor"> | Date | string
   inviteEmailSentAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
+  closingReminderClaimedAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
+  closingReminderSentAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
   firstViewedAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
@@ -215,6 +235,8 @@ export type RfqVendorOrderByWithAggregationInput = {
   vendorId?: Prisma.SortOrder
   invitedAt?: Prisma.SortOrder
   inviteEmailSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  closingReminderClaimedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  closingReminderSentAt?: Prisma.SortOrderInput | Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.RfqVendorCountOrderByAggregateInput
   _max?: Prisma.RfqVendorMaxOrderByAggregateInput
@@ -229,12 +251,16 @@ export type RfqVendorScalarWhereWithAggregatesInput = {
   vendorId?: Prisma.StringWithAggregatesFilter<"RfqVendor"> | string
   invitedAt?: Prisma.DateTimeWithAggregatesFilter<"RfqVendor"> | Date | string
   inviteEmailSentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendor"> | Date | string | null
+  closingReminderClaimedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendor"> | Date | string | null
+  closingReminderSentAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendor"> | Date | string | null
   firstViewedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"RfqVendor"> | Date | string | null
 }
 
 export type RfqVendorCreateInput = {
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
   rfq: Prisma.RfqCreateNestedOneWithoutInvitedVendorsInput
   vendor: Prisma.VendorCreateNestedOneWithoutRfqInvitationsInput
@@ -245,12 +271,16 @@ export type RfqVendorUncheckedCreateInput = {
   vendorId: string
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
 }
 
 export type RfqVendorUpdateInput = {
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rfq?: Prisma.RfqUpdateOneRequiredWithoutInvitedVendorsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutRfqInvitationsNestedInput
@@ -261,6 +291,8 @@ export type RfqVendorUncheckedUpdateInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -269,12 +301,16 @@ export type RfqVendorCreateManyInput = {
   vendorId: string
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
 }
 
 export type RfqVendorUpdateManyMutationInput = {
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -283,6 +319,8 @@ export type RfqVendorUncheckedUpdateManyInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -306,6 +344,8 @@ export type RfqVendorCountOrderByAggregateInput = {
   vendorId?: Prisma.SortOrder
   invitedAt?: Prisma.SortOrder
   inviteEmailSentAt?: Prisma.SortOrder
+  closingReminderClaimedAt?: Prisma.SortOrder
+  closingReminderSentAt?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrder
 }
 
@@ -314,6 +354,8 @@ export type RfqVendorMaxOrderByAggregateInput = {
   vendorId?: Prisma.SortOrder
   invitedAt?: Prisma.SortOrder
   inviteEmailSentAt?: Prisma.SortOrder
+  closingReminderClaimedAt?: Prisma.SortOrder
+  closingReminderSentAt?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrder
 }
 
@@ -322,6 +364,8 @@ export type RfqVendorMinOrderByAggregateInput = {
   vendorId?: Prisma.SortOrder
   invitedAt?: Prisma.SortOrder
   inviteEmailSentAt?: Prisma.SortOrder
+  closingReminderClaimedAt?: Prisma.SortOrder
+  closingReminderSentAt?: Prisma.SortOrder
   firstViewedAt?: Prisma.SortOrder
 }
 
@@ -412,6 +456,8 @@ export type RfqVendorUncheckedUpdateManyWithoutRfqNestedInput = {
 export type RfqVendorCreateWithoutVendorInput = {
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
   rfq: Prisma.RfqCreateNestedOneWithoutInvitedVendorsInput
 }
@@ -420,6 +466,8 @@ export type RfqVendorUncheckedCreateWithoutVendorInput = {
   rfqId: string
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
 }
 
@@ -457,12 +505,16 @@ export type RfqVendorScalarWhereInput = {
   vendorId?: Prisma.StringFilter<"RfqVendor"> | string
   invitedAt?: Prisma.DateTimeFilter<"RfqVendor"> | Date | string
   inviteEmailSentAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
+  closingReminderClaimedAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
+  closingReminderSentAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
   firstViewedAt?: Prisma.DateTimeNullableFilter<"RfqVendor"> | Date | string | null
 }
 
 export type RfqVendorCreateWithoutRfqInput = {
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
   vendor: Prisma.VendorCreateNestedOneWithoutRfqInvitationsInput
 }
@@ -471,6 +523,8 @@ export type RfqVendorUncheckedCreateWithoutRfqInput = {
   vendorId: string
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
 }
 
@@ -504,12 +558,16 @@ export type RfqVendorCreateManyVendorInput = {
   rfqId: string
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
 }
 
 export type RfqVendorUpdateWithoutVendorInput = {
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rfq?: Prisma.RfqUpdateOneRequiredWithoutInvitedVendorsNestedInput
 }
@@ -518,6 +576,8 @@ export type RfqVendorUncheckedUpdateWithoutVendorInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -525,6 +585,8 @@ export type RfqVendorUncheckedUpdateManyWithoutVendorInput = {
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -532,12 +594,16 @@ export type RfqVendorCreateManyRfqInput = {
   vendorId: string
   invitedAt?: Date | string
   inviteEmailSentAt?: Date | string | null
+  closingReminderClaimedAt?: Date | string | null
+  closingReminderSentAt?: Date | string | null
   firstViewedAt?: Date | string | null
 }
 
 export type RfqVendorUpdateWithoutRfqInput = {
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   vendor?: Prisma.VendorUpdateOneRequiredWithoutRfqInvitationsNestedInput
 }
@@ -546,6 +612,8 @@ export type RfqVendorUncheckedUpdateWithoutRfqInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -553,6 +621,8 @@ export type RfqVendorUncheckedUpdateManyWithoutRfqInput = {
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
   invitedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   inviteEmailSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  closingReminderSentAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   firstViewedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
@@ -563,6 +633,8 @@ export type RfqVendorSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   vendorId?: boolean
   invitedAt?: boolean
   inviteEmailSentAt?: boolean
+  closingReminderClaimedAt?: boolean
+  closingReminderSentAt?: boolean
   firstViewedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -573,6 +645,8 @@ export type RfqVendorSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   vendorId?: boolean
   invitedAt?: boolean
   inviteEmailSentAt?: boolean
+  closingReminderClaimedAt?: boolean
+  closingReminderSentAt?: boolean
   firstViewedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -583,6 +657,8 @@ export type RfqVendorSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   vendorId?: boolean
   invitedAt?: boolean
   inviteEmailSentAt?: boolean
+  closingReminderClaimedAt?: boolean
+  closingReminderSentAt?: boolean
   firstViewedAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -593,10 +669,12 @@ export type RfqVendorSelectScalar = {
   vendorId?: boolean
   invitedAt?: boolean
   inviteEmailSentAt?: boolean
+  closingReminderClaimedAt?: boolean
+  closingReminderSentAt?: boolean
   firstViewedAt?: boolean
 }
 
-export type RfqVendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"rfqId" | "vendorId" | "invitedAt" | "inviteEmailSentAt" | "firstViewedAt", ExtArgs["result"]["rfqVendor"]>
+export type RfqVendorOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"rfqId" | "vendorId" | "invitedAt" | "inviteEmailSentAt" | "closingReminderClaimedAt" | "closingReminderSentAt" | "firstViewedAt", ExtArgs["result"]["rfqVendor"]>
 export type RfqVendorInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
@@ -621,6 +699,14 @@ export type $RfqVendorPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     vendorId: string
     invitedAt: Date
     inviteEmailSentAt: Date | null
+    /**
+     * Soft-claim while SMTP is in flight; cleared on failure or reclaim TTL.
+     */
+    closingReminderClaimedAt: Date | null
+    /**
+     * Set only after a successful send (or permanent skip — no address).
+     */
+    closingReminderSentAt: Date | null
     firstViewedAt: Date | null
   }, ExtArgs["result"]["rfqVendor"]>
   composites: {}
@@ -1051,6 +1137,8 @@ export interface RfqVendorFieldRefs {
   readonly vendorId: Prisma.FieldRef<"RfqVendor", 'String'>
   readonly invitedAt: Prisma.FieldRef<"RfqVendor", 'DateTime'>
   readonly inviteEmailSentAt: Prisma.FieldRef<"RfqVendor", 'DateTime'>
+  readonly closingReminderClaimedAt: Prisma.FieldRef<"RfqVendor", 'DateTime'>
+  readonly closingReminderSentAt: Prisma.FieldRef<"RfqVendor", 'DateTime'>
   readonly firstViewedAt: Prisma.FieldRef<"RfqVendor", 'DateTime'>
 }
     

@@ -65,6 +65,7 @@ export const AUDIT = {
   MFA_VERIFY_SUCCESS: "User.MfaVerifySuccess",
   MFA_VERIFY_FAILED: "User.MfaVerifyFailed",
   MFA_POLICY_UPDATED: "User.MfaPolicyUpdated",
+  PLATFORM_OPERATOR_CREATED: "User.PlatformOperatorCreated",
 
   // ── RFQ ───────────────────────────────────────────────────────────────────
   RFQ_CREATED: "Rfq.Created",
@@ -127,6 +128,17 @@ export const AUDIT = {
   VENDOR_INVITED: "Vendor.Invited",
 
   PLATFORM_CONFIG_UPDATED: "PlatformConfig.Updated",
+
+  // ── Platform / plans / orgs ─────────────────────────────────────────────────
+  PLAN_CREATED: "Plan.Created",
+  PLAN_UPDATED: "Plan.Updated",
+  PLAN_ASSIGNED: "Plan.Assigned",
+  ORG_CREATED: "Organization.Created",
+  ORG_UPDATED: "Organization.Updated",
+  ORG_SUSPENDED: "Organization.Suspended",
+  ORG_ACTIVATED: "Organization.Activated",
+  ORG_SOFT_DELETED: "Organization.SoftDeleted",
+  ORG_RESTORED: "Organization.Restored",
 
   BUDGET_CREATED: "Budget.Created",
   BUDGET_UPDATED: "Budget.Updated",

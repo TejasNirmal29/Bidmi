@@ -17,6 +17,7 @@ import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { priceRevisionRepository } from "@/modules/price-revision/repository.mts";
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
 import { checksumForUploadUrl } from "@/utils/fileChecksum.mts";
+import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
 import { vendorCanAccessRfq, sanitizeQuotationForBuyer } from "@/modules/shared/lib/rfq-visibility.mts";
 import { quotationRepository } from "./repository.mts";
 import {
@@ -40,12 +41,14 @@ import type {
 } from "./dto.mts";
 
 async function notifyBuyersOfQuotation(
+  organizationId: string,
   rfqId: string,
   rfqCode: string,
   vendorName: string,
   revised: boolean,
 ) {
-  const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+  const buyerUserIds =
+    await userRepository.findProcurementBuyerUserIds(organizationId);
   notifyFire(buyerUserIds, {
     title: revised ? "Quotation Revised" : "Quotation Submitted",
     bodyText: `${vendorName} ${revised ? "revised" : "submitted"} a quote on ${rfqCode}`,
@@ -175,7 +178,7 @@ class QuotationService {
       rfq,
     );
 
-    const isInvited = vendorCanAccessRfq(rfq, vendorId);
+    const isInvited = vendorCanAccessRfq(rfq, vendorId, actor.organizationId);
     if (!isInvited)
       throw new AppError("Forbidden: you are not invited to this RFQ", 403);
 
@@ -307,6 +310,7 @@ class QuotationService {
         }
 
         void notifyBuyersOfQuotation(
+          rfq.organizationId,
           rfqId,
           rfq.rfqCode,
           actor.name,
@@ -373,9 +377,13 @@ class QuotationService {
         await priceRevisionRepository.markCompleted(pendingRevision.id);
       }
 
-      void notifyBuyersOfQuotation(rfqId, rfq.rfqCode, actor.name, !firstSubmit).catch(
-        () => {},
-      );
+      void notifyBuyersOfQuotation(
+        rfq.organizationId,
+        rfqId,
+        rfq.rfqCode,
+        actor.name,
+        !firstSubmit,
+      ).catch(() => {});
 
       void bidRankingService.refreshLiveRanks(rfqId, actor);
     } else {
@@ -421,7 +429,9 @@ class QuotationService {
 
     const updated = await quotationRepository.withdraw(q.id);
 
-    const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+    const buyerUserIds = await userRepository.findProcurementBuyerUserIds(
+      rfq.organizationId,
+    );
     const vendorName =
       rfq.invitedVendors.find((iv) => iv.vendorId === vendorId)?.vendor
         ?.tradingName ?? "A vendor";
@@ -512,6 +522,7 @@ class QuotationService {
       rfq.documentRequirements ?? [],
     );
 
+    assertUploaderOwnedFile(dto.fileUrl, actor.sub);
     const checksum = await checksumForUploadUrl(dto.fileUrl);
 
     const created = await quotationRepository.addDocument(q.id, {
@@ -608,6 +619,7 @@ class QuotationService {
       submissionAccess === "price_revision",
     );
 
+    assertUploaderOwnedFile(dto.fileUrl, actor.sub);
     const checksum = await checksumForUploadUrl(dto.fileUrl);
     const isTechnical = resolveIsTechnicalForDocumentType(
       doc.documentType,

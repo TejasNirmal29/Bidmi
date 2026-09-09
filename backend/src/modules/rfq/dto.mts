@@ -2,7 +2,7 @@ import { z } from "zod";
 import { RfqStatus } from "@prisma/client";
 import { fileUrlSchemaMessage, isAllowedFileUrl } from "@/utils/fileUrl.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const fileUrlField = () =>
   z.string().min(1).max(1000).refine(isAllowedFileUrl, { message: fileUrlSchemaMessage });
 const positiveDecimal = (label: string) =>
@@ -102,7 +102,7 @@ export const CreateRfqDto = z
       .enum(["OPEN", "SPECIFIC", "CATEGORY", "SEALED"])
       .default("SPECIFIC"),
 
-    invitedVendorIds: z.array(cuidField("vendorId")).default([]),
+    invitedVendorIds: z.array(uuidField("vendorId")).default([]),
 
     budgetAmount: z.coerce.number().min(0).max(1_000_000_000_000),
 
@@ -248,7 +248,7 @@ export const UpdateRfqDto = z
     vendorSelectionMode: z
       .enum(["OPEN", "SPECIFIC", "CATEGORY", "SEALED"])
       .optional(),
-    invitedVendorIds: z.array(cuidField("vendorId")).optional(),
+    invitedVendorIds: z.array(uuidField("vendorId")).optional(),
     budgetAmount: z.coerce.number().min(0).max(1_000_000_000_000).optional(),
     timerDurationValue: z.number().int().positive().optional(),
     timerDurationUnit: z.enum(["MINUTES", "HOURS", "DAYS"]).optional(),
@@ -369,7 +369,7 @@ export const ReopenRfqDto = z.object({
 export type ReopenRfqDtoType = z.infer<typeof ReopenRfqDto>;
 
 export const AwardRfqDto = z.object({
-  vendorId: cuidField("vendorId"),
+  vendorId: uuidField("vendorId"),
   awardNotes: z.string().max(1000).trim().optional(),
 });
 export type AwardRfqDtoType = z.infer<typeof AwardRfqDto>;
@@ -379,7 +379,7 @@ export const CancelRfqDto = z.object({
 });
 export type CancelRfqDtoType = z.infer<typeof CancelRfqDto>;
 
-export const InviteVendorDto = z.object({ vendorId: cuidField("vendorId") });
+export const InviteVendorDto = z.object({ vendorId: uuidField("vendorId") });
 export type InviteVendorDtoType = z.infer<typeof InviteVendorDto>;
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -27,6 +27,20 @@ write_env_var() {
   printf '%s="%s"\n' "$key" "$val" >> "$OUT"
 }
 
+# RFC 3986 encode for userinfo in postgresql://user:pass@host/db
+urlencode() {
+  local LC_ALL=C
+  local s="${1-}" i c out=""
+  for (( i = 0; i < ${#s}; i++ )); do
+    c="${s:i:1}"
+    case "$c" in
+      [a-zA-Z0-9.~_-]) out+="$c" ;;
+      *) printf -v hex '%%%02X' "'$c"; out+="$hex" ;;
+    esac
+  done
+  printf '%s' "$out"
+}
+
 JWT_EXP="$(sanitize_one_line "${JWT_EXPIRATION:-}" "15m")"
 JWT_REFRESH_EXP="$(sanitize_one_line "${JWT_REFRESH_EXPIRATION:-}" "7d")"
 
@@ -72,13 +86,18 @@ GITHUB_REPOSITORY_OWNER="${OWNER_LOWER:-}"
 ENVEOF
 
 write_env_var "DB_PASSWORD" "${DB_PASSWORD:-}"
-write_env_var "DATABASE_URL" "postgresql://${DB_USER:-bidmi_user}:${DB_PASSWORD:-}@database:5432/${DB_NAME:-bidmi_production}"
+write_env_var "DATABASE_URL" "postgresql://$(urlencode "${DB_USER:-bidmi_user}"):$(urlencode "${DB_PASSWORD:-}")@database:5432/${DB_NAME:-bidmi_production}"
 write_env_var "JWT_SECRET" "${JWT_SECRET:-}"
 write_env_var "JWT_REFRESH_SECRET" "${JWT_REFRESH_SECRET:-}"
 write_env_var "JWT_RESET_SECRET" "${JWT_RESET_SECRET:-}"
+write_env_var "JWT_MFA_PENDING_SECRET" "${JWT_MFA_PENDING_SECRET:-}"
 write_env_var "MFA_ENCRYPTION_KEY" "${MFA_ENCRYPTION_KEY:-}"
 write_env_var "BACKUP_ENCRYPTION_KEY" "${BACKUP_ENCRYPTION_KEY:-}"
+write_env_var "BACKUP_OFFSITE_REMOTE" "${BACKUP_OFFSITE_REMOTE:-}"
+write_env_var "RCLONE_CONFIG_B64" "${RCLONE_CONFIG_B64:-}"
 write_env_var "SMTP_PASS" "${SMTP_PASS:-}"
+write_env_var "SENTRY_DSN" "${SENTRY_DSN:-}"
+write_env_var "SENTRY_TRACES_SAMPLE_RATE" "${SENTRY_TRACES_SAMPLE_RATE:-0}"
 write_env_var "BIDDING_TIMER_CRON" "${BIDDING_TIMER_CRON:-*/5 * * * *}"
 write_env_var "BACKUP_SCHEDULE" "${BACKUP_SCHEDULE:-0 2 * * *}"
 

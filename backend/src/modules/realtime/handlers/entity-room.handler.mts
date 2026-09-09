@@ -1,5 +1,6 @@
 import type { Socket } from "socket.io";
 import { z } from "zod";
+import { runWithOrganization } from "@/lib/orgAls.mts";
 import { realtimeLogger } from "@/lib/realtime-logger.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { vendorCanAccessRfq } from "@/modules/shared/lib/rfq-visibility.mts";
@@ -35,32 +36,43 @@ export function registerEntityRoomHandlers(socket: RealtimeSocket): void {
     const user = socket.data.user;
 
     try {
-      const rfq = await rfqRepository.findById(rfqId);
-      if (!rfq) {
-        ack?.({ ok: false, error: "RFQ not found" });
-        return;
-      }
+      await runWithOrganization(user.organizationId ?? null, async () => {
+        const rfq = await rfqRepository.findById(rfqId);
+        if (!rfq) {
+          ack?.({ ok: false, error: "RFQ not found" });
+          return;
+        }
 
-      if (user.actorType === "VENDOR") {
-        if (!user.vendorId || !vendorCanAccessRfq(rfq, user.vendorId)) {
+        if (user.actorType === "VENDOR") {
+          if (
+            !user.vendorId ||
+            !vendorCanAccessRfq(rfq, user.vendorId, user.organizationId)
+          ) {
+            ack?.({ ok: false, error: "Forbidden" });
+            return;
+          }
+        } else if (user.actorType === "BUYER") {
+          if (
+            !user.organizationId ||
+            rfq.organizationId !== user.organizationId
+          ) {
+            ack?.({ ok: false, error: "Forbidden" });
+            return;
+          }
+        } else {
           ack?.({ ok: false, error: "Forbidden" });
           return;
         }
-      } else if (user.actorType === "BUYER") {
-        // Buyers may join RFQ rooms for org procurement visibility.
-      } else {
-        ack?.({ ok: false, error: "Forbidden" });
-        return;
-      }
 
-      await socket.join(rfqRoom(rfqId));
-      socket.data.joinedRfqIds.add(rfqId);
-      realtimeLogger.info("Joined RFQ room", {
-        userId: user.sub,
-        rfqId,
-        socketId: socket.id,
+        await socket.join(rfqRoom(rfqId));
+        socket.data.joinedRfqIds.add(rfqId);
+        realtimeLogger.info("Joined RFQ room", {
+          userId: user.sub,
+          rfqId,
+          socketId: socket.id,
+        });
+        ack?.({ ok: true });
       });
-      ack?.({ ok: true });
     } catch (err) {
       realtimeLogger.error("RFQ room join failed", {
         userId: user.sub,

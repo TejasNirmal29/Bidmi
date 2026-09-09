@@ -19,6 +19,8 @@ import { platformConfigRepository } from "@/modules/shared/repositories/platform
 import { rfqRealtimeFire } from "@/modules/shared/lib/realtime-events.mts";
 import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 import { prisma } from "@/lib/prisma.mts";
+import { hasFeature } from "@/lib/planLimits.mts";
+import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
@@ -48,6 +50,8 @@ import type {
   IssuePurchaseOrderDtoType,
   RejectPurchaseOrderDtoType,
   AmendPurchaseOrderDtoType,
+  ListPurchaseOrdersQueryDtoType,
+  ListVendorPurchaseOrdersQueryDtoType,
 } from "./dto.mts";
 import {
   missingPoInformation,
@@ -70,12 +74,10 @@ import {
 } from "@/modules/budget/ledger-actions.mts";
 import { resolveBudgetLineForPo } from "@/modules/budget/ledger.mts";
 
+import { resolvePortalOrigin } from "@/lib/portalUrl.mts";
+
 function portalOrigin(): string {
-  return (
-    process.env.VENDOR_PORTAL_URL?.replace(/\/vendor\/?$/, "") ??
-    process.env.FRONTEND_URL ??
-    "http://localhost:5173"
-  );
+  return resolvePortalOrigin();
 }
 
 function formatAmount(amount: number, currency = "INR"): string {
@@ -458,9 +460,12 @@ class PurchaseOrderService {
     return decoratePo(saved, actor, config);
   }
 
-  async listBuyerPurchaseOrders(actor: JWTPayload, origin?: "LIVE" | "LEGACY") {
+  async listBuyerPurchaseOrders(
+    actor: JWTPayload,
+    query: ListPurchaseOrdersQueryDtoType,
+  ) {
     assertBuyer(actor);
-    return purchaseOrderRepository.findAllForBuyer(origin);
+    return purchaseOrderRepository.findAllForBuyer(query);
   }
 
   async getPurchaseOrder(id: string, actor: JWTPayload) {
@@ -706,16 +711,19 @@ class PurchaseOrderService {
       );
     }
 
-    const needsApproval = approvalRequiredForAmount(
-      Number(ready.netPayableAmount),
-      config,
-    );
+    const workflowOn = actor.organizationId
+      ? await hasFeature(actor.organizationId, "approvalWorkflow")
+      : false;
+    const needsApproval =
+      workflowOn &&
+      approvalRequiredForAmount(Number(ready.netPayableAmount), config);
     const nextStatus = needsApproval ? "PENDING_APPROVAL" : "APPROVED";
     const updated = await purchaseOrderRepository.updateStatus(
       id,
       {
         status: nextStatus,
         submittedAt: new Date(),
+        submittedByUserId: actor.sub,
         approvedAt: needsApproval ? null : new Date(),
         approvedByUserId: needsApproval ? null : actor.sub,
         rejectionReason: null,
@@ -754,6 +762,18 @@ class PurchaseOrderService {
     if (!po) throw new AppError("Purchase order not found", 404);
     if (po.status !== "PENDING_APPROVAL") {
       throw new AppError("Only POs pending approval can be approved", 400);
+    }
+    if (!po.submittedByUserId) {
+      throw new AppError(
+        "This purchase order has no recorded submitter. Reject it and have it submitted again before approval.",
+        400,
+      );
+    }
+    if (po.submittedByUserId === actor.sub) {
+      throw new AppError(
+        "A different procurement admin must approve this purchase order",
+        403,
+      );
     }
     const missing = missingPoInformation(po);
     if (missing.length) {
@@ -814,6 +834,7 @@ class PurchaseOrderService {
       {
         status: "DRAFT",
         submittedAt: null,
+        submittedByUserId: null,
         approvedAt: null,
         approvedByUserId: null,
         rejectionReason: dto.reason,
@@ -1039,10 +1060,20 @@ class PurchaseOrderService {
         const cc = po.vendor.secondaryEmail
           ? [po.vendor.secondaryEmail]
           : undefined;
+        let organizationName: string | undefined;
+        if (po.organizationId) {
+          const { prismaUnscoped } = await import("@/lib/prisma.mts");
+          const org = await prismaUnscoped.organization.findUnique({
+            where: { id: po.organizationId },
+            select: { name: true },
+          });
+          organizationName = org?.name;
+        }
         await MailService.sendPurchaseOrderIssuedEmail({
           to,
           cc,
           vendorName: po.vendor.tradingName ?? "Vendor",
+          organizationName,
           poCode: po.poCode,
           rfqCode: po.rfq?.rfqCode ?? "",
           rfqTitle: po.rfq?.title ?? "",
@@ -1250,7 +1281,9 @@ class PurchaseOrderService {
       throw new AppError("This purchase order was already acknowledged", 409);
     }
 
-    const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+    const buyerUserIds = await userRepository.findProcurementBuyerUserIds(
+      po.organizationId,
+    );
     notifyFire(buyerUserIds, {
       title: "Purchase order acknowledged",
       bodyText: `Vendor acknowledged purchase order ${po.poCode}`,
@@ -1352,6 +1385,7 @@ class PurchaseOrderService {
 
     const sendToVendor = dto.sendToVendor ?? defaultSendToVendor(dto.documentType);
 
+    assertUploaderOwnedFile(dto.fileUrl, actor.sub);
     return purchaseOrderRepository.addDocument(id, {
       ...dto,
       sendToVendor,
@@ -1401,9 +1435,12 @@ class PurchaseOrderService {
     return { id: documentId };
   }
 
-  async listMyPurchaseOrders(actor: JWTPayload) {
+  async listMyPurchaseOrders(
+    actor: JWTPayload,
+    query: ListVendorPurchaseOrdersQueryDtoType,
+  ) {
     assertVendor(actor);
-    return purchaseOrderRepository.findByVendor(actor.vendorId!);
+    return purchaseOrderRepository.findByVendor(actor.vendorId!, query);
   }
 }
 

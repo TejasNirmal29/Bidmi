@@ -1,6 +1,26 @@
 // ─── Actor Types ──────────────────────────────────────────────────────────────
 
-export type ActorType = "BUYER" | "VENDOR";
+export type ActorType = "BUYER" | "VENDOR" | "PLATFORM";
+
+export interface PlanFeatures {
+  vendorPortal: boolean;
+  rfq: boolean;
+  bidSubmission: boolean;
+  negotiations: boolean;
+  budget: boolean;
+  purchaseOrders: boolean;
+  approvalWorkflow: boolean;
+  advancedAnalytics: boolean;
+  /** Reserved — not enforced by API gates yet; branding still available to all plans. */
+  emailNotifications: boolean;
+  reminders: boolean;
+  auditLogs: boolean;
+  /** Reserved — buyerPermission already enforces staff vs viewer. */
+  rbac: boolean;
+  mfa: boolean;
+  /** Reserved — org branding endpoints are not gated on this flag. */
+  whiteLabel: boolean;
+}
 
 // ─── JWT Payload ──────────────────────────────────────────────────────────────
 
@@ -16,6 +36,9 @@ export interface JWTPayload {
   isSystemAdmin: boolean;
   superAdminLevel?: string | null;
   sessionId: string;
+  organizationId: string | null;
+  planCode: string | null;
+  features: PlanFeatures | null;
 }
 
 export interface RefreshTokenPayload {
@@ -29,6 +52,8 @@ export interface PasswordResetTokenPayload {
   email: string;
   type: "password_reset";
   actorType: ActorType;
+  tokenVersion: number;
+  jti?: string;
 }
 
 export interface MfaPendingTokenPayload {
@@ -77,6 +102,6 @@ export interface VendorMeResponse {
     vendorCode: string;
     tradingName: string;
     status: string;
-    supplyCategory: string;
+    supplyCategories: string[];
   } | null;
 }

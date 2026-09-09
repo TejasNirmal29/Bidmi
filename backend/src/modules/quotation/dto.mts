@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fileUrlSchemaMessage, isAllowedFileUrl } from "@/utils/fileUrl.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const fileUrlField = () =>
   z
     .string()
@@ -23,7 +23,7 @@ export type {
 } from "@/modules/shared/dto/params.dto.mts";
 
 const QuotationLineInputDto = z.object({
-  rfqLineItemId: cuidField("rfqLineItemId"),
+  rfqLineItemId: uuidField("rfqLineItemId"),
   quantity: z.number().positive().optional(),
   unitPrice: z.number().nonnegative(),
   gstPercent: z.number().min(0).max(100).optional(),

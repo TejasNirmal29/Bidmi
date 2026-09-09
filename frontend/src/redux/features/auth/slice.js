@@ -66,6 +66,17 @@ export const vendorLogin = createAsyncThunk(
   },
 );
 
+export const platformLogin = createAsyncThunk(
+  ACTIONS.PLATFORM_LOGIN,
+  async (payload, { rejectWithValue }) => {
+    try {
+      return await Services.platformLogin(payload);
+    } catch (error) {
+      return rejectWithValue(error);
+    }
+  },
+);
+
 export const forgotPassword = createAsyncThunk(
   ACTIONS.FORGOT_PASSWORD,
   async (payload, { rejectWithValue }) => {
@@ -112,9 +123,32 @@ export const changePassword = createAsyncThunk(
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function decodeJwtPayload(token) {
+  try {
+    const part = token?.split(".")?.[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+    return JSON.parse(atob(padded));
+  } catch {
+    return null;
+  }
+}
+
+function withPlanClaimsFromToken(user, accessToken) {
+  const claims = decodeJwtPayload(accessToken);
+  if (!claims) return user;
+  return {
+    ...user,
+    organizationId: claims.organizationId ?? user?.organizationId ?? null,
+    planCode: claims.planCode ?? user?.planCode ?? null,
+    features: claims.features ?? user?.features ?? null,
+  };
+}
+
 /**
- * Shared fulfilled handler for both buyer and vendor login.
- * Keeps the two cases in sync without duplicating logic.
+ * Shared fulfilled handler for buyer / vendor / platform login.
+ * Keeps the cases in sync without duplicating logic.
  */
 function applyLoginSuccess(state, action) {
   const payload = action.payload.data;
@@ -133,7 +167,7 @@ function applyLoginSuccess(state, action) {
   const { user, tokens } = payload;
   state.loading = false;
   state.error = null;
-  state.user = user;
+  state.user = withPlanClaimsFromToken(user, tokens.accessToken);
   state.accessToken = tokens.accessToken;
   state.refreshToken = tokens.refreshToken;
   state.mfaPending = null;
@@ -182,13 +216,16 @@ const authSlice = createSlice({
       const { accessToken, refreshToken: newRefreshToken } = action.payload;
       state.accessToken = accessToken;
       state.refreshToken = newRefreshToken;
+      if (state.user) {
+        state.user = withPlanClaimsFromToken(state.user, accessToken);
+      }
     },
 
     mfaLoginComplete: (state, action) => {
       const { user, tokens } = action.payload;
       state.loading = false;
       state.error = null;
-      state.user = user;
+      state.user = withPlanClaimsFromToken(user, tokens.accessToken);
       state.accessToken = tokens.accessToken;
       state.refreshToken = tokens.refreshToken;
       state.mfaPending = null;
@@ -216,6 +253,18 @@ const authSlice = createSlice({
       })
       .addCase(vendorLogin.fulfilled, applyLoginSuccess)
       .addCase(vendorLogin.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      });
+
+    // ── Platform Login ──────────────────────────────────────────────────────
+    builder
+      .addCase(platformLogin.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(platformLogin.fulfilled, applyLoginSuccess)
+      .addCase(platformLogin.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       });
@@ -260,6 +309,7 @@ const authSlice = createSlice({
           action.payload.data;
         state.accessToken = accessToken;
         state.refreshToken = newRefreshToken;
+        state.user = withPlanClaimsFromToken(state.user, accessToken);
       })
       .addCase(refreshToken.rejected, (state) => {
         // Treat a failed explicit refresh the same as logout.

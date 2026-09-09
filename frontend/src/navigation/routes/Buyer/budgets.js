@@ -8,6 +8,7 @@ const buyerBudgetRoutes = [
     component: lazy(() => import("@views/Buyer/BudgetForm")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "budget",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -15,6 +16,7 @@ const buyerBudgetRoutes = [
     component: lazy(() => import("@views/Buyer/BudgetForm")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "budget",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -22,6 +24,7 @@ const buyerBudgetRoutes = [
     component: lazy(() => import("@views/Buyer/BudgetDetail")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "budget",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -29,6 +32,7 @@ const buyerBudgetRoutes = [
     component: lazy(() => import("@views/Buyer/Budgets")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "budget",
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

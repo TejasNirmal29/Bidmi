@@ -29,7 +29,7 @@ export function initRealtimeServer(
     SocketData
   >(httpServer, {
     cors: {
-      origin: corsOrigin ?? true,
+      origin: corsOrigin,
       credentials: true,
     },
     transports: ["websocket", "polling"],
@@ -64,7 +64,7 @@ export function initRealtimeServer(
   socketEmitterService.init(io);
 
   realtimeLogger.info("Socket.IO server initialized", {
-    corsOrigin: corsOrigin ?? "dynamic",
+    corsOrigin,
   });
 
   return io;

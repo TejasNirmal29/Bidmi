@@ -38,6 +38,7 @@ export type DepartmentBudgetSumAggregateOutputType = {
 
 export type DepartmentBudgetMinAggregateOutputType = {
   id: string | null
+  organizationId: string | null
   department: string | null
   year: number | null
   month: number | null
@@ -50,6 +51,7 @@ export type DepartmentBudgetMinAggregateOutputType = {
 
 export type DepartmentBudgetMaxAggregateOutputType = {
   id: string | null
+  organizationId: string | null
   department: string | null
   year: number | null
   month: number | null
@@ -62,6 +64,7 @@ export type DepartmentBudgetMaxAggregateOutputType = {
 
 export type DepartmentBudgetCountAggregateOutputType = {
   id: number
+  organizationId: number
   department: number
   year: number
   month: number
@@ -86,6 +89,7 @@ export type DepartmentBudgetSumAggregateInputType = {
 
 export type DepartmentBudgetMinAggregateInputType = {
   id?: true
+  organizationId?: true
   department?: true
   year?: true
   month?: true
@@ -98,6 +102,7 @@ export type DepartmentBudgetMinAggregateInputType = {
 
 export type DepartmentBudgetMaxAggregateInputType = {
   id?: true
+  organizationId?: true
   department?: true
   year?: true
   month?: true
@@ -110,6 +115,7 @@ export type DepartmentBudgetMaxAggregateInputType = {
 
 export type DepartmentBudgetCountAggregateInputType = {
   id?: true
+  organizationId?: true
   department?: true
   year?: true
   month?: true
@@ -209,6 +215,7 @@ export type DepartmentBudgetGroupByArgs<ExtArgs extends runtime.Types.Extensions
 
 export type DepartmentBudgetGroupByOutputType = {
   id: string
+  organizationId: string
   department: string
   year: number
   month: number
@@ -244,6 +251,7 @@ export type DepartmentBudgetWhereInput = {
   OR?: Prisma.DepartmentBudgetWhereInput[]
   NOT?: Prisma.DepartmentBudgetWhereInput | Prisma.DepartmentBudgetWhereInput[]
   id?: Prisma.StringFilter<"DepartmentBudget"> | string
+  organizationId?: Prisma.StringFilter<"DepartmentBudget"> | string
   department?: Prisma.StringFilter<"DepartmentBudget"> | string
   year?: Prisma.IntFilter<"DepartmentBudget"> | number
   month?: Prisma.IntFilter<"DepartmentBudget"> | number
@@ -252,11 +260,14 @@ export type DepartmentBudgetWhereInput = {
   createdById?: Prisma.StringNullableFilter<"DepartmentBudget"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DepartmentBudget"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DepartmentBudget"> | Date | string
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
+  createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   lines?: Prisma.DepartmentBudgetLineListRelationFilter
 }
 
 export type DepartmentBudgetOrderByWithRelationInput = {
   id?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   department?: Prisma.SortOrder
   year?: Prisma.SortOrder
   month?: Prisma.SortOrder
@@ -265,15 +276,18 @@ export type DepartmentBudgetOrderByWithRelationInput = {
   createdById?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organization?: Prisma.OrganizationOrderByWithRelationInput
+  createdBy?: Prisma.UserOrderByWithRelationInput
   lines?: Prisma.DepartmentBudgetLineOrderByRelationAggregateInput
 }
 
 export type DepartmentBudgetWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  department_year_month?: Prisma.DepartmentBudgetDepartmentYearMonthCompoundUniqueInput
+  organizationId_department_year_month?: Prisma.DepartmentBudgetOrganizationIdDepartmentYearMonthCompoundUniqueInput
   AND?: Prisma.DepartmentBudgetWhereInput | Prisma.DepartmentBudgetWhereInput[]
   OR?: Prisma.DepartmentBudgetWhereInput[]
   NOT?: Prisma.DepartmentBudgetWhereInput | Prisma.DepartmentBudgetWhereInput[]
+  organizationId?: Prisma.StringFilter<"DepartmentBudget"> | string
   department?: Prisma.StringFilter<"DepartmentBudget"> | string
   year?: Prisma.IntFilter<"DepartmentBudget"> | number
   month?: Prisma.IntFilter<"DepartmentBudget"> | number
@@ -282,11 +296,14 @@ export type DepartmentBudgetWhereUniqueInput = Prisma.AtLeast<{
   createdById?: Prisma.StringNullableFilter<"DepartmentBudget"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DepartmentBudget"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DepartmentBudget"> | Date | string
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
+  createdBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   lines?: Prisma.DepartmentBudgetLineListRelationFilter
-}, "id" | "department_year_month">
+}, "id" | "organizationId_department_year_month">
 
 export type DepartmentBudgetOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   department?: Prisma.SortOrder
   year?: Prisma.SortOrder
   month?: Prisma.SortOrder
@@ -307,6 +324,7 @@ export type DepartmentBudgetScalarWhereWithAggregatesInput = {
   OR?: Prisma.DepartmentBudgetScalarWhereWithAggregatesInput[]
   NOT?: Prisma.DepartmentBudgetScalarWhereWithAggregatesInput | Prisma.DepartmentBudgetScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"DepartmentBudget"> | string
+  organizationId?: Prisma.StringWithAggregatesFilter<"DepartmentBudget"> | string
   department?: Prisma.StringWithAggregatesFilter<"DepartmentBudget"> | string
   year?: Prisma.IntWithAggregatesFilter<"DepartmentBudget"> | number
   month?: Prisma.IntWithAggregatesFilter<"DepartmentBudget"> | number
@@ -324,14 +342,16 @@ export type DepartmentBudgetCreateInput = {
   month?: number
   periodType: $Enums.BudgetPeriodType
   currency?: string
-  createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutDepartmentBudgetsInput
+  createdBy?: Prisma.UserCreateNestedOneWithoutDepartmentBudgetsCreatedInput
   lines?: Prisma.DepartmentBudgetLineCreateNestedManyWithoutBudgetInput
 }
 
 export type DepartmentBudgetUncheckedCreateInput = {
   id?: string
+  organizationId: string
   department: string
   year: number
   month?: number
@@ -350,14 +370,16 @@ export type DepartmentBudgetUpdateInput = {
   month?: Prisma.IntFieldUpdateOperationsInput | number
   periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutDepartmentBudgetsNestedInput
+  createdBy?: Prisma.UserUpdateOneWithoutDepartmentBudgetsCreatedNestedInput
   lines?: Prisma.DepartmentBudgetLineUpdateManyWithoutBudgetNestedInput
 }
 
 export type DepartmentBudgetUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   month?: Prisma.IntFieldUpdateOperationsInput | number
@@ -371,6 +393,7 @@ export type DepartmentBudgetUncheckedUpdateInput = {
 
 export type DepartmentBudgetCreateManyInput = {
   id?: string
+  organizationId: string
   department: string
   year: number
   month?: number
@@ -388,13 +411,13 @@ export type DepartmentBudgetUpdateManyMutationInput = {
   month?: Prisma.IntFieldUpdateOperationsInput | number
   periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
   currency?: Prisma.StringFieldUpdateOperationsInput | string
-  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type DepartmentBudgetUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   month?: Prisma.IntFieldUpdateOperationsInput | number
@@ -405,7 +428,18 @@ export type DepartmentBudgetUncheckedUpdateManyInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type DepartmentBudgetDepartmentYearMonthCompoundUniqueInput = {
+export type DepartmentBudgetListRelationFilter = {
+  every?: Prisma.DepartmentBudgetWhereInput
+  some?: Prisma.DepartmentBudgetWhereInput
+  none?: Prisma.DepartmentBudgetWhereInput
+}
+
+export type DepartmentBudgetOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
+}
+
+export type DepartmentBudgetOrganizationIdDepartmentYearMonthCompoundUniqueInput = {
+  organizationId: string
   department: string
   year: number
   month: number
@@ -413,6 +447,7 @@ export type DepartmentBudgetDepartmentYearMonthCompoundUniqueInput = {
 
 export type DepartmentBudgetCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   department?: Prisma.SortOrder
   year?: Prisma.SortOrder
   month?: Prisma.SortOrder
@@ -430,6 +465,7 @@ export type DepartmentBudgetAvgOrderByAggregateInput = {
 
 export type DepartmentBudgetMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   department?: Prisma.SortOrder
   year?: Prisma.SortOrder
   month?: Prisma.SortOrder
@@ -442,6 +478,7 @@ export type DepartmentBudgetMaxOrderByAggregateInput = {
 
 export type DepartmentBudgetMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   department?: Prisma.SortOrder
   year?: Prisma.SortOrder
   month?: Prisma.SortOrder
@@ -462,6 +499,90 @@ export type DepartmentBudgetScalarRelationFilter = {
   isNot?: Prisma.DepartmentBudgetWhereInput
 }
 
+export type DepartmentBudgetCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput> | Prisma.DepartmentBudgetCreateWithoutOrganizationInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput | Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyOrganizationInputEnvelope
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+}
+
+export type DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput> | Prisma.DepartmentBudgetCreateWithoutOrganizationInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput | Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyOrganizationInputEnvelope
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+}
+
+export type DepartmentBudgetUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput> | Prisma.DepartmentBudgetCreateWithoutOrganizationInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput | Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyOrganizationInputEnvelope
+  set?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  disconnect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  delete?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  update?: Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.DepartmentBudgetUpdateManyWithWhereWithoutOrganizationInput | Prisma.DepartmentBudgetUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.DepartmentBudgetScalarWhereInput | Prisma.DepartmentBudgetScalarWhereInput[]
+}
+
+export type DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput> | Prisma.DepartmentBudgetCreateWithoutOrganizationInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput | Prisma.DepartmentBudgetCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyOrganizationInputEnvelope
+  set?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  disconnect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  delete?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  update?: Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.DepartmentBudgetUpdateManyWithWhereWithoutOrganizationInput | Prisma.DepartmentBudgetUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.DepartmentBudgetScalarWhereInput | Prisma.DepartmentBudgetScalarWhereInput[]
+}
+
+export type DepartmentBudgetCreateNestedManyWithoutCreatedByInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput> | Prisma.DepartmentBudgetCreateWithoutCreatedByInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput | Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyCreatedByInputEnvelope
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+}
+
+export type DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput> | Prisma.DepartmentBudgetCreateWithoutCreatedByInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput | Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyCreatedByInputEnvelope
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+}
+
+export type DepartmentBudgetUpdateManyWithoutCreatedByNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput> | Prisma.DepartmentBudgetCreateWithoutCreatedByInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput | Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput[]
+  upsert?: Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutCreatedByInput | Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutCreatedByInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyCreatedByInputEnvelope
+  set?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  disconnect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  delete?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  update?: Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutCreatedByInput[]
+  updateMany?: Prisma.DepartmentBudgetUpdateManyWithWhereWithoutCreatedByInput | Prisma.DepartmentBudgetUpdateManyWithWhereWithoutCreatedByInput[]
+  deleteMany?: Prisma.DepartmentBudgetScalarWhereInput | Prisma.DepartmentBudgetScalarWhereInput[]
+}
+
+export type DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput> | Prisma.DepartmentBudgetCreateWithoutCreatedByInput[] | Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput[]
+  connectOrCreate?: Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput | Prisma.DepartmentBudgetCreateOrConnectWithoutCreatedByInput[]
+  upsert?: Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutCreatedByInput | Prisma.DepartmentBudgetUpsertWithWhereUniqueWithoutCreatedByInput[]
+  createMany?: Prisma.DepartmentBudgetCreateManyCreatedByInputEnvelope
+  set?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  disconnect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  delete?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  connect?: Prisma.DepartmentBudgetWhereUniqueInput | Prisma.DepartmentBudgetWhereUniqueInput[]
+  update?: Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutCreatedByInput | Prisma.DepartmentBudgetUpdateWithWhereUniqueWithoutCreatedByInput[]
+  updateMany?: Prisma.DepartmentBudgetUpdateManyWithWhereWithoutCreatedByInput | Prisma.DepartmentBudgetUpdateManyWithWhereWithoutCreatedByInput[]
+  deleteMany?: Prisma.DepartmentBudgetScalarWhereInput | Prisma.DepartmentBudgetScalarWhereInput[]
+}
+
 export type EnumBudgetPeriodTypeFieldUpdateOperationsInput = {
   set?: $Enums.BudgetPeriodType
 }
@@ -480,7 +601,20 @@ export type DepartmentBudgetUpdateOneRequiredWithoutLinesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentBudgetUpdateToOneWithWhereWithoutLinesInput, Prisma.DepartmentBudgetUpdateWithoutLinesInput>, Prisma.DepartmentBudgetUncheckedUpdateWithoutLinesInput>
 }
 
-export type DepartmentBudgetCreateWithoutLinesInput = {
+export type DepartmentBudgetCreateWithoutOrganizationInput = {
+  id?: string
+  department: string
+  year: number
+  month?: number
+  periodType: $Enums.BudgetPeriodType
+  currency?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  createdBy?: Prisma.UserCreateNestedOneWithoutDepartmentBudgetsCreatedInput
+  lines?: Prisma.DepartmentBudgetLineCreateNestedManyWithoutBudgetInput
+}
+
+export type DepartmentBudgetUncheckedCreateWithoutOrganizationInput = {
   id?: string
   department: string
   year: number
@@ -490,10 +624,119 @@ export type DepartmentBudgetCreateWithoutLinesInput = {
   createdById?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  lines?: Prisma.DepartmentBudgetLineUncheckedCreateNestedManyWithoutBudgetInput
+}
+
+export type DepartmentBudgetCreateOrConnectWithoutOrganizationInput = {
+  where: Prisma.DepartmentBudgetWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput>
+}
+
+export type DepartmentBudgetCreateManyOrganizationInputEnvelope = {
+  data: Prisma.DepartmentBudgetCreateManyOrganizationInput | Prisma.DepartmentBudgetCreateManyOrganizationInput[]
+  skipDuplicates?: boolean
+}
+
+export type DepartmentBudgetUpsertWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.DepartmentBudgetWhereUniqueInput
+  update: Prisma.XOR<Prisma.DepartmentBudgetUpdateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedUpdateWithoutOrganizationInput>
+  create: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedCreateWithoutOrganizationInput>
+}
+
+export type DepartmentBudgetUpdateWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.DepartmentBudgetWhereUniqueInput
+  data: Prisma.XOR<Prisma.DepartmentBudgetUpdateWithoutOrganizationInput, Prisma.DepartmentBudgetUncheckedUpdateWithoutOrganizationInput>
+}
+
+export type DepartmentBudgetUpdateManyWithWhereWithoutOrganizationInput = {
+  where: Prisma.DepartmentBudgetScalarWhereInput
+  data: Prisma.XOR<Prisma.DepartmentBudgetUpdateManyMutationInput, Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationInput>
+}
+
+export type DepartmentBudgetScalarWhereInput = {
+  AND?: Prisma.DepartmentBudgetScalarWhereInput | Prisma.DepartmentBudgetScalarWhereInput[]
+  OR?: Prisma.DepartmentBudgetScalarWhereInput[]
+  NOT?: Prisma.DepartmentBudgetScalarWhereInput | Prisma.DepartmentBudgetScalarWhereInput[]
+  id?: Prisma.StringFilter<"DepartmentBudget"> | string
+  organizationId?: Prisma.StringFilter<"DepartmentBudget"> | string
+  department?: Prisma.StringFilter<"DepartmentBudget"> | string
+  year?: Prisma.IntFilter<"DepartmentBudget"> | number
+  month?: Prisma.IntFilter<"DepartmentBudget"> | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFilter<"DepartmentBudget"> | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFilter<"DepartmentBudget"> | string
+  createdById?: Prisma.StringNullableFilter<"DepartmentBudget"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"DepartmentBudget"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"DepartmentBudget"> | Date | string
+}
+
+export type DepartmentBudgetCreateWithoutCreatedByInput = {
+  id?: string
+  department: string
+  year: number
+  month?: number
+  periodType: $Enums.BudgetPeriodType
+  currency?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutDepartmentBudgetsInput
+  lines?: Prisma.DepartmentBudgetLineCreateNestedManyWithoutBudgetInput
+}
+
+export type DepartmentBudgetUncheckedCreateWithoutCreatedByInput = {
+  id?: string
+  organizationId: string
+  department: string
+  year: number
+  month?: number
+  periodType: $Enums.BudgetPeriodType
+  currency?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  lines?: Prisma.DepartmentBudgetLineUncheckedCreateNestedManyWithoutBudgetInput
+}
+
+export type DepartmentBudgetCreateOrConnectWithoutCreatedByInput = {
+  where: Prisma.DepartmentBudgetWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput>
+}
+
+export type DepartmentBudgetCreateManyCreatedByInputEnvelope = {
+  data: Prisma.DepartmentBudgetCreateManyCreatedByInput | Prisma.DepartmentBudgetCreateManyCreatedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type DepartmentBudgetUpsertWithWhereUniqueWithoutCreatedByInput = {
+  where: Prisma.DepartmentBudgetWhereUniqueInput
+  update: Prisma.XOR<Prisma.DepartmentBudgetUpdateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedUpdateWithoutCreatedByInput>
+  create: Prisma.XOR<Prisma.DepartmentBudgetCreateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedCreateWithoutCreatedByInput>
+}
+
+export type DepartmentBudgetUpdateWithWhereUniqueWithoutCreatedByInput = {
+  where: Prisma.DepartmentBudgetWhereUniqueInput
+  data: Prisma.XOR<Prisma.DepartmentBudgetUpdateWithoutCreatedByInput, Prisma.DepartmentBudgetUncheckedUpdateWithoutCreatedByInput>
+}
+
+export type DepartmentBudgetUpdateManyWithWhereWithoutCreatedByInput = {
+  where: Prisma.DepartmentBudgetScalarWhereInput
+  data: Prisma.XOR<Prisma.DepartmentBudgetUpdateManyMutationInput, Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByInput>
+}
+
+export type DepartmentBudgetCreateWithoutLinesInput = {
+  id?: string
+  department: string
+  year: number
+  month?: number
+  periodType: $Enums.BudgetPeriodType
+  currency?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutDepartmentBudgetsInput
+  createdBy?: Prisma.UserCreateNestedOneWithoutDepartmentBudgetsCreatedInput
 }
 
 export type DepartmentBudgetUncheckedCreateWithoutLinesInput = {
   id?: string
+  organizationId: string
   department: string
   year: number
   month?: number
@@ -527,12 +770,51 @@ export type DepartmentBudgetUpdateWithoutLinesInput = {
   month?: Prisma.IntFieldUpdateOperationsInput | number
   periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
   currency?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutDepartmentBudgetsNestedInput
+  createdBy?: Prisma.UserUpdateOneWithoutDepartmentBudgetsCreatedNestedInput
+}
+
+export type DepartmentBudgetUncheckedUpdateWithoutLinesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  month?: Prisma.IntFieldUpdateOperationsInput | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type DepartmentBudgetUncheckedUpdateWithoutLinesInput = {
+export type DepartmentBudgetCreateManyOrganizationInput = {
+  id?: string
+  department: string
+  year: number
+  month?: number
+  periodType: $Enums.BudgetPeriodType
+  currency?: string
+  createdById?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type DepartmentBudgetUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  month?: Prisma.IntFieldUpdateOperationsInput | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  createdBy?: Prisma.UserUpdateOneWithoutDepartmentBudgetsCreatedNestedInput
+  lines?: Prisma.DepartmentBudgetLineUpdateManyWithoutBudgetNestedInput
+}
+
+export type DepartmentBudgetUncheckedUpdateWithoutOrganizationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   department?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
@@ -540,6 +822,69 @@ export type DepartmentBudgetUncheckedUpdateWithoutLinesInput = {
   periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
   currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lines?: Prisma.DepartmentBudgetLineUncheckedUpdateManyWithoutBudgetNestedInput
+}
+
+export type DepartmentBudgetUncheckedUpdateManyWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  month?: Prisma.IntFieldUpdateOperationsInput | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  createdById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type DepartmentBudgetCreateManyCreatedByInput = {
+  id?: string
+  organizationId: string
+  department: string
+  year: number
+  month?: number
+  periodType: $Enums.BudgetPeriodType
+  currency?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type DepartmentBudgetUpdateWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  month?: Prisma.IntFieldUpdateOperationsInput | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutDepartmentBudgetsNestedInput
+  lines?: Prisma.DepartmentBudgetLineUpdateManyWithoutBudgetNestedInput
+}
+
+export type DepartmentBudgetUncheckedUpdateWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  month?: Prisma.IntFieldUpdateOperationsInput | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  lines?: Prisma.DepartmentBudgetLineUncheckedUpdateManyWithoutBudgetNestedInput
+}
+
+export type DepartmentBudgetUncheckedUpdateManyWithoutCreatedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  month?: Prisma.IntFieldUpdateOperationsInput | number
+  periodType?: Prisma.EnumBudgetPeriodTypeFieldUpdateOperationsInput | $Enums.BudgetPeriodType
+  currency?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -577,6 +922,7 @@ export type DepartmentBudgetCountOutputTypeCountLinesArgs<ExtArgs extends runtim
 
 export type DepartmentBudgetSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  organizationId?: boolean
   department?: boolean
   year?: boolean
   month?: boolean
@@ -585,12 +931,15 @@ export type DepartmentBudgetSelect<ExtArgs extends runtime.Types.Extensions.Inte
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.DepartmentBudget$createdByArgs<ExtArgs>
   lines?: boolean | Prisma.DepartmentBudget$linesArgs<ExtArgs>
   _count?: boolean | Prisma.DepartmentBudgetCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["departmentBudget"]>
 
 export type DepartmentBudgetSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  organizationId?: boolean
   department?: boolean
   year?: boolean
   month?: boolean
@@ -599,10 +948,13 @@ export type DepartmentBudgetSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.DepartmentBudget$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["departmentBudget"]>
 
 export type DepartmentBudgetSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
+  organizationId?: boolean
   department?: boolean
   year?: boolean
   month?: boolean
@@ -611,10 +963,13 @@ export type DepartmentBudgetSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   createdById?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.DepartmentBudget$createdByArgs<ExtArgs>
 }, ExtArgs["result"]["departmentBudget"]>
 
 export type DepartmentBudgetSelectScalar = {
   id?: boolean
+  organizationId?: boolean
   department?: boolean
   year?: boolean
   month?: boolean
@@ -625,21 +980,32 @@ export type DepartmentBudgetSelectScalar = {
   updatedAt?: boolean
 }
 
-export type DepartmentBudgetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "department" | "year" | "month" | "periodType" | "currency" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["departmentBudget"]>
+export type DepartmentBudgetOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "department" | "year" | "month" | "periodType" | "currency" | "createdById" | "createdAt" | "updatedAt", ExtArgs["result"]["departmentBudget"]>
 export type DepartmentBudgetInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.DepartmentBudget$createdByArgs<ExtArgs>
   lines?: boolean | Prisma.DepartmentBudget$linesArgs<ExtArgs>
   _count?: boolean | Prisma.DepartmentBudgetCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type DepartmentBudgetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type DepartmentBudgetIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type DepartmentBudgetIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.DepartmentBudget$createdByArgs<ExtArgs>
+}
+export type DepartmentBudgetIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+  createdBy?: boolean | Prisma.DepartmentBudget$createdByArgs<ExtArgs>
+}
 
 export type $DepartmentBudgetPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "DepartmentBudget"
   objects: {
+    organization: Prisma.$OrganizationPayload<ExtArgs>
+    createdBy: Prisma.$UserPayload<ExtArgs> | null
     lines: Prisma.$DepartmentBudgetLinePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
+    organizationId: string
     department: string
     year: number
     /**
@@ -1045,6 +1411,8 @@ readonly fields: DepartmentBudgetFieldRefs;
  */
 export interface Prisma__DepartmentBudgetClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  createdBy<T extends Prisma.DepartmentBudget$createdByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DepartmentBudget$createdByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   lines<T extends Prisma.DepartmentBudget$linesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DepartmentBudget$linesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentBudgetLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1076,6 +1444,7 @@ export interface Prisma__DepartmentBudgetClient<T, Null = never, ExtArgs extends
  */
 export interface DepartmentBudgetFieldRefs {
   readonly id: Prisma.FieldRef<"DepartmentBudget", 'String'>
+  readonly organizationId: Prisma.FieldRef<"DepartmentBudget", 'String'>
   readonly department: Prisma.FieldRef<"DepartmentBudget", 'String'>
   readonly year: Prisma.FieldRef<"DepartmentBudget", 'Int'>
   readonly month: Prisma.FieldRef<"DepartmentBudget", 'Int'>
@@ -1338,6 +1707,10 @@ export type DepartmentBudgetCreateManyAndReturnArgs<ExtArgs extends runtime.Type
    */
   data: Prisma.DepartmentBudgetCreateManyInput | Prisma.DepartmentBudgetCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentBudgetIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1408,6 +1781,10 @@ export type DepartmentBudgetUpdateManyAndReturnArgs<ExtArgs extends runtime.Type
    * Limit how many DepartmentBudgets to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentBudgetIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1474,6 +1851,25 @@ export type DepartmentBudgetDeleteManyArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many DepartmentBudgets to delete.
    */
   limit?: number
+}
+
+/**
+ * DepartmentBudget.createdBy
+ */
+export type DepartmentBudget$createdByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

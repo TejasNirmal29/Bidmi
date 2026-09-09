@@ -731,7 +731,10 @@ export async function buildQuotationPdfExport(
       { label: "Trading Name", value: quotation.vendor?.tradingName ?? "—" },
       { label: "Vendor Code", value: quotation.vendor?.vendorCode ?? "—" },
       { label: "Email", value: quotation.vendor?.primaryEmail ?? "—" },
-      { label: "Category", value: quotation.vendor?.supplyCategory ?? "—" },
+      {
+        label: "Category",
+        value: (quotation.vendor?.supplyCategories ?? []).join(", ") || "—",
+      },
       { label: "Rating", value: textValue(quotation.vendor?.rating) },
     ],
   );

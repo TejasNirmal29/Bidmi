@@ -119,9 +119,11 @@ function getRefreshToken() {
 //
 // When multiple requests fail simultaneously with 401, only one refresh call
 // is made. The rest are queued here and resolved/rejected once refresh settles.
+// Blob fetches (documents.js) share the same in-flight promise via refreshAccessToken.
 
 let isRefreshing = false;
 let failedQueue = [];
+let refreshInFlight = null;
 
 function processQueue(error, token = null) {
   failedQueue.forEach((p) => (error ? p.reject(error) : p.resolve(token)));
@@ -157,13 +159,59 @@ async function silentRefresh() {
   return accessToken;
 }
 
+/** Shared refresh used by the Axios interceptor and authenticated blob fetches. */
+export async function refreshAccessToken() {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = silentRefresh().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
 // ─── Request interceptor ──────────────────────────────────────────────────────
+
+function normalizeRequestPath(requestUrl) {
+  const raw = String(requestUrl ?? "");
+  try {
+    const parsed = raw.includes("://")
+      ? new URL(raw)
+      : new URL(raw, "http://local.invalid");
+    return parsed.pathname.replace(/\/+$/, "") || "/";
+  } catch {
+    return raw.split("?")[0] ?? "";
+  }
+}
+
+function isPublicAuthPath(requestUrl) {
+  const path = normalizeRequestPath(requestUrl);
+  if (!path.includes("/auth/")) return false;
+  const authenticatedAuth = [
+    "/auth/me",
+    "/auth/refresh-token",
+    "/auth/change-password",
+    "/auth/logout",
+    "/auth/logout-all",
+    "/auth/mfa/status",
+    "/auth/mfa/setup/init-session",
+    "/auth/mfa/setup/confirm-session",
+    "/auth/mfa/disable",
+    "/auth/mfa/backup-codes",
+    "/auth/mfa/policy",
+    "/auth/buyer-team",
+  ];
+  return !authenticatedAuth.some(
+    (fragment) => path === fragment || path.endsWith(fragment) || path.includes(`${fragment}/`),
+  );
+}
 
 https.interceptors.request.use(
   (config) => {
     const token = getAccessToken();
     const headers = { ...config.headers };
-    if (token) {
+    if (isPublicAuthPath(config.url)) {
+      delete headers.Authorization;
+      delete headers.authorization;
+    } else if (token) {
       headers.Authorization = `Bearer ${token}`;
     }
     // Let the browser set multipart boundary for file uploads.
@@ -180,7 +228,8 @@ https.interceptors.request.use(
 // ─── Response interceptor ────────────────────────────────────────────────────
 
 https.interceptors.response.use(
-  (response) => parseBody(response),
+  (response) =>
+    response.config.responseType === "blob" ? response : parseBody(response),
 
   async (error) => {
     const originalRequest = error.config;
@@ -189,10 +238,7 @@ https.interceptors.response.use(
 
     // Determine if the request path belongs to an authentication gateway endpoint.
     // This prevents login failures from executing token refreshes.
-    const isAuthRoute = 
-      requestUrl.includes("/auth/login") || 
-      requestUrl.includes("/buyer/login") || 
-      requestUrl.includes("/vendor/login");
+    const isAuthRoute = isPublicAuthPath(requestUrl);
 
     // ── Silent refresh on 401 (Skipped for login/auth endpoints) ──────────────
     if (status === 401 && !isAuthRoute && !originalRequest?._retry) {
@@ -215,7 +261,7 @@ https.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const accessToken = await silentRefresh();
+        const accessToken = await refreshAccessToken();
         processQueue(null, accessToken);
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return https(originalRequest);

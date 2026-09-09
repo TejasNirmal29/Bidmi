@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { fileUrlSchemaMessage, isAllowedFileUrl } from "@/utils/fileUrl.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const fileUrlField = () =>
   z.string().min(1).max(1000).refine(isAllowedFileUrl, { message: fileUrlSchemaMessage });
 const positiveDecimal = (label: string) =>
@@ -21,8 +21,8 @@ export const AuditLogQueryDto = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(50),
-    rfqId: cuidField("rfqId").optional(),
-    vendorId: cuidField("vendorId").optional(),
+    rfqId: uuidField("rfqId").optional(),
+    vendorId: uuidField("vendorId").optional(),
     action: z.string().trim().optional(),
     fromDate: z.string().date("fromDate must be YYYY-MM-DD").optional(),
     toDate: z.string().date("toDate must be YYYY-MM-DD").optional(),

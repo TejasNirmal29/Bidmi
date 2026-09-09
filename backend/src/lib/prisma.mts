@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client.ts";
 import pg from "pg";
+import { withTenantScope } from "@/lib/tenantPrisma.mts";
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -63,18 +64,23 @@ pool.on("error", (err) => {
 
 const adapter = new PrismaPg(pool as any);
 
-export const prisma = new PrismaClient({
+const prismaBase = new PrismaClient({
   adapter,
   log: isRuntimeSecureEnv
     ? ["warn", "error"]
     : ["query", "info", "warn", "error"],
 });
 
+/** Unscoped client for ownership checks / platform jobs. Prefer `prisma` in request paths. */
+export const prismaUnscoped = prismaBase;
+
+export const prisma = withTenantScope(prismaBase, prismaBase);
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Shutdown
 //
 // This module owns DB lifecycle — it exposes shutdownDb() and nothing else.
-// Signal handling lives exclusively in index.mts.
+// Signal handling lives exclusively in app.mts.
 // Do NOT register process.on() here: doing so causes double-execution races.
 //
 // Shutdown order matters:
@@ -93,7 +99,7 @@ let _isShuttingDown = false;
  * Idempotent: safe to call more than once — subsequent calls are no-ops
  * with a warning log so double-calls are visible in production traces.
  *
- * Throws on failure so the caller (index.mts) can decide how to exit.
+ * Throws on failure so the caller (app.mts) can decide how to exit.
  */
 export async function shutdownDb(): Promise<void> {
   if (_isShuttingDown) {

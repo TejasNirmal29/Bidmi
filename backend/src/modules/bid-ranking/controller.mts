@@ -135,7 +135,11 @@ export const bidRankingController = {
     if (user.actorType !== "VENDOR" || !user.vendorId) {
       throw new AppError("Forbidden: vendor access required", 403);
     }
-    const data = await bidRankingService.getVendorResult(rfqId, user.vendorId);
+    const data = await bidRankingService.getVendorResult(
+      rfqId,
+      user.vendorId,
+      user.organizationId,
+    );
     HttpResponse.ok(res, data, "Vendor evaluation result fetched successfully");
   }),
 

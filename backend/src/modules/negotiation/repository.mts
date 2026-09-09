@@ -1,13 +1,43 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
 import {
+  NEGOTIATION_INBOX_TAKE,
   NEGOTIATION_THREAD_SELECT,
   NEGOTIATION_WITH_RFQ_SELECT,
 } from "@/modules/shared/prisma/selects.mts";
 import type { SendNegotiationMessagePayload } from "./types.mts";
-import type { OpenNegotiationDtoType, CloseNegotiationDtoType } from "./dto.mts";
+import type {
+  OpenNegotiationDtoType,
+  CloseNegotiationDtoType,
+  ListNegotiationsQueryDtoType,
+} from "./dto.mts";
 
-// NEGOTIATION REPOSITORY
-// ─────────────────────────────────────────────────────────────────────────────
+type InboxScope = ListNegotiationsQueryDtoType["scope"];
+
+function inboxWhere(
+  scope: InboxScope,
+  vendorId?: string,
+): Prisma.NegotiationWhereInput {
+  const base: Prisma.NegotiationWhereInput = vendorId ? { vendorId } : {};
+
+  if (scope === "all") return base;
+
+  if (scope === "live") {
+    return {
+      ...base,
+      status: "OPEN",
+      rfq: { status: "OPEN" },
+    };
+  }
+
+  return {
+    ...base,
+    OR: [{ status: { not: "OPEN" } }, { rfq: { status: { not: "OPEN" } } }],
+  };
+}
 
 export const negotiationRepository = {
   async findById(id: string) {
@@ -53,22 +83,41 @@ export const negotiationRepository = {
     });
   },
 
-  async findAllForBuyer() {
+  async findAllForBuyer(scope: InboxScope = "live") {
     return prisma.negotiation.findMany({
+      where: inboxWhere(scope),
       select: NEGOTIATION_WITH_RFQ_SELECT,
       orderBy: { updatedAt: "desc" },
+      take: NEGOTIATION_INBOX_TAKE,
     });
   },
 
-  async findAllForVendor(vendorId: string) {
+  async countInboxForBuyer() {
+    const [live, resolved] = await Promise.all([
+      prisma.negotiation.count({ where: inboxWhere("live") }),
+      prisma.negotiation.count({ where: inboxWhere("resolved") }),
+    ]);
+    return { live, resolved };
+  },
+
+  async findAllForVendor(vendorId: string, scope: InboxScope = "live") {
     return prisma.negotiation.findMany({
-      where: { vendorId },
+      where: inboxWhere(scope, vendorId),
       select: NEGOTIATION_WITH_RFQ_SELECT,
       orderBy: { updatedAt: "desc" },
+      take: NEGOTIATION_INBOX_TAKE,
     });
   },
 
-    async open(
+  async countInboxForVendor(vendorId: string) {
+    const [live, resolved] = await Promise.all([
+      prisma.negotiation.count({ where: inboxWhere("live", vendorId) }),
+      prisma.negotiation.count({ where: inboxWhere("resolved", vendorId) }),
+    ]);
+    return { live, resolved };
+  },
+
+  async open(
     dto: OpenNegotiationDtoType & {
       rfqId: string;
       vendorId: string;
@@ -87,8 +136,16 @@ export const negotiationRepository = {
       openingAuthorType,
     } = dto;
 
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const rfq = await prisma.rfq.findFirst({
+      where: { id: rfqId, organizationId },
+      select: { organizationId: true },
+    });
+    if (!rfq) throw new AppError("RFQ not found", 404);
+
     return prisma.negotiation.create({
       data: {
+        organizationId: rfq.organizationId,
         rfqId,
         vendorId,
         roundNumber,
@@ -123,6 +180,15 @@ export const negotiationRepository = {
       authorUserId?: string;
     },
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const negotiation = await prisma.negotiation.findFirst({
+      where: { id: negotiationId, organizationId },
+      select: { id: true },
+    });
+    if (!negotiation) {
+      throw new AppError("Negotiation not found", 404);
+    }
+
     return prisma.negotiationMessage.create({
       data: {
         negotiationId,
@@ -145,19 +211,28 @@ export const negotiationRepository = {
   },
 
   async closeOpenByRfq(rfqId: string) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     return prisma.negotiation.updateMany({
-      where: { rfqId, status: "OPEN" },
+      where: { rfqId, status: "OPEN", organizationId },
       data: { status: "CLOSED" },
     });
   },
 
   async close(id: string, dto: CloseNegotiationDtoType) {
-    return prisma.negotiation.update({
-      where: { id },
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const moved = await prisma.negotiation.updateMany({
+      where: { id, organizationId },
       data: { status: dto.outcome },
+    });
+    if (moved.count === 0) {
+      throw new AppError("Negotiation not found", 404);
+    }
+    const updated = await prisma.negotiation.findFirst({
+      where: { id, organizationId },
       select: { id: true, status: true, rfqId: true, vendorId: true },
     });
+    if (!updated) throw new AppError("Negotiation not found", 404);
+    return updated;
   },
 };
 
-// ─────────────────────────────────────────────────────────────────────────────

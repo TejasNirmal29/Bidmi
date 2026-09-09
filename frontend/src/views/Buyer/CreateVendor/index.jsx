@@ -19,13 +19,20 @@ import {
   Table,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
   Upload,
 } from "antd";
 import SearchableSelect from "@components/common/SearchableSelect";
+import VendorBankFields from "@components/common/VendorBankFields";
 import {
   InboxOutlined,
   DownloadOutlined,
+  BankOutlined,
+  EnvironmentOutlined,
+  IdcardOutlined,
+  InfoCircleOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -44,7 +51,7 @@ import Helpers from "@helpers/common";
 import { downloadVendorBulkTemplate } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
 
-const { Text } = Typography;
+const { Text, Title } = Typography;
 
 function buildFieldErrors(errors) {
   return Object.entries(errors || {}).map(([name, error]) => ({
@@ -54,12 +61,20 @@ function buildFieldErrors(errors) {
 }
 
 function vendorPayload(data) {
+  const bankName = data.bankName?.trim() || data.bank?.trim() || undefined;
   return {
     name: data.name.trim(),
     legalName: data.legalName.trim(),
     gst: data.gst.trim(),
     pan: data.pan.trim(),
-    category: data.category,
+    category: Array.isArray(data.categories)
+      ? data.categories[0]
+      : data.category,
+    categories: Array.isArray(data.categories)
+      ? data.categories
+      : data.category
+        ? [data.category]
+        : [],
     contactPerson: data.contactPerson.trim(),
     email: data.email.trim(),
     secondaryEmail: data.secondaryEmail?.trim() || undefined,
@@ -67,8 +82,53 @@ function vendorPayload(data) {
     website: data.website?.trim() || undefined,
     address: data.address.trim(),
     location: data.location.trim(),
-    bank: data.bank?.trim() || undefined,
+    bank: bankName,
+    bankName,
+    bankAccountHolder: data.bankAccountHolder?.trim() || undefined,
+    bankAccountNumber: data.bankAccountNumber?.trim() || undefined,
+    bankIfscCode: data.bankIfscCode?.trim() || undefined,
+    bankBranchName: data.bankBranchName?.trim() || undefined,
+    bankSwiftCode: data.bankSwiftCode?.trim() || undefined,
   };
+}
+
+function FieldLabel({ label, tip }) {
+  return (
+    <span className="vendor-field-label">
+      {label}
+      {tip ? (
+        <Tooltip title={tip}>
+          <InfoCircleOutlined className="vendor-field-label__tip" />
+        </Tooltip>
+      ) : null}
+    </span>
+  );
+}
+
+function SectionCard({ icon, title, description, children }) {
+  return (
+    <Card
+      className="vendor-form-section"
+      style={{ borderRadius: 14, marginBottom: 16 }}
+      title={
+        <Flex align="center" gap={10}>
+          <span className="vendor-form-section__icon">{icon}</span>
+          <div>
+            <Title level={5} style={{ margin: 0 }}>
+              {title}
+            </Title>
+            {description ? (
+              <Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
+                {description}
+              </Text>
+            ) : null}
+          </div>
+        </Flex>
+      }
+    >
+      {children}
+    </Card>
+  );
 }
 
 export default function CreateVendor() {
@@ -90,7 +150,7 @@ export default function CreateVendor() {
   } = useGetVendorQuery(id, { skip: skipQuery || !isEdit });
   const { exporting, runExport } = useExcelExport(downloadVendorBulkTemplate, {
     successMessage: "Template downloaded",
-    successDescription: "Fill the Vendors sheet, then upload it below.",
+    successDescription: "Fill Trading Name and Legal Name on the Vendors sheet, then upload below.",
   });
 
   const tab =
@@ -119,13 +179,25 @@ export default function CreateVendor() {
       legalName: vendor.legalName,
       gst: vendor.gst,
       pan: vendor.pan,
-      category: vendor.category || vendor.supplyCategory,
+      categories:
+        Array.isArray(vendor.categories) && vendor.categories.length
+          ? vendor.categories
+          : Array.isArray(vendor.supplyCategories) && vendor.supplyCategories.length
+            ? vendor.supplyCategories
+            : vendor.category
+              ? [vendor.category]
+              : [],
       contactPerson: vendor.contactPerson || vendor.primaryContactName,
       email: vendor.email || vendor.primaryEmail,
       secondaryEmail: vendor.secondaryEmail || undefined,
       phone: vendor.phone || vendor.primaryPhone,
       website: vendor.website || undefined,
-      bank: vendor.bank || vendor.bankName || undefined,
+      bankName: vendor.bankName || vendor.bank || undefined,
+      bankAccountHolder: vendor.bankAccountHolder || undefined,
+      bankAccountNumber: undefined,
+      bankIfscCode: vendor.bankIfscCode || undefined,
+      bankBranchName: vendor.bankBranchName || undefined,
+      bankSwiftCode: vendor.bankSwiftCode || undefined,
       location: vendor.location || vendor.city,
       address: vendor.address || vendor.addressLine1,
     });
@@ -134,7 +206,7 @@ export default function CreateVendor() {
   const bulkColumns = useMemo(
     () => [
       { title: "Row", dataIndex: "row", key: "row", width: 70 },
-      { title: "Name", dataIndex: "name", key: "name" },
+      { title: "Trading Name", dataIndex: "name", key: "name" },
       { title: "Email", dataIndex: "email", key: "email" },
       {
         title: "Status",
@@ -159,7 +231,22 @@ export default function CreateVendor() {
   );
 
   if (!skipQuery && !profileLoading && !canManageVendors) {
-    return <Navigate to={BUYER_ROUTES.vendors} replace />;
+    return (
+      <AppLayout>
+        <PageShell
+          title={isEdit ? "Edit vendor" : "Add vendor"}
+          subtitle="You have view-only access"
+          backPath={BUYER_ROUTES.vendors}
+        >
+          <Alert
+            type="warning"
+            showIcon
+            title="You have view-only access"
+            description="Viewer accounts can browse the vendor directory but cannot create or edit vendors."
+          />
+        </PageShell>
+      </AppLayout>
+    );
   }
 
   if (isEdit && !loadingVendor && (vendorMissing || vendor?.status === "INACTIVE")) {
@@ -174,9 +261,20 @@ export default function CreateVendor() {
 
       if (fieldErrors.length) {
         form.setFields(fieldErrors);
+        notify("error", {
+          message: "Check highlighted fields",
+          description: "Fix the required and bank validation errors, then save again.",
+        });
         return;
       }
 
+      if (!canManageVendors) {
+        notify("error", {
+          message: "You have view-only access",
+          description: "Viewer accounts cannot create or edit vendors.",
+        });
+        return;
+      }
       if (isEdit) {
         await updateVendor({ id, ...vendorPayload(data) }).unwrap();
         notify("success", { message: "Vendor updated" });
@@ -230,82 +328,206 @@ export default function CreateVendor() {
   };
 
   const vendorForm = (
-    <Form form={form} layout="vertical" onFinish={handleSubmit}>
-      <Row gutter={16}>
-        <Col xs={24} md={12}>
-          <Form.Item name="name" label="Name">
-            <Input placeholder="Vendor name" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="legalName" label="Legal Name">
-            <Input placeholder="Registered legal name" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="gst" label="GST">
-            <Input placeholder="22ABCDE1234F1Z5" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="pan" label="PAN">
-            <Input placeholder="ABCDE1234F" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="category" label="Category">
-            <SearchableSelect placeholder="Search category" options={categoryOptions} />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="contactPerson" label="Contact Person">
-            <Input placeholder="Primary contact person" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="email" label="Primary email">
-            <Input placeholder="contact@vendor.com" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="secondaryEmail" label="Secondary email">
-            <Input placeholder="accounts@vendor.com (optional)" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="phone" label="Phone">
-            <Input placeholder="+91-98765-43210" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="website" label="Website">
-            <Input placeholder="https://example.com" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="bank" label="Bank">
-            <Input placeholder="Bank name" />
-          </Form.Item>
-        </Col>
-        <Col xs={24} md={12}>
-          <Form.Item name="location" label="Location">
-            <Input placeholder="City, State" />
-          </Form.Item>
-        </Col>
-        <Col xs={24}>
-          <Form.Item name="address" label="Address">
-            <Input.TextArea rows={2} placeholder="Full address" />
-          </Form.Item>
-        </Col>
-      </Row>
-      <Flex justify="flex-end" gap={8}>
+    <Form form={form} layout="vertical" onFinish={handleSubmit} requiredMark="optional">
+      <SectionCard
+        icon={<IdcardOutlined />}
+        title="Company identity"
+        description="Trading Name is how they appear in Bidmi; Legal Name is the registered entity for POs and compliance"
+      >
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="name"
+              label={
+                <FieldLabel
+                  label="Trading Name"
+                  tip="Short brand or commercial name shown in RFQs, quotations, and the vendor directory."
+                />
+              }
+              extra="Shown across Bidmi — not the full legal entity name"
+              rules={[
+                { required: true, message: "Enter the Trading Name" },
+                {
+                  min: 3,
+                  message: "Trading Name must be at least 3 characters",
+                },
+              ]}
+            >
+              <Input
+                placeholder="e.g. Acme Steel"
+                maxLength={200}
+                showCount
+                autoComplete="organization"
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="legalName"
+              label={
+                <FieldLabel
+                  label="Legal Name"
+                  tip="Registered company name as on GST / incorporation documents."
+                />
+              }
+              extra="Used on purchase orders and tax records"
+              rules={[{ required: true, message: "Enter the Legal Name" }]}
+            >
+              <Input
+                placeholder="e.g. Acme Steel Private Limited"
+                maxLength={200}
+                showCount
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="gst"
+              label="GSTIN"
+              rules={[{ required: true, message: "Enter GSTIN" }]}
+              normalize={(v) => String(v ?? "").toUpperCase().trim()}
+            >
+              <Input placeholder="22ABCDE1234F1Z5" maxLength={15} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="pan"
+              label="PAN"
+              rules={[{ required: true, message: "Enter PAN" }]}
+              normalize={(v) => String(v ?? "").toUpperCase().trim()}
+            >
+              <Input placeholder="ABCDE1234F" maxLength={10} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="categories"
+              label="Supply categories"
+              rules={[
+                {
+                  required: true,
+                  type: "array",
+                  min: 1,
+                  message: "Select at least one category",
+                },
+              ]}
+              extra="Select all categories this vendor can supply. The first is used as the primary."
+            >
+              <SearchableSelect
+                mode="multiple"
+                placeholder="Search and select categories"
+                options={categoryOptions}
+                maxTagCount="responsive"
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item name="website" label="Website">
+              <Input placeholder="https://example.com" maxLength={500} />
+            </Form.Item>
+          </Col>
+        </Row>
+      </SectionCard>
+
+      <SectionCard
+        icon={<TeamOutlined />}
+        title="Primary contact"
+        description="Invite and notifications go to this person"
+      >
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="contactPerson"
+              label="Contact person"
+              rules={[{ required: true, message: "Enter contact person" }]}
+            >
+              <Input placeholder="Primary contact person" maxLength={120} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="phone"
+              label="Phone"
+              rules={[{ required: true, message: "Enter phone" }]}
+            >
+              <Input placeholder="+91-98765-43210" maxLength={30} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="email"
+              label="Primary email"
+              rules={[
+                { required: true, message: "Enter email" },
+                { type: "email", message: "Enter a valid email" },
+              ]}
+            >
+              <Input placeholder="contact@vendor.com" maxLength={200} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="secondaryEmail"
+              label="Secondary email"
+              rules={[{ type: "email", message: "Enter a valid email" }]}
+            >
+              <Input placeholder="accounts@vendor.com (optional)" maxLength={200} />
+            </Form.Item>
+          </Col>
+        </Row>
+      </SectionCard>
+
+      <SectionCard
+        icon={<EnvironmentOutlined />}
+        title="Address"
+        description="Used on purchase orders and vendor directory"
+      >
+        <Row gutter={16}>
+          <Col xs={24} md={12}>
+            <Form.Item
+              name="location"
+              label="City / location"
+              rules={[{ required: true, message: "Enter location" }]}
+            >
+              <Input placeholder="City, State" maxLength={120} />
+            </Form.Item>
+          </Col>
+          <Col xs={24}>
+            <Form.Item
+              name="address"
+              label="Street address"
+              rules={[{ required: true, message: "Enter address" }]}
+            >
+              <Input.TextArea
+                rows={2}
+                placeholder="Full address"
+                maxLength={500}
+                showCount
+              />
+            </Form.Item>
+          </Col>
+        </Row>
+      </SectionCard>
+
+      <SectionCard
+        icon={<BankOutlined />}
+        title="Bank details"
+        description="For settlements and purchase-order records"
+      >
+        <VendorBankFields
+          maskedAccount={isEdit ? vendor?.bankAccountNumberMasked : null}
+        />
+      </SectionCard>
+
+      <Flex justify="flex-end" gap={8} style={{ marginTop: 4 }}>
         <Button onClick={() => navigate(BUYER_ROUTES.vendors)}>Cancel</Button>
         <Button
           type="primary"
           htmlType="submit"
           loading={isEdit ? updating : creating}
         >
-          {isEdit ? "Save changes" : "Add Vendor"}
+          {isEdit ? "Save changes" : "Add vendor"}
         </Button>
       </Flex>
     </Form>
@@ -317,7 +539,7 @@ export default function CreateVendor() {
         title={isEdit ? "Edit Vendor" : "Add Vendor"}
         subtitle={
           isEdit
-            ? "Update vendor directory details"
+            ? "Update directory, contact, and banking details"
             : "Create a single vendor or upload many from a spreadsheet"
         }
         backPath={BUYER_ROUTES.vendors}
@@ -326,16 +548,18 @@ export default function CreateVendor() {
           { label: isEdit ? "Edit Vendor" : "Add Vendor" },
         ]}
       >
-        <Card style={{ borderRadius: 16 }}>
-          {isEdit ? (
-            loadingVendor ? (
+        {isEdit ? (
+          loadingVendor ? (
+            <Card style={{ borderRadius: 16 }}>
               <Flex justify="center" style={{ padding: 48 }}>
                 <Spin />
               </Flex>
-            ) : (
-              vendorForm
-            )
+            </Card>
           ) : (
+            vendorForm
+          )
+        ) : (
+          <Card style={{ borderRadius: 16 }}>
             <Tabs
               activeKey={tab}
               onChange={(next) => {
@@ -355,7 +579,19 @@ export default function CreateVendor() {
                       <Alert
                         type="info"
                         showIcon
-                        message="Download the template, replace the example row with real vendors, and keep the header row. The example email vendor@example.com is skipped automatically."
+                        title="Spreadsheet upload"
+                        description={
+                          <span>
+                            Download the template and keep the header row.
+                            Use <Text strong>Trading Name</Text> for the brand
+                            shown in Bidmi and <Text strong>Legal Name</Text>{" "}
+                            for the registered entity. Replace the example row
+                            before uploading —{" "}
+                            <Text code>vendor@example.com</Text> is skipped
+                            automatically. Optional bank columns are saved when
+                            present.
+                          </span>
+                        }
                       />
                       <Space wrap>
                         <Button
@@ -397,8 +633,9 @@ export default function CreateVendor() {
                           Click or drag a .xlsx or .csv file
                         </p>
                         <p className="ant-upload-hint">
-                          Up to 200 vendors per file. Duplicate email, GST, or PAN
-                          rows are rejected.
+                          Up to 200 vendors per file. Duplicate email, GST, or
+                          PAN rows are rejected. Column aliases like “Name” or
+                          “Company Name” still map to Trading Name.
                         </p>
                       </Upload.Dragger>
                       <Flex justify="flex-end">
@@ -435,8 +672,8 @@ export default function CreateVendor() {
                 },
               ]}
             />
-          )}
-        </Card>
+          </Card>
+        )}
       </PageShell>
     </AppLayout>
   );

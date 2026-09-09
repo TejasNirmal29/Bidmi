@@ -164,6 +164,7 @@ export default function NegotiationThreads({
   maxThreads = 1,
   onSendMessage,
   onCloseThread,
+  canCompose: canComposeOverride = false,
   emptyDescription = "No negotiation threads yet",
 }) {
   const [selectedId, setSelectedId] = useState(null);
@@ -225,6 +226,7 @@ export default function NegotiationThreads({
     negotiationsEnabled !== false &&
     activeThread?.rfq?.allowNegotiations !== false;
   const canCompose =
+    canComposeOverride &&
     Boolean(activeThread) &&
     activeThread.status === "OPEN" &&
     biddingOpen &&
@@ -416,7 +418,10 @@ export default function NegotiationThreads({
   };
 
   const closeMenuItems =
-    role === "buyer" && onCloseThread && activeThread?.status === "OPEN"
+    role === "buyer" &&
+    canCompose &&
+    onCloseThread &&
+    activeThread?.status === "OPEN"
       ? [
           {
             key: "ACCEPTED",

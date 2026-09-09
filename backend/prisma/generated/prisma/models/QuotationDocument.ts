@@ -284,6 +284,7 @@ export type QuotationDocumentWhereInput = {
   replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
+  uploadedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   quotation?: Prisma.XOR<Prisma.QuotationScalarRelationFilter, Prisma.QuotationWhereInput>
 }
 
@@ -301,6 +302,7 @@ export type QuotationDocumentOrderByWithRelationInput = {
   replacedById?: Prisma.SortOrderInput | Prisma.SortOrder
   checksum?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
+  uploadedBy?: Prisma.UserOrderByWithRelationInput
   quotation?: Prisma.QuotationOrderByWithRelationInput
 }
 
@@ -321,6 +323,7 @@ export type QuotationDocumentWhereUniqueInput = Prisma.AtLeast<{
   replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
+  uploadedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   quotation?: Prisma.XOR<Prisma.QuotationScalarRelationFilter, Prisma.QuotationWhereInput>
 }, "id">
 
@@ -372,11 +375,11 @@ export type QuotationDocumentCreateInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
-  uploadedByUserId?: string | null
   version?: number
   replacedById?: string | null
   checksum?: string | null
   uploadedAt?: Date | string
+  uploadedBy?: Prisma.UserCreateNestedOneWithoutQuotationDocumentsUploadedInput
   quotation: Prisma.QuotationCreateNestedOneWithoutDocumentsInput
 }
 
@@ -404,11 +407,11 @@ export type QuotationDocumentUpdateInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  uploadedBy?: Prisma.UserUpdateOneWithoutQuotationDocumentsUploadedNestedInput
   quotation?: Prisma.QuotationUpdateOneRequiredWithoutDocumentsNestedInput
 }
 
@@ -452,7 +455,6 @@ export type QuotationDocumentUpdateManyMutationInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -543,6 +545,48 @@ export type QuotationDocumentSumOrderByAggregateInput = {
   version?: Prisma.SortOrder
 }
 
+export type QuotationDocumentCreateNestedManyWithoutUploadedByInput = {
+  create?: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.QuotationDocumentCreateWithoutUploadedByInput[] | Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput | Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput[]
+  createMany?: Prisma.QuotationDocumentCreateManyUploadedByInputEnvelope
+  connect?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+}
+
+export type QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput = {
+  create?: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.QuotationDocumentCreateWithoutUploadedByInput[] | Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput | Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput[]
+  createMany?: Prisma.QuotationDocumentCreateManyUploadedByInputEnvelope
+  connect?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+}
+
+export type QuotationDocumentUpdateManyWithoutUploadedByNestedInput = {
+  create?: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.QuotationDocumentCreateWithoutUploadedByInput[] | Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput | Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput[]
+  upsert?: Prisma.QuotationDocumentUpsertWithWhereUniqueWithoutUploadedByInput | Prisma.QuotationDocumentUpsertWithWhereUniqueWithoutUploadedByInput[]
+  createMany?: Prisma.QuotationDocumentCreateManyUploadedByInputEnvelope
+  set?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  disconnect?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  delete?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  connect?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  update?: Prisma.QuotationDocumentUpdateWithWhereUniqueWithoutUploadedByInput | Prisma.QuotationDocumentUpdateWithWhereUniqueWithoutUploadedByInput[]
+  updateMany?: Prisma.QuotationDocumentUpdateManyWithWhereWithoutUploadedByInput | Prisma.QuotationDocumentUpdateManyWithWhereWithoutUploadedByInput[]
+  deleteMany?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
+}
+
+export type QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput = {
+  create?: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.QuotationDocumentCreateWithoutUploadedByInput[] | Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput | Prisma.QuotationDocumentCreateOrConnectWithoutUploadedByInput[]
+  upsert?: Prisma.QuotationDocumentUpsertWithWhereUniqueWithoutUploadedByInput | Prisma.QuotationDocumentUpsertWithWhereUniqueWithoutUploadedByInput[]
+  createMany?: Prisma.QuotationDocumentCreateManyUploadedByInputEnvelope
+  set?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  disconnect?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  delete?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  connect?: Prisma.QuotationDocumentWhereUniqueInput | Prisma.QuotationDocumentWhereUniqueInput[]
+  update?: Prisma.QuotationDocumentUpdateWithWhereUniqueWithoutUploadedByInput | Prisma.QuotationDocumentUpdateWithWhereUniqueWithoutUploadedByInput[]
+  updateMany?: Prisma.QuotationDocumentUpdateManyWithWhereWithoutUploadedByInput | Prisma.QuotationDocumentUpdateManyWithWhereWithoutUploadedByInput[]
+  deleteMany?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
+}
+
 export type QuotationDocumentCreateNestedManyWithoutQuotationInput = {
   create?: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutQuotationInput, Prisma.QuotationDocumentUncheckedCreateWithoutQuotationInput> | Prisma.QuotationDocumentCreateWithoutQuotationInput[] | Prisma.QuotationDocumentUncheckedCreateWithoutQuotationInput[]
   connectOrCreate?: Prisma.QuotationDocumentCreateOrConnectWithoutQuotationInput | Prisma.QuotationDocumentCreateOrConnectWithoutQuotationInput[]
@@ -585,6 +629,81 @@ export type QuotationDocumentUncheckedUpdateManyWithoutQuotationNestedInput = {
   deleteMany?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
 }
 
+export type QuotationDocumentCreateWithoutUploadedByInput = {
+  id?: string
+  documentType: string
+  displayName: string
+  fileUrl: string
+  fileSizeBytes?: number | null
+  mimeType?: string | null
+  isTechnical?: boolean
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
+  uploadedAt?: Date | string
+  quotation: Prisma.QuotationCreateNestedOneWithoutDocumentsInput
+}
+
+export type QuotationDocumentUncheckedCreateWithoutUploadedByInput = {
+  id?: string
+  quotationId: string
+  documentType: string
+  displayName: string
+  fileUrl: string
+  fileSizeBytes?: number | null
+  mimeType?: string | null
+  isTechnical?: boolean
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
+  uploadedAt?: Date | string
+}
+
+export type QuotationDocumentCreateOrConnectWithoutUploadedByInput = {
+  where: Prisma.QuotationDocumentWhereUniqueInput
+  create: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput>
+}
+
+export type QuotationDocumentCreateManyUploadedByInputEnvelope = {
+  data: Prisma.QuotationDocumentCreateManyUploadedByInput | Prisma.QuotationDocumentCreateManyUploadedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type QuotationDocumentUpsertWithWhereUniqueWithoutUploadedByInput = {
+  where: Prisma.QuotationDocumentWhereUniqueInput
+  update: Prisma.XOR<Prisma.QuotationDocumentUpdateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedUpdateWithoutUploadedByInput>
+  create: Prisma.XOR<Prisma.QuotationDocumentCreateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedCreateWithoutUploadedByInput>
+}
+
+export type QuotationDocumentUpdateWithWhereUniqueWithoutUploadedByInput = {
+  where: Prisma.QuotationDocumentWhereUniqueInput
+  data: Prisma.XOR<Prisma.QuotationDocumentUpdateWithoutUploadedByInput, Prisma.QuotationDocumentUncheckedUpdateWithoutUploadedByInput>
+}
+
+export type QuotationDocumentUpdateManyWithWhereWithoutUploadedByInput = {
+  where: Prisma.QuotationDocumentScalarWhereInput
+  data: Prisma.XOR<Prisma.QuotationDocumentUpdateManyMutationInput, Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByInput>
+}
+
+export type QuotationDocumentScalarWhereInput = {
+  AND?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
+  OR?: Prisma.QuotationDocumentScalarWhereInput[]
+  NOT?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
+  id?: Prisma.StringFilter<"QuotationDocument"> | string
+  quotationId?: Prisma.StringFilter<"QuotationDocument"> | string
+  documentType?: Prisma.StringFilter<"QuotationDocument"> | string
+  displayName?: Prisma.StringFilter<"QuotationDocument"> | string
+  fileUrl?: Prisma.StringFilter<"QuotationDocument"> | string
+  fileSizeBytes?: Prisma.IntNullableFilter<"QuotationDocument"> | number | null
+  mimeType?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  isTechnical?: Prisma.BoolFilter<"QuotationDocument"> | boolean
+  uploadedByUserId?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  version?: Prisma.IntFilter<"QuotationDocument"> | number
+  replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
+  uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
+}
+
 export type QuotationDocumentCreateWithoutQuotationInput = {
   id?: string
   documentType: string
@@ -593,11 +712,11 @@ export type QuotationDocumentCreateWithoutQuotationInput = {
   fileSizeBytes?: number | null
   mimeType?: string | null
   isTechnical?: boolean
-  uploadedByUserId?: string | null
   version?: number
   replacedById?: string | null
   checksum?: string | null
   uploadedAt?: Date | string
+  uploadedBy?: Prisma.UserCreateNestedOneWithoutQuotationDocumentsUploadedInput
 }
 
 export type QuotationDocumentUncheckedCreateWithoutQuotationInput = {
@@ -641,23 +760,64 @@ export type QuotationDocumentUpdateManyWithWhereWithoutQuotationInput = {
   data: Prisma.XOR<Prisma.QuotationDocumentUpdateManyMutationInput, Prisma.QuotationDocumentUncheckedUpdateManyWithoutQuotationInput>
 }
 
-export type QuotationDocumentScalarWhereInput = {
-  AND?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
-  OR?: Prisma.QuotationDocumentScalarWhereInput[]
-  NOT?: Prisma.QuotationDocumentScalarWhereInput | Prisma.QuotationDocumentScalarWhereInput[]
-  id?: Prisma.StringFilter<"QuotationDocument"> | string
-  quotationId?: Prisma.StringFilter<"QuotationDocument"> | string
-  documentType?: Prisma.StringFilter<"QuotationDocument"> | string
-  displayName?: Prisma.StringFilter<"QuotationDocument"> | string
-  fileUrl?: Prisma.StringFilter<"QuotationDocument"> | string
-  fileSizeBytes?: Prisma.IntNullableFilter<"QuotationDocument"> | number | null
-  mimeType?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
-  isTechnical?: Prisma.BoolFilter<"QuotationDocument"> | boolean
-  uploadedByUserId?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
-  version?: Prisma.IntFilter<"QuotationDocument"> | number
-  replacedById?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
-  checksum?: Prisma.StringNullableFilter<"QuotationDocument"> | string | null
-  uploadedAt?: Prisma.DateTimeFilter<"QuotationDocument"> | Date | string
+export type QuotationDocumentCreateManyUploadedByInput = {
+  id?: string
+  quotationId: string
+  documentType: string
+  displayName: string
+  fileUrl: string
+  fileSizeBytes?: number | null
+  mimeType?: string | null
+  isTechnical?: boolean
+  version?: number
+  replacedById?: string | null
+  checksum?: string | null
+  uploadedAt?: Date | string
+}
+
+export type QuotationDocumentUpdateWithoutUploadedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  documentType?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  quotation?: Prisma.QuotationUpdateOneRequiredWithoutDocumentsNestedInput
+}
+
+export type QuotationDocumentUncheckedUpdateWithoutUploadedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationId?: Prisma.StringFieldUpdateOperationsInput | string
+  documentType?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type QuotationDocumentUncheckedUpdateManyWithoutUploadedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationId?: Prisma.StringFieldUpdateOperationsInput | string
+  documentType?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 export type QuotationDocumentCreateManyQuotationInput = {
@@ -683,11 +843,11 @@ export type QuotationDocumentUpdateWithoutQuotationInput = {
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isTechnical?: Prisma.BoolFieldUpdateOperationsInput | boolean
-  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   version?: Prisma.IntFieldUpdateOperationsInput | number
   replacedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   checksum?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  uploadedBy?: Prisma.UserUpdateOneWithoutQuotationDocumentsUploadedNestedInput
 }
 
 export type QuotationDocumentUncheckedUpdateWithoutQuotationInput = {
@@ -736,6 +896,7 @@ export type QuotationDocumentSelect<ExtArgs extends runtime.Types.Extensions.Int
   replacedById?: boolean
   checksum?: boolean
   uploadedAt?: boolean
+  uploadedBy?: boolean | Prisma.QuotationDocument$uploadedByArgs<ExtArgs>
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotationDocument"]>
 
@@ -753,6 +914,7 @@ export type QuotationDocumentSelectCreateManyAndReturn<ExtArgs extends runtime.T
   replacedById?: boolean
   checksum?: boolean
   uploadedAt?: boolean
+  uploadedBy?: boolean | Prisma.QuotationDocument$uploadedByArgs<ExtArgs>
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotationDocument"]>
 
@@ -770,6 +932,7 @@ export type QuotationDocumentSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   replacedById?: boolean
   checksum?: boolean
   uploadedAt?: boolean
+  uploadedBy?: boolean | Prisma.QuotationDocument$uploadedByArgs<ExtArgs>
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["quotationDocument"]>
 
@@ -791,18 +954,22 @@ export type QuotationDocumentSelectScalar = {
 
 export type QuotationDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quotationId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "isTechnical" | "uploadedByUserId" | "version" | "replacedById" | "checksum" | "uploadedAt", ExtArgs["result"]["quotationDocument"]>
 export type QuotationDocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedBy?: boolean | Prisma.QuotationDocument$uploadedByArgs<ExtArgs>
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }
 export type QuotationDocumentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedBy?: boolean | Prisma.QuotationDocument$uploadedByArgs<ExtArgs>
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }
 export type QuotationDocumentIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedBy?: boolean | Prisma.QuotationDocument$uploadedByArgs<ExtArgs>
   quotation?: boolean | Prisma.QuotationDefaultArgs<ExtArgs>
 }
 
 export type $QuotationDocumentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "QuotationDocument"
   objects: {
+    uploadedBy: Prisma.$UserPayload<ExtArgs> | null
     quotation: Prisma.$QuotationPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1213,6 +1380,7 @@ readonly fields: QuotationDocumentFieldRefs;
  */
 export interface Prisma__QuotationDocumentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  uploadedBy<T extends Prisma.QuotationDocument$uploadedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuotationDocument$uploadedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   quotation<T extends Prisma.QuotationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.QuotationDefaultArgs<ExtArgs>>): Prisma.Prisma__QuotationClient<runtime.Types.Result.GetResult<Prisma.$QuotationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1654,6 +1822,25 @@ export type QuotationDocumentDeleteManyArgs<ExtArgs extends runtime.Types.Extens
    * Limit how many QuotationDocuments to delete.
    */
   limit?: number
+}
+
+/**
+ * QuotationDocument.uploadedBy
+ */
+export type QuotationDocument$uploadedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

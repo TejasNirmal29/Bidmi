@@ -40,9 +40,16 @@ export default function MfaVerifyPage({
       });
       navigate(successPath, { replace: true });
     } catch (error) {
+      const description = Helpers.errorHandler(error);
+      const challengeExpired =
+        /two-factor check expired|authenticator check expired|sign in again and enter/i.test(
+          description,
+        );
       notify("error", {
-        message: "Verification failed",
-        description: Helpers.errorHandler(error),
+        message: challengeExpired ? "Verification timed out" : "Verification failed",
+        description: challengeExpired
+          ? "Your authenticator prompt expired. Return to sign-in and try again — this is not a full session timeout."
+          : description,
       });
     } finally {
       setLoading(false);
@@ -52,7 +59,11 @@ export default function MfaVerifyPage({
   return (
     <AuthPageShell
       title="Two-Factor Authentication"
-      subtitle={`Enter the code from your authenticator app${user?.email ? ` for ${user.email}` : ""}`}
+      subtitle={
+        useBackup
+          ? `Enter one of your one-time backup codes${user?.email ? ` for ${user.email}` : ""}`
+          : `Enter the code from your authenticator app${user?.email ? ` for ${user.email}` : ""}`
+      }
     >
       <Card style={{ borderRadius: 12, border: "1px solid #f0f0f0" }}>
         <Flex align="center" gap={8} style={{ marginBottom: 16 }}>
@@ -71,7 +82,7 @@ export default function MfaVerifyPage({
               placeholder={useBackup ? "XXXX-XXXX" : "000000"}
               autoComplete="one-time-code"
               inputMode={useBackup ? "text" : "numeric"}
-              maxLength={useBackup ? 9 : 8}
+              maxLength={useBackup ? 16 : 8}
               style={{ height: 48, borderRadius: 10 }}
             />
           </Form.Item>

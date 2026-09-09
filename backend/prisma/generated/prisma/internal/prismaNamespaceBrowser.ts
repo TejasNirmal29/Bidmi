@@ -51,6 +51,8 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  Plan: 'Plan',
+  Organization: 'Organization',
   User: 'User',
   UserSession: 'UserSession',
   Vendor: 'Vendor',
@@ -79,7 +81,6 @@ export const ModelName = {
   RfqActivityEvent: 'RfqActivityEvent',
   Notification: 'Notification',
   EntityCounter: 'EntityCounter',
-  PlatformConfig: 'PlatformConfig',
   DepartmentBudget: 'DepartmentBudget',
   DepartmentBudgetLine: 'DepartmentBudgetLine',
   BudgetTransaction: 'BudgetTransaction'
@@ -101,6 +102,84 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const PlanScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  name: 'name',
+  description: 'description',
+  supportTier: 'supportTier',
+  sortOrder: 'sortOrder',
+  maxVendors: 'maxVendors',
+  maxSuperAdmins: 'maxSuperAdmins',
+  maxEmployees: 'maxEmployees',
+  storageMb: 'storageMb',
+  featureVendorPortal: 'featureVendorPortal',
+  featureRfq: 'featureRfq',
+  featureBidSubmission: 'featureBidSubmission',
+  featureNegotiations: 'featureNegotiations',
+  featureBudget: 'featureBudget',
+  featurePurchaseOrders: 'featurePurchaseOrders',
+  featureApprovalWorkflow: 'featureApprovalWorkflow',
+  featureAdvancedAnalytics: 'featureAdvancedAnalytics',
+  featureEmailNotifications: 'featureEmailNotifications',
+  featureReminders: 'featureReminders',
+  featureAuditLogs: 'featureAuditLogs',
+  featureRbac: 'featureRbac',
+  featureMfa: 'featureMfa',
+  featureWhiteLabel: 'featureWhiteLabel',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlanScalarFieldEnum = (typeof PlanScalarFieldEnum)[keyof typeof PlanScalarFieldEnum]
+
+
+export const OrganizationScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  slug: 'slug',
+  status: 'status',
+  planId: 'planId',
+  storageUsedBytes: 'storageUsedBytes',
+  companyName: 'companyName',
+  companyWebsite: 'companyWebsite',
+  companyAddress: 'companyAddress',
+  companyCity: 'companyCity',
+  companyState: 'companyState',
+  companyPincode: 'companyPincode',
+  companyPhone: 'companyPhone',
+  companyGstNumber: 'companyGstNumber',
+  companyContactName: 'companyContactName',
+  companyLogoUrl: 'companyLogoUrl',
+  poLetterheadUrl: 'poLetterheadUrl',
+  poFooterImageUrl: 'poFooterImageUrl',
+  poRequireApproval: 'poRequireApproval',
+  poApprovalThreshold: 'poApprovalThreshold',
+  poDefaultTerms: 'poDefaultTerms',
+  defaultCurrency: 'defaultCurrency',
+  defaultGstPercent: 'defaultGstPercent',
+  rfqCodePrefix: 'rfqCodePrefix',
+  poCodePrefix: 'poCodePrefix',
+  vendorCodePrefix: 'vendorCodePrefix',
+  quotationCodePrefix: 'quotationCodePrefix',
+  submissionReminderLeadHours: 'submissionReminderLeadHours',
+  allowVendorSelfRegistration: 'allowVendorSelfRegistration',
+  defaultNegotiationMaxRounds: 'defaultNegotiationMaxRounds',
+  requireMfaBuyers: 'requireMfaBuyers',
+  requireMfaVendors: 'requireMfaVendors',
+  rfqCategories: 'rfqCategories',
+  departments: 'departments',
+  departmentCategories: 'departmentCategories',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt',
+  deletionReason: 'deletionReason'
+} as const
+
+export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -118,8 +197,10 @@ export const UserScalarFieldEnum = {
   mfaSecretEnc: 'mfaSecretEnc',
   mfaBackupCodesHash: 'mfaBackupCodesHash',
   mfaVerifiedAt: 'mfaVerifiedAt',
+  passwordResetJtiHash: 'passwordResetJtiHash',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  organizationId: 'organizationId'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -141,11 +222,12 @@ export type UserSessionScalarFieldEnum = (typeof UserSessionScalarFieldEnum)[key
 export const VendorScalarFieldEnum = {
   id: 'id',
   vendorCode: 'vendorCode',
+  organizationId: 'organizationId',
   tradingName: 'tradingName',
   legalName: 'legalName',
   gstNumber: 'gstNumber',
   panNumber: 'panNumber',
-  supplyCategory: 'supplyCategory',
+  supplyCategories: 'supplyCategories',
   website: 'website',
   description: 'description',
   primaryContactName: 'primaryContactName',
@@ -259,6 +341,7 @@ export type VendorContactScalarFieldEnum = (typeof VendorContactScalarFieldEnum)
 export const RfqScalarFieldEnum = {
   id: 'id',
   rfqCode: 'rfqCode',
+  organizationId: 'organizationId',
   title: 'title',
   category: 'category',
   requestingDept: 'requestingDept',
@@ -337,6 +420,8 @@ export const RfqVendorScalarFieldEnum = {
   vendorId: 'vendorId',
   invitedAt: 'invitedAt',
   inviteEmailSentAt: 'inviteEmailSentAt',
+  closingReminderClaimedAt: 'closingReminderClaimedAt',
+  closingReminderSentAt: 'closingReminderSentAt',
   firstViewedAt: 'firstViewedAt'
 } as const
 
@@ -361,6 +446,7 @@ export const QuotationScalarFieldEnum = {
   quotationCode: 'quotationCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   version: 'version',
   status: 'status',
   subtotalAmount: 'subtotalAmount',
@@ -436,6 +522,7 @@ export const NegotiationScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   roundNumber: 'roundNumber',
   status: 'status',
   createdAt: 'createdAt',
@@ -507,7 +594,8 @@ export const BiddingTimerScalarFieldEnum = {
   durationUnit: 'durationUnit',
   status: 'status',
   pausedAt: 'pausedAt',
-  closedAt: 'closedAt'
+  closedAt: 'closedAt',
+  expiresAt: 'expiresAt'
 } as const
 
 export type BiddingTimerScalarFieldEnum = (typeof BiddingTimerScalarFieldEnum)[keyof typeof BiddingTimerScalarFieldEnum]
@@ -518,6 +606,7 @@ export const PurchaseOrderScalarFieldEnum = {
   poCode: 'poCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   origin: 'origin',
   subtotalAmount: 'subtotalAmount',
   totalGstAmount: 'totalGstAmount',
@@ -547,6 +636,7 @@ export const PurchaseOrderScalarFieldEnum = {
   validUntil: 'validUntil',
   issuedAt: 'issuedAt',
   submittedAt: 'submittedAt',
+  submittedByUserId: 'submittedByUserId',
   approvedAt: 'approvedAt',
   approvedByUserId: 'approvedByUserId',
   acknowledgedAt: 'acknowledgedAt',
@@ -602,6 +692,7 @@ export type PurchaseOrderDocumentScalarFieldEnum = (typeof PurchaseOrderDocument
 
 export const AuditLogScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   entityType: 'entityType',
   entityId: 'entityId',
   action: 'action',
@@ -633,6 +724,7 @@ export type RfqActivityEventScalarFieldEnum = (typeof RfqActivityEventScalarFiel
 export const NotificationScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  organizationId: 'organizationId',
   title: 'title',
   bodyText: 'bodyText',
   actionUrl: 'actionUrl',
@@ -645,6 +737,7 @@ export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[k
 
 
 export const EntityCounterScalarFieldEnum = {
+  organizationId: 'organizationId',
   entityType: 'entityType',
   year: 'year',
   lastValue: 'lastValue'
@@ -653,44 +746,9 @@ export const EntityCounterScalarFieldEnum = {
 export type EntityCounterScalarFieldEnum = (typeof EntityCounterScalarFieldEnum)[keyof typeof EntityCounterScalarFieldEnum]
 
 
-export const PlatformConfigScalarFieldEnum = {
-  id: 'id',
-  companyName: 'companyName',
-  companyAddress: 'companyAddress',
-  companyCity: 'companyCity',
-  companyState: 'companyState',
-  companyPincode: 'companyPincode',
-  companyPhone: 'companyPhone',
-  companyGstNumber: 'companyGstNumber',
-  companyContactName: 'companyContactName',
-  companyLogoUrl: 'companyLogoUrl',
-  poLetterheadUrl: 'poLetterheadUrl',
-  poFooterImageUrl: 'poFooterImageUrl',
-  poRequireApproval: 'poRequireApproval',
-  poApprovalThreshold: 'poApprovalThreshold',
-  poDefaultTerms: 'poDefaultTerms',
-  defaultCurrency: 'defaultCurrency',
-  defaultGstPercent: 'defaultGstPercent',
-  rfqCodePrefix: 'rfqCodePrefix',
-  poCodePrefix: 'poCodePrefix',
-  vendorCodePrefix: 'vendorCodePrefix',
-  quotationCodePrefix: 'quotationCodePrefix',
-  submissionReminderLeadHours: 'submissionReminderLeadHours',
-  allowVendorSelfRegistration: 'allowVendorSelfRegistration',
-  defaultNegotiationMaxRounds: 'defaultNegotiationMaxRounds',
-  requireMfaBuyers: 'requireMfaBuyers',
-  requireMfaVendors: 'requireMfaVendors',
-  rfqCategories: 'rfqCategories',
-  departments: 'departments',
-  departmentCategories: 'departmentCategories',
-  updatedAt: 'updatedAt'
-} as const
-
-export type PlatformConfigScalarFieldEnum = (typeof PlatformConfigScalarFieldEnum)[keyof typeof PlatformConfigScalarFieldEnum]
-
-
 export const DepartmentBudgetScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   department: 'department',
   year: 'year',
   month: 'month',
@@ -716,6 +774,7 @@ export type DepartmentBudgetLineScalarFieldEnum = (typeof DepartmentBudgetLineSc
 
 export const BudgetTransactionScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   budgetLineId: 'budgetLineId',
   purchaseOrderId: 'purchaseOrderId',
   rfqId: 'rfqId',
@@ -741,19 +800,19 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
-
-
-export const JsonNullValueInput = {
-  JsonNull: JsonNull
-} as const
-
-export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -764,6 +823,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -771,12 +838,4 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 

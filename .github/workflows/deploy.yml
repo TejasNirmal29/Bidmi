@@ -41,7 +41,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Restore npm cache
         uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
@@ -60,11 +60,13 @@ jobs:
           npm ci
           npm run build
 
-      - name: Backend — install, typecheck & build
+      - name: Backend — install, typecheck, test & build
         working-directory: ./backend
         run: |
           npm ci
+          npx prisma generate
           npm run typecheck
+          npm test
           npm run build
 
   build:
@@ -158,6 +160,7 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
           JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
+          JWT_MFA_PENDING_SECRET: ${{ secrets.JWT_MFA_PENDING_SECRET }}
           MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
           JWT_EXPIRATION: ${{ vars.JWT_EXPIRATION || secrets.JWT_EXPIRATION || '15m' }}
           JWT_REFRESH_EXPIRATION: ${{ vars.JWT_REFRESH_EXPIRATION || secrets.JWT_REFRESH_EXPIRATION || '7d' }}
@@ -176,7 +179,11 @@ jobs:
           BACKUP_SCHEDULE: ${{ vars.BACKUP_SCHEDULE || secrets.BACKUP_SCHEDULE }}
           BACKUP_RETENTION_DAYS: ${{ vars.BACKUP_RETENTION_DAYS || secrets.BACKUP_RETENTION_DAYS }}
           BACKUP_TZ: ${{ vars.BACKUP_TZ || secrets.BACKUP_TZ }}
+          BACKUP_OFFSITE_REMOTE: ${{ secrets.BACKUP_OFFSITE_REMOTE }}
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          SENTRY_TRACES_SAMPLE_RATE: ${{ vars.SENTRY_TRACES_SAMPLE_RATE || '0' }}
 
       - name: Validate required secrets
         run: |
@@ -184,7 +191,7 @@ jobs:
           MISSING=""
           for secret_env in \
             DB_PASSWORD \
-            JWT_SECRET JWT_REFRESH_SECRET JWT_RESET_SECRET MFA_ENCRYPTION_KEY \
+            JWT_SECRET JWT_REFRESH_SECRET JWT_RESET_SECRET JWT_MFA_PENDING_SECRET MFA_ENCRYPTION_KEY \
             SMTP_USER SMTP_PASS \
             BACKUP_ENCRYPTION_KEY \
             SSH_HOST SSH_USER SSH_PRIVATE_KEY \
@@ -207,6 +214,7 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}
           JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
+          JWT_MFA_PENDING_SECRET: ${{ secrets.JWT_MFA_PENDING_SECRET }}
           MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
@@ -230,7 +238,7 @@ jobs:
             ROOT=/opt/bidmi
             DATA=/mnt/racca-data/bidmi
 
-            if mkdir -p "$ROOT"/{nginx/sites-available,nginx/snippets,scripts} 2>/dev/null; then
+            if mkdir -p "$ROOT"/{nginx/sites-available,nginx/snippets,nginx/conf.d,scripts} 2>/dev/null; then
               echo "✅ $ROOT writable by $USER"
             else
               echo "❌ Cannot write $ROOT as $USER."
@@ -280,7 +288,7 @@ jobs:
             fi
 
       - name: Copy .env to server
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
@@ -291,13 +299,13 @@ jobs:
           strip_components: 1
 
       - name: Copy infra files to server
-        uses: appleboy/scp-action@v0.1.7
+        uses: appleboy/scp-action@917f8b81dfc1ccd331fef9e2d61bdc6c8be94634 # v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/configure-nginx.sh,infra/scripts/validate-env-production.sh"
+          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/nginx/conf.d/bidmi-rate-limits.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/configure-nginx.sh,infra/scripts/validate-env-production.sh"
           target: "/opt/bidmi"
           strip_components: 1
 
@@ -471,8 +479,41 @@ jobs:
 
             echo "Running database migrations..."
             if ! ${DOCKER} compose --env-file .env.production --profile migrate run --rm migrate; then
-              echo "Migrations failed"
-              ${DOCKER} compose --env-file .env.production logs --tail 50 database
+              echo "ERROR: Migrations failed — refusing to start app services on a half-migrated database."
+              ${DOCKER} compose --env-file .env.production logs --tail 50 database || true
+
+              BACKUP_ENCRYPTION_KEY="$(awk -F= '/^BACKUP_ENCRYPTION_KEY=/{print substr($0, index($0, "=") + 1); exit}' .env.production | sed 's/^"//;s/"$//')"
+              DB_USER="$(awk -F= '/^DB_USER=/{print substr($0, index($0, "=") + 1); exit}' .env.production | sed 's/^"//;s/"$//')"
+              DB_NAME="$(awk -F= '/^DB_NAME=/{print substr($0, index($0, "=") + 1); exit}' .env.production | sed 's/^"//;s/"$//')"
+              DB_CONTAINER="$(${DOCKER} compose --env-file .env.production ps --format '{{.Name}}' database 2>/dev/null | head -1 || true)"
+              LATEST_HOST=""
+              if [ -d "${BACKUP_ROOT}/database" ]; then
+                LATEST_HOST=$(ls -t "${BACKUP_ROOT}/database"/bidmi-db-*.sql.gz.enc 2>/dev/null | head -1 || true)
+              fi
+              if [ -z "${LATEST_HOST}" ]; then
+                LATEST_IN_CONTAINER=$(${DOCKER} compose --env-file .env.production exec -T backup \
+                  sh -c 'ls -t /backups/database/bidmi-db-*.sql.gz.enc 2>/dev/null | head -1' || true)
+                if [ -n "${LATEST_IN_CONTAINER}" ]; then
+                  LATEST_HOST="${BACKUP_ROOT}/database/$(basename "${LATEST_IN_CONTAINER}")"
+                fi
+              fi
+
+              if [ -f ./scripts/restore-backup.sh ] && [ -n "${LATEST_HOST}" ] && [ -n "${BACKUP_ENCRYPTION_KEY}" ]; then
+                echo "Attempting restore from ${LATEST_HOST}..."
+                BACKUP_SVC="$(${DOCKER} compose --env-file .env.production ps --format '{{.Name}}' backup 2>/dev/null | head -1 || true)"
+                export BACKUP_ENCRYPTION_KEY DATA_ROOT DB_USER DB_NAME DB_CONTAINER
+                export SKIP_RESTORE_COUNTDOWN=1
+                export RESTORE_VIA_BACKUP_CONTAINER=1
+                export BACKUP_CONTAINER="${BACKUP_SVC}"
+                if bash ./scripts/restore-backup.sh "${LATEST_HOST}"; then
+                  echo "Database restored from the pre-migration backup. Deploy aborted so the migration can be fixed."
+                else
+                  echo "ERROR: Automatic restore failed. Restore the latest encrypted backup manually before retrying deploy."
+                fi
+              else
+                echo "ERROR: Cannot auto-restore (missing restore-backup.sh, backup file, or BACKUP_ENCRYPTION_KEY)."
+                echo "Do NOT compose up application services. Restore the latest encrypted backup, then re-run deploy."
+              fi
               exit 1
             fi
 
@@ -508,12 +549,23 @@ jobs:
             fi
 
             if [ "${BACKEND_HEALTHY}" != "true" ] || [ "${FRONTEND_HEALTHY}" != "true" ]; then
-              echo "Health checks failed — rolling back"
-              ${DOCKER} tag "${BACKEND_IMG}:rollback"  "${BACKEND_IMG}:latest"  2>/dev/null || true
-              ${DOCKER} tag "${FRONTEND_IMG}:rollback" "${FRONTEND_IMG}:latest"  2>/dev/null || true
+              echo "ERROR: Health checks failed after a successful migrate."
+              echo "Images were NOT rolled back to :rollback — the database schema is already forward."
+              echo "Inspect logs, fix the app, and re-deploy. Do not start old images against this database."
+              ${DOCKER} compose --env-file .env.production logs --tail 80 backend frontend || true
               ${DOCKER} compose --env-file .env.production down --remove-orphans || true
-              ${DOCKER} compose --env-file .env.production up -d --no-build
               exit 1
+            fi
+
+            if [ "${BACKEND_HEALTHY}" = "true" ]; then
+              ORG_COUNT="$(${DOCKER} compose --env-file .env.production exec -T database \
+                sh -c 'psql -U "${POSTGRES_USER:-bidmi_user}" -d "${POSTGRES_DB:-bidmi_production}" -tAc "SELECT count(*) FROM organizations"' 2>/dev/null | tr -d "[:space:]" || true)"
+              if [ -z "${ORG_COUNT}" ] || [ "${ORG_COUNT}" = "0" ]; then
+                echo "WARNING: Zero organizations provisioned — API is healthy but tenant logins will fail."
+                echo "         Create a platform SA + organization before handing off to buyers/vendors."
+              else
+                echo "Organizations provisioned: ${ORG_COUNT}"
+              fi
             fi
 
             if [ ! -e /etc/nginx/sites-enabled/bidmi.conf ] && [ ! -e /etc/nginx/sites-enabled/bidmi ]; then
@@ -521,6 +573,9 @@ jobs:
               echo "    Admin runs once (interactive sudo — do NOT grant deploy NOPASSWD: ALL):"
               echo "      cd /opt/bidmi && sudo ./scripts/configure-nginx.sh"
               echo "    See infra/FIRST_DEPLOY.md"
+            else
+              echo "ℹ️  Host nginx site detected. After CSP/rate-limit snippet changes, re-apply:"
+              echo "      cd /opt/bidmi && sudo ./scripts/configure-nginx.sh"
             fi
 
             echo "Bidmi v${VERSION} deployed successfully"

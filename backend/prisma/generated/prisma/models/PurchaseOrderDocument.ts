@@ -256,6 +256,7 @@ export type PurchaseOrderDocumentWhereInput = {
   uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
   sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
+  uploadedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   purchaseOrder?: Prisma.XOR<Prisma.PurchaseOrderScalarRelationFilter, Prisma.PurchaseOrderWhereInput>
 }
 
@@ -270,6 +271,7 @@ export type PurchaseOrderDocumentOrderByWithRelationInput = {
   uploadedByUserId?: Prisma.SortOrderInput | Prisma.SortOrder
   uploadedAt?: Prisma.SortOrder
   sendToVendor?: Prisma.SortOrder
+  uploadedBy?: Prisma.UserOrderByWithRelationInput
   purchaseOrder?: Prisma.PurchaseOrderOrderByWithRelationInput
 }
 
@@ -287,6 +289,7 @@ export type PurchaseOrderDocumentWhereUniqueInput = Prisma.AtLeast<{
   uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
   uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
   sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
+  uploadedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   purchaseOrder?: Prisma.XOR<Prisma.PurchaseOrderScalarRelationFilter, Prisma.PurchaseOrderWhereInput>
 }, "id">
 
@@ -331,9 +334,9 @@ export type PurchaseOrderDocumentCreateInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
-  uploadedByUserId?: string | null
   uploadedAt?: Date | string
   sendToVendor?: boolean
+  uploadedBy?: Prisma.UserCreateNestedOneWithoutPurchaseOrderDocumentsUploadedInput
   purchaseOrder: Prisma.PurchaseOrderCreateNestedOneWithoutDocumentsInput
 }
 
@@ -357,9 +360,9 @@ export type PurchaseOrderDocumentUpdateInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedBy?: Prisma.UserUpdateOneWithoutPurchaseOrderDocumentsUploadedNestedInput
   purchaseOrder?: Prisma.PurchaseOrderUpdateOneRequiredWithoutDocumentsNestedInput
 }
 
@@ -396,7 +399,6 @@ export type PurchaseOrderDocumentUpdateManyMutationInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
@@ -471,6 +473,48 @@ export type PurchaseOrderDocumentSumOrderByAggregateInput = {
   fileSizeBytes?: Prisma.SortOrder
 }
 
+export type PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput = {
+  create?: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput[] | Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput | Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput[]
+  createMany?: Prisma.PurchaseOrderDocumentCreateManyUploadedByInputEnvelope
+  connect?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+}
+
+export type PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput = {
+  create?: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput[] | Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput | Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput[]
+  createMany?: Prisma.PurchaseOrderDocumentCreateManyUploadedByInputEnvelope
+  connect?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+}
+
+export type PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput[] | Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput | Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput[]
+  upsert?: Prisma.PurchaseOrderDocumentUpsertWithWhereUniqueWithoutUploadedByInput | Prisma.PurchaseOrderDocumentUpsertWithWhereUniqueWithoutUploadedByInput[]
+  createMany?: Prisma.PurchaseOrderDocumentCreateManyUploadedByInputEnvelope
+  set?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  disconnect?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  delete?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  connect?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  update?: Prisma.PurchaseOrderDocumentUpdateWithWhereUniqueWithoutUploadedByInput | Prisma.PurchaseOrderDocumentUpdateWithWhereUniqueWithoutUploadedByInput[]
+  updateMany?: Prisma.PurchaseOrderDocumentUpdateManyWithWhereWithoutUploadedByInput | Prisma.PurchaseOrderDocumentUpdateManyWithWhereWithoutUploadedByInput[]
+  deleteMany?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
+}
+
+export type PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput> | Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput[] | Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput[]
+  connectOrCreate?: Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput | Prisma.PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput[]
+  upsert?: Prisma.PurchaseOrderDocumentUpsertWithWhereUniqueWithoutUploadedByInput | Prisma.PurchaseOrderDocumentUpsertWithWhereUniqueWithoutUploadedByInput[]
+  createMany?: Prisma.PurchaseOrderDocumentCreateManyUploadedByInputEnvelope
+  set?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  disconnect?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  delete?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  connect?: Prisma.PurchaseOrderDocumentWhereUniqueInput | Prisma.PurchaseOrderDocumentWhereUniqueInput[]
+  update?: Prisma.PurchaseOrderDocumentUpdateWithWhereUniqueWithoutUploadedByInput | Prisma.PurchaseOrderDocumentUpdateWithWhereUniqueWithoutUploadedByInput[]
+  updateMany?: Prisma.PurchaseOrderDocumentUpdateManyWithWhereWithoutUploadedByInput | Prisma.PurchaseOrderDocumentUpdateManyWithWhereWithoutUploadedByInput[]
+  deleteMany?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
+}
+
 export type PurchaseOrderDocumentCreateNestedManyWithoutPurchaseOrderInput = {
   create?: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutPurchaseOrderInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutPurchaseOrderInput> | Prisma.PurchaseOrderDocumentCreateWithoutPurchaseOrderInput[] | Prisma.PurchaseOrderDocumentUncheckedCreateWithoutPurchaseOrderInput[]
   connectOrCreate?: Prisma.PurchaseOrderDocumentCreateOrConnectWithoutPurchaseOrderInput | Prisma.PurchaseOrderDocumentCreateOrConnectWithoutPurchaseOrderInput[]
@@ -513,6 +557,72 @@ export type PurchaseOrderDocumentUncheckedUpdateManyWithoutPurchaseOrderNestedIn
   deleteMany?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
 }
 
+export type PurchaseOrderDocumentCreateWithoutUploadedByInput = {
+  id?: string
+  documentType: string
+  displayName: string
+  fileUrl: string
+  fileSizeBytes?: number | null
+  mimeType?: string | null
+  uploadedAt?: Date | string
+  sendToVendor?: boolean
+  purchaseOrder: Prisma.PurchaseOrderCreateNestedOneWithoutDocumentsInput
+}
+
+export type PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput = {
+  id?: string
+  purchaseOrderId: string
+  documentType: string
+  displayName: string
+  fileUrl: string
+  fileSizeBytes?: number | null
+  mimeType?: string | null
+  uploadedAt?: Date | string
+  sendToVendor?: boolean
+}
+
+export type PurchaseOrderDocumentCreateOrConnectWithoutUploadedByInput = {
+  where: Prisma.PurchaseOrderDocumentWhereUniqueInput
+  create: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput>
+}
+
+export type PurchaseOrderDocumentCreateManyUploadedByInputEnvelope = {
+  data: Prisma.PurchaseOrderDocumentCreateManyUploadedByInput | Prisma.PurchaseOrderDocumentCreateManyUploadedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type PurchaseOrderDocumentUpsertWithWhereUniqueWithoutUploadedByInput = {
+  where: Prisma.PurchaseOrderDocumentWhereUniqueInput
+  update: Prisma.XOR<Prisma.PurchaseOrderDocumentUpdateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedUpdateWithoutUploadedByInput>
+  create: Prisma.XOR<Prisma.PurchaseOrderDocumentCreateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedCreateWithoutUploadedByInput>
+}
+
+export type PurchaseOrderDocumentUpdateWithWhereUniqueWithoutUploadedByInput = {
+  where: Prisma.PurchaseOrderDocumentWhereUniqueInput
+  data: Prisma.XOR<Prisma.PurchaseOrderDocumentUpdateWithoutUploadedByInput, Prisma.PurchaseOrderDocumentUncheckedUpdateWithoutUploadedByInput>
+}
+
+export type PurchaseOrderDocumentUpdateManyWithWhereWithoutUploadedByInput = {
+  where: Prisma.PurchaseOrderDocumentScalarWhereInput
+  data: Prisma.XOR<Prisma.PurchaseOrderDocumentUpdateManyMutationInput, Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByInput>
+}
+
+export type PurchaseOrderDocumentScalarWhereInput = {
+  AND?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
+  OR?: Prisma.PurchaseOrderDocumentScalarWhereInput[]
+  NOT?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
+  id?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
+  purchaseOrderId?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
+  documentType?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
+  displayName?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
+  fileUrl?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
+  fileSizeBytes?: Prisma.IntNullableFilter<"PurchaseOrderDocument"> | number | null
+  mimeType?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
+  uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
+  uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
+  sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
+}
+
 export type PurchaseOrderDocumentCreateWithoutPurchaseOrderInput = {
   id?: string
   documentType: string
@@ -520,9 +630,9 @@ export type PurchaseOrderDocumentCreateWithoutPurchaseOrderInput = {
   fileUrl: string
   fileSizeBytes?: number | null
   mimeType?: string | null
-  uploadedByUserId?: string | null
   uploadedAt?: Date | string
   sendToVendor?: boolean
+  uploadedBy?: Prisma.UserCreateNestedOneWithoutPurchaseOrderDocumentsUploadedInput
 }
 
 export type PurchaseOrderDocumentUncheckedCreateWithoutPurchaseOrderInput = {
@@ -563,20 +673,52 @@ export type PurchaseOrderDocumentUpdateManyWithWhereWithoutPurchaseOrderInput = 
   data: Prisma.XOR<Prisma.PurchaseOrderDocumentUpdateManyMutationInput, Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutPurchaseOrderInput>
 }
 
-export type PurchaseOrderDocumentScalarWhereInput = {
-  AND?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
-  OR?: Prisma.PurchaseOrderDocumentScalarWhereInput[]
-  NOT?: Prisma.PurchaseOrderDocumentScalarWhereInput | Prisma.PurchaseOrderDocumentScalarWhereInput[]
-  id?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
-  purchaseOrderId?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
-  documentType?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
-  displayName?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
-  fileUrl?: Prisma.StringFilter<"PurchaseOrderDocument"> | string
-  fileSizeBytes?: Prisma.IntNullableFilter<"PurchaseOrderDocument"> | number | null
-  mimeType?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
-  uploadedByUserId?: Prisma.StringNullableFilter<"PurchaseOrderDocument"> | string | null
-  uploadedAt?: Prisma.DateTimeFilter<"PurchaseOrderDocument"> | Date | string
-  sendToVendor?: Prisma.BoolFilter<"PurchaseOrderDocument"> | boolean
+export type PurchaseOrderDocumentCreateManyUploadedByInput = {
+  id?: string
+  purchaseOrderId: string
+  documentType: string
+  displayName: string
+  fileUrl: string
+  fileSizeBytes?: number | null
+  mimeType?: string | null
+  uploadedAt?: Date | string
+  sendToVendor?: boolean
+}
+
+export type PurchaseOrderDocumentUpdateWithoutUploadedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  documentType?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  purchaseOrder?: Prisma.PurchaseOrderUpdateOneRequiredWithoutDocumentsNestedInput
+}
+
+export type PurchaseOrderDocumentUncheckedUpdateWithoutUploadedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  purchaseOrderId?: Prisma.StringFieldUpdateOperationsInput | string
+  documentType?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+}
+
+export type PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  purchaseOrderId?: Prisma.StringFieldUpdateOperationsInput | string
+  documentType?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
 }
 
 export type PurchaseOrderDocumentCreateManyPurchaseOrderInput = {
@@ -598,9 +740,9 @@ export type PurchaseOrderDocumentUpdateWithoutPurchaseOrderInput = {
   fileUrl?: Prisma.StringFieldUpdateOperationsInput | string
   fileSizeBytes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   mimeType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  uploadedByUserId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   uploadedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   sendToVendor?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  uploadedBy?: Prisma.UserUpdateOneWithoutPurchaseOrderDocumentsUploadedNestedInput
 }
 
 export type PurchaseOrderDocumentUncheckedUpdateWithoutPurchaseOrderInput = {
@@ -640,6 +782,7 @@ export type PurchaseOrderDocumentSelect<ExtArgs extends runtime.Types.Extensions
   uploadedByUserId?: boolean
   uploadedAt?: boolean
   sendToVendor?: boolean
+  uploadedBy?: boolean | Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderDocument"]>
 
@@ -654,6 +797,7 @@ export type PurchaseOrderDocumentSelectCreateManyAndReturn<ExtArgs extends runti
   uploadedByUserId?: boolean
   uploadedAt?: boolean
   sendToVendor?: boolean
+  uploadedBy?: boolean | Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderDocument"]>
 
@@ -668,6 +812,7 @@ export type PurchaseOrderDocumentSelectUpdateManyAndReturn<ExtArgs extends runti
   uploadedByUserId?: boolean
   uploadedAt?: boolean
   sendToVendor?: boolean
+  uploadedBy?: boolean | Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderDocument"]>
 
@@ -686,18 +831,22 @@ export type PurchaseOrderDocumentSelectScalar = {
 
 export type PurchaseOrderDocumentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "purchaseOrderId" | "documentType" | "displayName" | "fileUrl" | "fileSizeBytes" | "mimeType" | "uploadedByUserId" | "uploadedAt" | "sendToVendor", ExtArgs["result"]["purchaseOrderDocument"]>
 export type PurchaseOrderDocumentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedBy?: boolean | Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }
 export type PurchaseOrderDocumentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedBy?: boolean | Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }
 export type PurchaseOrderDocumentIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  uploadedBy?: boolean | Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
 }
 
 export type $PurchaseOrderDocumentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PurchaseOrderDocument"
   objects: {
+    uploadedBy: Prisma.$UserPayload<ExtArgs> | null
     purchaseOrder: Prisma.$PurchaseOrderPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -1105,6 +1254,7 @@ readonly fields: PurchaseOrderDocumentFieldRefs;
  */
 export interface Prisma__PurchaseOrderDocumentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  uploadedBy<T extends Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PurchaseOrderDocument$uploadedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   purchaseOrder<T extends Prisma.PurchaseOrderDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PurchaseOrderDefaultArgs<ExtArgs>>): Prisma.Prisma__PurchaseOrderClient<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1543,6 +1693,25 @@ export type PurchaseOrderDocumentDeleteManyArgs<ExtArgs extends runtime.Types.Ex
    * Limit how many PurchaseOrderDocuments to delete.
    */
   limit?: number
+}
+
+/**
+ * PurchaseOrderDocument.uploadedBy
+ */
+export type PurchaseOrderDocument$uploadedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

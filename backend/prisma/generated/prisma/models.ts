@@ -8,6 +8,8 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/Plan.ts'
+export type * from './models/Organization.ts'
 export type * from './models/User.ts'
 export type * from './models/UserSession.ts'
 export type * from './models/Vendor.ts'
@@ -36,7 +38,6 @@ export type * from './models/AuditLog.ts'
 export type * from './models/RfqActivityEvent.ts'
 export type * from './models/Notification.ts'
 export type * from './models/EntityCounter.ts'
-export type * from './models/PlatformConfig.ts'
 export type * from './models/DepartmentBudget.ts'
 export type * from './models/DepartmentBudgetLine.ts'
 export type * from './models/BudgetTransaction.ts'

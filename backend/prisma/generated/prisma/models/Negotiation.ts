@@ -38,6 +38,7 @@ export type NegotiationMinAggregateOutputType = {
   id: string | null
   rfqId: string | null
   vendorId: string | null
+  organizationId: string | null
   roundNumber: number | null
   status: $Enums.NegotiationStatus | null
   createdAt: Date | null
@@ -48,6 +49,7 @@ export type NegotiationMaxAggregateOutputType = {
   id: string | null
   rfqId: string | null
   vendorId: string | null
+  organizationId: string | null
   roundNumber: number | null
   status: $Enums.NegotiationStatus | null
   createdAt: Date | null
@@ -58,6 +60,7 @@ export type NegotiationCountAggregateOutputType = {
   id: number
   rfqId: number
   vendorId: number
+  organizationId: number
   roundNumber: number
   status: number
   createdAt: number
@@ -78,6 +81,7 @@ export type NegotiationMinAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
+  organizationId?: true
   roundNumber?: true
   status?: true
   createdAt?: true
@@ -88,6 +92,7 @@ export type NegotiationMaxAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
+  organizationId?: true
   roundNumber?: true
   status?: true
   createdAt?: true
@@ -98,6 +103,7 @@ export type NegotiationCountAggregateInputType = {
   id?: true
   rfqId?: true
   vendorId?: true
+  organizationId?: true
   roundNumber?: true
   status?: true
   createdAt?: true
@@ -195,6 +201,7 @@ export type NegotiationGroupByOutputType = {
   id: string
   rfqId: string
   vendorId: string
+  organizationId: string
   roundNumber: number
   status: $Enums.NegotiationStatus
   createdAt: Date
@@ -228,10 +235,12 @@ export type NegotiationWhereInput = {
   id?: Prisma.StringFilter<"Negotiation"> | string
   rfqId?: Prisma.StringFilter<"Negotiation"> | string
   vendorId?: Prisma.StringFilter<"Negotiation"> | string
+  organizationId?: Prisma.StringFilter<"Negotiation"> | string
   roundNumber?: Prisma.IntFilter<"Negotiation"> | number
   status?: Prisma.EnumNegotiationStatusFilter<"Negotiation"> | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   messages?: Prisma.NegotiationMessageListRelationFilter
@@ -241,10 +250,12 @@ export type NegotiationOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   roundNumber?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organization?: Prisma.OrganizationOrderByWithRelationInput
   rfq?: Prisma.RfqOrderByWithRelationInput
   vendor?: Prisma.VendorOrderByWithRelationInput
   messages?: Prisma.NegotiationMessageOrderByRelationAggregateInput
@@ -258,10 +269,12 @@ export type NegotiationWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.NegotiationWhereInput | Prisma.NegotiationWhereInput[]
   rfqId?: Prisma.StringFilter<"Negotiation"> | string
   vendorId?: Prisma.StringFilter<"Negotiation"> | string
+  organizationId?: Prisma.StringFilter<"Negotiation"> | string
   roundNumber?: Prisma.IntFilter<"Negotiation"> | number
   status?: Prisma.EnumNegotiationStatusFilter<"Negotiation"> | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
   messages?: Prisma.NegotiationMessageListRelationFilter
@@ -271,6 +284,7 @@ export type NegotiationOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   roundNumber?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -289,6 +303,7 @@ export type NegotiationScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Negotiation"> | string
   rfqId?: Prisma.StringWithAggregatesFilter<"Negotiation"> | string
   vendorId?: Prisma.StringWithAggregatesFilter<"Negotiation"> | string
+  organizationId?: Prisma.StringWithAggregatesFilter<"Negotiation"> | string
   roundNumber?: Prisma.IntWithAggregatesFilter<"Negotiation"> | number
   status?: Prisma.EnumNegotiationStatusWithAggregatesFilter<"Negotiation"> | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Negotiation"> | Date | string
@@ -301,6 +316,7 @@ export type NegotiationCreateInput = {
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutNegotiationsInput
   rfq: Prisma.RfqCreateNestedOneWithoutNegotiationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutNegotiationsInput
   messages?: Prisma.NegotiationMessageCreateNestedManyWithoutNegotiationInput
@@ -310,6 +326,7 @@ export type NegotiationUncheckedCreateInput = {
   id?: string
   rfqId: string
   vendorId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -323,6 +340,7 @@ export type NegotiationUpdateInput = {
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutNegotiationsNestedInput
   rfq?: Prisma.RfqUpdateOneRequiredWithoutNegotiationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutNegotiationsNestedInput
   messages?: Prisma.NegotiationMessageUpdateManyWithoutNegotiationNestedInput
@@ -332,6 +350,7 @@ export type NegotiationUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -343,6 +362,7 @@ export type NegotiationCreateManyInput = {
   id?: string
   rfqId: string
   vendorId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -361,6 +381,7 @@ export type NegotiationUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -387,6 +408,7 @@ export type NegotiationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   roundNumber?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -401,6 +423,7 @@ export type NegotiationMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   roundNumber?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -411,6 +434,7 @@ export type NegotiationMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
   roundNumber?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -424,6 +448,48 @@ export type NegotiationSumOrderByAggregateInput = {
 export type NegotiationScalarRelationFilter = {
   is?: Prisma.NegotiationWhereInput
   isNot?: Prisma.NegotiationWhereInput
+}
+
+export type NegotiationCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.NegotiationCreateWithoutOrganizationInput, Prisma.NegotiationUncheckedCreateWithoutOrganizationInput> | Prisma.NegotiationCreateWithoutOrganizationInput[] | Prisma.NegotiationUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.NegotiationCreateOrConnectWithoutOrganizationInput | Prisma.NegotiationCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.NegotiationCreateManyOrganizationInputEnvelope
+  connect?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+}
+
+export type NegotiationUncheckedCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.NegotiationCreateWithoutOrganizationInput, Prisma.NegotiationUncheckedCreateWithoutOrganizationInput> | Prisma.NegotiationCreateWithoutOrganizationInput[] | Prisma.NegotiationUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.NegotiationCreateOrConnectWithoutOrganizationInput | Prisma.NegotiationCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.NegotiationCreateManyOrganizationInputEnvelope
+  connect?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+}
+
+export type NegotiationUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.NegotiationCreateWithoutOrganizationInput, Prisma.NegotiationUncheckedCreateWithoutOrganizationInput> | Prisma.NegotiationCreateWithoutOrganizationInput[] | Prisma.NegotiationUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.NegotiationCreateOrConnectWithoutOrganizationInput | Prisma.NegotiationCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.NegotiationUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.NegotiationUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.NegotiationCreateManyOrganizationInputEnvelope
+  set?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  disconnect?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  delete?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  connect?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  update?: Prisma.NegotiationUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.NegotiationUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.NegotiationUpdateManyWithWhereWithoutOrganizationInput | Prisma.NegotiationUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.NegotiationScalarWhereInput | Prisma.NegotiationScalarWhereInput[]
+}
+
+export type NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.NegotiationCreateWithoutOrganizationInput, Prisma.NegotiationUncheckedCreateWithoutOrganizationInput> | Prisma.NegotiationCreateWithoutOrganizationInput[] | Prisma.NegotiationUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.NegotiationCreateOrConnectWithoutOrganizationInput | Prisma.NegotiationCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.NegotiationUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.NegotiationUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.NegotiationCreateManyOrganizationInputEnvelope
+  set?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  disconnect?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  delete?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  connect?: Prisma.NegotiationWhereUniqueInput | Prisma.NegotiationWhereUniqueInput[]
+  update?: Prisma.NegotiationUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.NegotiationUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.NegotiationUpdateManyWithWhereWithoutOrganizationInput | Prisma.NegotiationUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.NegotiationScalarWhereInput | Prisma.NegotiationScalarWhereInput[]
 }
 
 export type NegotiationCreateNestedManyWithoutVendorInput = {
@@ -528,12 +594,75 @@ export type NegotiationUpdateOneRequiredWithoutMessagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.NegotiationUpdateToOneWithWhereWithoutMessagesInput, Prisma.NegotiationUpdateWithoutMessagesInput>, Prisma.NegotiationUncheckedUpdateWithoutMessagesInput>
 }
 
+export type NegotiationCreateWithoutOrganizationInput = {
+  id?: string
+  roundNumber?: number
+  status?: $Enums.NegotiationStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfq: Prisma.RfqCreateNestedOneWithoutNegotiationsInput
+  vendor: Prisma.VendorCreateNestedOneWithoutNegotiationsInput
+  messages?: Prisma.NegotiationMessageCreateNestedManyWithoutNegotiationInput
+}
+
+export type NegotiationUncheckedCreateWithoutOrganizationInput = {
+  id?: string
+  rfqId: string
+  vendorId: string
+  roundNumber?: number
+  status?: $Enums.NegotiationStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  messages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutNegotiationInput
+}
+
+export type NegotiationCreateOrConnectWithoutOrganizationInput = {
+  where: Prisma.NegotiationWhereUniqueInput
+  create: Prisma.XOR<Prisma.NegotiationCreateWithoutOrganizationInput, Prisma.NegotiationUncheckedCreateWithoutOrganizationInput>
+}
+
+export type NegotiationCreateManyOrganizationInputEnvelope = {
+  data: Prisma.NegotiationCreateManyOrganizationInput | Prisma.NegotiationCreateManyOrganizationInput[]
+  skipDuplicates?: boolean
+}
+
+export type NegotiationUpsertWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.NegotiationWhereUniqueInput
+  update: Prisma.XOR<Prisma.NegotiationUpdateWithoutOrganizationInput, Prisma.NegotiationUncheckedUpdateWithoutOrganizationInput>
+  create: Prisma.XOR<Prisma.NegotiationCreateWithoutOrganizationInput, Prisma.NegotiationUncheckedCreateWithoutOrganizationInput>
+}
+
+export type NegotiationUpdateWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.NegotiationWhereUniqueInput
+  data: Prisma.XOR<Prisma.NegotiationUpdateWithoutOrganizationInput, Prisma.NegotiationUncheckedUpdateWithoutOrganizationInput>
+}
+
+export type NegotiationUpdateManyWithWhereWithoutOrganizationInput = {
+  where: Prisma.NegotiationScalarWhereInput
+  data: Prisma.XOR<Prisma.NegotiationUpdateManyMutationInput, Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationInput>
+}
+
+export type NegotiationScalarWhereInput = {
+  AND?: Prisma.NegotiationScalarWhereInput | Prisma.NegotiationScalarWhereInput[]
+  OR?: Prisma.NegotiationScalarWhereInput[]
+  NOT?: Prisma.NegotiationScalarWhereInput | Prisma.NegotiationScalarWhereInput[]
+  id?: Prisma.StringFilter<"Negotiation"> | string
+  rfqId?: Prisma.StringFilter<"Negotiation"> | string
+  vendorId?: Prisma.StringFilter<"Negotiation"> | string
+  organizationId?: Prisma.StringFilter<"Negotiation"> | string
+  roundNumber?: Prisma.IntFilter<"Negotiation"> | number
+  status?: Prisma.EnumNegotiationStatusFilter<"Negotiation"> | $Enums.NegotiationStatus
+  createdAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
+}
+
 export type NegotiationCreateWithoutVendorInput = {
   id?: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutNegotiationsInput
   rfq: Prisma.RfqCreateNestedOneWithoutNegotiationsInput
   messages?: Prisma.NegotiationMessageCreateNestedManyWithoutNegotiationInput
 }
@@ -541,6 +670,7 @@ export type NegotiationCreateWithoutVendorInput = {
 export type NegotiationUncheckedCreateWithoutVendorInput = {
   id?: string
   rfqId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -574,25 +704,13 @@ export type NegotiationUpdateManyWithWhereWithoutVendorInput = {
   data: Prisma.XOR<Prisma.NegotiationUpdateManyMutationInput, Prisma.NegotiationUncheckedUpdateManyWithoutVendorInput>
 }
 
-export type NegotiationScalarWhereInput = {
-  AND?: Prisma.NegotiationScalarWhereInput | Prisma.NegotiationScalarWhereInput[]
-  OR?: Prisma.NegotiationScalarWhereInput[]
-  NOT?: Prisma.NegotiationScalarWhereInput | Prisma.NegotiationScalarWhereInput[]
-  id?: Prisma.StringFilter<"Negotiation"> | string
-  rfqId?: Prisma.StringFilter<"Negotiation"> | string
-  vendorId?: Prisma.StringFilter<"Negotiation"> | string
-  roundNumber?: Prisma.IntFilter<"Negotiation"> | number
-  status?: Prisma.EnumNegotiationStatusFilter<"Negotiation"> | $Enums.NegotiationStatus
-  createdAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
-  updatedAt?: Prisma.DateTimeFilter<"Negotiation"> | Date | string
-}
-
 export type NegotiationCreateWithoutRfqInput = {
   id?: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutNegotiationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutNegotiationsInput
   messages?: Prisma.NegotiationMessageCreateNestedManyWithoutNegotiationInput
 }
@@ -600,6 +718,7 @@ export type NegotiationCreateWithoutRfqInput = {
 export type NegotiationUncheckedCreateWithoutRfqInput = {
   id?: string
   vendorId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -639,6 +758,7 @@ export type NegotiationCreateWithoutMessagesInput = {
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutNegotiationsInput
   rfq: Prisma.RfqCreateNestedOneWithoutNegotiationsInput
   vendor: Prisma.VendorCreateNestedOneWithoutNegotiationsInput
 }
@@ -647,6 +767,7 @@ export type NegotiationUncheckedCreateWithoutMessagesInput = {
   id?: string
   rfqId: string
   vendorId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -675,11 +796,55 @@ export type NegotiationUpdateWithoutMessagesInput = {
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutNegotiationsNestedInput
   rfq?: Prisma.RfqUpdateOneRequiredWithoutNegotiationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutNegotiationsNestedInput
 }
 
 export type NegotiationUncheckedUpdateWithoutMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type NegotiationCreateManyOrganizationInput = {
+  id?: string
+  rfqId: string
+  vendorId: string
+  roundNumber?: number
+  status?: $Enums.NegotiationStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type NegotiationUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfq?: Prisma.RfqUpdateOneRequiredWithoutNegotiationsNestedInput
+  vendor?: Prisma.VendorUpdateOneRequiredWithoutNegotiationsNestedInput
+  messages?: Prisma.NegotiationMessageUpdateManyWithoutNegotiationNestedInput
+}
+
+export type NegotiationUncheckedUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  messages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutNegotiationNestedInput
+}
+
+export type NegotiationUncheckedUpdateManyWithoutOrganizationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
@@ -692,6 +857,7 @@ export type NegotiationUncheckedUpdateWithoutMessagesInput = {
 export type NegotiationCreateManyVendorInput = {
   id?: string
   rfqId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -704,6 +870,7 @@ export type NegotiationUpdateWithoutVendorInput = {
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutNegotiationsNestedInput
   rfq?: Prisma.RfqUpdateOneRequiredWithoutNegotiationsNestedInput
   messages?: Prisma.NegotiationMessageUpdateManyWithoutNegotiationNestedInput
 }
@@ -711,6 +878,7 @@ export type NegotiationUpdateWithoutVendorInput = {
 export type NegotiationUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -721,6 +889,7 @@ export type NegotiationUncheckedUpdateWithoutVendorInput = {
 export type NegotiationUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -730,6 +899,7 @@ export type NegotiationUncheckedUpdateManyWithoutVendorInput = {
 export type NegotiationCreateManyRfqInput = {
   id?: string
   vendorId: string
+  organizationId: string
   roundNumber?: number
   status?: $Enums.NegotiationStatus
   createdAt?: Date | string
@@ -742,6 +912,7 @@ export type NegotiationUpdateWithoutRfqInput = {
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutNegotiationsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutNegotiationsNestedInput
   messages?: Prisma.NegotiationMessageUpdateManyWithoutNegotiationNestedInput
 }
@@ -749,6 +920,7 @@ export type NegotiationUpdateWithoutRfqInput = {
 export type NegotiationUncheckedUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -759,6 +931,7 @@ export type NegotiationUncheckedUpdateWithoutRfqInput = {
 export type NegotiationUncheckedUpdateManyWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   roundNumber?: Prisma.IntFieldUpdateOperationsInput | number
   status?: Prisma.EnumNegotiationStatusFieldUpdateOperationsInput | $Enums.NegotiationStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -800,10 +973,12 @@ export type NegotiationSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
+  organizationId?: boolean
   roundNumber?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   messages?: boolean | Prisma.Negotiation$messagesArgs<ExtArgs>
@@ -814,10 +989,12 @@ export type NegotiationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
+  organizationId?: boolean
   roundNumber?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["negotiation"]>
@@ -826,10 +1003,12 @@ export type NegotiationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
+  organizationId?: boolean
   roundNumber?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["negotiation"]>
@@ -838,24 +1017,28 @@ export type NegotiationSelectScalar = {
   id?: boolean
   rfqId?: boolean
   vendorId?: boolean
+  organizationId?: boolean
   roundNumber?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type NegotiationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "roundNumber" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["negotiation"]>
+export type NegotiationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "organizationId" | "roundNumber" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["negotiation"]>
 export type NegotiationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
   messages?: boolean | Prisma.Negotiation$messagesArgs<ExtArgs>
   _count?: boolean | Prisma.NegotiationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type NegotiationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }
 export type NegotiationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }
@@ -863,6 +1046,7 @@ export type NegotiationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.
 export type $NegotiationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Negotiation"
   objects: {
+    organization: Prisma.$OrganizationPayload<ExtArgs>
     rfq: Prisma.$RfqPayload<ExtArgs>
     vendor: Prisma.$VendorPayload<ExtArgs>
     messages: Prisma.$NegotiationMessagePayload<ExtArgs>[]
@@ -871,6 +1055,7 @@ export type $NegotiationPayload<ExtArgs extends runtime.Types.Extensions.Interna
     id: string
     rfqId: string
     vendorId: string
+    organizationId: string
     roundNumber: number
     status: $Enums.NegotiationStatus
     createdAt: Date
@@ -1269,6 +1454,7 @@ readonly fields: NegotiationFieldRefs;
  */
 export interface Prisma__NegotiationClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   rfq<T extends Prisma.RfqDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RfqDefaultArgs<ExtArgs>>): Prisma.Prisma__RfqClient<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   vendor<T extends Prisma.VendorDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VendorDefaultArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   messages<T extends Prisma.Negotiation$messagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Negotiation$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NegotiationMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -1304,6 +1490,7 @@ export interface NegotiationFieldRefs {
   readonly id: Prisma.FieldRef<"Negotiation", 'String'>
   readonly rfqId: Prisma.FieldRef<"Negotiation", 'String'>
   readonly vendorId: Prisma.FieldRef<"Negotiation", 'String'>
+  readonly organizationId: Prisma.FieldRef<"Negotiation", 'String'>
   readonly roundNumber: Prisma.FieldRef<"Negotiation", 'Int'>
   readonly status: Prisma.FieldRef<"Negotiation", 'NegotiationStatus'>
   readonly createdAt: Prisma.FieldRef<"Negotiation", 'DateTime'>

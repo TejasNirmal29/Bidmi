@@ -14,7 +14,6 @@ import {
 } from "antd";
 import {
   DollarOutlined,
-  InfoCircleOutlined,
   SafetyOutlined,
   WalletOutlined,
   WarningOutlined,
@@ -24,7 +23,7 @@ import { BUYER_ROUTES } from "@constants/buyer";
 import { formatCurrency } from "@utils/buyer/format";
 import { formatBudgetPeriod } from "@utils/buyer/budget";
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 const { TextArea } = Input;
 
 function StatBlock({ icon, label, value, color, tooltip }) {
@@ -76,29 +75,39 @@ export default function BudgetImpactModal({
   const matched = Boolean(preview?.matched && preview?.line);
   const line = preview?.line;
   const amount = Number(preview?.amount ?? poAmount ?? 0);
-  const available = Number(line?.balances?.available ?? 0);
+  // Unmatched + tracking on → backend auto-creates a year budget sized to this PO.
+  const willAutoCreate = !matched && mode === "commit";
+  const canDeduct = mode === "commit" || mode === "spend" || matched;
+  const available = matched
+    ? Number(line?.balances?.available ?? 0)
+    : willAutoCreate
+      ? amount
+      : 0;
   const afterCommit = available - amount;
-  const overBudget = Boolean(preview?.overBudget);
-  const canDeduct = matched || mode === "spend";
+  const overBudget = matched
+    ? Boolean(preview?.overBudget)
+    : false;
 
   useEffect(() => {
     if (!open) return;
-    setDeduct(canDeduct);
+    setDeduct(true);
     setAckOverBudget(false);
     setNote("");
   }, [open, canDeduct, preview?.matched]);
 
   const progressPercent = useMemo(() => {
-    if (!line?.planned) return 0;
-    const used = Number(line.planned) - Math.max(0, afterCommit);
-    return Math.min(100, Math.round((used / Number(line.planned)) * 100));
-  }, [line?.planned, afterCommit]);
+    const planned = matched ? Number(line?.planned ?? 0) : willAutoCreate ? amount : 0;
+    if (!planned) return 0;
+    const used = planned - Math.max(0, afterCommit);
+    return Math.min(100, Math.round((used / planned) * 100));
+  }, [line?.planned, afterCommit, matched, willAutoCreate, amount]);
 
   const handleOk = () => {
     onConfirm?.({
       deduct: mode === "commit" ? deduct : undefined,
       finalizeSpend: mode === "spend" ? deduct : undefined,
-      acknowledgeOverBudget: overBudget ? ackOverBudget : undefined,
+      acknowledgeOverBudget:
+        overBudget && deduct ? ackOverBudget : undefined,
       note: note.trim() || undefined,
     });
   };
@@ -109,7 +118,14 @@ export default function BudgetImpactModal({
     (mode === "commit" && deduct && overBudget && !ackOverBudget) ||
     (mode === "spend" && preview?.status === "SPENT");
 
-  const afterValue = mode === "commit" ? afterCommit : available - (Number(preview?.committedAmount ?? amount));
+  // When tracking is off and unmatched, show full negative; when tracking on, show post-create.
+  const displayAvailable =
+    willAutoCreate && !deduct ? 0 : available;
+  const displayAfter =
+    mode === "commit"
+      ? (willAutoCreate && !deduct ? -amount : afterCommit)
+      : displayAvailable - Number(preview?.committedAmount ?? amount);
+  const afterValue = displayAfter;
 
   return (
     <Modal
@@ -138,41 +154,73 @@ export default function BudgetImpactModal({
 
       {!matched && mode === "commit" ? (
         <Alert
-          type="info"
+          type={deduct ? "info" : "warning"}
           showIcon
-          icon={<InfoCircleOutlined />}
+          icon={deduct ? <SafetyOutlined /> : <WarningOutlined />}
           style={{ marginBottom: 20, borderRadius: 10 }}
-          message="No matching budget found"
+          message={
+            deduct
+              ? "No budget yet — will create on send"
+              : "No budgetary added"
+          }
           description={
-            <span>
-              No department budget matches this PO's category and period. You can send
-              without budget tracking, or{" "}
-              <Link to={BUYER_ROUTES.createBudget}>create a budget first</Link>.
-            </span>
+            deduct ? (
+              <span>
+                A year budget for this RFQ&apos;s department/category will be
+                created automatically (planned = PO amount), then reserved.
+                Turn off tracking to send without a budget, or{" "}
+                <Link to={BUYER_ROUTES.createBudget}>create one manually</Link>.
+              </span>
+            ) : (
+              <span>
+                Tracking is off. Available stays{" "}
+                <Text strong>{formatCurrency(0, currency)}</Text>
+                {" "}and impact is fully negative. Turn tracking on to auto-create
+                and reserve, or{" "}
+                <Link to={BUYER_ROUTES.createBudget}>create a budget first</Link>.
+              </span>
+            )
           }
         />
       ) : null}
 
-      {matched && line ? (
+      {mode === "commit" || (matched && line) ? (
         <div
           style={{
             marginBottom: 20,
             padding: "16px 16px 12px",
             borderRadius: 12,
-            background: "linear-gradient(135deg, #f6f8ff 0%, #f0f5ff 100%)",
-            border: "1px solid #d6e4ff",
+            background: afterValue < 0
+              ? "linear-gradient(135deg, #fff2f0 0%, #fff1f0 100%)"
+              : "linear-gradient(135deg, #f6f8ff 0%, #f0f5ff 100%)",
+            border: `1px solid ${afterValue < 0 ? "#ffccc7" : "#d6e4ff"}`,
           }}
         >
-          <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
-            <SafetyOutlined style={{ color: "#1677ff" }} />
-            <Text strong>{line.department}</Text>
-            <Text type="secondary">·</Text>
-            <Text>{line.category}</Text>
-            <Text type="secondary">·</Text>
-            <Tag style={{ margin: 0 }}>{formatBudgetPeriod(line)}</Tag>
-          </Flex>
+          {matched && line ? (
+            <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
+              <SafetyOutlined style={{ color: "#1677ff" }} />
+              <Text strong>{line.department}</Text>
+              <Text type="secondary">·</Text>
+              <Text>{line.category}</Text>
+              <Text type="secondary">·</Text>
+              <Tag style={{ margin: 0 }}>{formatBudgetPeriod(line)}</Tag>
+            </Flex>
+          ) : (
+            <Flex align="center" gap={8} style={{ marginBottom: 12 }}>
+              {deduct ? (
+                <SafetyOutlined style={{ color: "#1677ff" }} />
+              ) : (
+                <WarningOutlined style={{ color: "#cf1322" }} />
+              )}
+              <Text strong style={{ color: deduct ? undefined : "#cf1322" }}>
+                {deduct
+                  ? "Will auto-create budget (planned seeded from PO amount)"
+                  : "No budget line — showing negative impact"}
+              </Text>
+            </Flex>
+          )}
 
-          <Flex gap={8} wrap="wrap" style={{ marginBottom: 12 }}>
+          <Flex gap={8} wrap="wrap" style={{ marginBottom: matched || willAutoCreate ? 12 : 0 }}>
             <StatBlock
               icon={<DollarOutlined />}
               label="PO Amount"
@@ -183,49 +231,79 @@ export default function BudgetImpactModal({
             <StatBlock
               icon={<WalletOutlined />}
               label="Available"
-              value={formatCurrency(available, currency)}
-              color={available > 0 ? "#52c41a" : "#ff4d4f"}
-              tooltip="Budget available before this action"
+              value={formatCurrency(displayAvailable, currency)}
+              color={displayAvailable > 0 ? "#52c41a" : "#ff4d4f"}
+              tooltip={
+                matched
+                  ? "Budget available before this action"
+                  : deduct
+                    ? "Projected available after auto-creating the budget"
+                    : "No budgetary added — available is 0"
+              }
             />
             <StatBlock
               icon={afterValue < 0 ? <WarningOutlined /> : <SafetyOutlined />}
               label={mode === "commit" ? "After send" : "After spend"}
               value={formatCurrency(afterValue, currency)}
               color={afterValue < 0 ? "#ff4d4f" : "#52c41a"}
-              tooltip={mode === "commit"
-                ? "Remaining budget after reserving PO amount"
-                : "Remaining budget after finalizing spend"}
+              tooltip={
+                matched
+                  ? mode === "commit"
+                    ? "Remaining budget after reserving PO amount"
+                    : "Remaining budget after finalizing spend"
+                  : deduct
+                    ? "Remaining after auto-create + reserve (typically 0)"
+                    : "Full PO amount as negative because no budget exists"
+              }
             />
           </Flex>
 
-          <div style={{ padding: "0 4px" }}>
-            <Flex justify="space-between" style={{ marginBottom: 4 }}>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                Budget utilization
-              </Text>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {progressPercent}%
-              </Text>
-            </Flex>
-            <Progress
-              percent={progressPercent}
-              showInfo={false}
-              size={["100%", 8]}
-              strokeColor={
-                afterCommit < 0
-                  ? { from: "#ff4d4f", to: "#cf1322" }
-                  : progressPercent > 80
-                    ? { from: "#faad14", to: "#d48806" }
-                    : { from: "#52c41a", to: "#389e0d" }
-              }
-              trailColor="#e8e8e8"
-              style={{ marginBottom: 0 }}
-            />
-          </div>
+          {(matched && line) || (willAutoCreate && deduct) ? (
+            <div style={{ padding: "0 4px" }}>
+              <Flex justify="space-between" style={{ marginBottom: 4 }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Budget utilization
+                </Text>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {progressPercent}%
+                </Text>
+              </Flex>
+              <Progress
+                percent={progressPercent}
+                showInfo={false}
+                size={["100%", 8]}
+                strokeColor={
+                  afterValue < 0
+                    ? { from: "#ff4d4f", to: "#cf1322" }
+                    : progressPercent > 80
+                      ? { from: "#faad14", to: "#d48806" }
+                      : { from: "#52c41a", to: "#389e0d" }
+                }
+                trailColor="#e8e8e8"
+                style={{ marginBottom: 0 }}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 
-      {overBudget && deduct ? (
+      {willAutoCreate && !deduct ? (
+        <Alert
+          type="error"
+          showIcon
+          icon={<WarningOutlined />}
+          style={{ marginBottom: 16, borderRadius: 10 }}
+          message={
+            <Text strong style={{ color: "#cf1322" }}>
+              Negative impact {formatCurrency(Math.abs(amount), currency)}
+              {" "}(no budgetary added)
+            </Text>
+          }
+          description="Turn on “Track against budget” to auto-create a department budget and reserve this PO."
+        />
+      ) : null}
+
+      {overBudget && deduct && matched ? (
         <Alert
           type="error"
           showIcon
@@ -269,12 +347,18 @@ export default function BudgetImpactModal({
                 />
                 <div>
                   <Text strong style={{ display: "block" }}>
-                    {mode === "spend" ? "Record spend" : "Track against budget"}
+                    {mode === "spend"
+                      ? "Record spend"
+                      : willAutoCreate
+                        ? "Create budget & track"
+                        : "Track against budget"}
                   </Text>
                   <Text type="secondary" style={{ fontSize: 12 }}>
                     {mode === "spend"
                       ? "Finalize this PO as actual spend in the budget ledger"
-                      : "Reserve the PO amount from the matched budget line"}
+                      : willAutoCreate
+                        ? "Auto-create a year budget seeded from this PO amount, then reserve"
+                        : "Reserve the PO amount from the matched budget line"}
                   </Text>
                 </div>
               </Space>

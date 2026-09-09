@@ -265,6 +265,7 @@ export type RfqLineItemOrderByWithRelationInput = {
 
 export type RfqLineItemWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  rfqId_lineCode?: Prisma.RfqLineItemRfqIdLineCodeCompoundUniqueInput
   AND?: Prisma.RfqLineItemWhereInput | Prisma.RfqLineItemWhereInput[]
   OR?: Prisma.RfqLineItemWhereInput[]
   NOT?: Prisma.RfqLineItemWhereInput | Prisma.RfqLineItemWhereInput[]
@@ -278,7 +279,7 @@ export type RfqLineItemWhereUniqueInput = Prisma.AtLeast<{
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   quotationLines?: Prisma.QuotationLineListRelationFilter
   poLines?: Prisma.PurchaseOrderLineListRelationFilter
-}, "id">
+}, "id" | "rfqId_lineCode">
 
 export type RfqLineItemOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -402,6 +403,11 @@ export type RfqLineItemListRelationFilter = {
 
 export type RfqLineItemOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type RfqLineItemRfqIdLineCodeCompoundUniqueInput = {
+  rfqId: string
+  lineCode: string
 }
 
 export type RfqLineItemCountOrderByAggregateInput = {

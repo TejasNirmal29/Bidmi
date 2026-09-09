@@ -4,6 +4,7 @@ import PDFDocument from "pdfkit";
 import sharp from "sharp";
 import { UPLOAD_BASE_DIR } from "@/middlewares/upload.mts";
 import { prisma } from "@/lib/prisma.mts";
+import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { formatTermsForPdf } from "./terms.mts";
 import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 
@@ -319,16 +320,7 @@ async function loadQuoteRef(po: PoPdfSource): Promise<QuoteRef | null> {
 }
 
 async function loadBranding() {
-  const config = await prisma.platformConfig.findUnique({
-    where: { id: 1 },
-    select: {
-      companyName: true,
-      companyLogoUrl: true,
-      poLetterheadUrl: true,
-      poFooterImageUrl: true,
-      poDefaultTerms: true,
-    },
-  });
+  const config = await platformConfigRepository.get();
   const [letterhead, logo, footer] = await Promise.all([
     loadEmbedImage(config?.poLetterheadUrl),
     loadEmbedImage(config?.companyLogoUrl),

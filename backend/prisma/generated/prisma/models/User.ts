@@ -50,8 +50,10 @@ export type UserMinAggregateOutputType = {
   mfaEnabled: boolean | null
   mfaSecretEnc: string | null
   mfaVerifiedAt: Date | null
+  passwordResetJtiHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  organizationId: string | null
 }
 
 export type UserMaxAggregateOutputType = {
@@ -70,8 +72,10 @@ export type UserMaxAggregateOutputType = {
   mfaEnabled: boolean | null
   mfaSecretEnc: string | null
   mfaVerifiedAt: Date | null
+  passwordResetJtiHash: string | null
   createdAt: Date | null
   updatedAt: Date | null
+  organizationId: string | null
 }
 
 export type UserCountAggregateOutputType = {
@@ -91,8 +95,10 @@ export type UserCountAggregateOutputType = {
   mfaSecretEnc: number
   mfaBackupCodesHash: number
   mfaVerifiedAt: number
+  passwordResetJtiHash: number
   createdAt: number
   updatedAt: number
+  organizationId: number
   _all: number
 }
 
@@ -121,8 +127,10 @@ export type UserMinAggregateInputType = {
   mfaEnabled?: true
   mfaSecretEnc?: true
   mfaVerifiedAt?: true
+  passwordResetJtiHash?: true
   createdAt?: true
   updatedAt?: true
+  organizationId?: true
 }
 
 export type UserMaxAggregateInputType = {
@@ -141,8 +149,10 @@ export type UserMaxAggregateInputType = {
   mfaEnabled?: true
   mfaSecretEnc?: true
   mfaVerifiedAt?: true
+  passwordResetJtiHash?: true
   createdAt?: true
   updatedAt?: true
+  organizationId?: true
 }
 
 export type UserCountAggregateInputType = {
@@ -162,8 +172,10 @@ export type UserCountAggregateInputType = {
   mfaSecretEnc?: true
   mfaBackupCodesHash?: true
   mfaVerifiedAt?: true
+  passwordResetJtiHash?: true
   createdAt?: true
   updatedAt?: true
+  organizationId?: true
   _all?: true
 }
 
@@ -270,8 +282,10 @@ export type UserGroupByOutputType = {
   mfaSecretEnc: string | null
   mfaBackupCodesHash: runtime.JsonValue | null
   mfaVerifiedAt: Date | null
+  passwordResetJtiHash: string | null
   createdAt: Date
   updatedAt: Date
+  organizationId: string | null
   _count: UserCountAggregateOutputType | null
   _avg: UserAvgAggregateOutputType | null
   _sum: UserSumAggregateOutputType | null
@@ -314,17 +328,27 @@ export type UserWhereInput = {
   mfaSecretEnc?: Prisma.StringNullableFilter<"User"> | string | null
   mfaBackupCodesHash?: Prisma.JsonNullableFilter<"User">
   mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  passwordResetJtiHash?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  organizationId?: Prisma.StringNullableFilter<"User"> | string | null
+  organization?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
   rfqsCreated?: Prisma.RfqListRelationFilter
   rankingsApproved?: Prisma.RfqListRelationFilter
   evaluatedRankings?: Prisma.BidRankingListRelationFilter
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderListRelationFilter
+  purchaseOrdersApproved?: Prisma.PurchaseOrderListRelationFilter
   negotiationMessages?: Prisma.NegotiationMessageListRelationFilter
   auditActions?: Prisma.AuditLogListRelationFilter
   vendorMembership?: Prisma.XOR<Prisma.VendorMemberNullableScalarRelationFilter, Prisma.VendorMemberWhereInput> | null
   sessions?: Prisma.UserSessionListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentListRelationFilter
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentListRelationFilter
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentListRelationFilter
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetListRelationFilter
+  priceRevisionsRequested?: Prisma.PriceRevisionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -344,25 +368,36 @@ export type UserOrderByWithRelationInput = {
   mfaSecretEnc?: Prisma.SortOrderInput | Prisma.SortOrder
   mfaBackupCodesHash?: Prisma.SortOrderInput | Prisma.SortOrder
   mfaVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordResetJtiHash?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrderInput | Prisma.SortOrder
+  organization?: Prisma.OrganizationOrderByWithRelationInput
   rfqsCreated?: Prisma.RfqOrderByRelationAggregateInput
   rankingsApproved?: Prisma.RfqOrderByRelationAggregateInput
   evaluatedRankings?: Prisma.BidRankingOrderByRelationAggregateInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderOrderByRelationAggregateInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderOrderByRelationAggregateInput
   negotiationMessages?: Prisma.NegotiationMessageOrderByRelationAggregateInput
   auditActions?: Prisma.AuditLogOrderByRelationAggregateInput
   vendorMembership?: Prisma.VendorMemberOrderByWithRelationInput
   sessions?: Prisma.UserSessionOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   budgetTransactions?: Prisma.BudgetTransactionOrderByRelationAggregateInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentOrderByRelationAggregateInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentOrderByRelationAggregateInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentOrderByRelationAggregateInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetOrderByRelationAggregateInput
+  priceRevisionsRequested?: Prisma.PriceRevisionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  email?: string
+  organizationId_email?: Prisma.UserOrganizationIdEmailCompoundUniqueInput
   AND?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
+  email?: Prisma.StringFilter<"User"> | string
   name?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
@@ -377,18 +412,28 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   mfaSecretEnc?: Prisma.StringNullableFilter<"User"> | string | null
   mfaBackupCodesHash?: Prisma.JsonNullableFilter<"User">
   mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  passwordResetJtiHash?: Prisma.StringNullableFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  organizationId?: Prisma.StringNullableFilter<"User"> | string | null
+  organization?: Prisma.XOR<Prisma.OrganizationNullableScalarRelationFilter, Prisma.OrganizationWhereInput> | null
   rfqsCreated?: Prisma.RfqListRelationFilter
   rankingsApproved?: Prisma.RfqListRelationFilter
   evaluatedRankings?: Prisma.BidRankingListRelationFilter
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderListRelationFilter
+  purchaseOrdersApproved?: Prisma.PurchaseOrderListRelationFilter
   negotiationMessages?: Prisma.NegotiationMessageListRelationFilter
   auditActions?: Prisma.AuditLogListRelationFilter
   vendorMembership?: Prisma.XOR<Prisma.VendorMemberNullableScalarRelationFilter, Prisma.VendorMemberWhereInput> | null
   sessions?: Prisma.UserSessionListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
-}, "id" | "email">
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentListRelationFilter
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentListRelationFilter
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentListRelationFilter
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetListRelationFilter
+  priceRevisionsRequested?: Prisma.PriceRevisionListRelationFilter
+}, "id" | "organizationId_email">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -407,8 +452,10 @@ export type UserOrderByWithAggregationInput = {
   mfaSecretEnc?: Prisma.SortOrderInput | Prisma.SortOrder
   mfaBackupCodesHash?: Prisma.SortOrderInput | Prisma.SortOrder
   mfaVerifiedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  passwordResetJtiHash?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
   _avg?: Prisma.UserAvgOrderByAggregateInput
   _max?: Prisma.UserMaxOrderByAggregateInput
@@ -436,8 +483,10 @@ export type UserScalarWhereWithAggregatesInput = {
   mfaSecretEnc?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   mfaBackupCodesHash?: Prisma.JsonNullableWithAggregatesFilter<"User">
   mfaVerifiedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+  passwordResetJtiHash?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
+  organizationId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
 }
 
 export type UserCreateInput = {
@@ -457,17 +506,26 @@ export type UserCreateInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -487,17 +545,26 @@ export type UserUncheckedCreateInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUpdateInput = {
@@ -517,17 +584,26 @@ export type UserUpdateInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -547,17 +623,26 @@ export type UserUncheckedUpdateInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -577,8 +662,10 @@ export type UserCreateManyInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
 }
 
 export type UserUpdateManyMutationInput = {
@@ -598,6 +685,7 @@ export type UserUpdateManyMutationInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -619,8 +707,25 @@ export type UserUncheckedUpdateManyInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type UserListRelationFilter = {
+  every?: Prisma.UserWhereInput
+  some?: Prisma.UserWhereInput
+  none?: Prisma.UserWhereInput
+}
+
+export type UserOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
+}
+
+export type UserOrganizationIdEmailCompoundUniqueInput = {
+  organizationId: string
+  email: string
 }
 
 export type UserCountOrderByAggregateInput = {
@@ -640,8 +745,10 @@ export type UserCountOrderByAggregateInput = {
   mfaSecretEnc?: Prisma.SortOrder
   mfaBackupCodesHash?: Prisma.SortOrder
   mfaVerifiedAt?: Prisma.SortOrder
+  passwordResetJtiHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
 }
 
 export type UserAvgOrderByAggregateInput = {
@@ -664,8 +771,10 @@ export type UserMaxOrderByAggregateInput = {
   mfaEnabled?: Prisma.SortOrder
   mfaSecretEnc?: Prisma.SortOrder
   mfaVerifiedAt?: Prisma.SortOrder
+  passwordResetJtiHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
 }
 
 export type UserMinOrderByAggregateInput = {
@@ -684,8 +793,10 @@ export type UserMinOrderByAggregateInput = {
   mfaEnabled?: Prisma.SortOrder
   mfaSecretEnc?: Prisma.SortOrder
   mfaVerifiedAt?: Prisma.SortOrder
+  passwordResetJtiHash?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  organizationId?: Prisma.SortOrder
 }
 
 export type UserSumOrderByAggregateInput = {
@@ -702,8 +813,46 @@ export type UserNullableScalarRelationFilter = {
   isNot?: Prisma.UserWhereInput | null
 }
 
-export type StringFieldUpdateOperationsInput = {
-  set?: string
+export type UserCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput> | Prisma.UserCreateWithoutOrganizationInput[] | Prisma.UserUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOrganizationInput | Prisma.UserCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.UserCreateManyOrganizationInputEnvelope
+  connect?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+}
+
+export type UserUncheckedCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput> | Prisma.UserCreateWithoutOrganizationInput[] | Prisma.UserUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOrganizationInput | Prisma.UserCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.UserCreateManyOrganizationInputEnvelope
+  connect?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+}
+
+export type UserUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput> | Prisma.UserCreateWithoutOrganizationInput[] | Prisma.UserUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOrganizationInput | Prisma.UserCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.UserUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.UserUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.UserCreateManyOrganizationInputEnvelope
+  set?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  disconnect?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  delete?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  connect?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  update?: Prisma.UserUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.UserUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.UserUpdateManyWithWhereWithoutOrganizationInput | Prisma.UserUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
+}
+
+export type UserUncheckedUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput> | Prisma.UserCreateWithoutOrganizationInput[] | Prisma.UserUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutOrganizationInput | Prisma.UserCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.UserUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.UserUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.UserCreateManyOrganizationInputEnvelope
+  set?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  disconnect?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  delete?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  connect?: Prisma.UserWhereUniqueInput | Prisma.UserWhereUniqueInput[]
+  update?: Prisma.UserUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.UserUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.UserUpdateManyWithWhereWithoutOrganizationInput | Prisma.UserUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
 }
 
 export type EnumUserRoleFieldUpdateOperationsInput = {
@@ -712,30 +861,6 @@ export type EnumUserRoleFieldUpdateOperationsInput = {
 
 export type EnumBuyerPermissionFieldUpdateOperationsInput = {
   set?: $Enums.BuyerPermission
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
 }
 
 export type UserCreateNestedOneWithoutSessionsInput = {
@@ -796,6 +921,38 @@ export type UserUpdateOneWithoutRankingsApprovedNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRankingsApprovedInput, Prisma.UserUpdateWithoutRankingsApprovedInput>, Prisma.UserUncheckedUpdateWithoutRankingsApprovedInput>
 }
 
+export type UserCreateNestedOneWithoutRfqAttachmentsUploadedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRfqAttachmentsUploadedInput, Prisma.UserUncheckedCreateWithoutRfqAttachmentsUploadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRfqAttachmentsUploadedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutRfqAttachmentsUploadedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutRfqAttachmentsUploadedInput, Prisma.UserUncheckedCreateWithoutRfqAttachmentsUploadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutRfqAttachmentsUploadedInput
+  upsert?: Prisma.UserUpsertWithoutRfqAttachmentsUploadedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutRfqAttachmentsUploadedInput, Prisma.UserUpdateWithoutRfqAttachmentsUploadedInput>, Prisma.UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput>
+}
+
+export type UserCreateNestedOneWithoutQuotationDocumentsUploadedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutQuotationDocumentsUploadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationDocumentsUploadedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutQuotationDocumentsUploadedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutQuotationDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutQuotationDocumentsUploadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutQuotationDocumentsUploadedInput
+  upsert?: Prisma.UserUpsertWithoutQuotationDocumentsUploadedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutQuotationDocumentsUploadedInput, Prisma.UserUpdateWithoutQuotationDocumentsUploadedInput>, Prisma.UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput>
+}
+
 export type UserCreateNestedOneWithoutNegotiationMessagesInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutNegotiationMessagesInput, Prisma.UserUncheckedCreateWithoutNegotiationMessagesInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutNegotiationMessagesInput
@@ -812,6 +969,22 @@ export type UserUpdateOneWithoutNegotiationMessagesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNegotiationMessagesInput, Prisma.UserUpdateWithoutNegotiationMessagesInput>, Prisma.UserUncheckedUpdateWithoutNegotiationMessagesInput>
 }
 
+export type UserCreateNestedOneWithoutPriceRevisionsRequestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPriceRevisionsRequestedInput, Prisma.UserUncheckedCreateWithoutPriceRevisionsRequestedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPriceRevisionsRequestedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutPriceRevisionsRequestedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPriceRevisionsRequestedInput, Prisma.UserUncheckedCreateWithoutPriceRevisionsRequestedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPriceRevisionsRequestedInput
+  upsert?: Prisma.UserUpsertWithoutPriceRevisionsRequestedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPriceRevisionsRequestedInput, Prisma.UserUpdateWithoutPriceRevisionsRequestedInput>, Prisma.UserUncheckedUpdateWithoutPriceRevisionsRequestedInput>
+}
+
 export type UserCreateNestedOneWithoutEvaluatedRankingsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutEvaluatedRankingsInput, Prisma.UserUncheckedCreateWithoutEvaluatedRankingsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutEvaluatedRankingsInput
@@ -826,6 +999,54 @@ export type UserUpdateOneWithoutEvaluatedRankingsNestedInput = {
   delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutEvaluatedRankingsInput, Prisma.UserUpdateWithoutEvaluatedRankingsInput>, Prisma.UserUncheckedUpdateWithoutEvaluatedRankingsInput>
+}
+
+export type UserCreateNestedOneWithoutPurchaseOrdersSubmittedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersSubmittedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPurchaseOrdersSubmittedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutPurchaseOrdersApprovedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersApprovedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersApprovedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPurchaseOrdersApprovedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutPurchaseOrdersSubmittedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersSubmittedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPurchaseOrdersSubmittedInput
+  upsert?: Prisma.UserUpsertWithoutPurchaseOrdersSubmittedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPurchaseOrdersSubmittedInput, Prisma.UserUpdateWithoutPurchaseOrdersSubmittedInput>, Prisma.UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput>
+}
+
+export type UserUpdateOneWithoutPurchaseOrdersApprovedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersApprovedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersApprovedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPurchaseOrdersApprovedInput
+  upsert?: Prisma.UserUpsertWithoutPurchaseOrdersApprovedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPurchaseOrdersApprovedInput, Prisma.UserUpdateWithoutPurchaseOrdersApprovedInput>, Prisma.UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput>
+}
+
+export type UserCreateNestedOneWithoutPurchaseOrderDocumentsUploadedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPurchaseOrderDocumentsUploadedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutPurchaseOrderDocumentsUploadedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutPurchaseOrderDocumentsUploadedInput
+  upsert?: Prisma.UserUpsertWithoutPurchaseOrderDocumentsUploadedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUpdateWithoutPurchaseOrderDocumentsUploadedInput>, Prisma.UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput>
 }
 
 export type UserCreateNestedOneWithoutAuditActionsInput = {
@@ -858,6 +1079,22 @@ export type UserUpdateOneRequiredWithoutNotificationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UserUpdateWithoutNotificationsInput>, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
 }
 
+export type UserCreateNestedOneWithoutDepartmentBudgetsCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDepartmentBudgetsCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutDepartmentBudgetsCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDepartmentBudgetsCreatedInput
+  upsert?: Prisma.UserUpsertWithoutDepartmentBudgetsCreatedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDepartmentBudgetsCreatedInput, Prisma.UserUpdateWithoutDepartmentBudgetsCreatedInput>, Prisma.UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput>
+}
+
 export type UserCreateNestedOneWithoutBudgetTransactionsInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutBudgetTransactionsInput, Prisma.UserUncheckedCreateWithoutBudgetTransactionsInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutBudgetTransactionsInput
@@ -872,6 +1109,134 @@ export type UserUpdateOneWithoutBudgetTransactionsNestedInput = {
   delete?: Prisma.UserWhereInput | boolean
   connect?: Prisma.UserWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutBudgetTransactionsInput, Prisma.UserUpdateWithoutBudgetTransactionsInput>, Prisma.UserUncheckedUpdateWithoutBudgetTransactionsInput>
+}
+
+export type UserCreateWithoutOrganizationInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutOrganizationInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutOrganizationInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput>
+}
+
+export type UserCreateManyOrganizationInputEnvelope = {
+  data: Prisma.UserCreateManyOrganizationInput | Prisma.UserCreateManyOrganizationInput[]
+  skipDuplicates?: boolean
+}
+
+export type UserUpsertWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.UserWhereUniqueInput
+  update: Prisma.XOR<Prisma.UserUpdateWithoutOrganizationInput, Prisma.UserUncheckedUpdateWithoutOrganizationInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput>
+}
+
+export type UserUpdateWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.UserWhereUniqueInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutOrganizationInput, Prisma.UserUncheckedUpdateWithoutOrganizationInput>
+}
+
+export type UserUpdateManyWithWhereWithoutOrganizationInput = {
+  where: Prisma.UserScalarWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateManyMutationInput, Prisma.UserUncheckedUpdateManyWithoutOrganizationInput>
+}
+
+export type UserScalarWhereInput = {
+  AND?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
+  OR?: Prisma.UserScalarWhereInput[]
+  NOT?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
+  id?: Prisma.StringFilter<"User"> | string
+  email?: Prisma.StringFilter<"User"> | string
+  name?: Prisma.StringFilter<"User"> | string
+  passwordHash?: Prisma.StringFilter<"User"> | string
+  role?: Prisma.EnumUserRoleFilter<"User"> | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFilter<"User"> | $Enums.BuyerPermission
+  avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
+  jobTitle?: Prisma.StringNullableFilter<"User"> | string | null
+  phone?: Prisma.StringNullableFilter<"User"> | string | null
+  isActive?: Prisma.BoolFilter<"User"> | boolean
+  lastLoginAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  tokenVersion?: Prisma.IntFilter<"User"> | number
+  mfaEnabled?: Prisma.BoolFilter<"User"> | boolean
+  mfaSecretEnc?: Prisma.StringNullableFilter<"User"> | string | null
+  mfaBackupCodesHash?: Prisma.JsonNullableFilter<"User">
+  mfaVerifiedAt?: Prisma.DateTimeNullableFilter<"User"> | Date | string | null
+  passwordResetJtiHash?: Prisma.StringNullableFilter<"User"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
+  organizationId?: Prisma.StringNullableFilter<"User"> | string | null
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -891,16 +1256,25 @@ export type UserCreateWithoutSessionsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -920,16 +1294,25 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -965,16 +1348,25 @@ export type UserUpdateWithoutSessionsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -994,16 +1386,25 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutVendorMembershipInput = {
@@ -1023,16 +1424,25 @@ export type UserCreateWithoutVendorMembershipInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutVendorMembershipInput = {
@@ -1052,16 +1462,25 @@ export type UserUncheckedCreateWithoutVendorMembershipInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutVendorMembershipInput = {
@@ -1097,16 +1516,25 @@ export type UserUpdateWithoutVendorMembershipInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVendorMembershipInput = {
@@ -1126,16 +1554,25 @@ export type UserUncheckedUpdateWithoutVendorMembershipInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutRfqsCreatedInput = {
@@ -1155,16 +1592,25 @@ export type UserCreateWithoutRfqsCreatedInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutRfqsCreatedInput = {
@@ -1184,16 +1630,25 @@ export type UserUncheckedCreateWithoutRfqsCreatedInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutRfqsCreatedInput = {
@@ -1218,16 +1673,25 @@ export type UserCreateWithoutRankingsApprovedInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutRankingsApprovedInput = {
@@ -1247,16 +1711,25 @@ export type UserUncheckedCreateWithoutRankingsApprovedInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutRankingsApprovedInput = {
@@ -1292,16 +1765,25 @@ export type UserUpdateWithoutRfqsCreatedInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
@@ -1321,16 +1803,25 @@ export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUpsertWithoutRankingsApprovedInput = {
@@ -1361,16 +1852,25 @@ export type UserUpdateWithoutRankingsApprovedInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
@@ -1390,16 +1890,361 @@ export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutRfqAttachmentsUploadedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutRfqAttachmentsUploadedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutRfqAttachmentsUploadedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutRfqAttachmentsUploadedInput, Prisma.UserUncheckedCreateWithoutRfqAttachmentsUploadedInput>
+}
+
+export type UserUpsertWithoutRfqAttachmentsUploadedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutRfqAttachmentsUploadedInput, Prisma.UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutRfqAttachmentsUploadedInput, Prisma.UserUncheckedCreateWithoutRfqAttachmentsUploadedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutRfqAttachmentsUploadedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutRfqAttachmentsUploadedInput, Prisma.UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput>
+}
+
+export type UserUpdateWithoutRfqAttachmentsUploadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutQuotationDocumentsUploadedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutQuotationDocumentsUploadedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutQuotationDocumentsUploadedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuotationDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutQuotationDocumentsUploadedInput>
+}
+
+export type UserUpsertWithoutQuotationDocumentsUploadedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutQuotationDocumentsUploadedInput, Prisma.UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutQuotationDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutQuotationDocumentsUploadedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutQuotationDocumentsUploadedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutQuotationDocumentsUploadedInput, Prisma.UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput>
+}
+
+export type UserUpdateWithoutQuotationDocumentsUploadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutNegotiationMessagesInput = {
@@ -1419,16 +2264,25 @@ export type UserCreateWithoutNegotiationMessagesInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
@@ -1448,16 +2302,25 @@ export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutNegotiationMessagesInput = {
@@ -1493,16 +2356,25 @@ export type UserUpdateWithoutNegotiationMessagesInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
@@ -1522,16 +2394,193 @@ export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutPriceRevisionsRequestedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserUncheckedCreateWithoutPriceRevisionsRequestedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+}
+
+export type UserCreateOrConnectWithoutPriceRevisionsRequestedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPriceRevisionsRequestedInput, Prisma.UserUncheckedCreateWithoutPriceRevisionsRequestedInput>
+}
+
+export type UserUpsertWithoutPriceRevisionsRequestedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPriceRevisionsRequestedInput, Prisma.UserUncheckedUpdateWithoutPriceRevisionsRequestedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPriceRevisionsRequestedInput, Prisma.UserUncheckedCreateWithoutPriceRevisionsRequestedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPriceRevisionsRequestedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPriceRevisionsRequestedInput, Prisma.UserUncheckedUpdateWithoutPriceRevisionsRequestedInput>
+}
+
+export type UserUpdateWithoutPriceRevisionsRequestedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPriceRevisionsRequestedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
 }
 
 export type UserCreateWithoutEvaluatedRankingsInput = {
@@ -1551,16 +2600,25 @@ export type UserCreateWithoutEvaluatedRankingsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
@@ -1580,16 +2638,25 @@ export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutEvaluatedRankingsInput = {
@@ -1625,16 +2692,25 @@ export type UserUpdateWithoutEvaluatedRankingsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
@@ -1654,16 +2730,529 @@ export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutPurchaseOrdersSubmittedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutPurchaseOrdersSubmittedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersSubmittedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput>
+}
+
+export type UserCreateWithoutPurchaseOrdersApprovedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutPurchaseOrdersApprovedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutPurchaseOrdersApprovedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersApprovedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersApprovedInput>
+}
+
+export type UserUpsertWithoutPurchaseOrdersSubmittedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPurchaseOrdersSubmittedInput, Prisma.UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersSubmittedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPurchaseOrdersSubmittedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPurchaseOrdersSubmittedInput, Prisma.UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput>
+}
+
+export type UserUpdateWithoutPurchaseOrdersSubmittedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUpsertWithoutPurchaseOrdersApprovedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPurchaseOrdersApprovedInput, Prisma.UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrdersApprovedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrdersApprovedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPurchaseOrdersApprovedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPurchaseOrdersApprovedInput, Prisma.UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput>
+}
+
+export type UserUpdateWithoutPurchaseOrdersApprovedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutPurchaseOrderDocumentsUploadedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutPurchaseOrderDocumentsUploadedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput>
+}
+
+export type UserUpsertWithoutPurchaseOrderDocumentsUploadedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutPurchaseOrderDocumentsUploadedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutPurchaseOrderDocumentsUploadedInput, Prisma.UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput>
+}
+
+export type UserUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutAuditActionsInput = {
@@ -1683,16 +3272,25 @@ export type UserCreateWithoutAuditActionsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutAuditActionsInput = {
@@ -1712,16 +3310,25 @@ export type UserUncheckedCreateWithoutAuditActionsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutAuditActionsInput = {
@@ -1757,16 +3364,25 @@ export type UserUpdateWithoutAuditActionsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditActionsInput = {
@@ -1786,16 +3402,25 @@ export type UserUncheckedUpdateWithoutAuditActionsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -1815,16 +3440,25 @@ export type UserCreateWithoutNotificationsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -1844,16 +3478,25 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -1889,16 +3532,25 @@ export type UserUpdateWithoutNotificationsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -1918,16 +3570,193 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateWithoutDepartmentBudgetsCreatedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutDepartmentBudgetsCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput>
+}
+
+export type UserUpsertWithoutDepartmentBudgetsCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDepartmentBudgetsCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput>
+}
+
+export type UserUpdateWithoutDepartmentBudgetsCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutBudgetTransactionsInput = {
@@ -1947,16 +3776,25 @@ export type UserCreateWithoutBudgetTransactionsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
   rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserUncheckedCreateWithoutBudgetTransactionsInput = {
@@ -1976,16 +3814,25 @@ export type UserUncheckedCreateWithoutBudgetTransactionsInput = {
   mfaSecretEnc?: string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  organizationId?: string | null
   rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
   rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
   evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
   auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
   vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
   sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
 }
 
 export type UserCreateOrConnectWithoutBudgetTransactionsInput = {
@@ -2021,16 +3868,25 @@ export type UserUpdateWithoutBudgetTransactionsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
   rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBudgetTransactionsInput = {
@@ -2050,16 +3906,145 @@ export type UserUncheckedUpdateWithoutBudgetTransactionsInput = {
   mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
   rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
   evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
   negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
   auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
   vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
   sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserCreateManyOrganizationInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type UserUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateManyWithoutOrganizationInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -2071,22 +4056,36 @@ export type UserCountOutputType = {
   rfqsCreated: number
   rankingsApproved: number
   evaluatedRankings: number
+  purchaseOrdersSubmitted: number
+  purchaseOrdersApproved: number
   negotiationMessages: number
   auditActions: number
   sessions: number
   notifications: number
   budgetTransactions: number
+  rfqAttachmentsUploaded: number
+  quotationDocumentsUploaded: number
+  purchaseOrderDocumentsUploaded: number
+  departmentBudgetsCreated: number
+  priceRevisionsRequested: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfqsCreated?: boolean | UserCountOutputTypeCountRfqsCreatedArgs
   rankingsApproved?: boolean | UserCountOutputTypeCountRankingsApprovedArgs
   evaluatedRankings?: boolean | UserCountOutputTypeCountEvaluatedRankingsArgs
+  purchaseOrdersSubmitted?: boolean | UserCountOutputTypeCountPurchaseOrdersSubmittedArgs
+  purchaseOrdersApproved?: boolean | UserCountOutputTypeCountPurchaseOrdersApprovedArgs
   negotiationMessages?: boolean | UserCountOutputTypeCountNegotiationMessagesArgs
   auditActions?: boolean | UserCountOutputTypeCountAuditActionsArgs
   sessions?: boolean | UserCountOutputTypeCountSessionsArgs
   notifications?: boolean | UserCountOutputTypeCountNotificationsArgs
   budgetTransactions?: boolean | UserCountOutputTypeCountBudgetTransactionsArgs
+  rfqAttachmentsUploaded?: boolean | UserCountOutputTypeCountRfqAttachmentsUploadedArgs
+  quotationDocumentsUploaded?: boolean | UserCountOutputTypeCountQuotationDocumentsUploadedArgs
+  purchaseOrderDocumentsUploaded?: boolean | UserCountOutputTypeCountPurchaseOrderDocumentsUploadedArgs
+  departmentBudgetsCreated?: boolean | UserCountOutputTypeCountDepartmentBudgetsCreatedArgs
+  priceRevisionsRequested?: boolean | UserCountOutputTypeCountPriceRevisionsRequestedArgs
 }
 
 /**
@@ -2118,6 +4117,20 @@ export type UserCountOutputTypeCountRankingsApprovedArgs<ExtArgs extends runtime
  */
 export type UserCountOutputTypeCountEvaluatedRankingsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.BidRankingWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPurchaseOrdersSubmittedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PurchaseOrderWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPurchaseOrdersApprovedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PurchaseOrderWhereInput
 }
 
 /**
@@ -2155,6 +4168,41 @@ export type UserCountOutputTypeCountBudgetTransactionsArgs<ExtArgs extends runti
   where?: Prisma.BudgetTransactionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountRfqAttachmentsUploadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.RfqAttachmentWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountQuotationDocumentsUploadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.QuotationDocumentWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPurchaseOrderDocumentsUploadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PurchaseOrderDocumentWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDepartmentBudgetsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DepartmentBudgetWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountPriceRevisionsRequestedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PriceRevisionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2173,17 +4221,27 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   mfaSecretEnc?: boolean
   mfaBackupCodesHash?: boolean
   mfaVerifiedAt?: boolean
+  passwordResetJtiHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organizationId?: boolean
+  organization?: boolean | Prisma.User$organizationArgs<ExtArgs>
   rfqsCreated?: boolean | Prisma.User$rfqsCreatedArgs<ExtArgs>
   rankingsApproved?: boolean | Prisma.User$rankingsApprovedArgs<ExtArgs>
   evaluatedRankings?: boolean | Prisma.User$evaluatedRankingsArgs<ExtArgs>
+  purchaseOrdersSubmitted?: boolean | Prisma.User$purchaseOrdersSubmittedArgs<ExtArgs>
+  purchaseOrdersApproved?: boolean | Prisma.User$purchaseOrdersApprovedArgs<ExtArgs>
   negotiationMessages?: boolean | Prisma.User$negotiationMessagesArgs<ExtArgs>
   auditActions?: boolean | Prisma.User$auditActionsArgs<ExtArgs>
   vendorMembership?: boolean | Prisma.User$vendorMembershipArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   budgetTransactions?: boolean | Prisma.User$budgetTransactionsArgs<ExtArgs>
+  rfqAttachmentsUploaded?: boolean | Prisma.User$rfqAttachmentsUploadedArgs<ExtArgs>
+  quotationDocumentsUploaded?: boolean | Prisma.User$quotationDocumentsUploadedArgs<ExtArgs>
+  purchaseOrderDocumentsUploaded?: boolean | Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs>
+  departmentBudgetsCreated?: boolean | Prisma.User$departmentBudgetsCreatedArgs<ExtArgs>
+  priceRevisionsRequested?: boolean | Prisma.User$priceRevisionsRequestedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2204,8 +4262,11 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   mfaSecretEnc?: boolean
   mfaBackupCodesHash?: boolean
   mfaVerifiedAt?: boolean
+  passwordResetJtiHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organizationId?: boolean
+  organization?: boolean | Prisma.User$organizationArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -2225,8 +4286,11 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   mfaSecretEnc?: boolean
   mfaBackupCodesHash?: boolean
   mfaVerifiedAt?: boolean
+  passwordResetJtiHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organizationId?: boolean
+  organization?: boolean | Prisma.User$organizationArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
 export type UserSelectScalar = {
@@ -2246,38 +4310,60 @@ export type UserSelectScalar = {
   mfaSecretEnc?: boolean
   mfaBackupCodesHash?: boolean
   mfaVerifiedAt?: boolean
+  passwordResetJtiHash?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  organizationId?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "buyerPermission" | "avatarUrl" | "jobTitle" | "phone" | "isActive" | "lastLoginAt" | "tokenVersion" | "mfaEnabled" | "mfaSecretEnc" | "mfaBackupCodesHash" | "mfaVerifiedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "name" | "passwordHash" | "role" | "buyerPermission" | "avatarUrl" | "jobTitle" | "phone" | "isActive" | "lastLoginAt" | "tokenVersion" | "mfaEnabled" | "mfaSecretEnc" | "mfaBackupCodesHash" | "mfaVerifiedAt" | "passwordResetJtiHash" | "createdAt" | "updatedAt" | "organizationId", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.User$organizationArgs<ExtArgs>
   rfqsCreated?: boolean | Prisma.User$rfqsCreatedArgs<ExtArgs>
   rankingsApproved?: boolean | Prisma.User$rankingsApprovedArgs<ExtArgs>
   evaluatedRankings?: boolean | Prisma.User$evaluatedRankingsArgs<ExtArgs>
+  purchaseOrdersSubmitted?: boolean | Prisma.User$purchaseOrdersSubmittedArgs<ExtArgs>
+  purchaseOrdersApproved?: boolean | Prisma.User$purchaseOrdersApprovedArgs<ExtArgs>
   negotiationMessages?: boolean | Prisma.User$negotiationMessagesArgs<ExtArgs>
   auditActions?: boolean | Prisma.User$auditActionsArgs<ExtArgs>
   vendorMembership?: boolean | Prisma.User$vendorMembershipArgs<ExtArgs>
   sessions?: boolean | Prisma.User$sessionsArgs<ExtArgs>
   notifications?: boolean | Prisma.User$notificationsArgs<ExtArgs>
   budgetTransactions?: boolean | Prisma.User$budgetTransactionsArgs<ExtArgs>
+  rfqAttachmentsUploaded?: boolean | Prisma.User$rfqAttachmentsUploadedArgs<ExtArgs>
+  quotationDocumentsUploaded?: boolean | Prisma.User$quotationDocumentsUploadedArgs<ExtArgs>
+  purchaseOrderDocumentsUploaded?: boolean | Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs>
+  departmentBudgetsCreated?: boolean | Prisma.User$departmentBudgetsCreatedArgs<ExtArgs>
+  priceRevisionsRequested?: boolean | Prisma.User$priceRevisionsRequestedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.User$organizationArgs<ExtArgs>
+}
+export type UserIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.User$organizationArgs<ExtArgs>
+}
 
 export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "User"
   objects: {
+    organization: Prisma.$OrganizationPayload<ExtArgs> | null
     rfqsCreated: Prisma.$RfqPayload<ExtArgs>[]
     rankingsApproved: Prisma.$RfqPayload<ExtArgs>[]
     evaluatedRankings: Prisma.$BidRankingPayload<ExtArgs>[]
+    purchaseOrdersSubmitted: Prisma.$PurchaseOrderPayload<ExtArgs>[]
+    purchaseOrdersApproved: Prisma.$PurchaseOrderPayload<ExtArgs>[]
     negotiationMessages: Prisma.$NegotiationMessagePayload<ExtArgs>[]
     auditActions: Prisma.$AuditLogPayload<ExtArgs>[]
     vendorMembership: Prisma.$VendorMemberPayload<ExtArgs> | null
     sessions: Prisma.$UserSessionPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     budgetTransactions: Prisma.$BudgetTransactionPayload<ExtArgs>[]
+    rfqAttachmentsUploaded: Prisma.$RfqAttachmentPayload<ExtArgs>[]
+    quotationDocumentsUploaded: Prisma.$QuotationDocumentPayload<ExtArgs>[]
+    purchaseOrderDocumentsUploaded: Prisma.$PurchaseOrderDocumentPayload<ExtArgs>[]
+    departmentBudgetsCreated: Prisma.$DepartmentBudgetPayload<ExtArgs>[]
+    priceRevisionsRequested: Prisma.$PriceRevisionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2302,8 +4388,13 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
      */
     mfaBackupCodesHash: runtime.JsonValue | null
     mfaVerifiedAt: Date | null
+    /**
+     * SHA-256 of the one-time password-reset JWT `jti`; cleared on consume
+     */
+    passwordResetJtiHash: string | null
     createdAt: Date
     updatedAt: Date
+    organizationId: string | null
   }, ExtArgs["result"]["user"]>
   composites: {}
 }
@@ -2698,15 +4789,23 @@ readonly fields: UserFieldRefs;
  */
 export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  organization<T extends Prisma.User$organizationArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$organizationArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   rfqsCreated<T extends Prisma.User$rfqsCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rfqsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   rankingsApproved<T extends Prisma.User$rankingsApprovedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rankingsApprovedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   evaluatedRankings<T extends Prisma.User$evaluatedRankingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$evaluatedRankingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BidRankingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  purchaseOrdersSubmitted<T extends Prisma.User$purchaseOrdersSubmittedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$purchaseOrdersSubmittedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  purchaseOrdersApproved<T extends Prisma.User$purchaseOrdersApprovedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$purchaseOrdersApprovedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   negotiationMessages<T extends Prisma.User$negotiationMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$negotiationMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NegotiationMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditActions<T extends Prisma.User$auditActionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$auditActionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   vendorMembership<T extends Prisma.User$vendorMembershipArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$vendorMembershipArgs<ExtArgs>>): Prisma.Prisma__VendorMemberClient<runtime.Types.Result.GetResult<Prisma.$VendorMemberPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   sessions<T extends Prisma.User$sessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$sessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.User$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   budgetTransactions<T extends Prisma.User$budgetTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$budgetTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  rfqAttachmentsUploaded<T extends Prisma.User$rfqAttachmentsUploadedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$rfqAttachmentsUploadedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$RfqAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  quotationDocumentsUploaded<T extends Prisma.User$quotationDocumentsUploadedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$quotationDocumentsUploadedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$QuotationDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  purchaseOrderDocumentsUploaded<T extends Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  departmentBudgetsCreated<T extends Prisma.User$departmentBudgetsCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$departmentBudgetsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentBudgetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  priceRevisionsRequested<T extends Prisma.User$priceRevisionsRequestedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$priceRevisionsRequestedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2752,8 +4851,10 @@ export interface UserFieldRefs {
   readonly mfaSecretEnc: Prisma.FieldRef<"User", 'String'>
   readonly mfaBackupCodesHash: Prisma.FieldRef<"User", 'Json'>
   readonly mfaVerifiedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly passwordResetJtiHash: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
+  readonly organizationId: Prisma.FieldRef<"User", 'String'>
 }
     
 
@@ -3008,6 +5109,10 @@ export type UserCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions
    */
   data: Prisma.UserCreateManyInput | Prisma.UserCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -3078,6 +5183,10 @@ export type UserUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many Users to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -3144,6 +5253,25 @@ export type UserDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Limit how many Users to delete.
    */
   limit?: number
+}
+
+/**
+ * User.organization
+ */
+export type User$organizationArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Organization
+   */
+  select?: Prisma.OrganizationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Organization
+   */
+  omit?: Prisma.OrganizationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrganizationInclude<ExtArgs> | null
+  where?: Prisma.OrganizationWhereInput
 }
 
 /**
@@ -3216,6 +5344,54 @@ export type User$evaluatedRankingsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.BidRankingScalarFieldEnum | Prisma.BidRankingScalarFieldEnum[]
+}
+
+/**
+ * User.purchaseOrdersSubmitted
+ */
+export type User$purchaseOrdersSubmittedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PurchaseOrder
+   */
+  select?: Prisma.PurchaseOrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PurchaseOrder
+   */
+  omit?: Prisma.PurchaseOrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PurchaseOrderInclude<ExtArgs> | null
+  where?: Prisma.PurchaseOrderWhereInput
+  orderBy?: Prisma.PurchaseOrderOrderByWithRelationInput | Prisma.PurchaseOrderOrderByWithRelationInput[]
+  cursor?: Prisma.PurchaseOrderWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PurchaseOrderScalarFieldEnum | Prisma.PurchaseOrderScalarFieldEnum[]
+}
+
+/**
+ * User.purchaseOrdersApproved
+ */
+export type User$purchaseOrdersApprovedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PurchaseOrder
+   */
+  select?: Prisma.PurchaseOrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PurchaseOrder
+   */
+  omit?: Prisma.PurchaseOrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PurchaseOrderInclude<ExtArgs> | null
+  where?: Prisma.PurchaseOrderWhereInput
+  orderBy?: Prisma.PurchaseOrderOrderByWithRelationInput | Prisma.PurchaseOrderOrderByWithRelationInput[]
+  cursor?: Prisma.PurchaseOrderWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PurchaseOrderScalarFieldEnum | Prisma.PurchaseOrderScalarFieldEnum[]
 }
 
 /**
@@ -3355,6 +5531,126 @@ export type User$budgetTransactionsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.BudgetTransactionScalarFieldEnum | Prisma.BudgetTransactionScalarFieldEnum[]
+}
+
+/**
+ * User.rfqAttachmentsUploaded
+ */
+export type User$rfqAttachmentsUploadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the RfqAttachment
+   */
+  select?: Prisma.RfqAttachmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the RfqAttachment
+   */
+  omit?: Prisma.RfqAttachmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.RfqAttachmentInclude<ExtArgs> | null
+  where?: Prisma.RfqAttachmentWhereInput
+  orderBy?: Prisma.RfqAttachmentOrderByWithRelationInput | Prisma.RfqAttachmentOrderByWithRelationInput[]
+  cursor?: Prisma.RfqAttachmentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.RfqAttachmentScalarFieldEnum | Prisma.RfqAttachmentScalarFieldEnum[]
+}
+
+/**
+ * User.quotationDocumentsUploaded
+ */
+export type User$quotationDocumentsUploadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the QuotationDocument
+   */
+  select?: Prisma.QuotationDocumentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the QuotationDocument
+   */
+  omit?: Prisma.QuotationDocumentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.QuotationDocumentInclude<ExtArgs> | null
+  where?: Prisma.QuotationDocumentWhereInput
+  orderBy?: Prisma.QuotationDocumentOrderByWithRelationInput | Prisma.QuotationDocumentOrderByWithRelationInput[]
+  cursor?: Prisma.QuotationDocumentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.QuotationDocumentScalarFieldEnum | Prisma.QuotationDocumentScalarFieldEnum[]
+}
+
+/**
+ * User.purchaseOrderDocumentsUploaded
+ */
+export type User$purchaseOrderDocumentsUploadedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PurchaseOrderDocument
+   */
+  select?: Prisma.PurchaseOrderDocumentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PurchaseOrderDocument
+   */
+  omit?: Prisma.PurchaseOrderDocumentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PurchaseOrderDocumentInclude<ExtArgs> | null
+  where?: Prisma.PurchaseOrderDocumentWhereInput
+  orderBy?: Prisma.PurchaseOrderDocumentOrderByWithRelationInput | Prisma.PurchaseOrderDocumentOrderByWithRelationInput[]
+  cursor?: Prisma.PurchaseOrderDocumentWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PurchaseOrderDocumentScalarFieldEnum | Prisma.PurchaseOrderDocumentScalarFieldEnum[]
+}
+
+/**
+ * User.departmentBudgetsCreated
+ */
+export type User$departmentBudgetsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DepartmentBudget
+   */
+  select?: Prisma.DepartmentBudgetSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DepartmentBudget
+   */
+  omit?: Prisma.DepartmentBudgetOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentBudgetInclude<ExtArgs> | null
+  where?: Prisma.DepartmentBudgetWhereInput
+  orderBy?: Prisma.DepartmentBudgetOrderByWithRelationInput | Prisma.DepartmentBudgetOrderByWithRelationInput[]
+  cursor?: Prisma.DepartmentBudgetWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DepartmentBudgetScalarFieldEnum | Prisma.DepartmentBudgetScalarFieldEnum[]
+}
+
+/**
+ * User.priceRevisionsRequested
+ */
+export type User$priceRevisionsRequestedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PriceRevision
+   */
+  select?: Prisma.PriceRevisionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PriceRevision
+   */
+  omit?: Prisma.PriceRevisionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PriceRevisionInclude<ExtArgs> | null
+  where?: Prisma.PriceRevisionWhereInput
+  orderBy?: Prisma.PriceRevisionOrderByWithRelationInput | Prisma.PriceRevisionOrderByWithRelationInput[]
+  cursor?: Prisma.PriceRevisionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PriceRevisionScalarFieldEnum | Prisma.PriceRevisionScalarFieldEnum[]
 }
 
 /**

@@ -10,11 +10,21 @@
 */
 
 export const UserRole = {
+  PLATFORM_SUPER_ADMIN: 'PLATFORM_SUPER_ADMIN',
   BUYER: 'BUYER',
   VENDOR: 'VENDOR'
 } as const
 
 export type UserRole = (typeof UserRole)[keyof typeof UserRole]
+
+
+export const OrganizationStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  TRIAL: 'TRIAL'
+} as const
+
+export type OrganizationStatus = (typeof OrganizationStatus)[keyof typeof OrganizationStatus]
 
 
 export const BuyerPermission = {

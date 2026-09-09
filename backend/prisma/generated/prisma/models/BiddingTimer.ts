@@ -43,6 +43,7 @@ export type BiddingTimerMinAggregateOutputType = {
   status: $Enums.TimerStatus | null
   pausedAt: Date | null
   closedAt: Date | null
+  expiresAt: Date | null
 }
 
 export type BiddingTimerMaxAggregateOutputType = {
@@ -54,6 +55,7 @@ export type BiddingTimerMaxAggregateOutputType = {
   status: $Enums.TimerStatus | null
   pausedAt: Date | null
   closedAt: Date | null
+  expiresAt: Date | null
 }
 
 export type BiddingTimerCountAggregateOutputType = {
@@ -65,6 +67,7 @@ export type BiddingTimerCountAggregateOutputType = {
   status: number
   pausedAt: number
   closedAt: number
+  expiresAt: number
   _all: number
 }
 
@@ -86,6 +89,7 @@ export type BiddingTimerMinAggregateInputType = {
   status?: true
   pausedAt?: true
   closedAt?: true
+  expiresAt?: true
 }
 
 export type BiddingTimerMaxAggregateInputType = {
@@ -97,6 +101,7 @@ export type BiddingTimerMaxAggregateInputType = {
   status?: true
   pausedAt?: true
   closedAt?: true
+  expiresAt?: true
 }
 
 export type BiddingTimerCountAggregateInputType = {
@@ -108,6 +113,7 @@ export type BiddingTimerCountAggregateInputType = {
   status?: true
   pausedAt?: true
   closedAt?: true
+  expiresAt?: true
   _all?: true
 }
 
@@ -206,6 +212,7 @@ export type BiddingTimerGroupByOutputType = {
   status: $Enums.TimerStatus
   pausedAt: Date | null
   closedAt: Date | null
+  expiresAt: Date | null
   _count: BiddingTimerCountAggregateOutputType | null
   _avg: BiddingTimerAvgAggregateOutputType | null
   _sum: BiddingTimerSumAggregateOutputType | null
@@ -240,6 +247,7 @@ export type BiddingTimerWhereInput = {
   status?: Prisma.EnumTimerStatusFilter<"BiddingTimer"> | $Enums.TimerStatus
   pausedAt?: Prisma.DateTimeNullableFilter<"BiddingTimer"> | Date | string | null
   closedAt?: Prisma.DateTimeNullableFilter<"BiddingTimer"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"BiddingTimer"> | Date | string | null
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
 }
 
@@ -252,6 +260,7 @@ export type BiddingTimerOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   pausedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   rfq?: Prisma.RfqOrderByWithRelationInput
 }
 
@@ -267,6 +276,7 @@ export type BiddingTimerWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumTimerStatusFilter<"BiddingTimer"> | $Enums.TimerStatus
   pausedAt?: Prisma.DateTimeNullableFilter<"BiddingTimer"> | Date | string | null
   closedAt?: Prisma.DateTimeNullableFilter<"BiddingTimer"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableFilter<"BiddingTimer"> | Date | string | null
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
 }, "id" | "rfqId">
 
@@ -279,6 +289,7 @@ export type BiddingTimerOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   pausedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   closedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  expiresAt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.BiddingTimerCountOrderByAggregateInput
   _avg?: Prisma.BiddingTimerAvgOrderByAggregateInput
   _max?: Prisma.BiddingTimerMaxOrderByAggregateInput
@@ -298,6 +309,7 @@ export type BiddingTimerScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumTimerStatusWithAggregatesFilter<"BiddingTimer"> | $Enums.TimerStatus
   pausedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BiddingTimer"> | Date | string | null
   closedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BiddingTimer"> | Date | string | null
+  expiresAt?: Prisma.DateTimeNullableWithAggregatesFilter<"BiddingTimer"> | Date | string | null
 }
 
 export type BiddingTimerCreateInput = {
@@ -308,6 +320,7 @@ export type BiddingTimerCreateInput = {
   status?: $Enums.TimerStatus
   pausedAt?: Date | string | null
   closedAt?: Date | string | null
+  expiresAt?: Date | string | null
   rfq: Prisma.RfqCreateNestedOneWithoutBiddingTimerInput
 }
 
@@ -320,6 +333,7 @@ export type BiddingTimerUncheckedCreateInput = {
   status?: $Enums.TimerStatus
   pausedAt?: Date | string | null
   closedAt?: Date | string | null
+  expiresAt?: Date | string | null
 }
 
 export type BiddingTimerUpdateInput = {
@@ -330,6 +344,7 @@ export type BiddingTimerUpdateInput = {
   status?: Prisma.EnumTimerStatusFieldUpdateOperationsInput | $Enums.TimerStatus
   pausedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   rfq?: Prisma.RfqUpdateOneRequiredWithoutBiddingTimerNestedInput
 }
 
@@ -342,6 +357,7 @@ export type BiddingTimerUncheckedUpdateInput = {
   status?: Prisma.EnumTimerStatusFieldUpdateOperationsInput | $Enums.TimerStatus
   pausedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type BiddingTimerCreateManyInput = {
@@ -353,6 +369,7 @@ export type BiddingTimerCreateManyInput = {
   status?: $Enums.TimerStatus
   pausedAt?: Date | string | null
   closedAt?: Date | string | null
+  expiresAt?: Date | string | null
 }
 
 export type BiddingTimerUpdateManyMutationInput = {
@@ -363,6 +380,7 @@ export type BiddingTimerUpdateManyMutationInput = {
   status?: Prisma.EnumTimerStatusFieldUpdateOperationsInput | $Enums.TimerStatus
   pausedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type BiddingTimerUncheckedUpdateManyInput = {
@@ -374,6 +392,7 @@ export type BiddingTimerUncheckedUpdateManyInput = {
   status?: Prisma.EnumTimerStatusFieldUpdateOperationsInput | $Enums.TimerStatus
   pausedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type BiddingTimerNullableScalarRelationFilter = {
@@ -390,6 +409,7 @@ export type BiddingTimerCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   pausedAt?: Prisma.SortOrder
   closedAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
 }
 
 export type BiddingTimerAvgOrderByAggregateInput = {
@@ -405,6 +425,7 @@ export type BiddingTimerMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   pausedAt?: Prisma.SortOrder
   closedAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
 }
 
 export type BiddingTimerMinOrderByAggregateInput = {
@@ -416,6 +437,7 @@ export type BiddingTimerMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   pausedAt?: Prisma.SortOrder
   closedAt?: Prisma.SortOrder
+  expiresAt?: Prisma.SortOrder
 }
 
 export type BiddingTimerSumOrderByAggregateInput = {
@@ -470,6 +492,7 @@ export type BiddingTimerCreateWithoutRfqInput = {
   status?: $Enums.TimerStatus
   pausedAt?: Date | string | null
   closedAt?: Date | string | null
+  expiresAt?: Date | string | null
 }
 
 export type BiddingTimerUncheckedCreateWithoutRfqInput = {
@@ -480,6 +503,7 @@ export type BiddingTimerUncheckedCreateWithoutRfqInput = {
   status?: $Enums.TimerStatus
   pausedAt?: Date | string | null
   closedAt?: Date | string | null
+  expiresAt?: Date | string | null
 }
 
 export type BiddingTimerCreateOrConnectWithoutRfqInput = {
@@ -506,6 +530,7 @@ export type BiddingTimerUpdateWithoutRfqInput = {
   status?: Prisma.EnumTimerStatusFieldUpdateOperationsInput | $Enums.TimerStatus
   pausedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 export type BiddingTimerUncheckedUpdateWithoutRfqInput = {
@@ -516,6 +541,7 @@ export type BiddingTimerUncheckedUpdateWithoutRfqInput = {
   status?: Prisma.EnumTimerStatusFieldUpdateOperationsInput | $Enums.TimerStatus
   pausedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   closedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  expiresAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
 
@@ -529,6 +555,7 @@ export type BiddingTimerSelect<ExtArgs extends runtime.Types.Extensions.Internal
   status?: boolean
   pausedAt?: boolean
   closedAt?: boolean
+  expiresAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["biddingTimer"]>
 
@@ -541,6 +568,7 @@ export type BiddingTimerSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   status?: boolean
   pausedAt?: boolean
   closedAt?: boolean
+  expiresAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["biddingTimer"]>
 
@@ -553,6 +581,7 @@ export type BiddingTimerSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   status?: boolean
   pausedAt?: boolean
   closedAt?: boolean
+  expiresAt?: boolean
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["biddingTimer"]>
 
@@ -565,9 +594,10 @@ export type BiddingTimerSelectScalar = {
   status?: boolean
   pausedAt?: boolean
   closedAt?: boolean
+  expiresAt?: boolean
 }
 
-export type BiddingTimerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "startedAt" | "durationValue" | "durationUnit" | "status" | "pausedAt" | "closedAt", ExtArgs["result"]["biddingTimer"]>
+export type BiddingTimerOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "startedAt" | "durationValue" | "durationUnit" | "status" | "pausedAt" | "closedAt" | "expiresAt", ExtArgs["result"]["biddingTimer"]>
 export type BiddingTimerInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
 }
@@ -592,6 +622,7 @@ export type $BiddingTimerPayload<ExtArgs extends runtime.Types.Extensions.Intern
     status: $Enums.TimerStatus
     pausedAt: Date | null
     closedAt: Date | null
+    expiresAt: Date | null
   }, ExtArgs["result"]["biddingTimer"]>
   composites: {}
 }
@@ -1024,6 +1055,7 @@ export interface BiddingTimerFieldRefs {
   readonly status: Prisma.FieldRef<"BiddingTimer", 'TimerStatus'>
   readonly pausedAt: Prisma.FieldRef<"BiddingTimer", 'DateTime'>
   readonly closedAt: Prisma.FieldRef<"BiddingTimer", 'DateTime'>
+  readonly expiresAt: Prisma.FieldRef<"BiddingTimer", 'DateTime'>
 }
     
 

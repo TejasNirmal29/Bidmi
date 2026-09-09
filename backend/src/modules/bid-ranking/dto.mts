@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { VENDOR_EVALUATION_STATUS } from "@/modules/shared/lib/evaluation-scoring.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const positiveDecimal = (label: string) =>
   z.number({ message: `${label} must be a number` }).positive(`${label} must be greater than 0`);
 
@@ -9,8 +9,8 @@ export { RfqIdParamDto } from "@/modules/shared/dto/params.dto.mts";
 export type { RfqIdParamDtoType } from "@/modules/shared/dto/params.dto.mts";
 
 export const VendorIdParamDto = z.object({
-  rfqId: cuidField("rfqId"),
-  vendorId: cuidField("vendorId"),
+  rfqId: uuidField("rfqId"),
+  vendorId: uuidField("vendorId"),
 });
 export type VendorIdParamDtoType = z.infer<typeof VendorIdParamDto>;
 
@@ -26,7 +26,7 @@ const evaluationStatusSchema = z.enum([
 ]);
 
 const BidRankingEntryDto = z.object({
-  vendorId: cuidField("vendorId"),
+  vendorId: uuidField("vendorId"),
   rankLabel: z.string().min(1).max(10).trim(),
   rankPosition: z.number().int().positive().optional(),
   quotedAmount: positiveDecimal("Quoted amount"),

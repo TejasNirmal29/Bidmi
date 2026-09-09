@@ -2,8 +2,6 @@ import React from "react";
 import { Alert, Button, Card, Space, Tag, Typography } from "antd";
 import {
   DeleteOutlined,
-  DownloadOutlined,
-  EyeOutlined,
   FileOutlined,
   FilePdfOutlined,
   FileImageOutlined,
@@ -14,8 +12,8 @@ import { confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   fileTypeLabel,
   formatFileSize,
-  resolveUploadUrl,
 } from "@utils/documents";
+import AuthenticatedFileButton from "@components/common/AuthenticatedFileButton";
 import AppTable from "@components/common/AppTable";
 
 const { Text } = Typography;
@@ -28,8 +26,6 @@ function FileIcon({ mimeType }) {
 }
 
 function DocumentActions({ record, canDelete, onDelete }) {
-  const href = resolveUploadUrl(record.fileUrl);
-
   const handleDelete = async () => {
     const ok = await confirmDeleteSoft({
       title: "Delete this file?",
@@ -41,27 +37,21 @@ function DocumentActions({ record, canDelete, onDelete }) {
 
   return (
     <Space size={4}>
-      {href ? (
+      {record.fileUrl ? (
         <>
-          <Button
-            size="small"
-            icon={<EyeOutlined />}
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
+          <AuthenticatedFileButton
+            fileUrl={record.fileUrl}
+            fileName={record.displayName}
           >
             View
-          </Button>
-          <Button
-            size="small"
-            icon={<DownloadOutlined />}
-            href={href}
-            download={record.displayName}
-            target="_blank"
-            rel="noopener noreferrer"
+          </AuthenticatedFileButton>
+          <AuthenticatedFileButton
+            fileUrl={record.fileUrl}
+            fileName={record.displayName}
+            download
           >
             Download
-          </Button>
+          </AuthenticatedFileButton>
         </>
       ) : null}
       {canDelete && onDelete ? (

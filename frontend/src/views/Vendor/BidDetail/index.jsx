@@ -45,6 +45,7 @@ import {
   validateQuotationForSubmit,
 } from "@utils/vendor/format";
 import { vendorOutcomeLabel, isSealedMode } from "@utils/rfq/visibility";
+import { AwardStatusTag } from "@utils/evaluation/display";
 import useEntityRoom from "@hooks/useEntityRoom";
 import VendorRankingResults from "@components/Vendor/RankingResults";
 import VendorQuoteSubmission from "@components/Vendor/VendorQuoteSubmission";
@@ -54,6 +55,7 @@ import {
 } from "@utils/vendor/quotationDocuments";
 import { resolveVendorQuotationAccess } from "@utils/vendor/quotationAccess";
 import { resolveCommercialComparisonConfig } from "@utils/rfq/commercial-comparison";
+import { hasPlanFeature } from "@utils/auth/roles";
 
 const { Text } = Typography;
 const { TextArea } = Input;
@@ -73,7 +75,7 @@ export default function VendorBidDetail() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const notify = useNotifier();
-  const { skipQuery, vendorId } = useVendorAuth();
+  const { skipQuery, vendorId, user } = useVendorAuth();
   useEntityRoom(id, !skipQuery && Boolean(id));
   const [form] = Form.useForm();
   const [lineItems, setLineItems] = useState([]);
@@ -151,11 +153,18 @@ export default function VendorBidDetail() {
     [rfq?.priceRevisions, vendorId],
   );
 
-  const { canSubmit, isPriceRevisionMode, revisionBlocked } = useMemo(
-    () =>
-      resolveVendorQuotationAccess(rfq, ownQuotation, pendingPriceRevision),
-    [rfq, ownQuotation, pendingPriceRevision],
-  );
+  const { canSubmit, isPriceRevisionMode, revisionBlocked } = useMemo(() => {
+    const access = resolveVendorQuotationAccess(
+      rfq,
+      ownQuotation,
+      pendingPriceRevision,
+    );
+    const planAllowsBid = hasPlanFeature(user, "bidSubmission");
+    return {
+      ...access,
+      canSubmit: planAllowsBid && access.canSubmit,
+    };
+  }, [rfq, ownQuotation, pendingPriceRevision, user]);
 
   const autoReviseTabRef = useRef(false);
   useEffect(() => {
@@ -809,7 +818,7 @@ export default function VendorBidDetail() {
                       {outcomeLabel &&
                         ["Awarded", "Not Selected"].includes(outcomeLabel) && (
                           <Descriptions.Item label="Award status">
-                            {outcomeLabel}
+                            <AwardStatusTag status={outcomeLabel} />
                           </Descriptions.Item>
                         )}
                       {rfq.responseSummary && !isSealedMode(rfq) && (

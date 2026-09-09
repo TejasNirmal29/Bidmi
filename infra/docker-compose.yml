@@ -96,7 +96,9 @@ services:
       - .env.production
     environment:
       NODE_ENV: production
-      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@database:5432/${DB_NAME}"
+      TZ: UTC
+      # DATABASE_URL comes from .env.production (URL-encoded user/password).
+      # Do not rebuild it from raw DB_USER/DB_PASSWORD — special characters break the URI.
     networks:
       - backend_net
     depends_on:
@@ -119,8 +121,10 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8000
-      DATABASE_URL: "postgresql://${DB_USER}:${DB_PASSWORD}@database:5432/${DB_NAME}"
+      TZ: UTC
       UPLOAD_BASE_DIR: /data/uploads
+    # Stay at 1 replica until Redis + shared uploads exist. Scaling API
+    # replicas would split in-memory sockets, jobs, and local upload state.
     volumes:
       - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/data/uploads
     networks:
@@ -216,7 +220,7 @@ services:
     depends_on:
       database:
         condition: service_healthy
-    command: sh -c "apk add --no-cache openssl tar gzip postgresql-client e2fsprogs >/dev/null && touch /tmp/deps-ready && sh /backup-scheduler.sh"
+    command: sh -c "apk add --no-cache openssl tar gzip postgresql-client e2fsprogs >/dev/null && (apk add --no-cache rclone >/dev/null || echo '[backup] rclone apk unavailable — offsite disabled') && touch /tmp/deps-ready && sh /backup-scheduler.sh"
     healthcheck:
       <<: *hc-defaults
       test: ["CMD-SHELL", "test -f /tmp/deps-ready"]

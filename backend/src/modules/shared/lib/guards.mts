@@ -11,7 +11,7 @@ export function assertBuyer(actor: JWTPayload): void {
 export function assertBuyerCanWrite(actor: JWTPayload): void {
   assertBuyer(actor);
   if (actor.buyerPermission === "VIEWER") {
-    throw new AppError("Forbidden: read-only access", 403);
+    throw new AppError("You have view-only access", 403);
   }
 }
 

@@ -33,3 +33,28 @@ export async function confirmDeleteSoft(options) {
     return false;
   }
 }
+
+/**
+ * Non-destructive confirmation (publish, open bidding, etc.).
+ * Always resolves boolean — never rejects on cancel.
+ */
+export function confirmAction({
+  title = "Continue?",
+  content,
+  okText = "Continue",
+  cancelText = "Cancel",
+  okType = "primary",
+} = {}) {
+  return new Promise((resolve) => {
+    Modal.confirm({
+      title,
+      content,
+      okText,
+      okType,
+      cancelText,
+      centered: true,
+      onOk: () => resolve(true),
+      onCancel: () => resolve(false),
+    });
+  });
+}

@@ -53,6 +53,7 @@ import {
   useSendNegotiationMessageMutation,
 } from "@redux/features/bid/bidApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import { hasPlanFeature } from "@utils/auth/roles";
 import useExcelExport from "@hooks/useExcelExport";
 import { downloadRfqDetailExport } from "@utils/downloadExport";
 import {
@@ -62,7 +63,8 @@ import {
 } from "@utils/buyer/format";
 import dayjs from "dayjs";
 import DocumentList from "@components/common/DocumentList";
-import { buildRfqDocumentSections, resolveUploadUrl } from "@utils/documents";
+import AuthenticatedFileButton from "@components/common/AuthenticatedFileButton";
+import { buildRfqDocumentSections } from "@utils/documents";
 import {
   computeQuotationLineTotal,
   formatWarrantyMonths,
@@ -88,7 +90,7 @@ import {
 } from "@utils/buyer/vendorSelect";
 import useEntityRoom from "@hooks/useEntityRoom";
 import Helpers from "@helpers/common";
-import { confirmDeleteSoft } from "@utils/confirmDelete";
+import { confirmAction, confirmDeleteSoft } from "@utils/confirmDelete";
 import {
   showEvaluationTab,
   showNegotiationsTab,
@@ -259,7 +261,9 @@ export default function BidDetail() {
     useCloseNegotiationMutation();
 
   const showEvaluationTools = showEvaluationTab(rfq?.status);
-  const showNegotiations = showNegotiationsTab(rfq?.status);
+  const showNegotiations =
+    showNegotiationsTab(rfq?.status) && hasPlanFeature(user, "negotiations");
+  const showPurchaseOrders = hasPlanFeature(user, "purchaseOrders");
 
   const tabKeys = useMemo(() => {
     const keys = [
@@ -268,11 +272,11 @@ export default function BidDetail() {
       "documents",
       ...(showEvaluationTools ? ["evaluation"] : []),
       ...(showNegotiations ? ["negotiations"] : []),
-      "purchaseOrders",
+      ...(showPurchaseOrders ? ["purchaseOrders"] : []),
       "audit",
     ];
     return new Set(keys);
-  }, [showNegotiations, showEvaluationTools]);
+  }, [showNegotiations, showEvaluationTools, showPurchaseOrders]);
 
   const tabParam = searchParams.get("tab");
   const activeTab =
@@ -303,15 +307,22 @@ export default function BidDetail() {
     canAdminRfqActions && canCancelRfq(rfq?.status);
   const canEditThisRfq = canEditRfq(user, rfq);
   const canGeneratePo =
+    showPurchaseOrders &&
     canAdminRfqActions &&
     ["AWARDED", "CONTRACTING"].includes(rfq?.status) &&
     !hasActivePurchaseOrder &&
     Boolean(rfq?.awardedVendorId);
-  const canIssuePo = canAdminRfqActions && Boolean(draftPurchaseOrder);
+  const canIssuePo =
+    showPurchaseOrders && canAdminRfqActions && Boolean(draftPurchaseOrder);
   const canCreateAndSendPos = canGeneratePo || canIssuePo;
   const hasIssuedPo = (rfq?.purchaseOrders ?? []).some((po) =>
     ["ISSUED", "ACKNOWLEDGED", "DELIVERED"].includes(po.status),
   );
+  const canCompleteThisRfq =
+    canAdminRfqActions &&
+    canMarkRfqCompleted(rfq?.status, hasIssuedPo, {
+      purchaseOrdersEnabled: showPurchaseOrders,
+    });
 
   const { data: rankingsData, refetch: refetchRankings } = useGetBidRankingsQuery(
     id,
@@ -354,6 +365,13 @@ export default function BidDetail() {
         : null,
     [negotiationThreads, negotiationVendorId, rfq],
   );
+
+  useEffect(() => {
+    if (searchParams.get("publish") !== "1") return;
+    const next = new URLSearchParams(searchParams);
+    next.delete("publish");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     if (rankingsData?.length) {
@@ -470,10 +488,13 @@ export default function BidDetail() {
     { skip: skipQuery || !id || activeTab !== "audit" },
   );
 
-  const runAction = async (label, action) => {
+  const runAction = async (label, action, successDescription) => {
     try {
       await action();
-      notify("success", { message: `${label} successful` });
+      notify("success", {
+        message: `${label} successful`,
+        ...(successDescription ? { description: successDescription } : {}),
+      });
       refetch();
       return true;
     } catch (err) {
@@ -494,6 +515,7 @@ export default function BidDetail() {
       draftPurchaseOrder,
       hasIssuedPo,
       l1VendorName: l1Ranking?.vendorName,
+      purchaseOrdersEnabled: showPurchaseOrders,
     });
   }, [
     rfq,
@@ -503,6 +525,7 @@ export default function BidDetail() {
     draftPurchaseOrder,
     hasIssuedPo,
     l1Ranking?.vendorName,
+    showPurchaseOrders,
   ]);
 
   const handleCreateAndSendPos = async () => {
@@ -561,6 +584,26 @@ export default function BidDetail() {
     }
   };
 
+  const handlePublishRfq = async () => {
+    const invitedCount = rfq?.invitedVendors?.length ?? 0;
+    const ok = await confirmAction({
+      title: "Publish & open bidding?",
+      content:
+        invitedCount > 0
+          ? `Invitation emails will be sent only to the ${invitedCount} invited vendor${invitedCount === 1 ? "" : "s"} on this RFQ. Those who have not quoted yet will also get a closing-soon reminder before the deadline. Other vendors will not be emailed.`
+          : "No vendors are on the invite list, so no invitation or closing-soon emails will be sent. Public RFQs can still be discovered in the vendor portal.",
+      okText: "Publish",
+    });
+    if (!ok) return;
+    await runAction(
+      "Publish & open bidding",
+      () => publishRfq(id).unwrap(),
+      invitedCount > 0
+        ? `Bidding is open. Invitation emails are being sent to ${invitedCount} vendor${invitedCount === 1 ? "" : "s"}.`
+        : "Bidding is open. No invitation emails were queued.",
+    );
+  };
+
   const lifecycleActions =
     canManageLifecycle || canAdminRfqActions ? (
     <Space wrap size={[8, 8]}>
@@ -575,9 +618,7 @@ export default function BidDetail() {
         <Button
           type="primary"
           loading={publishing}
-          onClick={() =>
-            runAction("Publish & open bidding", () => publishRfq(id).unwrap())
-          }
+          onClick={handlePublishRfq}
         >
           Publish & open bidding
         </Button>
@@ -616,14 +657,15 @@ export default function BidDetail() {
 
       {["AWARDED", "CONTRACTING"].includes(rfq?.status) && canAdminRfqActions && (
         <>
-          {canMarkRfqCompleted(rfq?.status, hasIssuedPo) && (
+          {canCompleteThisRfq && (
             <Button
               loading={completing}
               onClick={async () => {
                 const ok = await confirmDeleteSoft({
                   title: "Mark this RFQ completed?",
-                  content:
-                    "This closes the RFQ. You cannot reopen it after completion.",
+                  content: showPurchaseOrders
+                    ? "This closes the RFQ. You cannot reopen it after completion."
+                    : "This closes the RFQ without a purchase order (not on your plan). You cannot reopen it after completion.",
                   okText: "Mark completed",
                 });
                 if (!ok) return;
@@ -767,7 +809,8 @@ export default function BidDetail() {
             [
               row.vendor?.tradingName,
               row.vendorId,
-              row.vendor?.supplyCategory,
+              row.vendor?.supplyCategories?.join?.(" "),
+              row.vendor?.category,
               row.vendor?.primaryEmail,
             ]
               .filter(Boolean)
@@ -781,7 +824,8 @@ export default function BidDetail() {
             },
             {
               title: "Category",
-              render: (_, row) => row.vendor?.supplyCategory ?? "—",
+              render: (_, row) =>
+                (row.vendor?.supplyCategories ?? []).join(", ") || "—",
             },
             {
               title: "Email",
@@ -840,7 +884,7 @@ export default function BidDetail() {
           showIcon
           style={{ marginBottom: 16 }}
           title="Sealed bids"
-          description="Quote amounts are visible during the live bid so you can offer, rank, and override."
+          description="Quote amounts stay hidden until this RFQ closes. Rankings and commercial files unseal after the submission window ends."
         />
       )}
       <AppTable
@@ -999,19 +1043,19 @@ export default function BidDetail() {
                         const doc = activeDocs.find(
                           (d) => d.documentType === req.documentType,
                         );
-                        const href = doc?.fileUrl
-                          ? resolveUploadUrl(doc.fileUrl)
-                          : null;
                         return (
                           <Flex key={req.documentType} justify="space-between" gap={12}>
                             <Text>
                               {req.documentType}
                               {req.isRequired ? " *" : ""}
                             </Text>
-                            {doc && href ? (
-                              <a href={href} target="_blank" rel="noreferrer">
+                            {doc?.fileUrl ? (
+                              <AuthenticatedFileButton
+                                fileUrl={doc.fileUrl}
+                                fileName={doc.displayName}
+                              >
                                 {doc.displayName}
-                              </a>
+                              </AuthenticatedFileButton>
                             ) : (
                               <Text type="secondary">Missing</Text>
                             )}
@@ -1021,14 +1065,17 @@ export default function BidDetail() {
                     </Space>
                   ) : (
                     <Space direction="vertical" size={6}>
-                      {activeDocs.map((doc) => {
-                        const href = resolveUploadUrl(doc.fileUrl);
-                        return href ? (
-                          <a key={doc.id} href={href} target="_blank" rel="noreferrer">
+                      {activeDocs.map((doc) =>
+                        doc.fileUrl ? (
+                          <AuthenticatedFileButton
+                            key={doc.id}
+                            fileUrl={doc.fileUrl}
+                            fileName={doc.displayName}
+                          >
                             {doc.documentType}: {doc.displayName}
-                          </a>
-                        ) : null;
-                      })}
+                          </AuthenticatedFileButton>
+                        ) : null,
+                      )}
                       {!activeDocs.length && (
                         <Text type="secondary">No documents uploaded.</Text>
                       )}
@@ -1309,6 +1356,7 @@ export default function BidDetail() {
         negotiationsEnabled={rfq?.allowNegotiations !== false}
         sending={sendingNegotiation}
         closing={closingNegotiation}
+        canCompose={canManageLifecycle}
         onSendMessage={async (payload) => {
           try {
             await sendNegotiationMessage(payload).unwrap();
@@ -1415,6 +1463,18 @@ export default function BidDetail() {
                 style={{ marginBottom: 16 }}
                 title={workflowGuidance.title}
                 description={workflowGuidance.description}
+                action={
+                  canManageLifecycle && rfq?.status === "DRAFT" ? (
+                    <Button
+                      type="primary"
+                      size="small"
+                      loading={publishing}
+                      onClick={handlePublishRfq}
+                    >
+                      Publish now
+                    </Button>
+                  ) : undefined
+                }
               />
             ) : null}
 
@@ -1451,11 +1511,15 @@ export default function BidDetail() {
                       },
                     ]
                   : []),
-                {
-                  key: "purchaseOrders",
-                  label: "Purchase Orders",
-                  children: purchaseOrdersTab,
-                },
+                ...(showPurchaseOrders
+                  ? [
+                      {
+                        key: "purchaseOrders",
+                        label: "Purchase Orders",
+                        children: purchaseOrdersTab,
+                      },
+                    ]
+                  : []),
                 {
                   key: "audit",
                   label: "Audit Trail",

@@ -35,8 +35,8 @@ export function registerConnectionHandler(socket: RealtimeSocket): void {
   if (user.actorType === "VENDOR" && user.vendorId) {
     void socket.join(vendorRoom(user.vendorId));
   }
-  if (user.actorType === "BUYER") {
-    void socket.join(buyerOrgRoom());
+  if (user.actorType === "BUYER" && user.organizationId) {
+    void socket.join(buyerOrgRoom(user.organizationId));
   }
 
   realtimeLogger.info("Client connected", {

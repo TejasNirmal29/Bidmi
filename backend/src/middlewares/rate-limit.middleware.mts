@@ -51,7 +51,6 @@ export const globalRateLimiter = rateLimit({
   legacyHeaders: false,
   skip: (req) =>
     isDevelopment ||
-    req.path.includes("/health") ||
-    req.path.includes("/notifications/unread-count"),
+    req.path.includes("/health"),
   handler: rateLimitHandler,
 });

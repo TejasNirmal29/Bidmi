@@ -8,6 +8,7 @@ const buyerReportRoutes = [
     component: lazy(() => import("@views/Buyer/Reports")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "advancedAnalytics",
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

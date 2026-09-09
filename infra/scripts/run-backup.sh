@@ -179,7 +179,11 @@ for old_file in $(find "${BACKUP_DIR}/uploads" -type f -mtime +"${RETENTION_DAYS
 done
 
 if [ -n "${BACKUP_OFFSITE_REMOTE}" ] && [ -f /tmp/rclone/rclone.conf ]; then
-  rclone sync "${BACKUP_DIR}" "${BACKUP_OFFSITE_REMOTE}" --config /tmp/rclone/rclone.conf --transfers 4 --checkers 8 --fast-list --log-level INFO >/dev/null 2>&1 || true
+  if ! command -v rclone >/dev/null 2>&1; then
+    echo "[backup] ERROR: BACKUP_OFFSITE_REMOTE is set but rclone is not installed" >&2
+    exit 1
+  fi
+  rclone sync "${BACKUP_DIR}" "${BACKUP_OFFSITE_REMOTE}" --config /tmp/rclone/rclone.conf --transfers 4 --checkers 8 --fast-list --log-level INFO
 fi
 
 echo "[backup] Bidmi backup completed"

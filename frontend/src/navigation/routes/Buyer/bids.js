@@ -8,6 +8,8 @@ const buyerBidsRoutes = [
     component: lazy(() => import("@views/Buyer/CreateBid")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "rfq",
+    permissions: ["PROCUREMENT_ADMIN", "PROCUREMENT_STAFF"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -15,6 +17,8 @@ const buyerBidsRoutes = [
     component: lazy(() => import("@views/Buyer/CreateBid")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "rfq",
+    permissions: ["PROCUREMENT_ADMIN", "PROCUREMENT_STAFF"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -22,6 +26,7 @@ const buyerBidsRoutes = [
     component: lazy(() => import("@views/Buyer/AllBids")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "rfq",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -29,6 +34,7 @@ const buyerBidsRoutes = [
     component: lazy(() => import("@views/Buyer/BidDetail")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "rfq",
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

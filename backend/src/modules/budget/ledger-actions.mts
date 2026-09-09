@@ -2,7 +2,9 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { AUDIT } from "@/constants/main.mts";
 import { auditFire } from "@/modules/shared/lib/side-effects.mts";
+import { computeLineBalances } from "./ledger-math.mts";
 import {
+  ensureBudgetLine,
   resolveBudgetLine,
   resolveBudgetLineForPo,
   type ResolvedBudgetLine,
@@ -29,20 +31,11 @@ function roundToCents(value: number) {
   return Math.round(value * 100) / 100;
 }
 
-async function assertNoActiveCommit(purchaseOrderId: string) {
-  const existing = await prisma.budgetTransaction.findFirst({
-    where: { purchaseOrderId, type: "COMMIT" },
-  });
-  const spent = await prisma.budgetTransaction.findFirst({
-    where: { purchaseOrderId, type: "SPEND" },
-  });
-  if (existing && !spent) {
-    throw new AppError("Budget is already committed for this purchase order", 409);
-  }
-}
-
-async function getCommitAmount(purchaseOrderId: string) {
-  const rows = await prisma.budgetTransaction.findMany({
+async function getCommitAmount(
+  purchaseOrderId: string,
+  client: Pick<typeof prisma, "budgetTransaction"> = prisma,
+) {
+  const rows = await client.budgetTransaction.findMany({
     where: { purchaseOrderId },
   });
   const commit = rows
@@ -105,6 +98,7 @@ async function pickLine(
   po: NonNullable<Awaited<ReturnType<typeof loadPo>>>,
   input: PoBudgetActionInput,
   amount: number,
+  actorUserId: string,
 ): Promise<ResolvedBudgetLine> {
   const legacyBudget =
     input.department && input.category && input.year
@@ -117,7 +111,7 @@ async function pickLine(
         }
       : undefined;
 
-  const resolved = await resolveBudgetLineForPo({
+  let resolved = await resolveBudgetLineForPo({
     id: po.id,
     netPayableAmount: amount,
     budgetLineId: input.budgetLineId ?? po.budgetLineId,
@@ -125,6 +119,27 @@ async function pickLine(
     rfq: po.rfq,
     legacyBudget,
   });
+
+  if (!resolved.line) {
+    const department =
+      input.department?.trim() || po.rfq?.requestingDept?.trim() || "";
+    const category = input.category?.trim() || po.rfq?.category?.trim() || "";
+    const when = po.issuedAt ?? new Date();
+    const year = input.year ?? when.getFullYear();
+    resolved = {
+      ...resolved,
+      line: await ensureBudgetLine({
+        department,
+        category,
+        year,
+        currency: po.rfq?.currency ?? undefined,
+        plannedAmount: amount,
+        createdById: actorUserId,
+      }),
+      matched: true,
+      overBudget: false,
+    };
+  }
 
   if (!resolved.line) {
     throw new AppError(
@@ -165,16 +180,47 @@ export async function commitBudgetForPo(
   const po = await loadPo(purchaseOrderId);
   if (!po) throw new AppError("Purchase order not found", 404);
 
-  await assertNoActiveCommit(purchaseOrderId);
-
   const amount = roundToCents(toNumber(input.amount ?? po.netPayableAmount));
   if (!(amount > 0)) throw new AppError("PO amount must be greater than zero", 400);
 
-  const line = await pickLine(po, input, amount);
+  const line = await pickLine(po, input, amount, actorUserId);
 
   const tx = await prisma.$transaction(async (client) => {
+    // Serialize commits for this PO to prevent double-commit races.
+    await client.$executeRaw`
+      SELECT id FROM purchase_orders WHERE id = ${purchaseOrderId} FOR UPDATE
+    `;
+    await client.$executeRaw`
+      SELECT id FROM department_budget_lines WHERE id = ${line.budgetLineId} FOR UPDATE
+    `;
+    const existing = await client.budgetTransaction.findFirst({
+      where: { purchaseOrderId, type: "COMMIT" },
+    });
+    const spent = await client.budgetTransaction.findFirst({
+      where: { purchaseOrderId, type: "SPEND" },
+    });
+    if (existing && !spent) {
+      throw new AppError(
+        "Budget is already committed for this purchase order",
+        409,
+      );
+    }
+
+    const lineTxs = await client.budgetTransaction.findMany({
+      where: { budgetLineId: line.budgetLineId },
+      select: { type: true, amount: true },
+    });
+    const live = computeLineBalances(line.planned, lineTxs);
+    if (live.available < amount && !input.acknowledgeOverBudget) {
+      throw new AppError(
+        `This PO exceeds available budget by ${Math.round(amount - live.available)}. Confirm to proceed over budget.`,
+        400,
+      );
+    }
+
     const created = await client.budgetTransaction.create({
       data: {
+        organizationId: line.organizationId,
         budgetLineId: line.budgetLineId,
         purchaseOrderId,
         rfqId: po.rfqId,
@@ -224,16 +270,6 @@ export async function spendBudgetForPo(
   const po = await loadPo(purchaseOrderId);
   if (!po) throw new AppError("Purchase order not found", 404);
 
-  const existingSpend = await prisma.budgetTransaction.findFirst({
-    where: { purchaseOrderId, type: "SPEND" },
-  });
-  if (existingSpend) return existingSpend;
-
-  const amount = await getCommitAmount(purchaseOrderId);
-  if (!(amount > 0)) {
-    return null;
-  }
-
   const line =
     (po.budgetLineId ? await resolveBudgetLine({ department: "", category: "", year: 0, budgetLineId: po.budgetLineId }) : null) ??
     (await resolveBudgetLineForPo({
@@ -249,8 +285,25 @@ export async function spendBudgetForPo(
   }
 
   const tx = await prisma.$transaction(async (client) => {
+    await client.$executeRaw`
+      SELECT id FROM purchase_orders WHERE id = ${purchaseOrderId} FOR UPDATE
+    `;
+    await client.$executeRaw`
+      SELECT id FROM department_budget_lines WHERE id = ${line.budgetLineId} FOR UPDATE
+    `;
+    const existingSpend = await client.budgetTransaction.findFirst({
+      where: { purchaseOrderId, type: "SPEND" },
+    });
+    if (existingSpend) return { row: existingSpend, created: false };
+
+    const amount = await getCommitAmount(purchaseOrderId, client);
+    if (!(amount > 0)) {
+      return { row: null, created: false };
+    }
+
     const created = await client.budgetTransaction.create({
       data: {
+        organizationId: line.organizationId,
         budgetLineId: line.budgetLineId,
         purchaseOrderId,
         rfqId: po.rfqId,
@@ -268,22 +321,27 @@ export async function spendBudgetForPo(
       where: { id: purchaseOrderId },
       data: { budgetSpentAt: new Date() },
     });
-    return created;
+    return { row: created, created: true };
   });
 
-  auditFire({
-    entityType: "BudgetTransaction",
-    entityId: tx.id,
-    action: AUDIT.BUDGET_SPENT,
-    performedByUserId: actorUserId,
-    rfqId: po.rfqId ?? undefined,
-    vendorId: po.vendorId,
-    description: `Spent ${amount} for ${line.department} / ${line.category}`,
-    changePayload: { purchaseOrderId, amount, budgetLineId: line.budgetLineId },
-    ipAddress: ip,
-  });
+  if (!tx.row) return null;
 
-  return tx;
+  if (tx.created) {
+    const amount = toNumber(tx.row.amount);
+    auditFire({
+      entityType: "BudgetTransaction",
+      entityId: tx.row.id,
+      action: AUDIT.BUDGET_SPENT,
+      performedByUserId: actorUserId,
+      rfqId: po.rfqId ?? undefined,
+      vendorId: po.vendorId,
+      description: `Spent ${amount} for ${line.department} / ${line.category}`,
+      changePayload: { purchaseOrderId, amount, budgetLineId: line.budgetLineId },
+      ipAddress: ip,
+    });
+  }
+
+  return tx.row;
 }
 
 export async function releaseBudgetForPo(
@@ -294,9 +352,6 @@ export async function releaseBudgetForPo(
 ) {
   const po = await loadPo(purchaseOrderId);
   if (!po) return null;
-
-  const amount = await getCommitAmount(purchaseOrderId);
-  if (!(amount > 0)) return null;
 
   const line =
     (po.budgetLineId
@@ -319,21 +374,35 @@ export async function releaseBudgetForPo(
 
   if (!line) return null;
 
-  const tx = await prisma.budgetTransaction.create({
-    data: {
-      budgetLineId: line.budgetLineId,
-      purchaseOrderId,
-      rfqId: po.rfqId,
-      type: "RELEASE",
-      amount,
-      department: line.department,
-      category: line.category,
-      year: line.year,
-      month: line.month,
-      note,
-      performedByUserId: actorUserId,
-    },
+  const tx = await prisma.$transaction(async (client) => {
+    await client.$executeRaw`
+      SELECT id FROM purchase_orders WHERE id = ${purchaseOrderId} FOR UPDATE
+    `;
+    await client.$executeRaw`
+      SELECT id FROM department_budget_lines WHERE id = ${line.budgetLineId} FOR UPDATE
+    `;
+    const amount = await getCommitAmount(purchaseOrderId, client);
+    if (!(amount > 0)) return null;
+
+    return client.budgetTransaction.create({
+      data: {
+        organizationId: line.organizationId,
+        budgetLineId: line.budgetLineId,
+        purchaseOrderId,
+        rfqId: po.rfqId,
+        type: "RELEASE",
+        amount,
+        department: line.department,
+        category: line.category,
+        year: line.year,
+        month: line.month,
+        note,
+        performedByUserId: actorUserId,
+      },
+    });
   });
+
+  if (!tx) return null;
 
   auditFire({
     entityType: "BudgetTransaction",
@@ -342,8 +411,12 @@ export async function releaseBudgetForPo(
     performedByUserId: actorUserId,
     rfqId: po.rfqId ?? undefined,
     vendorId: po.vendorId,
-    description: `Released ${amount} for cancelled PO`,
-    changePayload: { purchaseOrderId, amount, budgetLineId: line.budgetLineId },
+    description: `Released ${toNumber(tx.amount)} for cancelled PO`,
+    changePayload: {
+      purchaseOrderId,
+      amount: toNumber(tx.amount),
+      budgetLineId: line.budgetLineId,
+    },
     ipAddress: ip,
   });
 

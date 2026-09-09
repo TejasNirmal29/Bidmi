@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/prisma.mts";
 import { deleteUploadedFile } from "@/middlewares/upload.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
 import {
   QUOTATION_SELECT,
   QUOTATION_DOCUMENT_SELECT,
@@ -78,11 +81,18 @@ export const quotationRepository = {
       computedTotals,
       ...terms
     } = payload;
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const rfq = await prisma.rfq.findFirst({
+      where: { id: rfqId, organizationId },
+      select: { id: true },
+    });
+    if (!rfq) throw new AppError("RFQ not found", 404);
     const status = asDraft ? "DRAFT" : "SUBMITTED";
     const linesCreate = mapLinesToCreate(lines);
 
     return prisma.quotation.create({
       data: {
+        organizationId,
         quotationCode,
         rfqId,
         vendorId,
@@ -174,8 +184,14 @@ export const quotationRepository = {
   },
 
   async findActiveDocumentByType(quotationId: string, documentType: string) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     return prisma.quotationDocument.findFirst({
-      where: { quotationId, documentType, replacedById: null },
+      where: {
+        quotationId,
+        documentType,
+        replacedById: null,
+        quotation: { organizationId },
+      },
       select: QUOTATION_DOCUMENT_SELECT,
     });
   },
@@ -188,6 +204,13 @@ export const quotationRepository = {
       checksum?: string;
     },
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const quotation = await prisma.quotation.findFirst({
+      where: { id: quotationId, organizationId },
+      select: { id: true },
+    });
+    if (!quotation) throw new AppError("Quotation not found", 404);
+
     return prisma.quotationDocument.create({
       data: { quotationId, ...data },
       select: QUOTATION_DOCUMENT_SELECT,
@@ -195,8 +218,9 @@ export const quotationRepository = {
   },
 
   async findDocumentById(id: string) {
-    return prisma.quotationDocument.findUnique({
-      where: { id },
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    return prisma.quotationDocument.findFirst({
+      where: { id, quotation: { organizationId } },
       include: {
         quotation: {
           select: { id: true, rfqId: true, vendorId: true, status: true },
@@ -216,10 +240,12 @@ export const quotationRepository = {
       checksum?: string;
     },
   ) {
-    const superseded = await prisma.quotationDocument.findUnique({
-      where: { id: oldDocId },
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const superseded = await prisma.quotationDocument.findFirst({
+      where: { id: oldDocId, quotation: { organizationId } },
       select: { fileUrl: true },
     });
+    if (!superseded) throw new AppError("Document not found", 404);
 
     const created = await prisma.$transaction(async (tx) => {
       const next = await tx.quotationDocument.create({
@@ -238,15 +264,16 @@ export const quotationRepository = {
         select: QUOTATION_DOCUMENT_SELECT,
       });
 
-      await tx.quotationDocument.update({
-        where: { id: oldDocId },
+      const { count } = await tx.quotationDocument.updateMany({
+        where: { id: oldDocId, quotation: { organizationId } },
         data: { replacedById: next.id },
       });
+      if (count === 0) throw new AppError("Document not found", 404);
 
       return next;
     });
 
-    if (superseded?.fileUrl) {
+    if (superseded.fileUrl) {
       deleteUploadedFile(superseded.fileUrl);
     }
 
@@ -254,13 +281,18 @@ export const quotationRepository = {
   },
 
   async deleteDocument(id: string) {
-    const doc = await prisma.quotationDocument.findUnique({
-      where: { id },
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const doc = await prisma.quotationDocument.findFirst({
+      where: { id, quotation: { organizationId } },
       select: QUOTATION_DOCUMENT_SELECT,
     });
     if (!doc) return null;
 
-    await prisma.quotationDocument.delete({ where: { id } });
+    const { count } = await prisma.quotationDocument.deleteMany({
+      where: { id, quotation: { organizationId } },
+    });
+    if (count === 0) return null;
+
     if (doc.fileUrl) deleteUploadedFile(doc.fileUrl);
     return doc;
   },

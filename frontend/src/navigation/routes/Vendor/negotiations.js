@@ -9,6 +9,7 @@ const vendorNegotiationRoutes = [
     protected: true,
     role: Constants.Role.VENDOR,
     loginPath: VENDOR_LOGIN_PATH,
+    featureKey: "negotiations",
   },
 ];
 

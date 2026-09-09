@@ -11,6 +11,7 @@ export const BuyerLoginSchema = z.object({
   password: z
     .string()
     .min(1, "Password is required"),
+  orgSlug: z.string().trim().toLowerCase().min(2).max(60).optional(),
 });
 
 export type BuyerLoginDto = z.infer<typeof BuyerLoginSchema>;

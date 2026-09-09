@@ -2,7 +2,7 @@
 # Stage 1: deps — install ALL deps + generate Prisma client
 # Cached unless package*.json or prisma/schema.prisma changes
 # =============================================================================
-FROM node:22-slim AS deps
+FROM node:24-slim AS deps
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
   openssl \
@@ -40,7 +40,7 @@ RUN npm prune --omit=dev
 # =============================================================================
 # Stage 4: production — minimal, hardened runtime image
 # =============================================================================
-FROM node:22-slim AS production
+FROM node:24-slim AS production
 
 # openssl   → required by Prisma query engine at runtime
 # dumb-init → PID 1 proxy: forwards SIGTERM to Node so graceful shutdown fires
@@ -53,6 +53,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 # ── Environment ──────────────────────────────────────────────────────────────
 ENV NODE_ENV=production \
+  TZ=UTC \
   PORT=8000 \
   UPLOAD_BASE_DIR=/data/uploads \
   PRISMA_TELEMETRY_INFORMATION=false \

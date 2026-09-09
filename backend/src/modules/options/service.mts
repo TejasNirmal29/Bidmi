@@ -44,7 +44,8 @@ class OptionsService {
       id: vendor.id,
       name: vendor.tradingName,
       code: vendor.vendorCode,
-      category: vendor.supplyCategory,
+      category: vendor.supplyCategories?.[0] ?? "",
+      categories: vendor.supplyCategories ?? [],
     }));
   }
 
@@ -127,10 +128,14 @@ class OptionsService {
       departmentCategories,
     });
 
+    if (!actor.organizationId) {
+      throw new AppError("Organization context required", 403);
+    }
+
     void AuditService.log({
       action: AUDIT.PLATFORM_CONFIG_UPDATED,
-      entityType: "PlatformConfig",
-      entityId: "1",
+      entityType: "Organization",
+      entityId: actor.organizationId,
       performedByUserId: actor.sub,
       description: `RFQ lists updated — ${departments.length} departments, ${rfqCategories.length} categories`,
       ipAddress: ip,
@@ -171,15 +176,29 @@ class OptionsService {
         patch[key] = emptyToNull((dto as Record<string, unknown>)[key] as string);
       }
     }
+    if (dto.companyWebsite !== undefined) {
+      const raw = (dto.companyWebsite ?? "").trim();
+      if (!raw) {
+        patch.companyWebsite = null;
+      } else {
+        patch.companyWebsite = /^https?:\/\//i.test(raw)
+          ? raw
+          : `https://${raw.replace(/^\/+/, "")}`;
+      }
+    }
     if (dto.poRequireApproval !== undefined) patch.poRequireApproval = dto.poRequireApproval;
     if (dto.poApprovalThreshold !== undefined) patch.poApprovalThreshold = dto.poApprovalThreshold;
 
     const updated = await platformConfigRepository.updatePoBranding(patch);
 
+    if (!actor.organizationId) {
+      throw new AppError("Organization context required", 403);
+    }
+
     void AuditService.log({
       action: AUDIT.PLATFORM_CONFIG_UPDATED,
-      entityType: "PlatformConfig",
-      entityId: "1",
+      entityType: "Organization",
+      entityId: actor.organizationId,
       performedByUserId: actor.sub,
       description: dto.poDefaultTerms !== undefined
         ? "Purchase order Terms of Purchase updated"

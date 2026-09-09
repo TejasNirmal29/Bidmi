@@ -55,11 +55,21 @@ export const negotiationController = {
     HttpResponse.ok(res, data, "Negotiations fetched successfully");
   }),
   listAllForBuyer: asyncHandler(async (req, res) => {
-    const data = await negotiationService.listAllForBuyer(actor(req));
+    const query = (req.parsedQuery ?? req.query) as {
+      scope?: "live" | "resolved" | "all";
+    };
+    const data = await negotiationService.listAllForBuyer(actor(req), {
+      scope: query.scope ?? "live",
+    });
     HttpResponse.ok(res, data, "Negotiation threads fetched successfully");
   }),
   listAllForVendor: asyncHandler(async (req, res) => {
-    const data = await negotiationService.listAllForVendor(actor(req));
+    const query = (req.parsedQuery ?? req.query) as {
+      scope?: "live" | "resolved" | "all";
+    };
+    const data = await negotiationService.listAllForVendor(actor(req), {
+      scope: query.scope ?? "live",
+    });
     HttpResponse.ok(res, data, "Negotiation threads fetched successfully");
   }),
 };

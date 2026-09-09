@@ -319,6 +319,7 @@ export type QuotationLineOrderByWithRelationInput = {
 
 export type QuotationLineWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  quotationId_rfqLineItemId?: Prisma.QuotationLineQuotationIdRfqLineItemIdCompoundUniqueInput
   AND?: Prisma.QuotationLineWhereInput | Prisma.QuotationLineWhereInput[]
   OR?: Prisma.QuotationLineWhereInput[]
   NOT?: Prisma.QuotationLineWhereInput | Prisma.QuotationLineWhereInput[]
@@ -335,7 +336,7 @@ export type QuotationLineWhereUniqueInput = Prisma.AtLeast<{
   lineRemarks?: Prisma.StringNullableFilter<"QuotationLine"> | string | null
   quotation?: Prisma.XOR<Prisma.QuotationScalarRelationFilter, Prisma.QuotationWhereInput>
   rfqLineItem?: Prisma.XOR<Prisma.RfqLineItemScalarRelationFilter, Prisma.RfqLineItemWhereInput>
-}, "id">
+}, "id" | "quotationId_rfqLineItemId">
 
 export type QuotationLineOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -486,6 +487,11 @@ export type QuotationLineListRelationFilter = {
 
 export type QuotationLineOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type QuotationLineQuotationIdRfqLineItemIdCompoundUniqueInput = {
+  quotationId: string
+  rfqLineItemId: string
 }
 
 export type QuotationLineCountOrderByAggregateInput = {

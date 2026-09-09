@@ -34,20 +34,17 @@ export default function BuyerPurchaseOrders() {
   const [status, setStatus] = useState();
   const [downloadingId, setDownloadingId] = useState(null);
   const origin = tab === "old" ? "LEGACY" : "LIVE";
-  const { data, isLoading } = useListBuyerPurchaseOrdersQuery(
-    { origin },
+  const { data, isLoading, isFetching } = useListBuyerPurchaseOrdersQuery(
+    { origin, page, limit, status },
     { skip: skipQuery },
   );
 
-  const rows = Array.isArray(data) ? data : data?.data ?? [];
-  const filtered = useMemo(
-    () => (status ? rows.filter((row) => row.status === status) : rows),
-    [rows, status],
-  );
-  const pagedRows = useMemo(() => {
-    const start = (page - 1) * limit;
-    return filtered.slice(start, start + limit);
-  }, [filtered, page, limit]);
+  const rows = data?.data ?? [];
+  const meta = {
+    page: data?.page ?? page,
+    limit: data?.limit ?? limit,
+    total: data?.total ?? 0,
+  };
 
   const handleDownload = async (record) => {
     setDownloadingId(record.id);
@@ -170,9 +167,9 @@ export default function BuyerPurchaseOrders() {
       <DataTable
         rowKey="id"
         columns={columns}
-        dataSource={pagedRows}
-        loading={isLoading}
-        meta={{ page, limit, total: filtered.length }}
+        dataSource={rows}
+        loading={isLoading || isFetching}
+        meta={meta}
         onChange={(nextPage, nextLimit) => {
           setPage(nextPage);
           setLimit(nextLimit);

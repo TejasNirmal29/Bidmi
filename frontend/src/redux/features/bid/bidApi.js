@@ -82,6 +82,19 @@ export const bidApi = baseApi.injectEndpoints({
       ],
     }),
 
+    reactivateVendor: builder.mutation({
+      query: (vendorId) => ({
+        url: `/bid/vendors/${vendorId}/reactivate`,
+        method: "POST",
+        body: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _err, vendorId) => [
+        { type: "Vendors", id: "LIST" },
+        { type: "Vendors", id: vendorId },
+      ],
+    }),
+
     // ── RFQs ──────────────────────────────────────────────────────────────────
     listRfqs: builder.query({
       query: (params = {}) => ({
@@ -253,7 +266,7 @@ export const bidApi = baseApi.injectEndpoints({
       query: (params = {}) => ({
         url: "/bid/purchase-orders",
         method: "GET",
-        params,
+        params: { page: 1, limit: 10, ...params },
       }),
       transformResponse: unwrapResponse,
       providesTags: [{ type: "PurchaseOrders", id: "LIST" }],
@@ -514,7 +527,7 @@ export const bidApi = baseApi.injectEndpoints({
       query: (params = {}) => ({
         url: "/bid/vendor/purchase-orders",
         method: "GET",
-        params,
+        params: { page: 1, limit: 10, ...params },
       }),
       transformResponse: unwrapResponse,
       providesTags: [{ type: "PurchaseOrders", id: "LIST" }],
@@ -737,13 +750,21 @@ export const bidApi = baseApi.injectEndpoints({
     }),
 
     listAllNegotiations: builder.query({
-      query: () => ({ url: "/bid/negotiations", method: "GET" }),
+      query: (params = {}) => ({
+        url: "/bid/negotiations",
+        method: "GET",
+        params: { scope: params.scope ?? "live" },
+      }),
       transformResponse: unwrapResponse,
       providesTags: [{ type: "Negotiations", id: "BUYER_LIST" }],
     }),
 
     listVendorNegotiations: builder.query({
-      query: () => ({ url: "/bid/vendor/negotiations", method: "GET" }),
+      query: (params = {}) => ({
+        url: "/bid/vendor/negotiations",
+        method: "GET",
+        params: { scope: params.scope ?? "live" },
+      }),
       transformResponse: unwrapResponse,
       providesTags: [{ type: "Negotiations", id: "VENDOR_LIST" }],
     }),
@@ -1007,6 +1028,7 @@ export const {
   useBulkCreateVendorsMutation,
   useSendVendorLoginInviteMutation,
   useDeactivateVendorMutation,
+  useReactivateVendorMutation,
   useListRfqsQuery,
   useLazyListRfqsQuery,
   useGetRfqQuery,

@@ -1,3 +1,5 @@
+import { sanitizeRichText } from "@/modules/shared/lib/html-sanitize.mts";
+
 export const DEFAULT_PO_TERMS = `Terms of Purchase
 
 (1) Pricing is as awarded on this purchase order unless otherwise stated.
@@ -11,7 +13,11 @@ export function resolvePoTerms(
   terms?: string | null,
   defaultTerms?: string | null,
 ): string {
-  return terms?.trim() || defaultTerms?.trim() || DEFAULT_PO_TERMS;
+  const fromTerms = sanitizeRichText(terms);
+  if (fromTerms) return fromTerms;
+  const fromDefault = sanitizeRichText(defaultTerms);
+  if (fromDefault) return fromDefault;
+  return DEFAULT_PO_TERMS;
 }
 
 export function formatTermsForPdf(

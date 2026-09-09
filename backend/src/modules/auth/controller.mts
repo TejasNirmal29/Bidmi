@@ -8,6 +8,7 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import asyncHandler from "@/lib/asyncHandler.mts";
+import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
 
 function getMeta(req: Request) {
   return {
@@ -34,6 +35,11 @@ class AuthController {
   adminLogin = asyncHandler(async (req: Request, res: Response) => {
     const result = await authService.adminLogin(req.body, getMeta(req));
     HttpResponse.ok(res, result, "Admin login successful");
+  });
+
+  platformLogin = asyncHandler(async (req: Request, res: Response) => {
+    const result = await authService.platformLogin(req.body, getMeta(req));
+    HttpResponse.ok(res, result, "Platform login successful");
   });
 
   refreshToken = asyncHandler(async (req: Request, res: Response) => {
@@ -101,12 +107,39 @@ class AuthController {
   me = asyncHandler(async (req: Request, res: Response) => {
     const user = getAuthUser(req);
 
+    if (user.actorType === "PLATFORM") {
+      const platformUser = await authRepository.findUserById(user.sub);
+      if (!platformUser)
+        throw new AppError("User profile context not found", 404);
+      const mfaStatus = await authService.getMfaStatus(user.sub, user.actorType);
+      return HttpResponse.ok(
+        res,
+        {
+          id: platformUser.id,
+          email: platformUser.email,
+          name: platformUser.name,
+          role: platformUser.role,
+          actorType: "PLATFORM",
+          isSystemAdmin: true,
+          organizationId: null,
+          planCode: null,
+          features: null,
+          mfaEnabled: platformUser.mfaEnabled,
+          mfaEnforced: false,
+          mfaVerifiedAt: mfaStatus.mfaVerifiedAt,
+          backupCodesRemaining: mfaStatus.backupCodesRemaining,
+        },
+        "Profile fetched",
+      );
+    }
+
     if (user.actorType === "VENDOR") {
       const vendorUser = await authRepository.findVendorUserById(user.sub);
       if (!vendorUser)
         throw new AppError("User profile context not found", 404);
 
       const mfaStatus = await authService.getMfaStatus(user.sub, user.actorType);
+      const plan = await resolveOrgPlanContext(user.organizationId ?? null);
 
       return HttpResponse.ok(
         res,
@@ -120,6 +153,13 @@ class AuthController {
           vendor: vendorUser.vendorMembership?.vendor ?? null,
           avatarUrl: vendorUser.avatarUrl,
           jobTitle: vendorUser.jobTitle,
+          organizationId: plan.organizationId,
+          organizationName: plan.organizationName,
+          organizationSlug: plan.organizationSlug,
+          companyName: plan.companyName,
+          companyWebsite: plan.companyWebsite,
+          planCode: plan.planCode,
+          features: plan.features,
           mfaEnabled: vendorUser.mfaEnabled,
           mfaEnforced: mfaStatus.enforced,
           mfaVerifiedAt: mfaStatus.mfaVerifiedAt,
@@ -133,6 +173,7 @@ class AuthController {
     if (!buyerUser) throw new AppError("User profile context not found", 404);
 
     const mfaStatus = await authService.getMfaStatus(user.sub, user.actorType);
+    const plan = await resolveOrgPlanContext(user.organizationId ?? null);
 
     return HttpResponse.ok(
       res,
@@ -149,6 +190,13 @@ class AuthController {
         jobTitle: buyerUser.jobTitle,
         phone: buyerUser.phone,
         lastLoginAt: buyerUser.lastLoginAt,
+        organizationId: plan.organizationId,
+        organizationName: plan.organizationName,
+        organizationSlug: plan.organizationSlug,
+        companyName: plan.companyName,
+        companyWebsite: plan.companyWebsite,
+        planCode: plan.planCode,
+        features: plan.features,
         mfaEnabled: buyerUser.mfaEnabled,
         mfaEnforced: mfaStatus.enforced,
         mfaVerifiedAt: mfaStatus.mfaVerifiedAt,

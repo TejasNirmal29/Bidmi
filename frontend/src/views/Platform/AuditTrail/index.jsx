@@ -1,0 +1,253 @@
+import { useCallback, useMemo, useState } from "react";
+import {
+  Card,
+  DatePicker,
+  Space,
+  Tag,
+  Tooltip,
+  Typography,
+} from "antd";
+import AppLayout from "@layouts/index";
+import PageShell from "@layouts/PageShell";
+import DataTable from "@components/DataTable";
+import EmptyState from "@components/common/EmptyState";
+import DebouncedSearch from "@components/common/DebouncedSearch";
+import Constants from "@constants";
+import { useListPlatformAuditQuery } from "@redux/api/platformApi";
+import { formatDateTime } from "@utils/buyer/format";
+
+const { Text } = Typography;
+const { RangePicker } = DatePicker;
+
+function actionTagColor(action) {
+  const value = String(action ?? "").toLowerCase();
+  if (
+    value.includes("softdeleted") ||
+    value.includes("suspended") ||
+    value.includes("deactivated") ||
+    value.includes("cancelled") ||
+    value.includes("blacklisted")
+  ) {
+    return "red";
+  }
+  if (
+    value.includes("created") ||
+    value.includes("activated") ||
+    value.includes("restored") ||
+    value.includes("assigned")
+  ) {
+    return "green";
+  }
+  if (value.includes("updated") || value.includes("changed")) {
+    return "blue";
+  }
+  return "default";
+}
+
+function shortenId(id) {
+  if (!id) return "—";
+  if (id.length <= 12) return id;
+  return `${id.slice(0, 8)}…${id.slice(-4)}`;
+}
+
+export default function PlatformAuditTrail() {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(20);
+  const [search, setSearch] = useState("");
+  const [action, setAction] = useState("");
+  const [dateRange, setDateRange] = useState(null);
+
+  const handleDebouncedSearch = useCallback((value) => {
+    setSearch(value);
+    setPage(1);
+  }, []);
+
+  const handleDebouncedAction = useCallback((value) => {
+    setAction(value);
+    setPage(1);
+  }, []);
+
+  const queryParams = useMemo(
+    () => ({
+      page,
+      limit,
+      ...(search.trim() && { search: search.trim() }),
+      ...(action.trim() && { action: action.trim() }),
+      ...(dateRange?.[0] && { fromDate: dateRange[0].format("YYYY-MM-DD") }),
+      ...(dateRange?.[1] && { toDate: dateRange[1].format("YYYY-MM-DD") }),
+    }),
+    [page, limit, search, action, dateRange],
+  );
+
+  const { data, isLoading, isFetching, error, refetch } =
+    useListPlatformAuditQuery(queryParams);
+
+  const rows = useMemo(() => {
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+    return [];
+  }, [data]);
+
+  const meta = useMemo(
+    () => ({
+      page: data?.meta?.page ?? page,
+      limit: data?.meta?.limit ?? limit,
+      total: data?.meta?.total ?? 0,
+    }),
+    [data?.meta, page, limit],
+  );
+
+  const columns = useMemo(
+    () => [
+      {
+        title: "When",
+        dataIndex: "occurredAt",
+        key: "occurredAt",
+        width: 170,
+        render: (value) => formatDateTime(value),
+      },
+      {
+        title: "Action",
+        dataIndex: "action",
+        key: "action",
+        width: 200,
+        render: (action, record) => (
+          <Tag color={actionTagColor(action)}>
+            {record.actionLabel ?? action ?? "—"}
+          </Tag>
+        ),
+      },
+      {
+        title: "Description",
+        dataIndex: "description",
+        key: "description",
+        ellipsis: true,
+        render: (value) => value || "—",
+      },
+      {
+        title: "Organization",
+        key: "organization",
+        width: 200,
+        render: (_, record) =>
+          record.organization ? (
+            <Space direction="vertical" size={0}>
+              <Text>{record.organization.name}</Text>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {record.organization.slug}
+              </Text>
+            </Space>
+          ) : (
+            <Tag>Platform</Tag>
+          ),
+      },
+      {
+        title: "Actor",
+        key: "actor",
+        width: 200,
+        render: (_, record) => {
+          const actor = record.actor;
+          if (!actor) {
+            return <Text type="secondary">System</Text>;
+          }
+          return (
+            <Space direction="vertical" size={0}>
+              <Text>{actor.name || "—"}</Text>
+              {actor.email ? (
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {actor.email}
+                </Text>
+              ) : null}
+            </Space>
+          );
+        },
+      },
+      {
+        title: "Entity",
+        key: "entity",
+        width: 180,
+        render: (_, record) => (
+          <Space direction="vertical" size={0}>
+            <Text>{record.entityType || "—"}</Text>
+            {record.entityId ? (
+              <Tooltip title={record.entityId}>
+                <Text type="secondary" style={{ fontSize: 12 }} copyable={{ text: record.entityId }}>
+                  {shortenId(record.entityId)}
+                </Text>
+              </Tooltip>
+            ) : (
+              <Text type="secondary">—</Text>
+            )}
+          </Space>
+        ),
+      },
+      {
+        title: "IP",
+        dataIndex: "ipAddress",
+        key: "ipAddress",
+        width: 130,
+        render: (value) => value || "—",
+      },
+    ],
+    [],
+  );
+
+  return (
+    <AppLayout>
+      <PageShell
+        title="Audit Trail"
+        subtitle="Platform operator and tenant lifecycle actions"
+        backPath={Constants.Paths.PLATFORM_HOME}
+      >
+        <Space wrap style={{ marginBottom: 16 }}>
+          <DebouncedSearch
+            placeholder="Search actor, org, entity, action…"
+            onDebouncedChange={handleDebouncedSearch}
+            style={{ width: 280 }}
+          />
+          <DebouncedSearch
+            placeholder="Filter by action…"
+            onDebouncedChange={handleDebouncedAction}
+            style={{ width: 200 }}
+          />
+          <RangePicker
+            value={dateRange}
+            onChange={(values) => {
+              setDateRange(values);
+              setPage(1);
+            }}
+          />
+        </Space>
+
+        <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
+          {error ? (
+            <div style={{ padding: 24 }}>
+              <EmptyState
+                description="Failed to load audit trail"
+                actionLabel="Retry"
+                onAction={refetch}
+              />
+            </div>
+          ) : (
+            <DataTable
+              rowKey="id"
+              columns={columns}
+              dataSource={rows}
+              loading={isLoading || isFetching}
+              meta={meta}
+              onChange={(nextPage, nextLimit) => {
+                setPage(nextPage);
+                setLimit(nextLimit);
+              }}
+              scroll={{ x: 1100 }}
+              locale={{
+                emptyText: (
+                  <EmptyState description="No audit events match these filters" />
+                ),
+              }}
+            />
+          )}
+        </Card>
+      </PageShell>
+    </AppLayout>
+  );
+}

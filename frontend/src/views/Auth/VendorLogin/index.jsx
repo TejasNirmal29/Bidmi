@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Form, Input, Button, Typography, Flex } from "antd";
 import {
   UserOutlined,
@@ -21,6 +21,8 @@ export default function VendorLogin() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const notify = useNotifier();
+  const { orgSlug: orgSlugParam } = useParams();
+  const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
 
   const { loading, accessToken, user } = useSelector((state) => state.auth);
 
@@ -42,11 +44,13 @@ export default function VendorLogin() {
   }, [accessToken, user, navigate]);
 
   const onFinish = async (values) => {
+    const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
     try {
       const res = await dispatch(
         AuthAPI.vendorLogin({
           email: values.email,
           password: values.password,
+          ...(orgSlug ? { orgSlug } : {}),
         }),
       ).unwrap();
 
@@ -59,6 +63,7 @@ export default function VendorLogin() {
             mfaRequired: data.mfaRequired,
             mfaSetupRequired: data.mfaSetupRequired,
             user: data.user,
+            orgSlug: urlOrgSlug,
           },
         });
         return;
@@ -84,6 +89,20 @@ export default function VendorLogin() {
       subtitle="Sign in to manage your store and products"
     >
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
+        {urlOrgSlug ? null : (
+          <Form.Item name="orgSlug">
+            <Input
+              size="large"
+              placeholder="Organization slug (optional)"
+              style={{
+                height: 48,
+                borderRadius: 10,
+                background: "#f9fafb",
+              }}
+            />
+          </Form.Item>
+        )}
+
         <Form.Item
           name="email"
           rules={[
@@ -145,7 +164,13 @@ export default function VendorLogin() {
               padding: 0,
               color: BRAND,
             }}
-            onClick={() => navigate("/auth/forgot-password")}
+            onClick={() =>
+              navigate(
+                urlOrgSlug
+                  ? `/auth/forgot-password/${urlOrgSlug}?portal=vendor`
+                  : "/auth/forgot-password?portal=vendor",
+              )
+            }
           >
             Forgot Password?
           </Button>
@@ -177,7 +202,13 @@ export default function VendorLogin() {
                 color: BRAND,
                 fontWeight: 600,
               }}
-              onClick={() => navigate("/auth/buyer-login")}
+              onClick={() =>
+                navigate(
+                  urlOrgSlug
+                    ? `/auth/buyer-login/${urlOrgSlug}`
+                    : "/auth/buyer-login",
+                )
+              }
             >
               Login Here
             </Button>

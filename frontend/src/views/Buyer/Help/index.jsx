@@ -250,12 +250,12 @@ const SECTIONS = [
       {
         title: "Draft",
         detail:
-          "Create the RFQ, add line items, documents, invited vendors, budget, and deadline. Save as draft until you are ready. Vendors cannot see a draft.",
+          "Create the RFQ, add line items, documents, invited vendors, budget, and deadline. Invite the right vendors on the draft, then save. Vendors cannot see a draft.",
       },
       {
         title: "Publish & open bidding",
         detail:
-          "On Bid Detail, click Publish & open bidding. Invited vendors are notified and can submit quotations immediately. If Allow Negotiations is Active, both you and each vendor can start a private thread. The countdown uses the submission deadline you set — there is one bidding window per RFQ.",
+          "On Bid Detail, click Publish & open bidding. Only invited vendors get the invitation email. Before the deadline, invited vendors who have not quoted yet also get a closing-soon reminder (when your plan includes reminders). If Allow Negotiations is Active, both you and each vendor can start a private thread. The countdown uses the submission deadline you set — there is one bidding window per RFQ.",
       },
       {
         title: "Live bid",

@@ -31,8 +31,8 @@ export * from "./enums.ts"
  * const prisma = new PrismaClient({
  *   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
  * })
- * // Fetch zero or more Users
- * const users = await prisma.user.findMany()
+ * // Fetch zero or more Plans
+ * const plans = await prisma.plan.findMany()
  * ```
  * 
  * Read more in our [docs](https://pris.ly/d/client).
@@ -41,6 +41,16 @@ export const PrismaClient = $Class.getPrismaClientClass()
 export type PrismaClient<LogOpts extends Prisma.LogLevel = never, OmitOpts extends Prisma.PrismaClientOptions["omit"] = Prisma.PrismaClientOptions["omit"], ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = $Class.PrismaClient<LogOpts, OmitOpts, ExtArgs>
 export { Prisma }
 
+/**
+ * Model Plan
+ * 
+ */
+export type Plan = Prisma.PlanModel
+/**
+ * Model Organization
+ * 
+ */
+export type Organization = Prisma.OrganizationModel
 /**
  * Model User
  * 
@@ -178,14 +188,9 @@ export type RfqActivityEvent = Prisma.RfqActivityEventModel
 export type Notification = Prisma.NotificationModel
 /**
  * Model EntityCounter
- * Atomic per-entity-type, per-year counters for concurrency-safe code generation.
+ * Atomic per-org, per-entity-type, per-year counters for concurrency-safe code generation.
  */
 export type EntityCounter = Prisma.EntityCounterModel
-/**
- * Model PlatformConfig
- * 
- */
-export type PlatformConfig = Prisma.PlatformConfigModel
 /**
  * Model DepartmentBudget
  * 

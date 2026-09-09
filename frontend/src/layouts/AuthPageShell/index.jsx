@@ -5,19 +5,13 @@ import { AUTH_DARK, BRAND } from "@constants/buyer";
 
 const { Text, Title } = Typography;
 
-const cardStyles = {
-  borderRadius: 20,
-  background: "rgba(255,255,255,0.98)",
-  boxShadow:
-    "0 24px 48px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1) inset",
-};
-
 export default function AuthPageShell({
   title,
   subtitle,
-  titleLevel = 3,
-  maxWidth = 380,
-  bodyPadding = "32px 28px",
+  badge,
+  titleLevel = 4,
+  maxWidth = 340,
+  bodyPadding = "22px 20px 18px",
   footer = true,
   children,
 }) {
@@ -25,47 +19,87 @@ export default function AuthPageShell({
     <Flex
       align="center"
       justify="center"
-      className="app-typography"
+      className="app-typography auth-shell"
       style={{
         minHeight: "100vh",
-        background: `radial-gradient(circle at 50% 0%, ${BRAND} 0%, ${AUTH_DARK} 100%)`,
-        padding: 16,
+        minHeight: "100dvh",
+        background: `
+          radial-gradient(ellipse 80% 50% at 50% -10%, ${BRAND}cc 0%, transparent 55%),
+          linear-gradient(165deg, ${AUTH_DARK} 0%, #1a0610 100%)
+        `,
+        padding: "20px 14px",
       }}
     >
       <Card
-        style={{ width: "100%", maxWidth, ...cardStyles }}
+        className="auth-shell__card"
+        style={{
+          width: "100%",
+          maxWidth,
+          borderRadius: 14,
+          background: "#fff",
+          border: "none",
+          boxShadow:
+            "0 18px 40px rgba(0,0,0,0.28), 0 0 0 1px rgba(255,255,255,0.08)",
+          overflow: "hidden",
+        }}
         styles={{ body: { padding: bodyPadding } }}
       >
-        <Flex vertical align="center" style={{ marginBottom: 28 }}>
-          <Logo size="large" />
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 3,
+            background: `linear-gradient(90deg, ${BRAND}, #a83468)`,
+          }}
+        />
+
+        <Flex vertical align="center" style={{ marginBottom: 16 }}>
+          <Logo size="compact" />
+          {badge ? (
+            <Text className="auth-shell__badge">{badge}</Text>
+          ) : null}
           <Title
             level={titleLevel}
-            style={{ marginTop: 12, marginBottom: 0, textAlign: "center" }}
+            style={{
+              marginTop: badge ? 8 : 10,
+              marginBottom: 0,
+              textAlign: "center",
+              fontSize: 18,
+              fontWeight: 650,
+              letterSpacing: "-0.01em",
+              lineHeight: 1.3,
+            }}
           >
             {title}
           </Title>
-          {subtitle && (
+          {subtitle ? (
             <Text
               style={{
-                color: "#888",
+                color: "#6b7280",
                 marginTop: 4,
                 textAlign: "center",
+                fontSize: 13,
+                lineHeight: 1.4,
+                maxWidth: 280,
               }}
             >
               {subtitle}
             </Text>
-          )}
+          ) : null}
         </Flex>
 
-        {children}
+        <div className="auth-form">{children}</div>
 
-        {footer && (
-          <Flex justify="center" style={{ marginTop: 24 }}>
-            <Text style={{ color: "#bbb" }}>
-              Powered by <strong>Iravya</strong>
+        {footer ? (
+          <Flex justify="center" style={{ marginTop: 16 }}>
+            <Text style={{ color: "#c4c4c4", fontSize: 11 }}>
+              Powered by <strong style={{ color: "#9ca3af" }}>Iravya</strong>
             </Text>
           </Flex>
-        )}
+        ) : null}
       </Card>
     </Flex>
   );

@@ -1,4 +1,8 @@
-import { prisma } from "@/lib/prisma.mts";
+/**
+ * Organization settings facade (formerly PlatformConfig singleton).
+ * All config fields live on Organization; this repository is the access layer.
+ */
+import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import {
   DEPARTMENTS,
   RFQ_CATEGORIES,
@@ -9,50 +13,69 @@ import {
   resolveDepartmentCategories,
   type DepartmentCategoryMap,
 } from "@/modules/shared/lib/rfq-lists.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import { mergeActiveOrgWhere } from "@/lib/orgGuard.mts";
 
 function withFallback(values: string[] | null | undefined, fallback: readonly string[]) {
   return values?.length ? values : [...fallback];
 }
 
+function resolveOrgId(organizationId?: string | null): string {
+  const id = organizationId ?? getRequestOrganizationId();
+  if (!id) throw new AppError("Organization context required", 403);
+  return id;
+}
+
+const CONFIG_SELECT = {
+  companyName: true,
+  companyAddress: true,
+  companyCity: true,
+  companyState: true,
+  companyPincode: true,
+  companyPhone: true,
+  companyGstNumber: true,
+  companyContactName: true,
+  companyLogoUrl: true,
+  poLetterheadUrl: true,
+  poFooterImageUrl: true,
+  poRequireApproval: true,
+  poApprovalThreshold: true,
+  poDefaultTerms: true,
+  rfqCodePrefix: true,
+  poCodePrefix: true,
+  vendorCodePrefix: true,
+  quotationCodePrefix: true,
+  defaultNegotiationMaxRounds: true,
+} as const;
+
 export const platformConfigRepository = {
   async ensureRow() {
-    await prisma.platformConfig.upsert({
-      where: { id: 1 },
-      update: {},
-      create: { id: 1 },
+    // activeOrganizationWhere — bootstrap warning counts live orgs only
+    const count = await prisma.organization.count({
+      where: mergeActiveOrgWhere({}),
+    });
+    if (count === 0) {
+      console.error(
+        "[bootstrap] NO ORGANIZATIONS provisioned. The API is listening, but tenant logins will fail until a platform operator creates an organization.",
+      );
+    }
+  },
+
+  async get(organizationId?: string | null) {
+    const id = resolveOrgId(organizationId);
+    // activeOrganizationWhere
+    return prisma.organization.findFirst({
+      where: mergeActiveOrgWhere({ id }),
+      select: CONFIG_SELECT,
     });
   },
 
-  async get() {
-    return prisma.platformConfig.findUnique({
-      where: { id: 1 },
-      select: {
-        companyName: true,
-        companyAddress: true,
-        companyCity: true,
-        companyState: true,
-        companyPincode: true,
-        companyPhone: true,
-        companyGstNumber: true,
-        companyContactName: true,
-        companyLogoUrl: true,
-        poLetterheadUrl: true,
-        poFooterImageUrl: true,
-        poRequireApproval: true,
-        poApprovalThreshold: true,
-        poDefaultTerms: true,
-        rfqCodePrefix: true,
-        poCodePrefix: true,
-        vendorCodePrefix: true,
-        quotationCodePrefix: true,
-        defaultNegotiationMaxRounds: true,
-      },
-    });
-  },
-
-  async getMfaPolicy() {
-    const row = await prisma.platformConfig.findUnique({
-      where: { id: 1 },
+  async getMfaPolicy(organizationId?: string | null) {
+    const id = resolveOrgId(organizationId);
+    // activeOrganizationWhere
+    const row = await prisma.organization.findFirst({
+      where: mergeActiveOrgWhere({ id }),
       select: {
         requireMfaBuyers: true,
         requireMfaVendors: true,
@@ -64,17 +87,17 @@ export const platformConfigRepository = {
     };
   },
 
-  async updateMfaPolicy(data: {
-    requireMfaBuyers: boolean;
-    requireMfaVendors: boolean;
-  }) {
-    return prisma.platformConfig.upsert({
-      where: { id: 1 },
-      update: data,
-      create: {
-        id: 1,
-        ...data,
-      },
+  async updateMfaPolicy(
+    data: {
+      requireMfaBuyers: boolean;
+      requireMfaVendors: boolean;
+    },
+    organizationId?: string | null,
+  ) {
+    const id = resolveOrgId(organizationId);
+    return prisma.organization.update({
+      where: { id },
+      data,
       select: {
         requireMfaBuyers: true,
         requireMfaVendors: true,
@@ -82,9 +105,11 @@ export const platformConfigRepository = {
     });
   },
 
-  async getRfqLists() {
-    const row = await prisma.platformConfig.findUnique({
-      where: { id: 1 },
+  async getRfqLists(organizationId?: string | null) {
+    const id = resolveOrgId(organizationId);
+    // activeOrganizationWhere
+    const row = await prisma.organization.findFirst({
+      where: mergeActiveOrgWhere({ id }),
       select: {
         rfqCategories: true,
         departments: true,
@@ -106,18 +131,18 @@ export const platformConfigRepository = {
     };
   },
 
-  async updateRfqLists(data: {
-    rfqCategories: string[];
-    departments: string[];
-    departmentCategories: DepartmentCategoryMap;
-  }) {
-    return prisma.platformConfig.upsert({
-      where: { id: 1 },
-      update: data,
-      create: {
-        id: 1,
-        ...data,
-      },
+  async updateRfqLists(
+    data: {
+      rfqCategories: string[];
+      departments: string[];
+      departmentCategories: DepartmentCategoryMap;
+    },
+    organizationId?: string | null,
+  ) {
+    const id = resolveOrgId(organizationId);
+    return prisma.organization.update({
+      where: { id },
+      data,
       select: {
         rfqCategories: true,
         departments: true,
@@ -126,9 +151,12 @@ export const platformConfigRepository = {
     });
   },
 
-  async getPoBranding() {
+  async getPoBranding(organizationId?: string | null) {
     const sel = {
+      name: true,
+      slug: true,
       companyName: true,
+      companyWebsite: true,
       companyAddress: true,
       companyCity: true,
       companyState: true,
@@ -143,12 +171,20 @@ export const platformConfigRepository = {
       poApprovalThreshold: true,
       poDefaultTerms: true,
     } as const;
-    const row = await prisma.platformConfig.findUnique({
-      where: { id: 1 },
+    const id = resolveOrgId(organizationId);
+    // activeOrganizationWhere
+    const row = await prisma.organization.findFirst({
+      where: mergeActiveOrgWhere({ id }),
       select: sel,
     });
     return {
-      companyName: row?.companyName ?? "My Company",
+      companyName:
+        row?.companyName &&
+        row.slug &&
+        row.companyName.trim().toLowerCase() === row.slug.trim().toLowerCase()
+          ? row.name ?? row.companyName
+          : (row?.companyName ?? row?.name ?? "My Company"),
+      companyWebsite: row?.companyWebsite ?? null,
       companyAddress: row?.companyAddress ?? null,
       companyCity: row?.companyCity ?? null,
       companyState: row?.companyState ?? null,
@@ -165,9 +201,13 @@ export const platformConfigRepository = {
     };
   },
 
-  async updatePoBranding(data: Record<string, unknown>) {
+  async updatePoBranding(
+    data: Record<string, unknown>,
+    organizationId?: string | null,
+  ) {
     const sel = {
       companyName: true,
+      companyWebsite: true,
       companyAddress: true,
       companyCity: true,
       companyState: true,
@@ -182,10 +222,10 @@ export const platformConfigRepository = {
       poApprovalThreshold: true,
       poDefaultTerms: true,
     } as const;
-    return prisma.platformConfig.upsert({
-      where: { id: 1 },
-      update: data,
-      create: { id: 1, ...data },
+    const id = resolveOrgId(organizationId);
+    return prisma.organization.update({
+      where: { id },
+      data,
       select: sel,
     });
   },

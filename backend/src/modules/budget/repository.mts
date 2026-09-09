@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
 import type { UpsertBudgetDtoType, BudgetListQueryDtoType } from "./dto.mts";
 
 function monthLinesOf(dto: UpsertBudgetDtoType, month: number) {
@@ -54,6 +56,7 @@ export const budgetRepository = {
     createdById: string,
     existing?: { yearId?: string; department: string; year: number },
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     return prisma.$transaction(async (tx) => {
       const department = dto.department;
       const year = dto.year;
@@ -102,6 +105,7 @@ export const budgetRepository = {
         : await tx.departmentBudget.create({
             data: {
               ...yearData,
+              organizationId,
               createdById,
               lines: {
                 create: dto.yearLines.map((line) => ({
@@ -117,6 +121,7 @@ export const budgetRepository = {
         for (let month = 1; month <= 12; month += 1) {
           await tx.departmentBudget.create({
             data: {
+              organizationId,
               department,
               year,
               month,

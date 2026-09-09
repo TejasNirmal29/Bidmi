@@ -8,6 +8,7 @@ const vendorReportRoutes = [
     component: lazy(() => import("@views/Vendor/Reports")),
     protected: true,
     role: Constants.Role.VENDOR,
+    featureKey: "advancedAnalytics",
     loginPath: VENDOR_LOGIN_PATH,
   },
 ];

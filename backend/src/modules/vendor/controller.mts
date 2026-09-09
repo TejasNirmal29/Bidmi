@@ -97,6 +97,12 @@ export const vendorDirectoryController = {
     HttpResponse.ok(res, data, "Vendor deactivated successfully");
   }),
 
+  reactivate: asyncHandler(async (req, res) => {
+    const vendorId = req.params.id as string;
+    const data = await vendorService.reactivate(vendorId, actor(req), req.ip);
+    HttpResponse.ok(res, data, "Vendor reactivated successfully");
+  }),
+
   export: asyncHandler(async (req, res) => {
     const buffer = await buildVendorsExport(actor(req));
     const stamp = new Date().toISOString().slice(0, 10);
