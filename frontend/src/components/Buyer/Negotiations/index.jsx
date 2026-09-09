@@ -1,5 +1,5 @@
-import React from "react";
-import { Button, Space } from "antd";
+import React, { useMemo, useState } from "react";
+import { Button, Segmented, Space, Typography } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -13,16 +13,33 @@ import {
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import Helpers from "@helpers/common";
 
+const { Text } = Typography;
+
+function normalizeInbox(payload) {
+  if (Array.isArray(payload)) {
+    return {
+      items: payload,
+      counts: { live: payload.length, resolved: 0 },
+    };
+  }
+  return {
+    items: payload?.items ?? [],
+    counts: payload?.counts ?? { live: 0, resolved: 0 },
+  };
+}
+
 export default function BuyerNegotiations({
   threads: threadsProp,
   onGoHome,
   embedded,
+  defaultScope = "live",
 }) {
   const notify = useNotifier();
-  const { skipQuery } = useBuyerAuth();
+  const { skipQuery, canCreateRfq } = useBuyerAuth();
+  const [scope, setScope] = useState(defaultScope);
 
-  const { data: apiThreads, isLoading, refetch } = useListAllNegotiationsQuery(
-    undefined,
+  const { data: inboxPayload, isLoading, refetch } = useListAllNegotiationsQuery(
+    { scope },
     { skip: skipQuery || Boolean(threadsProp) },
   );
 
@@ -31,7 +48,13 @@ export default function BuyerNegotiations({
   const [closeNegotiation, { isLoading: closing }] =
     useCloseNegotiationMutation();
 
-  const threads = threadsProp ?? apiThreads ?? [];
+  const inbox = useMemo(
+    () => normalizeInbox(inboxPayload),
+    [inboxPayload],
+  );
+  const threads = threadsProp ?? inbox.items;
+  const liveCount = inbox.counts.live ?? 0;
+  const resolvedCount = inbox.counts.resolved ?? 0;
 
   const handleSend = async ({ rfqId, negotiationId, messageText }) => {
     try {
@@ -58,16 +81,40 @@ export default function BuyerNegotiations({
   };
 
   const content = (
-    <NegotiationThreads
-      threads={threads}
-      role="buyer"
-      loading={!threadsProp && isLoading}
-      sending={sending}
-      closing={closing}
-      onSendMessage={handleSend}
-      onCloseThread={handleClose}
-            emptyDescription="Open negotiations from an RFQ while bidding is Open"
-    />
+    <Space direction="vertical" size={12} style={{ width: "100%" }}>
+      {!threadsProp ? (
+        <FlexBetween>
+          <Segmented
+            value={scope}
+            onChange={setScope}
+            options={[
+              { label: `Live (${liveCount})`, value: "live" },
+              { label: `Resolved (${resolvedCount})`, value: "resolved" },
+            ]}
+          />
+          <Text type="secondary">
+            {scope === "live"
+              ? "Open threads on live bids — reply while bidding is open"
+              : "Closed or ended threads for reference"}
+          </Text>
+        </FlexBetween>
+      ) : null}
+      <NegotiationThreads
+        threads={threads}
+        role="buyer"
+        loading={!threadsProp && isLoading}
+        sending={sending}
+        closing={closing}
+        canCompose={canCreateRfq}
+        onSendMessage={handleSend}
+        onCloseThread={handleClose}
+        emptyDescription={
+          scope === "live"
+            ? "No live negotiation threads. Open one from Bid Detail while bidding is Open."
+            : "No resolved negotiation threads yet."
+        }
+      />
+    </Space>
   );
 
   if (embedded) return content;
@@ -76,7 +123,7 @@ export default function BuyerNegotiations({
     <AppLayout>
       <PageShell
         title="Negotiations"
-        subtitle="Per-vendor threads — vendors cannot see each other's negotiations"
+        subtitle="Live vendor threads while bidding is open — vendors cannot see each other's chats"
       >
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
           {onGoHome && (
@@ -88,5 +135,21 @@ export default function BuyerNegotiations({
         </Space>
       </PageShell>
     </AppLayout>
+  );
+}
+
+function FlexBetween({ children }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+      }}
+    >
+      {children}
+    </div>
   );
 }

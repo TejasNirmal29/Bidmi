@@ -1,9 +1,13 @@
 import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
-import { RFQ_DETAIL_SELECT } from "@/modules/shared/prisma/selects.mts";
+import {
+  NEGOTIATION_THREAD_SELECT,
+  RFQ_DETAIL_SELECT,
+} from "@/modules/shared/prisma/selects.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { assertBuyer } from "@/modules/shared/lib/guards.mts";
+import { sanitizeRfqForBuyer } from "@/modules/shared/lib/rfq-visibility.mts";
 import {
   buildStyledWorkbook,
   type ExportColumn,
@@ -11,7 +15,21 @@ import {
 } from "@/utils/excelWorkbook.mts";
 import { fmtDate, fmtDateOnly, fmtMoney, fmtNum } from "@/utils/exportFormat.mts";
 
-type RfqExportRow = Awaited<ReturnType<typeof rfqRepository.findById>> & {};
+type RfqExportRow = Awaited<ReturnType<typeof rfqRepository.findById>> & {
+  negotiations?: Array<{
+    vendorId: string;
+    vendor?: { tradingName?: string | null } | null;
+    roundNumber?: number | null;
+    status?: string | null;
+    messages?: Array<{
+      authorType?: string | null;
+      authorUser?: { name?: string | null } | null;
+      messageText?: string | null;
+      sentAt?: Date | null;
+      attachmentUrl?: string | null;
+    }>;
+  }>;
+};
 
 function overviewColumns(): ExportColumn[] {
   return [
@@ -91,7 +109,7 @@ function buildSheetsFromRfq(rfq: NonNullable<RfqExportRow>): ExportSheet[] {
     rfqCode: rfq.rfqCode,
     vendorCode: iv.vendor?.vendorCode ?? iv.vendorId ?? "—",
     vendorName: iv.vendor?.tradingName ?? "—",
-    category: iv.vendor?.supplyCategory ?? "—",
+    category: (iv.vendor?.supplyCategories ?? []).join(", ") || "—",
     email: iv.vendor?.primaryEmail ?? "—",
     invitedAt: fmtDate(iv.invitedAt),
     firstViewedAt: fmtDate(iv.firstViewedAt),
@@ -367,11 +385,14 @@ function mergeSheets(allSheets: ExportSheet[]): ExportSheet[] {
   return [...byName.values()];
 }
 
+/** Caps the audit sheet so a long-lived RFQ cannot exhaust heap during export. */
+const AUDIT_SHEET_MAX_ROWS = 5000;
+
 async function fetchAuditSheet(rfqId?: string): Promise<ExportSheet> {
   const logs = await prisma.auditLog.findMany({
     where: rfqId ? { rfqId } : {},
     orderBy: { occurredAt: "desc" },
-    take: rfqId ? undefined : 5000,
+    take: AUDIT_SHEET_MAX_ROWS,
     select: {
       action: true,
       description: true,
@@ -418,8 +439,16 @@ export async function buildRfqDetailExport(
   actor: JWTPayload,
 ): Promise<Buffer> {
   assertBuyer(actor);
-  const rfq = await rfqRepository.findById(rfqId);
-  if (!rfq) throw new AppError("RFQ not found", 404);
+  const loaded = await rfqRepository.findById(rfqId);
+  if (!loaded) throw new AppError("RFQ not found", 404);
+  // RFQ detail omits chat bodies; hydrate a capped thread graph for Excel only.
+  const negotiations = await prisma.negotiation.findMany({
+    where: { rfqId },
+    select: NEGOTIATION_THREAD_SELECT,
+    orderBy: [{ roundNumber: "asc" }, { createdAt: "asc" }],
+    take: 50,
+  });
+  const rfq = sanitizeRfqForBuyer({ ...loaded, negotiations });
 
   const sheets = [...buildSheetsFromRfq(rfq), await fetchAuditSheet(rfqId)];
   return buildStyledWorkbook(sheets, {
@@ -428,12 +457,19 @@ export async function buildRfqDetailExport(
   });
 }
 
+/**
+ * Bulk export is memory-sensitive (ExcelJS + nested RFQ graphs). Keep the batch
+ * small; RFQ_DETAIL_SELECT no longer embeds full negotiation chat histories.
+ */
+const ALL_BIDS_EXPORT_MAX_RFQS = 100;
+
 export async function buildAllBidsExport(actor: JWTPayload): Promise<Buffer> {
   assertBuyer(actor);
 
   const rfqs = await prisma.rfq.findMany({
     orderBy: { createdAt: "desc" },
     select: RFQ_DETAIL_SELECT,
+    take: ALL_BIDS_EXPORT_MAX_RFQS,
   });
 
   const summaryRows = rfqs.map((rfq) => ({
@@ -454,7 +490,7 @@ export async function buildAllBidsExport(actor: JWTPayload): Promise<Buffer> {
   }));
 
   const detailSheets = mergeSheets(
-    rfqs.flatMap((rfq) => buildSheetsFromRfq(rfq).slice(1)),
+    rfqs.flatMap((rfq) => buildSheetsFromRfq(sanitizeRfqForBuyer(rfq)).slice(1)),
   );
 
   const sheets: ExportSheet[] = [

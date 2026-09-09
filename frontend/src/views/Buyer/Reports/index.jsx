@@ -66,7 +66,7 @@ function compactMoney(value, currency = "INR") {
 }
 
 export default function BuyerReports() {
-  const { skipQuery } = useBuyerAuth();
+  const { skipQuery, canExport } = useBuyerAuth();
   const [range, setRange] = useState(null);
   const params = useMemo(() => rangeToParams(range), [range]);
 
@@ -227,7 +227,7 @@ export default function BuyerReports() {
             title="RFQ Aging Report"
             rowKey="rfqId"
             dataSource={data?.rfq?.agingReport ?? []}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("rfq-aging", data?.rfq?.agingReport, [
                 { title: "RFQ", dataIndex: "rfqCode" },
@@ -281,7 +281,7 @@ export default function BuyerReports() {
             title="Vendor Performance Scorecard"
             rowKey="vendorId"
             dataSource={data?.vendorPerformance?.scorecard ?? []}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("vendor-scorecard", data?.vendorPerformance?.scorecard, [
                 { title: "Vendor", dataIndex: "name" },
@@ -360,7 +360,7 @@ export default function BuyerReports() {
             title="RFQ-wise Savings"
             rowKey="rfqId"
             dataSource={savingsItems}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("savings-rfq-wise", savingsItems, [
                 { title: "RFQ", dataIndex: "rfqCode" },
@@ -416,7 +416,7 @@ export default function BuyerReports() {
             title="Month-wise Savings"
             rowKey="key"
             dataSource={savingsByMonth}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("savings-month-wise", savingsByMonth, [
                 { title: "Month", dataIndex: "name" },
@@ -440,7 +440,7 @@ export default function BuyerReports() {
             title="Yearly Savings"
             rowKey="key"
             dataSource={savingsByYear}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("savings-yearly", savingsByYear, [
                 { title: "Year", dataIndex: "name" },
@@ -486,7 +486,7 @@ export default function BuyerReports() {
             title="RFQ-wise Spend"
             rowKey="rfqId"
             dataSource={spendItems}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("spend-rfq-wise", spendItems, [
                 { title: "RFQ", dataIndex: "rfqCode" },
@@ -523,7 +523,7 @@ export default function BuyerReports() {
             title="Month-wise Spend"
             rowKey="key"
             dataSource={spendByMonth}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("spend-month-wise", spendByMonth, [
                 { title: "Month", dataIndex: "name" },
@@ -541,7 +541,7 @@ export default function BuyerReports() {
             title="Yearly Spend"
             rowKey="key"
             dataSource={spendByYear}
-            exportable
+            exportable={canExport}
             onExport={() =>
               exportSectionToCsv("spend-yearly", spendByYear, [
                 { title: "Year", dataIndex: "name" },
@@ -715,8 +715,8 @@ export default function BuyerReports() {
           onRangeChange={setRange}
           onRefresh={refetch}
           loading={isFetching || exporting}
-          onExportCsv={handleExportCsv}
-          onExportExcel={() => runExcelExport()}
+          onExportCsv={canExport ? handleExportCsv : undefined}
+          onExportExcel={canExport ? () => runExcelExport() : undefined}
         />
 
         {error ? (

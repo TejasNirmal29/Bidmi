@@ -11,6 +11,8 @@ import { computeComparableCommercialAmount } from "./quotation-math.mts";
 
 export type RfqVisibilityShape = {
 
+  organizationId?: string | null;
+
   rfqType?: string | null;
 
   vendorSelectionMode?: string | null;
@@ -64,7 +66,11 @@ export type RfqVisibilityShape = {
     respondBy?: Date | string | null;
   }>;
 
-  bidRankings?: unknown[];
+  bidRankings?: Array<{
+    quotedAmount?: unknown;
+    rankPosition?: unknown;
+    rankLabel?: unknown;
+  }>;
 
   auditLogs?: unknown[];
 
@@ -119,7 +125,6 @@ export const VendorSelectionMode = {
 
 
 const UNSEALED_STATUSES = new Set([
-  "OPEN",
   "CLOSED",
   "EVALUATION",
   "NEGOTIATION",
@@ -267,9 +272,21 @@ export function vendorCanAccessRfq(
 
   vendorId: string,
 
+  vendorOrganizationId?: string | null,
+
 ): boolean {
 
-  if (isPublicOpenRfq(rfq)) return true;
+  // Public (and invited) RFQs are only visible within the same buyer org.
+  if (!rfq.organizationId || !vendorOrganizationId) {
+    return false;
+  }
+  if (rfq.organizationId !== vendorOrganizationId) {
+    return false;
+  }
+
+  if (isPublicOpenRfq(rfq)) {
+    return true;
+  }
 
   return vendorIsInvited(rfq, vendorId);
 
@@ -281,8 +298,28 @@ export function quotesUnsealedForBuyer(rfq: RfqVisibilityShape): boolean {
 
   if (!isSealedMode(rfq)) return true;
 
+  if (rfq.commercialUnsealedAt) return true;
+
   return UNSEALED_STATUSES.has(String(rfq.status ?? ""));
 
+}
+
+/** Strip commercial ranking fields so sealed RFQs cannot leak L1 prices. */
+export function sealRankingRowsForBuyer<
+  T extends {
+    quotedAmount?: unknown;
+    rankPosition?: unknown;
+    rankLabel?: unknown;
+  },
+>(rows: T[] | null | undefined, rfq: RfqVisibilityShape): T[] {
+  if (!rows?.length) return [];
+  if (quotesUnsealedForBuyer(rfq)) return rows;
+  return rows.map((row) => ({
+    ...row,
+    quotedAmount: null,
+    rankPosition: null,
+    rankLabel: null,
+  }));
 }
 
 
@@ -515,6 +552,8 @@ export function sanitizeRfqForBuyer<T extends RfqVisibilityShape>(rfq: T): T {
 
     commercialSealed,
 
+    bidRankings: sealRankingRowsForBuyer(rfq.bidRankings, rfq),
+
   } as T;
 
 }
@@ -608,9 +647,11 @@ export function sanitizeRfqForVendor<T extends RfqVisibilityShape>(
 
     auditLogs: [],
 
-    invitedVendors: (rfq.invitedVendors ?? []).map((iv) => ({
-      vendorId: iv.vendorId,
-    })),
+    invitedVendors: (rfq.invitedVendors ?? [])
+      .filter((iv) => iv.vendorId === vendorId)
+      .map((iv) => ({
+        vendorId: iv.vendorId,
+      })),
 
     purchaseOrders: ownPurchaseOrders,
 

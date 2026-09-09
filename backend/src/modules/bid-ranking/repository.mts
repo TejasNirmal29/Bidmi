@@ -1,5 +1,8 @@
 import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
 import { VENDOR_SUMMARY_SELECT } from "@/modules/shared/prisma/selects.mts";
 import type { VendorEvaluationStatus } from "@/modules/shared/lib/evaluation-scoring.mts";
 import type {
@@ -53,6 +56,22 @@ function rankingKey(rfqId: string, vendorId: string) {
   return { rfqId_vendorId: { rfqId, vendorId } };
 }
 
+function orgRfqScope() {
+  const organizationId = requireOrganizationId(getRequestOrganizationId());
+  return { organizationId, rfq: { organizationId } };
+}
+
+/** Fail closed before upsert — unique where cannot include relation filters. */
+async function assertRfqInCallerOrg(rfqId: string): Promise<string> {
+  const organizationId = requireOrganizationId(getRequestOrganizationId());
+  const rfq = await prisma.rfq.findFirst({
+    where: { id: rfqId, organizationId },
+    select: { id: true },
+  });
+  if (!rfq) throw new AppError("RFQ not found", 404);
+  return organizationId;
+}
+
 async function attachVendors<T extends RankingRow>(rows: T[]) {
   if (!rows.length) return rows;
 
@@ -71,6 +90,7 @@ async function attachVendors<T extends RankingRow>(rows: T[]) {
 
 export const bidRankingRepository = {
   async upsertMany(rfqId: string, dto: SaveBidRankingsDtoType) {
+    await assertRfqInCallerOrg(rfqId);
     return prisma.$transaction(
       dto.rankings.map((r) =>
         prisma.bidRanking.upsert({
@@ -94,6 +114,7 @@ export const bidRankingRepository = {
     dto: UpsertEvaluatedRankingsDtoType,
     evaluatedByUserId?: string,
   ) {
+    await assertRfqInCallerOrg(rfqId);
     const now = new Date();
     return prisma.$transaction(
       dto.rankings.map((row) =>
@@ -139,8 +160,9 @@ export const bidRankingRepository = {
   },
 
   async findByRfq(rfqId: string) {
+    const { rfq } = orgRfqScope();
     const rows = await prisma.bidRanking.findMany({
-      where: { rfqId },
+      where: { rfqId, rfq },
       select: RANKING_SELECT,
       orderBy: [{ rankPosition: "asc" }, { quotedAmount: "asc" }],
     });
@@ -149,8 +171,9 @@ export const bidRankingRepository = {
   },
 
   async findForVendor(rfqId: string, vendorId: string) {
-    const row = await prisma.bidRanking.findUnique({
-      where: rankingKey(rfqId, vendorId),
+    const { rfq } = orgRfqScope();
+    const row = await prisma.bidRanking.findFirst({
+      where: { rfqId, vendorId, rfq },
       select: RANKING_SELECT,
     });
     if (!row) return null;
@@ -182,6 +205,7 @@ export const bidRankingRepository = {
       evaluatedByUserId?: string;
     },
   ) {
+    await assertRfqInCallerOrg(rfqId);
     return prisma.bidRanking.upsert({
       where: rankingKey(rfqId, vendorId),
       create: {
@@ -210,10 +234,12 @@ export const bidRankingRepository = {
   },
 
   async markPublished(rfqId: string) {
+    const { rfq } = orgRfqScope();
     const now = new Date();
     await prisma.bidRanking.updateMany({
       where: {
         rfqId,
+        rfq,
         status: {
           notIn: ["REJECTED", "DISQUALIFIED"],
         },
@@ -224,13 +250,15 @@ export const bidRankingRepository = {
   },
 
   async markAwardOutcomes(rfqId: string, awardedVendorId: string) {
+    const { rfq } = orgRfqScope();
     await prisma.bidRanking.updateMany({
-      where: { rfqId, vendorId: awardedVendorId },
+      where: { rfqId, vendorId: awardedVendorId, rfq },
       data: { status: "AWARDED" },
     });
     await prisma.bidRanking.updateMany({
       where: {
         rfqId,
+        rfq,
         vendorId: { not: awardedVendorId },
         status: { notIn: ["REJECTED", "DISQUALIFIED"] },
       },

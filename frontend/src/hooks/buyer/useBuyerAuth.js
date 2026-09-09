@@ -3,6 +3,7 @@ import Constants from "@constants";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
 import {
   canCreateRfq,
+  canExport,
   canManageRfqLifecycle,
   canAdminRfqActions,
   canManageVendors as userCanManageVendors,
@@ -21,7 +22,22 @@ export default function useBuyerAuth() {
     isUninitialized,
   } = useGetMeQuery(undefined, { skip: skipQuery });
 
-  const effectiveUser = profile ?? user;
+  const effectiveUser = profile
+    ? {
+        ...user,
+        ...profile,
+        features: profile.features ?? user?.features ?? null,
+        planCode: profile.planCode ?? user?.planCode ?? null,
+        organizationId:
+          profile.organizationId ?? user?.organizationId ?? null,
+        organizationName:
+          profile.organizationName ?? user?.organizationName ?? null,
+        organizationSlug:
+          profile.organizationSlug ?? user?.organizationSlug ?? null,
+        companyName: profile.companyName ?? user?.companyName ?? null,
+        companyWebsite: profile.companyWebsite ?? user?.companyWebsite ?? null,
+      }
+    : user;
   const permissionUser =
     effectiveUser?.buyerPermission != null ? effectiveUser : user;
   const hasPermission = Boolean(permissionUser?.buyerPermission);
@@ -37,6 +53,7 @@ export default function useBuyerAuth() {
     profileLoading,
     canCreateRfq:
       isBuyer && hasPermission && canCreateRfq(permissionUser),
+    canExport: isBuyer && hasPermission && canExport(permissionUser),
     canManageLifecycle:
       isBuyer && hasPermission && canManageRfqLifecycle(permissionUser),
     canAdminRfqActions:

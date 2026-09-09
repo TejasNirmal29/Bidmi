@@ -1,4 +1,6 @@
-import { prisma } from "@/lib/prisma.mts";
+import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
 import type { AuditLogQueryDtoType } from "@/modules/audit/dto.mts";
 
 export const auditLogRepository = {
@@ -7,6 +9,7 @@ export const auditLogRepository = {
     entityId: string;
     action: string;
     performedByUserId?: string;
+    organizationId?: string | null;
     rfqId?: string;
     vendorId?: string;
     description?: string;
@@ -14,14 +17,24 @@ export const auditLogRepository = {
     ipAddress?: string;
     userAgent?: string;
   }) {
-    return prisma.auditLog.create({ data });
+    return prisma.auditLog.create({
+      data: {
+        ...data,
+        organizationId:
+          data.organizationId !== undefined
+            ? data.organizationId
+            : getRequestOrganizationId(),
+      },
+    });
   },
 
   async findMany(params: AuditLogQueryDtoType) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     const { page, limit, rfqId, vendorId, action, fromDate, toDate } = params;
     const skip = (page - 1) * limit;
 
     const where = {
+      organizationId,
       ...(rfqId ? { rfqId } : {}),
       ...(vendorId ? { vendorId } : {}),
       ...(action

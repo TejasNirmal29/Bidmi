@@ -9,6 +9,10 @@ class Services {
     return https.post("/auth/vendor/login", payload);
   }
 
+  static platformLogin(payload) {
+    return https.post("/auth/platform/login", payload);
+  }
+
   static forgotPassword(payload) {
     return https.post("/auth/forgot-password", payload);
   }

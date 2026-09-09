@@ -1,13 +1,5 @@
-import axios from "axios";
-import { store } from "@redux/store";
+import https from "@services/https";
 import Helpers from "@helpers/common";
-
-function apiBaseUrl() {
-  const cleaned = (import.meta.env.VITE_BASE_URL ?? "").trim().replace(/\/$/, "");
-  if (!cleaned) return "/api/v1";
-  if (cleaned.endsWith("/api/v1")) return cleaned;
-  return `${cleaned}/api/v1`;
-}
 
 async function parseBlobError(error) {
   const data = error?.response?.data;
@@ -47,14 +39,12 @@ function triggerDownload(blob, filename) {
  */
 export async function downloadExcelExport(path, options = {}) {
   const { params, fallbackFilename } = options;
-  const token = store.getState().auth?.accessToken;
   const stamp = new Date().toISOString().slice(0, 10);
 
   try {
-    const response = await axios.get(`${apiBaseUrl()}${path}`, {
+    const response = await https.get(path, {
       params,
       responseType: "blob",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
 
     const filename =
@@ -120,15 +110,10 @@ export async function downloadBuyerReportExport(params = {}) {
 }
 
 export async function downloadPurchaseOrderPdf(id, fallbackFilename) {
-  const token = store.getState().auth?.accessToken;
   try {
-    const response = await axios.get(
-      `${apiBaseUrl()}/bid/purchase-orders/${id}/export/pdf`,
-      {
-        responseType: "blob",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      },
-    );
+    const response = await https.get(`/bid/purchase-orders/${id}/export/pdf`, {
+      responseType: "blob",
+    });
     const filename =
       fallbackFilename ??
       filenameFromResponse(response, `purchase-order-${id}.pdf`);

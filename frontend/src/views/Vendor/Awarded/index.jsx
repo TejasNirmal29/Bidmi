@@ -70,7 +70,11 @@ export default function VendorAwarded() {
       title: "Outcome",
       key: "outcome",
       width: 120,
-      render: () => <Tag color="success">Awarded</Tag>,
+      render: () => (
+        <Tag color="green" variant="outlined">
+          Awarded
+        </Tag>
+      ),
     },
     {
       title: "Actions",

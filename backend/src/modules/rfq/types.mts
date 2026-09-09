@@ -3,6 +3,7 @@
 
 export interface CreateRfqPayload {
   rfqCode: string;
+  organizationId?: string;
   title: string;
   category: string;
   requestingDept: string;

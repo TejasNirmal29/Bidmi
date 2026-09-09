@@ -14,7 +14,7 @@ import type * as Prisma from "../internal/prismaNamespace.ts"
 
 /**
  * Model EntityCounter
- * Atomic per-entity-type, per-year counters for concurrency-safe code generation.
+ * Atomic per-org, per-entity-type, per-year counters for concurrency-safe code generation.
  */
 export type EntityCounterModel = runtime.Types.Result.DefaultSelection<Prisma.$EntityCounterPayload>
 
@@ -37,18 +37,21 @@ export type EntityCounterSumAggregateOutputType = {
 }
 
 export type EntityCounterMinAggregateOutputType = {
+  organizationId: string | null
   entityType: string | null
   year: number | null
   lastValue: number | null
 }
 
 export type EntityCounterMaxAggregateOutputType = {
+  organizationId: string | null
   entityType: string | null
   year: number | null
   lastValue: number | null
 }
 
 export type EntityCounterCountAggregateOutputType = {
+  organizationId: number
   entityType: number
   year: number
   lastValue: number
@@ -67,18 +70,21 @@ export type EntityCounterSumAggregateInputType = {
 }
 
 export type EntityCounterMinAggregateInputType = {
+  organizationId?: true
   entityType?: true
   year?: true
   lastValue?: true
 }
 
 export type EntityCounterMaxAggregateInputType = {
+  organizationId?: true
   entityType?: true
   year?: true
   lastValue?: true
 }
 
 export type EntityCounterCountAggregateInputType = {
+  organizationId?: true
   entityType?: true
   year?: true
   lastValue?: true
@@ -172,6 +178,7 @@ export type EntityCounterGroupByArgs<ExtArgs extends runtime.Types.Extensions.In
 }
 
 export type EntityCounterGroupByOutputType = {
+  organizationId: string
   entityType: string
   year: number
   lastValue: number
@@ -201,28 +208,35 @@ export type EntityCounterWhereInput = {
   AND?: Prisma.EntityCounterWhereInput | Prisma.EntityCounterWhereInput[]
   OR?: Prisma.EntityCounterWhereInput[]
   NOT?: Prisma.EntityCounterWhereInput | Prisma.EntityCounterWhereInput[]
+  organizationId?: Prisma.StringFilter<"EntityCounter"> | string
   entityType?: Prisma.StringFilter<"EntityCounter"> | string
   year?: Prisma.IntFilter<"EntityCounter"> | number
   lastValue?: Prisma.IntFilter<"EntityCounter"> | number
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
 }
 
 export type EntityCounterOrderByWithRelationInput = {
+  organizationId?: Prisma.SortOrder
   entityType?: Prisma.SortOrder
   year?: Prisma.SortOrder
   lastValue?: Prisma.SortOrder
+  organization?: Prisma.OrganizationOrderByWithRelationInput
 }
 
 export type EntityCounterWhereUniqueInput = Prisma.AtLeast<{
-  entityType_year?: Prisma.EntityCounterEntityTypeYearCompoundUniqueInput
+  organizationId_entityType_year?: Prisma.EntityCounterOrganizationIdEntityTypeYearCompoundUniqueInput
   AND?: Prisma.EntityCounterWhereInput | Prisma.EntityCounterWhereInput[]
   OR?: Prisma.EntityCounterWhereInput[]
   NOT?: Prisma.EntityCounterWhereInput | Prisma.EntityCounterWhereInput[]
+  organizationId?: Prisma.StringFilter<"EntityCounter"> | string
   entityType?: Prisma.StringFilter<"EntityCounter"> | string
   year?: Prisma.IntFilter<"EntityCounter"> | number
   lastValue?: Prisma.IntFilter<"EntityCounter"> | number
-}, "entityType_year">
+  organization?: Prisma.XOR<Prisma.OrganizationScalarRelationFilter, Prisma.OrganizationWhereInput>
+}, "organizationId_entityType_year">
 
 export type EntityCounterOrderByWithAggregationInput = {
+  organizationId?: Prisma.SortOrder
   entityType?: Prisma.SortOrder
   year?: Prisma.SortOrder
   lastValue?: Prisma.SortOrder
@@ -237,6 +251,7 @@ export type EntityCounterScalarWhereWithAggregatesInput = {
   AND?: Prisma.EntityCounterScalarWhereWithAggregatesInput | Prisma.EntityCounterScalarWhereWithAggregatesInput[]
   OR?: Prisma.EntityCounterScalarWhereWithAggregatesInput[]
   NOT?: Prisma.EntityCounterScalarWhereWithAggregatesInput | Prisma.EntityCounterScalarWhereWithAggregatesInput[]
+  organizationId?: Prisma.StringWithAggregatesFilter<"EntityCounter"> | string
   entityType?: Prisma.StringWithAggregatesFilter<"EntityCounter"> | string
   year?: Prisma.IntWithAggregatesFilter<"EntityCounter"> | number
   lastValue?: Prisma.IntWithAggregatesFilter<"EntityCounter"> | number
@@ -246,9 +261,11 @@ export type EntityCounterCreateInput = {
   entityType: string
   year: number
   lastValue?: number
+  organization: Prisma.OrganizationCreateNestedOneWithoutEntityCountersInput
 }
 
 export type EntityCounterUncheckedCreateInput = {
+  organizationId: string
   entityType: string
   year: number
   lastValue?: number
@@ -258,15 +275,18 @@ export type EntityCounterUpdateInput = {
   entityType?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   lastValue?: Prisma.IntFieldUpdateOperationsInput | number
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutEntityCountersNestedInput
 }
 
 export type EntityCounterUncheckedUpdateInput = {
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   entityType?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   lastValue?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
 export type EntityCounterCreateManyInput = {
+  organizationId: string
   entityType: string
   year: number
   lastValue?: number
@@ -279,17 +299,30 @@ export type EntityCounterUpdateManyMutationInput = {
 }
 
 export type EntityCounterUncheckedUpdateManyInput = {
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
   entityType?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   lastValue?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
-export type EntityCounterEntityTypeYearCompoundUniqueInput = {
+export type EntityCounterListRelationFilter = {
+  every?: Prisma.EntityCounterWhereInput
+  some?: Prisma.EntityCounterWhereInput
+  none?: Prisma.EntityCounterWhereInput
+}
+
+export type EntityCounterOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
+}
+
+export type EntityCounterOrganizationIdEntityTypeYearCompoundUniqueInput = {
+  organizationId: string
   entityType: string
   year: number
 }
 
 export type EntityCounterCountOrderByAggregateInput = {
+  organizationId?: Prisma.SortOrder
   entityType?: Prisma.SortOrder
   year?: Prisma.SortOrder
   lastValue?: Prisma.SortOrder
@@ -301,12 +334,14 @@ export type EntityCounterAvgOrderByAggregateInput = {
 }
 
 export type EntityCounterMaxOrderByAggregateInput = {
+  organizationId?: Prisma.SortOrder
   entityType?: Prisma.SortOrder
   year?: Prisma.SortOrder
   lastValue?: Prisma.SortOrder
 }
 
 export type EntityCounterMinOrderByAggregateInput = {
+  organizationId?: Prisma.SortOrder
   entityType?: Prisma.SortOrder
   year?: Prisma.SortOrder
   lastValue?: Prisma.SortOrder
@@ -317,38 +352,171 @@ export type EntityCounterSumOrderByAggregateInput = {
   lastValue?: Prisma.SortOrder
 }
 
+export type EntityCounterCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.EntityCounterCreateWithoutOrganizationInput, Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput> | Prisma.EntityCounterCreateWithoutOrganizationInput[] | Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput | Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.EntityCounterCreateManyOrganizationInputEnvelope
+  connect?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+}
+
+export type EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput = {
+  create?: Prisma.XOR<Prisma.EntityCounterCreateWithoutOrganizationInput, Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput> | Prisma.EntityCounterCreateWithoutOrganizationInput[] | Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput | Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput[]
+  createMany?: Prisma.EntityCounterCreateManyOrganizationInputEnvelope
+  connect?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+}
+
+export type EntityCounterUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.EntityCounterCreateWithoutOrganizationInput, Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput> | Prisma.EntityCounterCreateWithoutOrganizationInput[] | Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput | Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.EntityCounterUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.EntityCounterUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.EntityCounterCreateManyOrganizationInputEnvelope
+  set?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  disconnect?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  delete?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  connect?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  update?: Prisma.EntityCounterUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.EntityCounterUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.EntityCounterUpdateManyWithWhereWithoutOrganizationInput | Prisma.EntityCounterUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.EntityCounterScalarWhereInput | Prisma.EntityCounterScalarWhereInput[]
+}
+
+export type EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput = {
+  create?: Prisma.XOR<Prisma.EntityCounterCreateWithoutOrganizationInput, Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput> | Prisma.EntityCounterCreateWithoutOrganizationInput[] | Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput[]
+  connectOrCreate?: Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput | Prisma.EntityCounterCreateOrConnectWithoutOrganizationInput[]
+  upsert?: Prisma.EntityCounterUpsertWithWhereUniqueWithoutOrganizationInput | Prisma.EntityCounterUpsertWithWhereUniqueWithoutOrganizationInput[]
+  createMany?: Prisma.EntityCounterCreateManyOrganizationInputEnvelope
+  set?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  disconnect?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  delete?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  connect?: Prisma.EntityCounterWhereUniqueInput | Prisma.EntityCounterWhereUniqueInput[]
+  update?: Prisma.EntityCounterUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.EntityCounterUpdateWithWhereUniqueWithoutOrganizationInput[]
+  updateMany?: Prisma.EntityCounterUpdateManyWithWhereWithoutOrganizationInput | Prisma.EntityCounterUpdateManyWithWhereWithoutOrganizationInput[]
+  deleteMany?: Prisma.EntityCounterScalarWhereInput | Prisma.EntityCounterScalarWhereInput[]
+}
+
+export type EntityCounterCreateWithoutOrganizationInput = {
+  entityType: string
+  year: number
+  lastValue?: number
+}
+
+export type EntityCounterUncheckedCreateWithoutOrganizationInput = {
+  entityType: string
+  year: number
+  lastValue?: number
+}
+
+export type EntityCounterCreateOrConnectWithoutOrganizationInput = {
+  where: Prisma.EntityCounterWhereUniqueInput
+  create: Prisma.XOR<Prisma.EntityCounterCreateWithoutOrganizationInput, Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput>
+}
+
+export type EntityCounterCreateManyOrganizationInputEnvelope = {
+  data: Prisma.EntityCounterCreateManyOrganizationInput | Prisma.EntityCounterCreateManyOrganizationInput[]
+  skipDuplicates?: boolean
+}
+
+export type EntityCounterUpsertWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.EntityCounterWhereUniqueInput
+  update: Prisma.XOR<Prisma.EntityCounterUpdateWithoutOrganizationInput, Prisma.EntityCounterUncheckedUpdateWithoutOrganizationInput>
+  create: Prisma.XOR<Prisma.EntityCounterCreateWithoutOrganizationInput, Prisma.EntityCounterUncheckedCreateWithoutOrganizationInput>
+}
+
+export type EntityCounterUpdateWithWhereUniqueWithoutOrganizationInput = {
+  where: Prisma.EntityCounterWhereUniqueInput
+  data: Prisma.XOR<Prisma.EntityCounterUpdateWithoutOrganizationInput, Prisma.EntityCounterUncheckedUpdateWithoutOrganizationInput>
+}
+
+export type EntityCounterUpdateManyWithWhereWithoutOrganizationInput = {
+  where: Prisma.EntityCounterScalarWhereInput
+  data: Prisma.XOR<Prisma.EntityCounterUpdateManyMutationInput, Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationInput>
+}
+
+export type EntityCounterScalarWhereInput = {
+  AND?: Prisma.EntityCounterScalarWhereInput | Prisma.EntityCounterScalarWhereInput[]
+  OR?: Prisma.EntityCounterScalarWhereInput[]
+  NOT?: Prisma.EntityCounterScalarWhereInput | Prisma.EntityCounterScalarWhereInput[]
+  organizationId?: Prisma.StringFilter<"EntityCounter"> | string
+  entityType?: Prisma.StringFilter<"EntityCounter"> | string
+  year?: Prisma.IntFilter<"EntityCounter"> | number
+  lastValue?: Prisma.IntFilter<"EntityCounter"> | number
+}
+
+export type EntityCounterCreateManyOrganizationInput = {
+  entityType: string
+  year: number
+  lastValue?: number
+}
+
+export type EntityCounterUpdateWithoutOrganizationInput = {
+  entityType?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  lastValue?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
+export type EntityCounterUncheckedUpdateWithoutOrganizationInput = {
+  entityType?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  lastValue?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
+export type EntityCounterUncheckedUpdateManyWithoutOrganizationInput = {
+  entityType?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  lastValue?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
 
 
 export type EntityCounterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  organizationId?: boolean
   entityType?: boolean
   year?: boolean
   lastValue?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["entityCounter"]>
 
 export type EntityCounterSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  organizationId?: boolean
   entityType?: boolean
   year?: boolean
   lastValue?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["entityCounter"]>
 
 export type EntityCounterSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
+  organizationId?: boolean
   entityType?: boolean
   year?: boolean
   lastValue?: boolean
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["entityCounter"]>
 
 export type EntityCounterSelectScalar = {
+  organizationId?: boolean
   entityType?: boolean
   year?: boolean
   lastValue?: boolean
 }
 
-export type EntityCounterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"entityType" | "year" | "lastValue", ExtArgs["result"]["entityCounter"]>
+export type EntityCounterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"organizationId" | "entityType" | "year" | "lastValue", ExtArgs["result"]["entityCounter"]>
+export type EntityCounterInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+}
+export type EntityCounterIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+}
+export type EntityCounterIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
+}
 
 export type $EntityCounterPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "EntityCounter"
-  objects: {}
+  objects: {
+    organization: Prisma.$OrganizationPayload<ExtArgs>
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
+    organizationId: string
     entityType: string
     year: number
     lastValue: number
@@ -435,8 +603,8 @@ export interface EntityCounterDelegate<ExtArgs extends runtime.Types.Extensions.
    * // Get first 10 EntityCounters
    * const entityCounters = await prisma.entityCounter.findMany({ take: 10 })
    * 
-   * // Only select the `entityType`
-   * const entityCounterWithEntityTypeOnly = await prisma.entityCounter.findMany({ select: { entityType: true } })
+   * // Only select the `organizationId`
+   * const entityCounterWithOrganizationIdOnly = await prisma.entityCounter.findMany({ select: { organizationId: true } })
    * 
    */
   findMany<T extends EntityCounterFindManyArgs>(args?: Prisma.SelectSubset<T, EntityCounterFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EntityCounterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
@@ -480,9 +648,9 @@ export interface EntityCounterDelegate<ExtArgs extends runtime.Types.Extensions.
    *   ]
    * })
    * 
-   * // Create many EntityCounters and only return the `entityType`
-   * const entityCounterWithEntityTypeOnly = await prisma.entityCounter.createManyAndReturn({
-   *   select: { entityType: true },
+   * // Create many EntityCounters and only return the `organizationId`
+   * const entityCounterWithOrganizationIdOnly = await prisma.entityCounter.createManyAndReturn({
+   *   select: { organizationId: true },
    *   data: [
    *     // ... provide data here
    *   ]
@@ -571,9 +739,9 @@ export interface EntityCounterDelegate<ExtArgs extends runtime.Types.Extensions.
    *   ]
    * })
    * 
-   * // Update zero or more EntityCounters and only return the `entityType`
-   * const entityCounterWithEntityTypeOnly = await prisma.entityCounter.updateManyAndReturn({
-   *   select: { entityType: true },
+   * // Update zero or more EntityCounters and only return the `organizationId`
+   * const entityCounterWithOrganizationIdOnly = await prisma.entityCounter.updateManyAndReturn({
+   *   select: { organizationId: true },
    *   where: {
    *     // ... provide filter here
    *   },
@@ -746,6 +914,7 @@ readonly fields: EntityCounterFieldRefs;
  */
 export interface Prisma__EntityCounterClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  organization<T extends Prisma.OrganizationDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OrganizationDefaultArgs<ExtArgs>>): Prisma.Prisma__OrganizationClient<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -775,6 +944,7 @@ export interface Prisma__EntityCounterClient<T, Null = never, ExtArgs extends ru
  * Fields of the EntityCounter model
  */
 export interface EntityCounterFieldRefs {
+  readonly organizationId: Prisma.FieldRef<"EntityCounter", 'String'>
   readonly entityType: Prisma.FieldRef<"EntityCounter", 'String'>
   readonly year: Prisma.FieldRef<"EntityCounter", 'Int'>
   readonly lastValue: Prisma.FieldRef<"EntityCounter", 'Int'>
@@ -795,6 +965,10 @@ export type EntityCounterFindUniqueArgs<ExtArgs extends runtime.Types.Extensions
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
+  /**
    * Filter, which EntityCounter to fetch.
    */
   where: Prisma.EntityCounterWhereUniqueInput
@@ -813,6 +987,10 @@ export type EntityCounterFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Ext
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
+  /**
    * Filter, which EntityCounter to fetch.
    */
   where: Prisma.EntityCounterWhereUniqueInput
@@ -830,6 +1008,10 @@ export type EntityCounterFindFirstArgs<ExtArgs extends runtime.Types.Extensions.
    * Omit specific fields from the EntityCounter
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
   /**
    * Filter, which EntityCounter to fetch.
    */
@@ -879,6 +1061,10 @@ export type EntityCounterFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Exte
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
+  /**
    * Filter, which EntityCounter to fetch.
    */
   where?: Prisma.EntityCounterWhereInput
@@ -926,6 +1112,10 @@ export type EntityCounterFindManyArgs<ExtArgs extends runtime.Types.Extensions.I
    * Omit specific fields from the EntityCounter
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
   /**
    * Filter, which EntityCounters to fetch.
    */
@@ -975,6 +1165,10 @@ export type EntityCounterCreateArgs<ExtArgs extends runtime.Types.Extensions.Int
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
+  /**
    * The data needed to create a EntityCounter.
    */
   data: Prisma.XOR<Prisma.EntityCounterCreateInput, Prisma.EntityCounterUncheckedCreateInput>
@@ -1008,6 +1202,10 @@ export type EntityCounterCreateManyAndReturnArgs<ExtArgs extends runtime.Types.E
    */
   data: Prisma.EntityCounterCreateManyInput | Prisma.EntityCounterCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1022,6 +1220,10 @@ export type EntityCounterUpdateArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Omit specific fields from the EntityCounter
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
   /**
    * The data needed to update a EntityCounter.
    */
@@ -1074,6 +1276,10 @@ export type EntityCounterUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.E
    * Limit how many EntityCounters to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1088,6 +1294,10 @@ export type EntityCounterUpsertArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Omit specific fields from the EntityCounter
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
   /**
    * The filter to search for the EntityCounter to update in case it exists.
    */
@@ -1114,6 +1324,10 @@ export type EntityCounterDeleteArgs<ExtArgs extends runtime.Types.Extensions.Int
    * Omit specific fields from the EntityCounter
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
   /**
    * Filter which EntityCounter to delete.
    */
@@ -1146,4 +1360,8 @@ export type EntityCounterDefaultArgs<ExtArgs extends runtime.Types.Extensions.In
    * Omit specific fields from the EntityCounter
    */
   omit?: Prisma.EntityCounterOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EntityCounterInclude<ExtArgs> | null
 }

@@ -6,7 +6,7 @@ const Appconfig = {
     V2: "/api/v2",
   },
   HEALTH_CHECK: "/health",
-  SALT: 10,
+  SALT: 12,
 };
 
 export default Appconfig;

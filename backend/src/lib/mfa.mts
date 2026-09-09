@@ -73,7 +73,10 @@ export function verifyTotpCode(secret: string, code: string): boolean {
 }
 
 export function hashBackupCode(code: string): string {
-  return crypto.createHash("sha256").update(code.trim().toUpperCase()).digest("hex");
+  return crypto
+    .createHash("sha256")
+    .update(normalizeBackupCode(code))
+    .digest("hex");
 }
 
 function randomBackupCode(): string {
@@ -92,6 +95,11 @@ export function normalizeTotpCode(code: string): string {
   return code.replace(/\s/g, "");
 }
 
+/** Accepts `XXXX-XXXX`, `XXXXXXXX`, or spaced variants. */
 export function normalizeBackupCode(code: string): string {
-  return code.trim().toUpperCase().replace(/\s/g, "");
+  const cleaned = code.trim().toUpperCase().replace(/[\s-]/g, "");
+  if (cleaned.length === 8) {
+    return `${cleaned.slice(0, 4)}-${cleaned.slice(4)}`;
+  }
+  return cleaned;
 }

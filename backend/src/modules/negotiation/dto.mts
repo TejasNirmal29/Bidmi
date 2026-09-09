@@ -5,7 +5,7 @@ import {
   optionalFileUrlField,
 } from "@/utils/fileUrl.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const fileUrlField = () =>
   z.string().min(1).max(1000).refine(isAllowedFileUrl, { message: fileUrlSchemaMessage });
 const positiveDecimal = (label: string) =>
@@ -28,7 +28,7 @@ export type {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const OpenNegotiationDto = z.object({
-  vendorId: cuidField("vendorId").optional(),
+  vendorId: uuidField("vendorId").optional(),
   openingMessage: z.string().min(1).max(5000).trim().optional(),
 });
 export type OpenNegotiationDtoType = z.infer<typeof OpenNegotiationDto>;
@@ -52,6 +52,14 @@ export const CloseNegotiationDto = z.object({
   closingNote: z.string().max(500).trim().optional(),
 });
 export type CloseNegotiationDtoType = z.infer<typeof CloseNegotiationDto>;
+
+/** Inbox list: live = open threads on open RFQs; resolved = closed/ended. */
+export const ListNegotiationsQueryDto = z.object({
+  scope: z.enum(["live", "resolved", "all"]).optional().default("live"),
+});
+export type ListNegotiationsQueryDtoType = z.infer<
+  typeof ListNegotiationsQueryDto
+>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 

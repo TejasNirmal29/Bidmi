@@ -4,6 +4,10 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import HttpResponse from "@/utils/response.mts";
 import { purchaseOrderService } from "./service.mts";
+import type {
+  ListPurchaseOrdersQueryDtoType,
+  ListVendorPurchaseOrdersQueryDtoType,
+} from "./dto.mts";
 
 function actor(req: Request): JWTPayload {
   if (!req.user) throw new AppError("Unauthorized", 401);
@@ -22,12 +26,11 @@ export const purchaseOrderController = {
     HttpResponse.created(res, data, "Purchase Order compiled successfully");
   }),
   listBuyerPurchaseOrders: asyncHandler(async (req, res) => {
-    const query = (req.parsedQuery ?? req.query) as {
-      origin?: "LIVE" | "LEGACY";
-    };
+    const query = (req.parsedQuery ??
+      req.query) as ListPurchaseOrdersQueryDtoType;
     const data = await purchaseOrderService.listBuyerPurchaseOrders(
       actor(req),
-      query.origin,
+      query,
     );
     HttpResponse.ok(res, data, "Purchase Orders fetched successfully");
   }),
@@ -185,7 +188,12 @@ export const purchaseOrderController = {
     HttpResponse.ok(res, data, "Document removed from Purchase Order");
   }),
   listMyPurchaseOrders: asyncHandler(async (req, res) => {
-    const data = await purchaseOrderService.listMyPurchaseOrders(actor(req));
+    const query = (req.parsedQuery ??
+      req.query) as ListVendorPurchaseOrdersQueryDtoType;
+    const data = await purchaseOrderService.listMyPurchaseOrders(
+      actor(req),
+      query,
+    );
     HttpResponse.ok(res, data, "Vendor Purchase Orders fetched successfully");
   }),
 };

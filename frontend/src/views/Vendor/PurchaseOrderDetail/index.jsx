@@ -18,6 +18,7 @@ import PageShell from "@layouts/PageShell";
 import StatusBadge from "@components/common/StatusBadge";
 import EmptyState from "@components/common/EmptyState";
 import AppTable from "@components/common/AppTable";
+import { TermsClausesDisplay } from "@components/common/TermsClausesEditor";
 import DocumentList from "@components/common/DocumentList";
 import { useNotifier } from "@components/NotificationProvider";
 import { VENDOR_ROUTES } from "@constants/vendor";
@@ -208,9 +209,7 @@ export default function VendorPurchaseOrderDetail() {
                 {formatDate(po.expectedDeliveryDate)}
               </Descriptions.Item>
               <Descriptions.Item label="Terms of Purchase" span={2}>
-                <div style={{ whiteSpace: "pre-wrap" }}>
-                  {po.termsAndConditions || "—"}
-                </div>
+                <TermsClausesDisplay value={po.termsAndConditions} />
               </Descriptions.Item>
               <Descriptions.Item label="Acknowledged">
                 {formatDate(po.acknowledgedAt)}

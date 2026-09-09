@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Form, Input, Button, Typography, Flex } from "antd";
 import {
   UserOutlined,
@@ -21,6 +21,8 @@ export default function BuyerLogin() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const notify = useNotifier();
+  const { orgSlug: orgSlugParam } = useParams();
+  const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
 
   const { loading, accessToken, user } = useSelector((state) => state.auth);
 
@@ -36,17 +38,23 @@ export default function BuyerLogin() {
         navigate("/vendor/home", { replace: true });
         break;
 
+      case "PLATFORM_SUPER_ADMIN":
+        navigate("/platform/home", { replace: true });
+        break;
+
       default:
         break;
     }
   }, [accessToken, user, navigate]);
 
   const onFinish = async (values) => {
+    const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
     try {
       const res = await dispatch(
         AuthAPI.buyerLogin({
           email: values.email,
           password: values.password,
+          ...(orgSlug ? { orgSlug } : {}),
         }),
       ).unwrap();
 
@@ -59,6 +67,7 @@ export default function BuyerLogin() {
             mfaRequired: data.mfaRequired,
             mfaSetupRequired: data.mfaSetupRequired,
             user: data.user,
+            orgSlug: urlOrgSlug,
           },
         });
         return;
@@ -84,6 +93,20 @@ export default function BuyerLogin() {
       subtitle="Sign in to access your buyer account"
     >
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
+        {urlOrgSlug ? null : (
+          <Form.Item name="orgSlug">
+            <Input
+              size="large"
+              placeholder="Organization slug (optional)"
+              style={{
+                height: 48,
+                borderRadius: 10,
+                background: "#f9fafb",
+              }}
+            />
+          </Form.Item>
+        )}
+
         <Form.Item
           name="email"
           rules={[
@@ -145,7 +168,13 @@ export default function BuyerLogin() {
               padding: 0,
               color: BRAND,
             }}
-            onClick={() => navigate("/auth/forgot-password")}
+            onClick={() =>
+              navigate(
+                urlOrgSlug
+                  ? `/auth/forgot-password/${urlOrgSlug}?portal=buyer`
+                  : "/auth/forgot-password?portal=buyer",
+              )
+            }
           >
             Forgot Password?
           </Button>
@@ -177,7 +206,13 @@ export default function BuyerLogin() {
                 color: BRAND,
                 fontWeight: 600,
               }}
-              onClick={() => navigate("/auth/vendor-login")}
+              onClick={() =>
+                navigate(
+                  urlOrgSlug
+                    ? `/auth/vendor-login/${urlOrgSlug}`
+                    : "/auth/vendor-login",
+                )
+              }
             >
               Login Here
             </Button>

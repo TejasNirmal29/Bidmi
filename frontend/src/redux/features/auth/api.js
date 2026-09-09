@@ -1,6 +1,7 @@
 import {
   buyerLogin,
   vendorLogin,
+  platformLogin,
   forgotPassword,
   resetPassword,
   refreshToken,
@@ -17,6 +18,7 @@ export {
 const AuthAPI = {
   buyerLogin,
   vendorLogin,
+  platformLogin,
   forgotPassword,
   resetPassword,
   refreshToken,

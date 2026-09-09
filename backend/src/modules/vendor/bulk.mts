@@ -9,8 +9,8 @@ export const VENDOR_BULK_MAX_ROWS = 200;
 export const VENDOR_BULK_EXAMPLE_EMAIL = "vendor@example.com";
 
 export const VENDOR_BULK_COLUMNS = [
-  { header: "Name", key: "name", width: 24 },
-  { header: "Legal Name", key: "legalName", width: 24 },
+  { header: "Trading Name", key: "name", width: 26 },
+  { header: "Legal Name", key: "legalName", width: 28 },
   { header: "GST", key: "gst", width: 20 },
   { header: "PAN", key: "pan", width: 14 },
   { header: "Category", key: "category", width: 18 },
@@ -19,7 +19,12 @@ export const VENDOR_BULK_COLUMNS = [
   { header: "Secondary Email", key: "secondaryEmail", width: 28 },
   { header: "Phone", key: "phone", width: 18 },
   { header: "Website", key: "website", width: 24 },
-  { header: "Bank", key: "bank", width: 18 },
+  { header: "Bank Name", key: "bankName", width: 18 },
+  { header: "Account Holder", key: "bankAccountHolder", width: 22 },
+  { header: "Account Number", key: "bankAccountNumber", width: 20 },
+  { header: "IFSC", key: "bankIfscCode", width: 14 },
+  { header: "Branch", key: "bankBranchName", width: 18 },
+  { header: "SWIFT", key: "bankSwiftCode", width: 12 },
   { header: "Location", key: "location", width: 18 },
   { header: "Address", key: "address", width: 36 },
 ] as const;
@@ -30,11 +35,19 @@ const HEADER_ALIASES: Record<string, (typeof VENDOR_BULK_COLUMNS)[number]["key"]
     vendor: "name",
     vendorname: "name",
     tradingname: "name",
+    companyname: "name",
+    displayname: "name",
+    brandname: "name",
     legalname: "legalName",
+    registeredname: "legalName",
+    legalentityname: "legalName",
     gst: "gst",
     gstnumber: "gst",
+    gstin: "gst",
     pan: "pan",
     pannumber: "pan",
+    categories: "category",
+    supplycategories: "category",
     category: "category",
     supplycategory: "category",
     contactperson: "contactPerson",
@@ -45,8 +58,24 @@ const HEADER_ALIASES: Record<string, (typeof VENDOR_BULK_COLUMNS)[number]["key"]
     phone: "phone",
     primaryphone: "phone",
     website: "website",
-    bank: "bank",
-    bankname: "bank",
+    bank: "bankName",
+    bankname: "bankName",
+    accountholder: "bankAccountHolder",
+    bankaccountholder: "bankAccountHolder",
+    accountnumber: "bankAccountNumber",
+    bankaccountnumber: "bankAccountNumber",
+    bankaccount: "bankAccountNumber",
+    ifsc: "bankIfscCode",
+    ifsccode: "bankIfscCode",
+    bankifsccode: "bankIfscCode",
+    branch: "bankBranchName",
+    branchname: "bankBranchName",
+    bankbranch: "bankBranchName",
+    bankbranchname: "bankBranchName",
+    swift: "bankSwiftCode",
+    swiftcode: "bankSwiftCode",
+    bic: "bankSwiftCode",
+    bankswiftcode: "bankSwiftCode",
     location: "location",
     city: "location",
     address: "address",
@@ -85,7 +114,14 @@ function normalizeHeader(value: string) {
 
 function cellText(value: ExcelJS.CellValue): string {
   if (value == null || value === "") return "";
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+  if (typeof value === "number") {
+    if (Number.isFinite(value) && Number.isInteger(value)) {
+      // Avoid scientific notation for long account numbers / GST-like values.
+      return value.toLocaleString("fullwide", { useGrouping: false });
+    }
+    return String(value).trim();
+  }
+  if (typeof value === "string" || typeof value === "boolean") {
     return String(value).trim();
   }
   if (value instanceof Date) return value.toISOString();
@@ -170,8 +206,12 @@ export async function parseVendorBulkFile(file: {
     (key) => ![...columnMap.values()].includes(key),
   );
   if (missing.length) {
+    const labels = missing.map(
+      (key) =>
+        VENDOR_BULK_COLUMNS.find((col) => col.key === key)?.header ?? key,
+    );
     throw new AppError(
-      `Missing required column(s): ${missing.join(", ")}. Download the template and keep the header row.`,
+      `Missing required column(s): ${labels.join(", ")}. Download the template and keep the header row.`,
       400,
     );
   }
@@ -247,24 +287,48 @@ export async function buildVendorBulkTemplate(
     XL.applyHeader(headerRow.getCell(index + 1));
   });
   const sample = vendors.addRow({
-    name: "Example Vendor",
-    legalName: "Example Vendor Pvt Ltd",
+    name: "Acme Steel",
+    legalName: "Acme Steel Private Limited",
     gst: "27AABCU9603R1ZM",
     pan: "AABCU9603R",
-    category: categories[0] ?? RFQ_CATEGORIES[0],
+    category: [categories[0] ?? RFQ_CATEGORIES[0], categories[1]]
+      .filter(Boolean)
+      .join(", "),
     contactPerson: "Priya Sharma",
     email: VENDOR_BULK_EXAMPLE_EMAIL,
     secondaryEmail: "accounts@example.com",
     phone: "+91-98765-43210",
     website: "https://example.com",
-    bank: "HDFC Bank",
+    bankName: "HDFC Bank",
+    bankAccountHolder: "Acme Steel Private Limited",
+    bankAccountNumber: "50100123456789",
+    bankIfscCode: "HDFC0001234",
+    bankBranchName: "Bandra West",
+    bankSwiftCode: "HDFCINBB",
     location: "Mumbai",
     address: "12 Marine Drive, Mumbai",
   });
   sample.height = 20;
-  VENDOR_BULK_COLUMNS.forEach((_, index) => {
-    XL.applyDataCell(sample.getCell(index + 1), false);
+  VENDOR_BULK_COLUMNS.forEach((col, index) => {
+    const cell = sample.getCell(index + 1);
+    XL.applyDataCell(cell, false);
+    if (col.key === "bankAccountNumber" || col.key === "bankIfscCode" || col.key === "bankSwiftCode") {
+      cell.numFmt = "@";
+    }
   });
+  // Encourage text entry for account / IFSC / SWIFT so Excel does not mangle values.
+  const accountCol = VENDOR_BULK_COLUMNS.findIndex(
+    (col) => col.key === "bankAccountNumber",
+  );
+  const ifscCol = VENDOR_BULK_COLUMNS.findIndex(
+    (col) => col.key === "bankIfscCode",
+  );
+  const swiftCol = VENDOR_BULK_COLUMNS.findIndex(
+    (col) => col.key === "bankSwiftCode",
+  );
+  if (accountCol >= 0) vendors.getColumn(accountCol + 1).numFmt = "@";
+  if (ifscCol >= 0) vendors.getColumn(ifscCol + 1).numFmt = "@";
+  if (swiftCol >= 0) vendors.getColumn(swiftCol + 1).numFmt = "@";
 
   const instructions = workbook.addWorksheet("Instructions");
   instructions.columns = [
@@ -276,23 +340,36 @@ export async function buildVendorBulkTemplate(
   XL.applyHeader(instructions.getRow(1).getCell(2));
   XL.applyHeader(instructions.getRow(1).getCell(3));
   const notes = [
-    ["Name", "Yes", "Trading / display name"],
-    ["Legal Name", "Yes", "Registered legal name"],
+    [
+      "Trading Name",
+      "Yes",
+      "Brand / commercial name shown in Bidmi (RFQs, directory). Not the full legal entity.",
+    ],
+    [
+      "Legal Name",
+      "Yes",
+      "Registered company name as on GST / incorporation documents",
+    ],
     ["GST", "Yes", "15-character GSTIN"],
     ["PAN", "Yes", "10-character PAN"],
-    ["Category", "Yes", categories.join(", ") || RFQ_CATEGORIES.join(", ")],
+    ["Category", "Yes", "One or more supply categories, comma-separated"],
     ["Contact Person", "Yes", "Primary contact name"],
     ["Email", "Yes", "Primary email (unique, used for portal login)"],
     ["Secondary Email", "No", "Optional; must differ from primary email"],
     ["Phone", "Yes", "Primary phone number"],
     ["Website", "No", "Company website"],
-    ["Bank", "No", "Bank name"],
+    ["Bank Name", "No", "Bank name (e.g. HDFC Bank)"],
+    ["Account Holder", "No", "Name as on the bank account"],
+    ["Account Number", "No", "9–18 digits; leave blank if unknown"],
+    ["IFSC", "No", "11-character IFSC (e.g. HDFC0001234)"],
+    ["Branch", "No", "Branch name"],
+    ["SWIFT", "No", "SWIFT / BIC for international remittance"],
     ["Location", "Yes", "City or city, state"],
     ["Address", "Yes", "Full address"],
     [
       "Example row",
       "—",
-      "Delete the example row (vendor@example.com) before uploading",
+      "Delete the example row (vendor@example.com) before uploading. Headers Name / Company Name still map to Trading Name.",
     ],
   ];
   notes.forEach((note, index) => {

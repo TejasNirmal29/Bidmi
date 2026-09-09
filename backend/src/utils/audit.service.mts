@@ -1,12 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import type { AuditAction } from "@/constants/main.mts";
-import { prisma } from "@/lib/prisma.mts";
+import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
 
 export interface AuditLogInput {
   action: AuditAction;
   entityType: string;
   entityId: string;
   performedByUserId?: string;
+  organizationId?: string | null;
   rfqId?: string;
   vendorId?: string;
   description?: string;
@@ -45,12 +47,18 @@ function serializeError(err: unknown): string {
 class AuditService {
   static async log(input: AuditLogInput): Promise<void> {
     try {
+      const organizationId =
+        input.organizationId !== undefined
+          ? input.organizationId
+          : getRequestOrganizationId();
+
       await prisma.auditLog.create({
         data: {
           action: input.action,
           entityType: input.entityType,
           entityId: input.entityId,
           performedByUserId: input.performedByUserId ?? null,
+          organizationId: organizationId ?? null,
           rfqId: input.rfqId ?? null,
           vendorId: input.vendorId ?? null,
           description: input.description ?? null,

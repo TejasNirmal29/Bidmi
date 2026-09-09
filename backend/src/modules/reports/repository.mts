@@ -57,6 +57,7 @@ export const reportsRepository = {
                 submittedAt: true,
                 status: true,
               },
+              take: 200,
             },
             bidRankings: {
               select: {
@@ -66,6 +67,7 @@ export const reportsRepository = {
                 publishedAt: true,
                 vendor: { select: { tradingName: true, vendorCode: true } },
               },
+              take: 200,
             },
             purchaseOrders: {
               select: {
@@ -74,6 +76,7 @@ export const reportsRepository = {
                 status: true,
                 vendorId: true,
               },
+              take: 100,
             },
             invitedVendors: {
               select: {
@@ -81,10 +84,11 @@ export const reportsRepository = {
                 invitedAt: true,
                 firstViewedAt: true,
               },
+              take: 500,
             },
           },
           orderBy: { createdAt: "desc" },
-          take: 500,
+          take: 200,
         }),
         prisma.vendor.findMany({
           select: {
@@ -92,12 +96,12 @@ export const reportsRepository = {
             tradingName: true,
             vendorCode: true,
             status: true,
-            supplyCategory: true,
+            supplyCategories: true,
             createdAt: true,
             cumulativePoValue: true,
             totalPoCount: true,
           },
-          take: 1000,
+          take: 500,
         }),
         prisma.auditLog.findMany({
           where: createdAt ? { occurredAt: createdAt } : {},
@@ -114,7 +118,7 @@ export const reportsRepository = {
             performedBy: { select: { id: true, name: true } },
           },
           orderBy: { occurredAt: "desc" },
-          take: 500,
+          take: 300,
         }),
         prisma.negotiation.findMany({
           where: rfqWhere.createdAt
@@ -131,7 +135,7 @@ export const reportsRepository = {
             vendor: { select: { tradingName: true, vendorCode: true } },
             _count: { select: { messages: true } },
           },
-          take: 500,
+          take: 300,
         }),
         prisma.purchaseOrder.findMany({
           where: createdAt ? { createdAt } : {},
@@ -154,7 +158,7 @@ export const reportsRepository = {
               },
             },
           },
-          take: 500,
+          take: 300,
         }),
         prisma.budgetTransaction.findMany({
           where: {
@@ -203,7 +207,7 @@ export const reportsRepository = {
             },
           },
           orderBy: { occurredAt: "desc" },
-          take: 2000,
+          take: 500,
         }),
       ]);
 
@@ -229,6 +233,7 @@ export const reportsRepository = {
       await Promise.all([
         prisma.rfqVendor.findMany({
           where: rfqVendorWhere,
+          take: 500,
           select: {
             invitedAt: true,
             firstViewedAt: true,
@@ -256,6 +261,7 @@ export const reportsRepository = {
             vendorId,
             ...(createdAt ? { createdAt } : {}),
           },
+          take: 500,
           select: {
             id: true,
             rfqId: true,
@@ -274,6 +280,7 @@ export const reportsRepository = {
               { rfq: { awardedVendorId: vendorId } },
             ],
           },
+          take: 500,
           select: {
             rankPosition: true,
             rankLabel: true,
@@ -302,6 +309,7 @@ export const reportsRepository = {
             vendorId,
             ...(createdAt ? { createdAt } : {}),
           },
+          take: 500,
           select: {
             id: true,
             poCode: true,
@@ -316,6 +324,7 @@ export const reportsRepository = {
             vendorId,
             ...(createdAt ? { createdAt } : {}),
           },
+          take: 500,
           select: {
             id: true,
             status: true,
@@ -331,6 +340,7 @@ export const reportsRepository = {
             purchaseOrder: { vendorId },
             ...(createdAt ? { occurredAt: createdAt } : {}),
           },
+          take: 500,
           select: {
             amount: true,
             occurredAt: true,
@@ -348,7 +358,6 @@ export const reportsRepository = {
             },
           },
           orderBy: { occurredAt: "desc" },
-          take: 500,
         }),
       ]);
 

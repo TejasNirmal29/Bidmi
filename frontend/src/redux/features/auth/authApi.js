@@ -12,8 +12,12 @@ export const authApi = baseApi.injectEndpoints({
         try {
           const { data } = await queryFulfilled;
           if (data) dispatch(updateUser(data));
-        } catch {
-          // Profile fetch failures are handled by the consuming component.
+        } catch (err) {
+          const status = err?.error?.status ?? err?.meta?.response?.status;
+          if (status === 401) {
+            dispatch(logout());
+            dispatch(baseApi.util.resetApiState());
+          }
         }
       },
     }),

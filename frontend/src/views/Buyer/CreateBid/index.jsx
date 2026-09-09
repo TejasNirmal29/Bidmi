@@ -80,7 +80,11 @@ import DocumentUploads, {
 import DocumentTypeAdder from "@components/common/DocumentTypeAdder";
 import VendorSelect from "@components/common/VendorSelect";
 import SearchableSelect from "@components/common/SearchableSelect";
-import RichTextEditor from "@components/common/RichTextEditor";
+import TermsClausesEditor from "@components/common/TermsClausesEditor";
+import {
+  clausesFromDefaultTemplate,
+  serializeTermsHtml,
+} from "@utils/termsClauses";
 import { buildDirectoryVendorOptions } from "@utils/buyer/vendorSelect";
 import {
   DEFAULT_LEADERBOARD_VISIBILITY,
@@ -124,7 +128,7 @@ const INITIAL_FORM = {
   negotiationMaxThreads: 1,
   leaderboardEnabled: true,
   ...DEFAULT_LEADERBOARD_VISIBILITY,
-  termsAndConditions: "",
+  termsAndConditions: serializeTermsHtml(clausesFromDefaultTemplate("rfq")),
   commercialComparisonMode: "GRAND_TOTAL",
 };
 
@@ -874,9 +878,9 @@ export default function CreateBid() {
         if (user?.id) clearCreateBidDraft(user.id);
         notify("success", {
           message: "RFQ Created",
-          description: `${result.rfqCode ?? "Draft RFQ"} saved successfully.`,
+          description: `${result.rfqCode ?? "Draft RFQ"} saved. Publish from Bid Detail when you are ready.`,
         });
-        navigate(BUYER_ROUTES.bidDetail(result.id));
+        navigate(`${BUYER_ROUTES.bidDetail(result.id)}?publish=1`);
       }
     } catch (error) {
       notify("error", {
@@ -898,8 +902,8 @@ export default function CreateBid() {
       </Form.Item>
       <Text type="secondary" style={{ display: "block", marginTop: -12, marginBottom: 16 }}>
         {form.rfqType === RfqType.PRIVATE
-          ? "Only invited vendors will ever see this RFQ."
-          : "All vendors can discover and respond to this RFQ."}
+          ? "Only invited vendors can see this RFQ. On publish, invitation emails go only to that invite list."
+          : "Public RFQs appear in the vendor portal for discovery. Invitation emails are still sent only to vendors you explicitly invite (if any)."}
       </Text>
       <Row gutter={[16, 8]}>
         <Col span={24}>
@@ -926,9 +930,9 @@ export default function CreateBid() {
           <Form.Item
             label="Terms and conditions"
             name="termsAndConditions"
-            extra="Shown to vendors on the RFQ overview."
+            extra="Shown to vendors on the RFQ overview as a numbered list. Keep each clause to one clear rule."
           >
-            <RichTextEditor />
+            <TermsClausesEditor format="html" template="rfq" />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
@@ -1127,7 +1131,8 @@ export default function CreateBid() {
         <Alert
           type="info"
           showIcon
-          title="This RFQ will appear in every vendor's Invitations tab once published."
+          title="Public discovery — no mass email"
+          description="Once published, this RFQ appears in every vendor's Invitations tab. Bidmi does not email all vendors automatically. Add specific invites only if you want targeted invitation emails."
           style={{ marginBottom: 16 }}
         />
       )}
@@ -1137,7 +1142,7 @@ export default function CreateBid() {
           type="warning"
           showIcon
           title="Sealed bidding enabled"
-          description="Vendors cannot see competitor activity. Quote amounts stay hidden from the buyer until the RFQ closes."
+          description="Vendors cannot see competitor activity. Quote amounts stay hidden from the buyer until the RFQ closes. Publish emails go only to the vendors you select below."
           style={{ marginBottom: 16 }}
         />
       )}
@@ -1145,6 +1150,13 @@ export default function CreateBid() {
       {(form.vendorSelectionMode === VendorSelectionMode.SPECIFIC ||
         form.vendorSelectionMode === VendorSelectionMode.SEALED) && (
         <>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Invite on draft → publish from Bid Detail"
+            description={`${selectedVendorIds.length} vendor(s) selected. Save this draft with the invite list, then publish from Bid Detail to send invitation emails. Invited vendors who have not quoted yet also get a closing-soon reminder before the deadline.`}
+          />
           <VendorSelect
             placeholder="Search and add by name, code, category, or city"
             options={buildDirectoryVendorOptions(vendors, selectedVendorIds)}
@@ -1186,7 +1198,10 @@ export default function CreateBid() {
                         <Text strong>{vendor.tradingName ?? vendor.name}</Text>
                         <br />
                         <Text type="secondary">
-                          {vendor.vendorCode} · {vendor.supplyCategory}
+                          {vendor.vendorCode} ·{" "}
+                          {(vendor.supplyCategories ?? vendor.categories)?.length
+                            ? (vendor.supplyCategories ?? vendor.categories).join(", ")
+                            : vendor.category || "—"}
                           {vendor.city ? ` · ${vendor.city}` : ""}
                         </Text>
                       </div>
@@ -1208,6 +1223,7 @@ export default function CreateBid() {
               showIcon
               style={{ marginBottom: 16 }}
               title={`${selectedVendorIds.length} vendor(s) matched "${vendorInviteCategory}". Uncheck any you do not want to invite.`}
+              description="On publish, invitation emails go only to the checked vendors. They also get a closing-soon reminder before the deadline if they have not quoted yet."
             />
             <Space orientation="vertical" style={{ width: "100%" }} size={8}>
               {vendors.map((vendor) => (
@@ -1755,8 +1771,8 @@ export default function CreateBid() {
         title={isEdit ? "Review this RFQ, then save your changes." : "Review this RFQ, then create it."}
         description={
           isEdit
-            ? "Check the summary below, then save. You can publish from Bid Detail when you are ready."
-            : "Check the summary below. Create RFQ saves it as a draft. Publish from Bid Detail when you are ready."
+            ? "Check the summary below, then save. Publish from Bid Detail when you are ready — invitation emails go to the invite list, with a closing-soon reminder before the deadline."
+            : "Check the summary below. Create RFQ saves a draft with your invite list. Publish from Bid Detail to email those vendors; they also get a closing-soon reminder before the deadline."
         }
       />
       {validationErrors.length > 0 && (
@@ -1807,8 +1823,8 @@ export default function CreateBid() {
             <Text type="secondary">Vendors</Text>
             <div>
               {currentModeMeta?.requiresVendorList
-                ? `${selectedVendorIds.length} invited`
-                : "Open to all vendors"}
+                ? `${selectedVendorIds.length} invited (email on publish)`
+                : "Open discovery (no mass email)"}
             </div>
           </Col>
           <Col span={8}>

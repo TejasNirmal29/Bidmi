@@ -1,5 +1,6 @@
 export * from "./login.dto.mts";
 export * from "./vendor-login.dto.mts";
+export * from "./platform-login.dto.mts";
 export * from "./forgot-password.dto.mts";
 export * from "./refresh-token.dto.mts";
 export * from "./change-password.dto.mts";

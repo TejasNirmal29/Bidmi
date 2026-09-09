@@ -3,6 +3,7 @@
 
 export interface GeneratePurchaseOrderPayload {
   poCode: string;
+  organizationId?: string;
   rfqId?: string;
   vendorId: string;
   origin?: "LIVE" | "LEGACY";

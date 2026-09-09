@@ -1,6 +1,9 @@
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
-import { assertBuyer, assertVendor } from "@/modules/shared/lib/guards.mts";
+import {
+  assertBuyerCanWrite,
+  assertVendor,
+} from "@/modules/shared/lib/guards.mts";
 import {
   auditFire,
   notifyFire,
@@ -24,7 +27,7 @@ class PriceRevisionService {
     actor: JWTPayload,
     ip?: string,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (rfq.status !== "OPEN") {
@@ -192,7 +195,9 @@ class PriceRevisionService {
       ipAddress: ip,
     });
 
-    const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+    const buyerUserIds = await userRepository.findProcurementBuyerUserIds(
+      rfq.organizationId,
+    );
     notifyFire(buyerUserIds, {
       title: "Vendor accepted price offer",
       bodyText: `${actor.name} accepted ₹${offeredAmount} on ${rfq.rfqCode}`,
@@ -248,7 +253,9 @@ class PriceRevisionService {
       ipAddress: ip,
     });
 
-    const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+    const buyerUserIds = await userRepository.findProcurementBuyerUserIds(
+      rfq.organizationId,
+    );
     notifyFire(buyerUserIds, {
       title: "Vendor declined price offer",
       bodyText: Number.isFinite(offeredAmount)

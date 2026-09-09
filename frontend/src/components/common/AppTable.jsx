@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Flex, Input, Table } from "antd";
+import { Flex, Table } from "antd";
+import DebouncedSearch from "@components/common/DebouncedSearch";
 import { withEllipsisColumns } from "./EllipsisCell";
 
 export const DEFAULT_TABLE_PAGINATION = {
@@ -27,6 +28,7 @@ export default function AppTable({
   searchPlaceholder = "Search",
   getSearchText,
   extraToolbar,
+  searchDelay = 400,
   ...rest
 }) {
   const [query, setQuery] = useState("");
@@ -100,16 +102,11 @@ export default function AppTable({
         style={{ marginBottom: 12 }}
       >
         {searchable ? (
-          <Input.Search
-            allowClear
-            value={query}
+          <DebouncedSearch
+            delay={searchDelay}
             placeholder={searchPlaceholder}
             style={{ maxWidth: 320, width: "100%" }}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setPage(1);
-            }}
-            onSearch={(value) => {
+            onDebouncedChange={(value) => {
               setQuery(value);
               setPage(1);
             }}

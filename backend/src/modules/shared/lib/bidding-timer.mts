@@ -29,6 +29,26 @@ export function computeBiddingTimerExpiresAt(
   );
 }
 
+/** Persist this on BiddingTimer.expiresAt for SQL expiry scans. */
+export function resolveStoredTimerExpiresAt(input: {
+  startedAt: Date;
+  durationValue: number;
+  durationUnit: string;
+  submissionDeadline?: Date | null;
+}): Date {
+  const timerEnd = new Date(
+    input.startedAt.getTime() +
+      timerDurationMs(input.durationValue, input.durationUnit),
+  );
+  if (
+    input.submissionDeadline &&
+    input.submissionDeadline.getTime() < timerEnd.getTime()
+  ) {
+    return input.submissionDeadline;
+  }
+  return timerEnd;
+}
+
 export function isBiddingTimerExpired(
   timer: BiddingTimerLike,
   now = new Date(),

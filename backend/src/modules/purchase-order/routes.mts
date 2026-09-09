@@ -2,8 +2,10 @@ import { Router } from "express";
 import {
   authenticate,
   requireBuyer,
+  requireBuyerOrVendor,
   requireVendor,
   requirePermission,
+  requirePlanFeature,
 } from "@/middlewares/authMiddleware.mts";
 import {
   optionalUploadMiddleware,
@@ -22,6 +24,7 @@ import {
   validateRejectPurchaseOrder,
   validateAmendPurchaseOrder,
   validateListPurchaseOrdersQuery,
+  validateListVendorPurchaseOrdersQuery,
   validatePoBudgetPreviewQuery,
   validateRfqIdParam,
   validateIdParam,
@@ -29,11 +32,13 @@ import {
 } from "./validation.mts";
 
 const router = Router();
+const requirePoFeature = requirePlanFeature("purchaseOrders");
 
 router.post(
   "/rfqs/:rfqId/purchase-orders",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateRfqIdParam,
   validateGeneratePurchaseOrder,
@@ -43,6 +48,7 @@ router.get(
   "/purchase-orders",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_STAFF", "VIEWER"),
   validateListPurchaseOrdersQuery,
   purchaseOrderController.listBuyerPurchaseOrders,
@@ -51,6 +57,7 @@ router.post(
   "/purchase-orders/legacy",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateCreateLegacyPurchaseOrder,
   purchaseOrderController.createLegacyPurchaseOrder,
@@ -58,6 +65,8 @@ router.post(
 router.get(
   "/purchase-orders/:id/export/pdf",
   authenticate,
+  requireBuyerOrVendor,
+  requirePoFeature,
   validateIdParam,
   purchaseOrderController.exportPdf,
 );
@@ -65,6 +74,7 @@ router.get(
   "/purchase-orders/:id/budget-preview",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateIdParam,
   validatePoBudgetPreviewQuery,
@@ -73,6 +83,8 @@ router.get(
 router.get(
   "/purchase-orders/:id",
   authenticate,
+  requireBuyerOrVendor,
+  requirePoFeature,
   validateIdParam,
   purchaseOrderController.getPurchaseOrder,
 );
@@ -80,6 +92,7 @@ router.patch(
   "/purchase-orders/:id",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   validateUpdatePurchaseOrder,
@@ -89,6 +102,7 @@ router.post(
   "/purchase-orders/:id/submit-approval",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   purchaseOrderController.submitForApproval,
@@ -97,6 +111,7 @@ router.post(
   "/purchase-orders/:id/approve",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   purchaseOrderController.approvePurchaseOrder,
@@ -105,6 +120,7 @@ router.post(
   "/purchase-orders/:id/reject",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   validateRejectPurchaseOrder,
@@ -114,6 +130,7 @@ router.post(
   "/purchase-orders/:id/amend",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   validateAmendPurchaseOrder,
@@ -123,6 +140,7 @@ router.post(
   "/purchase-orders/:id/issue",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   validateIssuePurchaseOrder,
@@ -132,6 +150,7 @@ router.post(
   "/purchase-orders/:id/cancel",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validateIdParam,
   purchaseOrderController.cancelPurchaseOrder,
@@ -140,6 +159,7 @@ router.post(
   "/purchase-orders/:id/acknowledge",
   authenticate,
   requireVendor,
+  requirePoFeature,
   validateIdParam,
   validateAcknowledgePurchaseOrder,
   purchaseOrderController.acknowledgePurchaseOrder,
@@ -148,6 +168,7 @@ router.post(
   "/purchase-orders/:id/deliver",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateIdParam,
   validateMarkDelivered,
@@ -157,6 +178,7 @@ router.post(
   "/purchase-orders/:id/documents",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   optionalUploadMiddleware("po"),
   mergeUploadedDocumentUrl,
@@ -168,6 +190,7 @@ router.patch(
   "/purchase-orders/:id/documents/:docId",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validatePoAndDocIdParam,
   validateUpdatePoDocument,
@@ -177,6 +200,7 @@ router.delete(
   "/purchase-orders/:id/documents/:docId",
   authenticate,
   requireBuyer,
+  requirePoFeature,
   requirePermission("PROCUREMENT_ADMIN"),
   validatePoAndDocIdParam,
   purchaseOrderController.deleteDocument,
@@ -185,6 +209,8 @@ router.get(
   "/vendor/purchase-orders",
   authenticate,
   requireVendor,
+  requirePoFeature,
+  validateListVendorPurchaseOrdersQuery,
   purchaseOrderController.listMyPurchaseOrders,
 );
 

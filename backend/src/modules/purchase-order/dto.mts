@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { PurchaseOrderStatus } from "@prisma/client";
 import { fileUrlSchemaMessage, isAllowedFileUrl } from "@/utils/fileUrl.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const fileUrlField = () =>
   z.string().min(1).max(1000).refine(isAllowedFileUrl, { message: fileUrlSchemaMessage });
 const positiveDecimal = (label: string) =>
@@ -29,8 +30,8 @@ export type {
 } from "@/modules/shared/dto/params.dto.mts";
 
 export const PoAndDocIdParamDto = z.object({
-  id: cuidField("id"),
-  docId: cuidField("docId"),
+  id: uuidField("id"),
+  docId: uuidField("docId"),
 });
 export type PoAndDocIdParamDtoType = z.infer<typeof PoAndDocIdParamDto>;
 
@@ -96,7 +97,7 @@ export type UpdatePurchaseOrderDtoType = z.infer<typeof UpdatePurchaseOrderDto>;
 
 export const PoBudgetActionDto = z.object({
   deduct: z.boolean().optional(),
-  budgetLineId: z.string().cuid().optional(),
+  budgetLineId: z.uuid().optional(),
   amount: z.coerce.number().positive().optional(),
   note: z.string().max(500).trim().optional(),
   acknowledgeOverBudget: z.boolean().optional(),
@@ -158,15 +159,31 @@ export const UpdatePoDocumentDto = z.object({
 });
 export type UpdatePoDocumentDtoType = z.infer<typeof UpdatePoDocumentDto>;
 
+const PO_STATUS_VALUES = Object.values(PurchaseOrderStatus) as [
+  PurchaseOrderStatus,
+  ...PurchaseOrderStatus[],
+];
+
 export const ListPurchaseOrdersQueryDto = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
   origin: z.enum(["LIVE", "LEGACY"]).optional(),
+  status: z.enum(PO_STATUS_VALUES).optional(),
 });
 export type ListPurchaseOrdersQueryDtoType = z.infer<
   typeof ListPurchaseOrdersQueryDto
 >;
 
+export const ListVendorPurchaseOrdersQueryDto = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+export type ListVendorPurchaseOrdersQueryDtoType = z.infer<
+  typeof ListVendorPurchaseOrdersQueryDto
+>;
+
 export const CreateLegacyPurchaseOrderDto = PoAddressDto.extend({
-  vendorId: cuidField("vendorId"),
+  vendorId: uuidField("vendorId"),
   poCode: z.string().trim().min(1).max(40).optional(),
   subtotalAmount: nonNegativeDecimal("Subtotal").optional(),
   totalGstAmount: nonNegativeDecimal("GST amount").optional(),
@@ -188,7 +205,7 @@ export type CreateLegacyPurchaseOrderDtoType = z.infer<
 
 export const PoBudgetPreviewQueryDto = z.object({
   amount: z.coerce.number().positive().optional(),
-  budgetLineId: z.string().cuid().optional(),
+  budgetLineId: z.uuid().optional(),
   department: z.string().trim().max(100).optional(),
   category: z.string().trim().max(100).optional(),
   year: z.coerce.number().int().min(2000).max(2100).optional(),

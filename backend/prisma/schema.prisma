@@ -32,8 +32,15 @@ datasource db {
 
 /// Which side of the platform this user account represents.
 enum UserRole {
+  PLATFORM_SUPER_ADMIN // Racca platform operator (no tenant org)
   BUYER // Internal procurement staff
   VENDOR // External supplier representative
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  TRIAL
 }
 
 /// What a BUYER-role user is allowed to do.
@@ -194,12 +201,119 @@ enum BudgetTransactionType {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// PLAN + ORGANIZATION (multi-tenant SaaS)
+// ─────────────────────────────────────────────────────────────────────────────
+
+model Plan {
+  id          String  @id @default(uuid(7))
+  code        String  @unique
+  name        String
+  description String?
+  supportTier String?
+  sortOrder   Int     @default(0)
+
+  maxVendors     Int?
+  maxSuperAdmins Int?
+  maxEmployees   Int?
+  storageMb      Int?
+
+  featureVendorPortal       Boolean @default(true)
+  featureRfq                Boolean @default(true)
+  featureBidSubmission      Boolean @default(true)
+  featureNegotiations       Boolean @default(true)
+  featureBudget             Boolean @default(true)
+  featurePurchaseOrders     Boolean @default(false)
+  featureApprovalWorkflow   Boolean @default(true)
+  featureAdvancedAnalytics  Boolean @default(true)
+  featureEmailNotifications Boolean @default(true)
+  featureReminders          Boolean @default(true)
+  featureAuditLogs          Boolean @default(true)
+  featureRbac               Boolean @default(true)
+  featureMfa                Boolean @default(true)
+  featureWhiteLabel         Boolean @default(false)
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organizations Organization[]
+
+  @@map("plans")
+}
+
+model Organization {
+  id     String             @id @default(uuid(7))
+  name   String
+  slug   String             @unique
+  status OrganizationStatus @default(ACTIVE)
+
+  plan   Plan   @relation(fields: [planId], references: [id], onDelete: Restrict)
+  planId String
+
+  storageUsedBytes BigInt @default(0)
+
+  companyName                 String   @default("My Company")
+  companyWebsite              String?
+  companyAddress              String?
+  companyCity                 String?
+  companyState                String?
+  companyPincode              String?
+  companyPhone                String?
+  companyGstNumber            String?
+  companyContactName          String?
+  companyLogoUrl              String?
+  poLetterheadUrl             String?
+  poFooterImageUrl            String?
+  poRequireApproval           Boolean  @default(true)
+  poApprovalThreshold         Decimal  @default(0) @db.Decimal(15, 2)
+  poDefaultTerms              String?  @db.Text
+  defaultCurrency             String   @default("INR")
+  defaultGstPercent           Decimal  @default(18) @db.Decimal(5, 2)
+  rfqCodePrefix               String   @default("RFQ")
+  poCodePrefix                String   @default("PO")
+  vendorCodePrefix            String   @default("VEN")
+  quotationCodePrefix         String   @default("QUO")
+  submissionReminderLeadHours Int      @default(24)
+  allowVendorSelfRegistration Boolean  @default(false)
+  defaultNegotiationMaxRounds Int      @default(3)
+  requireMfaBuyers            Boolean  @default(false)
+  requireMfaVendors           Boolean  @default(false)
+  rfqCategories               String[] @default(["IT Hardware", "IT Services", "Software", "Office Supplies", "Logistics", "Consulting", "Furniture", "Marketing", "HR Services"])
+  departments                 String[] @default(["IT", "Finance", "Admin", "Operations", "HR", "Strategy", "Marketing", "Procurement"])
+  departmentCategories        Json     @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  /// Soft-delete timestamp. Live tenancy queries must use activeOrganizationWhere.
+  deletedAt      DateTime?
+  deletionReason String?
+
+  users              User[]
+  vendors            Vendor[]
+  rfqs               Rfq[]
+  quotations         Quotation[]
+  negotiations       Negotiation[]
+  purchaseOrders     PurchaseOrder[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+  entityCounters     EntityCounter[]
+  departmentBudgets  DepartmentBudget[]
+  budgetTransactions BudgetTransaction[]
+
+  @@index([status])
+  @@index([planId])
+  @@index([deletedAt])
+  @@map("organizations")
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // USER
 // ─────────────────────────────────────────────────────────────────────────────
 
 model User {
-  id              String          @id @default(cuid())
-  email           String          @unique
+  id              String          @id @default(uuid(7))
+  email           String
   name            String
   passwordHash    String
   role            UserRole
@@ -216,26 +330,41 @@ model User {
   /// SHA-256 hashes of one-time recovery codes
   mfaBackupCodesHash Json?
   mfaVerifiedAt   DateTime?
+  /// SHA-256 of the one-time password-reset JWT `jti`; cleared on consume
+  passwordResetJtiHash String?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   rfqsCreated         Rfq[]                @relation("RfqCreatedBy")
   rankingsApproved    Rfq[]                @relation("RfqRankingsApprovedBy")
   evaluatedRankings   BidRanking[]         @relation("RankingEvaluatedBy")
+  purchaseOrdersSubmitted PurchaseOrder[]  @relation("PurchaseOrderSubmittedBy")
+  purchaseOrdersApproved  PurchaseOrder[]  @relation("PurchaseOrderApprovedBy")
   negotiationMessages NegotiationMessage[]
   auditActions        AuditLog[]
   vendorMembership    VendorMember?
   sessions            UserSession[]
   notifications       Notification[]
   budgetTransactions  BudgetTransaction[] @relation("BudgetTransactionActor")
+  rfqAttachmentsUploaded      RfqAttachment[]        @relation("RfqAttachmentUploadedBy")
+  quotationDocumentsUploaded  QuotationDocument[]    @relation("QuotationDocumentUploadedBy")
+  purchaseOrderDocumentsUploaded PurchaseOrderDocument[] @relation("PurchaseOrderDocumentUploadedBy")
+  departmentBudgetsCreated    DepartmentBudget[]     @relation("DepartmentBudgetCreatedBy")
+  priceRevisionsRequested     PriceRevision[]        @relation("PriceRevisionRequestedBy")
 
+  @@unique([organizationId, email])
   @@index([role])
   @@index([isActive])
+  @@index([organizationId])
+  @@index([email])
   @@map("users")
 }
 
 model UserSession {
-  id        String   @id @default(cuid())
+  id        String   @id @default(uuid(7))
   userId    String
   tokenHash String   @unique
   ipAddress String?
@@ -255,20 +384,24 @@ model UserSession {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Vendor {
-  id         String @id @default(cuid())
-  vendorCode String @unique
+  id         String @id @default(uuid(7))
+  vendorCode String
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   tradingName    String
   legalName      String?
-  gstNumber      String? @unique
-  panNumber      String? @unique
-  supplyCategory String
+  gstNumber      String?
+  panNumber      String?
+  /// Buyer-owned RFQ supply categories (multi-select). First entry is the primary.
+  supplyCategories String[] @default([])
   website        String?
   description    String?
 
   primaryContactName String?
-  primaryEmail       String  @unique
-  secondaryEmail     String? @unique
+  primaryEmail       String
+  secondaryEmail     String?
   primaryPhone       String?
   addressLine1       String?
   addressLine2       String?
@@ -325,14 +458,18 @@ model Vendor {
   purchaseOrders PurchaseOrder[]
   auditLogs      AuditLog[]       @relation("AuditVendorRef")
 
+  @@unique([organizationId, vendorCode])
+  @@unique([organizationId, primaryEmail])
   @@index([status])
   @@index([verificationStatus])
-  @@index([supplyCategory])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, verificationStatus])
   @@map("vendors")
 }
 
 model VendorMember {
-  id       String   @id @default(cuid())
+  id       String   @id @default(uuid(7))
   vendorId String
   userId   String   @unique
   isAdmin  Boolean  @default(false)
@@ -346,7 +483,7 @@ model VendorMember {
 }
 
 model VendorDocument {
-  id            String               @id @default(cuid())
+  id            String               @id @default(uuid(7))
   vendorId      String
   documentType  String
   displayName   String
@@ -365,7 +502,7 @@ model VendorDocument {
 }
 
 model VendorAddress {
-  id           String            @id @default(cuid())
+  id           String            @id @default(uuid(7))
   vendorId     String
   type         VendorAddressType @default(HEAD_OFFICE)
   country      String            @default("IN")
@@ -385,7 +522,7 @@ model VendorAddress {
 }
 
 model VendorContact {
-  id          String            @id @default(cuid())
+  id          String            @id @default(uuid(7))
   vendorId    String
   role        VendorContactRole @default(PRIMARY)
   name        String
@@ -407,8 +544,11 @@ model VendorContact {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Rfq {
-  id      String @id @default(cuid())
-  rfqCode String @unique
+  id      String @id @default(uuid(7))
+  rfqCode String
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
   title            String
   category         String
@@ -483,14 +623,18 @@ model Rfq {
   activityFeed   RfqActivityEvent[]
   budgetTransactions BudgetTransaction[]
 
+  @@unique([organizationId, rfqCode])
   @@index([status])
   @@index([createdById])
   @@index([submissionDeadline])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
   @@map("rfqs")
 }
 
 model RfqLineItem {
-  id           String  @id @default(cuid())
+  id           String  @id @default(uuid(7))
   rfqId        String
   lineCode     String
   name         String
@@ -503,12 +647,13 @@ model RfqLineItem {
   quotationLines QuotationLine[]
   poLines        PurchaseOrderLine[]
 
+  @@unique([rfqId, lineCode])
   @@index([rfqId])
   @@map("rfq_line_items")
 }
 
 model RfqAttachment {
-  id            String   @id @default(cuid())
+  id            String   @id @default(uuid(7))
   rfqId         String
   documentType  String
   displayName   String
@@ -516,20 +661,26 @@ model RfqAttachment {
   fileSizeBytes Int?
   mimeType      String?
   uploadedById  String?
+  uploadedBy    User?    @relation("RfqAttachmentUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedAt    DateTime @default(now())
 
   rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
 
   @@index([rfqId])
+  @@index([uploadedById])
   @@map("rfq_attachments")
 }
 
 model RfqVendor {
-  rfqId             String
-  vendorId          String
-  invitedAt         DateTime  @default(now())
-  inviteEmailSentAt DateTime?
-  firstViewedAt     DateTime?
+  rfqId                   String
+  vendorId                String
+  invitedAt               DateTime  @default(now())
+  inviteEmailSentAt       DateTime?
+  /// Soft-claim while SMTP is in flight; cleared on failure or reclaim TTL.
+  closingReminderClaimedAt DateTime?
+  /// Set only after a successful send (or permanent skip — no address).
+  closingReminderSentAt   DateTime?
+  firstViewedAt           DateTime?
 
   rfq    Rfq    @relation(fields: [rfqId], references: [id], onDelete: Cascade)
   vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
@@ -540,7 +691,7 @@ model RfqVendor {
 }
 
 model RfqDocumentRequirement {
-  id           String                    @id @default(cuid())
+  id           String                    @id @default(uuid(7))
   rfqId        String
   audience     DocumentRequirementAudience
   documentType String
@@ -560,10 +711,12 @@ model RfqDocumentRequirement {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Quotation {
-  id            String          @id @default(cuid())
-  quotationCode String          @unique
+  id            String          @id @default(uuid(7))
+  quotationCode String
   rfqId          String
   vendorId       String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   version        Int             @default(1)
   status         QuotationStatus @default(DRAFT)
 
@@ -593,14 +746,19 @@ model Quotation {
   snapshots QuotationSnapshot[]
 
   @@unique([rfqId, vendorId])
+  @@unique([organizationId, quotationCode])
   @@index([rfqId])
   @@index([vendorId])
   @@index([status])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, vendorId])
+  @@index([organizationId, vendorId, updatedAt])
   @@map("quotations")
 }
 
 model QuotationLine {
-  id              String  @id @default(cuid())
+  id              String  @id @default(uuid(7))
   quotationId     String
   rfqLineItemId   String
   /// FIX v2: quantity was in the interface and DTO but was missing from the model.
@@ -619,12 +777,13 @@ model QuotationLine {
   quotation   Quotation   @relation(fields: [quotationId], references: [id], onDelete: Cascade)
   rfqLineItem RfqLineItem @relation(fields: [rfqLineItemId], references: [id], onDelete: Cascade)
 
+  @@unique([quotationId, rfqLineItemId])
   @@index([quotationId])
   @@map("quotation_lines")
 }
 
 model QuotationSnapshot {
-  id              String          @id @default(cuid())
+  id              String          @id @default(uuid(7))
   quotationId     String
   version         Int
   status          QuotationStatus
@@ -640,7 +799,7 @@ model QuotationSnapshot {
 }
 
 model QuotationDocument {
-  id               String   @id @default(cuid())
+  id               String   @id @default(uuid(7))
   quotationId      String
   documentType     String
   displayName      String
@@ -649,6 +808,7 @@ model QuotationDocument {
   mimeType         String?
   isTechnical      Boolean  @default(false)
   uploadedByUserId String?
+  uploadedBy       User?    @relation("QuotationDocumentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
   version          Int      @default(1)
   replacedById     String?
   checksum         String?
@@ -666,9 +826,11 @@ model QuotationDocument {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Negotiation {
-  id          String            @id @default(cuid())
+  id          String            @id @default(uuid(7))
   rfqId       String
   vendorId    String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   roundNumber Int               @default(1)
   status      NegotiationStatus @default(OPEN)
   createdAt   DateTime          @default(now())
@@ -682,11 +844,14 @@ model Negotiation {
   @@index([rfqId])
   @@index([vendorId])
   @@index([status]) // used on vendor dashboard and evaluation filters
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, updatedAt])
   @@map("negotiations")
 }
 
 model NegotiationMessage {
-  id            String            @id @default(cuid())
+  id            String            @id @default(uuid(7))
   negotiationId String
   authorType    MessageAuthorType
   authorUserId  String?
@@ -706,10 +871,11 @@ model NegotiationMessage {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model PriceRevision {
-  id            String              @id @default(cuid())
+  id            String              @id @default(uuid(7))
   rfqId         String
   vendorId      String
-  requestedById String
+  requestedById String?
+  requestedBy   User?               @relation("PriceRevisionRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
   reasonText     String?
   offeredAmount  Decimal?            @db.Decimal(15, 2)
   respondBy      DateTime?
@@ -723,6 +889,8 @@ model PriceRevision {
 
   @@index([rfqId])
   @@index([vendorId])
+  @@index([requestedById])
+  @@index([status, respondBy]) // drives the price-revision expiry job scan
   @@map("price_revisions")
 }
 
@@ -731,7 +899,7 @@ model PriceRevision {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model BidRanking {
-  id              String  @id @default(cuid())
+  id              String  @id @default(uuid(7))
   rfqId           String
   vendorId        String
   rankLabel       String // "L1" | "L2" | "L3" …
@@ -764,13 +932,12 @@ model BidRanking {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BIDDING TIMER
-// FIX v2: expiry is computed from startedAt + durationValue. The cron job
-// filters in application code so legacy databases without an expiresAt column
-// remain compatible.
+// expiresAt is the earliest close (timer duration vs RFQ submissionDeadline)
+// so the cron job can filter in SQL: status=ACTIVE AND expiresAt <= now().
 // ─────────────────────────────────────────────────────────────────────────────
 
 model BiddingTimer {
-  id            String      @id @default(cuid())
+  id            String      @id @default(uuid(7))
   rfqId         String      @unique
   startedAt     DateTime
   durationValue Int
@@ -778,10 +945,12 @@ model BiddingTimer {
   status        TimerStatus @default(ACTIVE)
   pausedAt      DateTime?
   closedAt      DateTime?
+  expiresAt     DateTime?
 
   rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
 
-  @@index([status, startedAt]) // cron query index
+  @@index([status, expiresAt])
+  @@index([status, startedAt])
   @@map("bidding_timers")
 }
 
@@ -790,10 +959,12 @@ model BiddingTimer {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model PurchaseOrder {
-  id       String @id @default(cuid())
-  poCode   String @unique
+  id       String @id @default(uuid(7))
+  poCode   String
   rfqId    String?
   vendorId String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   origin   PurchaseOrderOrigin @default(LIVE)
 
   subtotalAmount   Decimal @db.Decimal(15, 2)
@@ -828,8 +999,11 @@ model PurchaseOrder {
   validUntil           DateTime?
   issuedAt             DateTime?
   submittedAt          DateTime?
+  submittedByUserId    String?
+  submittedBy          User?    @relation("PurchaseOrderSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: SetNull)
   approvedAt           DateTime?
   approvedByUserId     String?
+  approvedBy           User?    @relation("PurchaseOrderApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
   acknowledgedAt       DateTime?
   deliveredAt          DateTime?
   rejectionReason      String?
@@ -844,9 +1018,9 @@ model PurchaseOrder {
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
-  rfq      Rfq?           @relation(fields: [rfqId], references: [id])
+  rfq      Rfq?           @relation(fields: [rfqId], references: [id], onDelete: SetNull)
   vendor   Vendor         @relation(fields: [vendorId], references: [id])
-  parentPo PurchaseOrder? @relation("PoAmendments", fields: [parentPoId], references: [id])
+  parentPo PurchaseOrder? @relation("PoAmendments", fields: [parentPoId], references: [id], onDelete: SetNull)
   amendments PurchaseOrder[] @relation("PoAmendments")
 
   lineItems PurchaseOrderLine[]
@@ -854,17 +1028,23 @@ model PurchaseOrder {
   budgetLine DepartmentBudgetLine? @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
   budgetTransactions BudgetTransaction[]
 
+  @@unique([organizationId, poCode])
   @@index([rfqId])
   @@index([vendorId])
   @@index([status])
   @@index([origin])
   @@index([parentPoId])
   @@index([budgetLineId])
+  @@index([organizationId])
+  @@index([organizationId, status])
+  @@index([organizationId, createdAt])
+  @@index([submittedByUserId])
+  @@index([approvedByUserId])
   @@map("purchase_orders")
 }
 
 model PurchaseOrderLine {
-  id              String  @id @default(cuid())
+  id              String  @id @default(uuid(7))
   purchaseOrderId String
   rfqLineItemId   String?
   itemName        String
@@ -885,7 +1065,7 @@ model PurchaseOrderLine {
 }
 
 model PurchaseOrderDocument {
-  id               String   @id @default(cuid())
+  id               String   @id @default(uuid(7))
   purchaseOrderId  String
   documentType     String
   displayName      String
@@ -893,12 +1073,14 @@ model PurchaseOrderDocument {
   fileSizeBytes    Int?
   mimeType         String?
   uploadedByUserId String?
+  uploadedBy       User?    @relation("PurchaseOrderDocumentUploadedBy", fields: [uploadedByUserId], references: [id], onDelete: SetNull)
   uploadedAt       DateTime @default(now())
   sendToVendor     Boolean  @default(false)
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
 
   @@index([purchaseOrderId])
+  @@index([uploadedByUserId])
   @@map("purchase_order_documents")
 }
 
@@ -907,7 +1089,10 @@ model PurchaseOrderDocument {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model AuditLog {
-  id String @id @default(cuid())
+  id String @id @default(uuid(7))
+
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
 
   entityType String
   entityId   String
@@ -934,6 +1119,8 @@ model AuditLog {
   @@index([vendorId])
   @@index([action])
   @@index([occurredAt])
+  @@index([organizationId])
+  @@index([organizationId, occurredAt])
   @@map("audit_logs")
 }
 
@@ -942,7 +1129,7 @@ model AuditLog {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model RfqActivityEvent {
-  id          String   @id @default(cuid())
+  id          String   @id @default(uuid(7))
   rfqId       String
   eventLabel  String
   actorName   String?
@@ -960,8 +1147,10 @@ model RfqActivityEvent {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Notification {
-  id        String    @id @default(cuid())
+  id        String    @id @default(uuid(7))
   userId    String
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   title     String
   bodyText  String
   actionUrl String?
@@ -973,64 +1162,28 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([createdAt])
+  @@index([organizationId])
+  @@index([userId, createdAt])
+  @@index([userId, isRead, createdAt])
   @@map("notifications")
 }
 
-/// Atomic per-entity-type, per-year counters for concurrency-safe code generation.
+/// Atomic per-org, per-entity-type, per-year counters for concurrency-safe code generation.
 model EntityCounter {
-  entityType String
-  year       Int
-  lastValue  Int    @default(0)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  entityType     String
+  year           Int
+  lastValue      Int    @default(0)
 
-  @@id([entityType, year])
+  @@id([organizationId, entityType, year])
   @@map("entity_counters")
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// PLATFORM CONFIG
-// Single-row singleton. Insert row with id=1 on first deploy; UPDATE only.
-// ─────────────────────────────────────────────────────────────────────────────
-
-model PlatformConfig {
-  id                          Int      @id @default(1)
-  companyName                 String   @default("My Company")
-  companyAddress              String?
-  companyCity                 String?
-  companyState                String?
-  companyPincode              String?
-  companyPhone                String?
-  companyGstNumber            String?
-  companyContactName          String?
-  companyLogoUrl              String?
-  poLetterheadUrl             String?
-  poFooterImageUrl            String?
-  poRequireApproval           Boolean  @default(true)
-  poApprovalThreshold         Decimal  @default(0) @db.Decimal(15, 2)
-  poDefaultTerms              String?  @db.Text
-  defaultCurrency             String   @default("INR")
-  defaultGstPercent           Decimal  @default(18) @db.Decimal(5, 2)
-  rfqCodePrefix               String   @default("RFQ")
-  poCodePrefix                String   @default("PO")
-  vendorCodePrefix            String   @default("VEN")
-  /// FIX v2: added — was missing; quotation codes generated inconsistently in service
-  quotationCodePrefix         String   @default("QUO")
-  submissionReminderLeadHours Int      @default(24)
-  allowVendorSelfRegistration Boolean  @default(false)
-  /// Default cap when isMultiRoundNegotiation = true and Rfq.negotiationMaxRounds is null
-  defaultNegotiationMaxRounds Int      @default(3)
-  requireMfaBuyers            Boolean  @default(false)
-  requireMfaVendors           Boolean  @default(false)
-  rfqCategories               String[] @default(["IT Hardware", "IT Services", "Software", "Office Supplies", "Logistics", "Consulting", "Furniture", "Marketing", "HR Services"])
-  departments                 String[] @default(["IT", "Finance", "Admin", "Operations", "HR", "Strategy", "Marketing", "Procurement"])
-  /// Categories keyed by department name. rfqCategories is the flattened unique list.
-  departmentCategories        Json     @default("{}")
-  updatedAt                   DateTime @updatedAt
-
-  @@map("platform_config")
-}
-
 model DepartmentBudget {
-  id          String           @id @default(cuid())
+  id          String           @id @default(uuid(7))
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   department  String
   year        Int
   /// 0 = year-level budget (no month). 1–12 = calendar month.
@@ -1038,18 +1191,21 @@ model DepartmentBudget {
   periodType  BudgetPeriodType
   currency    String           @default("INR")
   createdById String?
+  createdBy   User?            @relation("DepartmentBudgetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   lines       DepartmentBudgetLine[]
 
-  @@unique([department, year, month])
+  @@unique([organizationId, department, year, month])
   @@index([year, month])
   @@index([department])
+  @@index([organizationId])
+  @@index([createdById])
   @@map("department_budgets")
 }
 
 model DepartmentBudgetLine {
-  id       String            @id @default(cuid())
+  id       String            @id @default(uuid(7))
   budgetId String
   category String
   amount   Decimal           @db.Decimal(15, 2)
@@ -1062,7 +1218,9 @@ model DepartmentBudgetLine {
 }
 
 model BudgetTransaction {
-  id                String                @id @default(cuid())
+  id                String                @id @default(uuid(7))
+  organizationId    String
+  organization      Organization          @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   budgetLineId      String
   purchaseOrderId   String?
   rfqId             String?
@@ -1087,5 +1245,9 @@ model BudgetTransaction {
   @@index([department, year, month])
   @@index([type])
   @@index([occurredAt])
+  @@index([organizationId])
+  @@index([organizationId, occurredAt])
+  // Partial unique SPEND-per-PO enforced in SQL migrations
+  // (budget_transactions_po_spend_unique) — Prisma cannot express WHERE type='SPEND'.
   @@map("budget_transactions")
 }

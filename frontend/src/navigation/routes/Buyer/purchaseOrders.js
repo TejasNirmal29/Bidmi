@@ -8,6 +8,7 @@ const buyerPurchaseOrderRoutes = [
     component: lazy(() => import("@views/Buyer/LegacyPurchaseOrderForm")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "purchaseOrders",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -15,6 +16,7 @@ const buyerPurchaseOrderRoutes = [
     component: lazy(() => import("@views/Buyer/PurchaseOrderDetail")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "purchaseOrders",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -22,6 +24,7 @@ const buyerPurchaseOrderRoutes = [
     component: lazy(() => import("@views/Buyer/PurchaseOrders")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "purchaseOrders",
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

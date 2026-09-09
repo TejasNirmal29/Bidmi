@@ -6,14 +6,17 @@ import {
   OrderedListOutlined,
   UnorderedListOutlined,
 } from "@ant-design/icons";
+import DOMPurify from "dompurify";
 
-function sanitizeHtml(value = "") {
-  return String(value)
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?<\/style>/gi, "")
-    .replace(/<iframe[\s\S]*?<\/iframe>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
+const RICH_TEXT_CONFIG = {
+  ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "p", "br", "ul", "ol", "li", "div", "span"],
+  ALLOWED_ATTR: [],
+  FORBID_TAGS: ["script", "style", "iframe", "object", "embed", "link", "meta"],
+  FORBID_ATTR: ["style"],
+};
+
+export function sanitizeHtml(value = "") {
+  return DOMPurify.sanitize(String(value ?? ""), RICH_TEXT_CONFIG);
 }
 
 export function RichTextHtml({ html, empty = "—" }) {
@@ -38,7 +41,7 @@ export default function RichTextEditor({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const next = value || "";
+    const next = sanitizeHtml(value || "");
     if (el.innerHTML !== next) {
       el.innerHTML = next;
     }

@@ -63,7 +63,9 @@ function directoryOption({ vendorId, vendor = {}, extraLabel = "" }) {
     searchText: [
       name,
       code,
-      vendor.supplyCategory,
+      vendor.supplyCategories?.join?.(" "),
+      ...(Array.isArray(vendor.supplyCategories) ? vendor.supplyCategories : []),
+      vendor.category,
       vendor.city,
       vendor.primaryEmail,
       vendor.gstNumber,

@@ -4,6 +4,13 @@ import { SOCKET_EVENTS } from "@contracts/socket";
 export { SOCKET_EVENTS };
 
 function normalizeSocketBaseUrl() {
+  // In Vite dev, use same-origin so `/socket.io` goes through the Vite WS proxy
+  // (see vite.config.js). Direct `ws://localhost:5000` often fails in the browser
+  // even though HTTP/API to :5000 works.
+  if (import.meta.env.DEV) {
+    return undefined;
+  }
+
   const configured = import.meta.env.VITE_BASE_URL?.trim();
   if (configured) {
     return configured.replace(/\/api\/v1\/?$/, "").replace(/\/$/, "");

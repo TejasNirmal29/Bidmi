@@ -44,6 +44,20 @@ export const UpdatePoBrandingDto = z.object({
   poApprovalThreshold: z.coerce.number().nonnegative().optional(),
   poDefaultTerms: z.string().max(12000).trim().nullable().optional(),
   companyName: optStr,
+  companyWebsite: z
+    .string()
+    .max(500)
+    .trim()
+    .nullable()
+    .optional()
+    .refine(
+      (val) =>
+        val == null ||
+        val === "" ||
+        /^https?:\/\/.+/i.test(val) ||
+        /^www\./i.test(val),
+      { message: "Enter a valid URL (https://… or www.…)" },
+    ),
   companyAddress: z.string().max(500).trim().nullable().optional(),
   companyCity: optStr,
   companyState: optStr,

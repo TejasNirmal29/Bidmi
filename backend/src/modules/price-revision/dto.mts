@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { RfqIdParamDto } from "@/modules/shared/dto/params.dto.mts";
 
-const cuidField = (label: string) => z.cuid(`Invalid ${label} format`);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 const positiveDecimal = (label: string) =>
   z.number({ message: `${label} must be a number` }).positive(`${label} must be greater than 0`);
 
@@ -9,7 +9,7 @@ export { RfqIdParamDto };
 export type { RfqIdParamDtoType } from "@/modules/shared/dto/params.dto.mts";
 
 export const RequestPriceRevisionDto = z.object({
-  vendorId: cuidField("vendorId"),
+  vendorId: uuidField("vendorId"),
   offeredAmount: positiveDecimal("Offered amount"),
   reasonText: z.string().max(500).trim().optional(),
   respondBy: z.coerce
@@ -25,7 +25,7 @@ export type RequestPriceRevisionDtoType = z.infer<
 >;
 
 export const PriceRevisionParamDto = z.object({
-  rfqId: cuidField("rfqId"),
-  revisionId: cuidField("revisionId"),
+  rfqId: uuidField("rfqId"),
+  revisionId: uuidField("revisionId"),
 });
 export type PriceRevisionParamDtoType = z.infer<typeof PriceRevisionParamDto>;

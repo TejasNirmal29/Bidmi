@@ -1,22 +1,37 @@
 import React, { useState } from "react";
 import { Form, Input, Button } from "antd";
 import { MailOutlined, ArrowLeftOutlined } from "@ant-design/icons";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import AuthPageShell from "@layouts/AuthPageShell";
 import { useNotifier } from "@components/NotificationProvider";
 import Services from "@services";
 import Helpers from "@helpers/common";
 import { BRAND, BUYER_LOGIN_PATH } from "@constants/buyer";
+import { VENDOR_LOGIN_PATH } from "@constants/vendor";
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
   const notify = useNotifier();
+  const { orgSlug: orgSlugParam } = useParams();
+  const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
+  const [searchParams] = useSearchParams();
+  const isVendor = searchParams.get("portal") === "vendor";
   const [loading, setLoading] = useState(false);
 
+  const loginBasePath = isVendor ? VENDOR_LOGIN_PATH : BUYER_LOGIN_PATH;
+  const backToLoginPath = urlOrgSlug
+    ? `${loginBasePath}/${urlOrgSlug}`
+    : loginBasePath;
+
   const onFinish = async (values) => {
+    const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
     setLoading(true);
     try {
-      await Services.forgotPassword(values);
+      await Services.forgotPassword({
+        email: values.email,
+        actorType: isVendor ? "VENDOR" : "BUYER",
+        ...(orgSlug ? { orgSlug } : {}),
+      });
       notify("success", {
         message: "Check your email",
         description:
@@ -34,25 +49,29 @@ export default function ForgotPassword() {
 
   return (
     <AuthPageShell
-      title="Forgot Password"
-      subtitle="Enter your email to receive a password reset link."
-      titleLevel={4}
-      bodyPadding="30px 28px"
+      title="Forgot password"
+      subtitle="We'll email a reset link if that account exists"
     >
-      <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
+      <Form layout="vertical" onFinish={onFinish} requiredMark={false} size="middle">
+        {urlOrgSlug ? null : (
+          <Form.Item name="orgSlug" label="Organization">
+            <Input placeholder="org-slug" />
+          </Form.Item>
+        )}
+
         <Form.Item
           name="email"
-          label="Email Address"
+          label="Email"
           rules={[
             { required: true, message: "Email is required" },
             { type: "email", message: "Please enter a valid email" },
           ]}
         >
           <Input
-            size="large"
             placeholder="you@example.com"
-            prefix={<MailOutlined style={{ color: "#bfbfbf" }} />}
-            style={{ borderRadius: 10, height: 46, background: "#f9fafb" }}
+            prefix={<MailOutlined />}
+            autoComplete="username"
+            autoFocus
           />
         </Form.Item>
 
@@ -64,20 +83,17 @@ export default function ForgotPassword() {
           style={{
             background: BRAND,
             borderColor: BRAND,
-            borderRadius: 10,
-            height: 46,
-            fontWeight: 600,
             marginTop: 4,
           }}
         >
-          Send Reset Link
+          Send reset link
         </Button>
 
         <Button
           type="link"
           block
           icon={<ArrowLeftOutlined />}
-          onClick={() => navigate(BUYER_LOGIN_PATH)}
+          onClick={() => navigate(backToLoginPath)}
           style={{ marginTop: 8 }}
         >
           Back to Sign In

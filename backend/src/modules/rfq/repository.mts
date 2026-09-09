@@ -3,7 +3,11 @@ import { RfqStatus } from "@prisma/client";
 import type { Prisma } from "@prisma/client";
 import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { defaultDocumentRequirements } from "@/constants/rfq-options.mts";
+import { getRequestOrganizationId } from "@/lib/orgAls.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
 import { RFQ_DETAIL_SELECT, TIMER_SELECT } from "@/modules/shared/prisma/selects.mts";
+import { resolveStoredTimerExpiresAt } from "@/modules/shared/lib/bidding-timer.mts";
 import type {
   CreateRfqPayload,
   UpdateRfqPayload,
@@ -32,6 +36,79 @@ function vendorSubmittedQuoteFilter(vendorId: string): Prisma.QuotationWhereInpu
     vendorId,
     status: { in: [...SUBMITTED_QUOTATION_STATUSES] },
   };
+}
+
+/** Keep ACTIVE timer SQL expiry in sync with duration + RFQ deadline. */
+async function syncActiveTimerExpiresAt(
+  tx: Prisma.TransactionClient,
+  rfqId: string,
+  submissionDeadline?: Date | null,
+) {
+  const timer = await tx.biddingTimer.findUnique({ where: { rfqId } });
+  if (!timer || timer.status !== "ACTIVE") return;
+
+  let deadline = submissionDeadline;
+  if (deadline === undefined) {
+    const rfq = await tx.rfq.findUnique({
+      where: { id: rfqId },
+      select: { submissionDeadline: true },
+    });
+    deadline = rfq?.submissionDeadline ?? null;
+  }
+
+  const expiresAt = resolveStoredTimerExpiresAt({
+    startedAt: timer.startedAt,
+    durationValue: timer.durationValue,
+    durationUnit: timer.durationUnit,
+    submissionDeadline: deadline,
+  });
+  await tx.biddingTimer.update({
+    where: { rfqId },
+    data: { expiresAt },
+  });
+}
+
+async function upsertActiveBiddingTimer(
+  tx: Prisma.TransactionClient,
+  rfqId: string,
+  timer: { durationValue: number; durationUnit: "HOURS" | "DAYS" | "MINUTES" },
+  now: Date,
+  submissionDeadline?: Date | null,
+) {
+  let deadline = submissionDeadline;
+  if (deadline === undefined) {
+    const rfq = await tx.rfq.findUnique({
+      where: { id: rfqId },
+      select: { submissionDeadline: true },
+    });
+    deadline = rfq?.submissionDeadline ?? null;
+  }
+  const expiresAt = resolveStoredTimerExpiresAt({
+    startedAt: now,
+    durationValue: timer.durationValue,
+    durationUnit: timer.durationUnit,
+    submissionDeadline: deadline,
+  });
+  await tx.biddingTimer.upsert({
+    where: { rfqId },
+    create: {
+      rfqId,
+      startedAt: now,
+      durationValue: timer.durationValue,
+      durationUnit: timer.durationUnit,
+      status: "ACTIVE",
+      expiresAt,
+    },
+    update: {
+      startedAt: now,
+      durationValue: timer.durationValue,
+      durationUnit: timer.durationUnit,
+      status: "ACTIVE",
+      closedAt: null,
+      pausedAt: null,
+      expiresAt,
+    },
+  });
 }
 
 function buildVendorInvitationWhere(
@@ -342,6 +419,8 @@ export const rfqRepository = {
   },
 
   async create(payload: CreateRfqPayload) {
+    // Never trust client-supplied organizationId — ALS is authoritative.
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     const {
       lineItems,
       invitedVendorIds,
@@ -352,6 +431,7 @@ export const rfqRepository = {
       timerDurationValue,
       timerDurationUnit,
       requireTechnicalBid,
+      organizationId: _payloadOrgId,
       ...flatData
     } = payload;
 
@@ -363,6 +443,7 @@ export const rfqRepository = {
     return prisma.rfq.create({
       data: {
         ...flatData,
+        organizationId,
         requireTechnicalBid,
         createdById,
         lineItems: {
@@ -413,6 +494,7 @@ export const rfqRepository = {
                   durationValue: timerDurationValue,
                   durationUnit: timerDurationUnit ?? "DAYS",
                   status: "PAUSED",
+                  expiresAt: null,
                 },
               },
             }
@@ -441,7 +523,12 @@ export const rfqRepository = {
       timerDurationValue !== undefined ||
       timerDurationUnit !== undefined;
 
-    if (!hasNested) {
+    const deadlineChanged = Object.prototype.hasOwnProperty.call(
+      flatData,
+      "submissionDeadline",
+    );
+
+    if (!hasNested && !deadlineChanged) {
       return prisma.rfq.update({
         where: { id },
         data: flatData,
@@ -496,11 +583,10 @@ export const rfqRepository = {
               : {}),
           },
         });
-        for (const vendorId of invitedVendorIds) {
-          await tx.rfqVendor.upsert({
-            where: { rfqId_vendorId: { rfqId: id, vendorId } },
-            create: { rfqId: id, vendorId },
-            update: {},
+        if (invitedVendorIds.length) {
+          await tx.rfqVendor.createMany({
+            data: invitedVendorIds.map((vendorId) => ({ rfqId: id, vendorId })),
+            skipDuplicates: true,
           });
         }
       }
@@ -546,6 +632,12 @@ export const rfqRepository = {
           where: { rfqId: id },
         });
         if (existingTimer) {
+          const nextDuration = timerDurationValue ?? existingTimer.durationValue;
+          const nextUnit = timerDurationUnit ?? existingTimer.durationUnit;
+          const currentRfq = await tx.rfq.findUnique({
+            where: { id },
+            select: { submissionDeadline: true },
+          });
           await tx.biddingTimer.update({
             where: { rfqId: id },
             data: {
@@ -555,6 +647,15 @@ export const rfqRepository = {
               ...(timerDurationUnit !== undefined
                 ? { durationUnit: timerDurationUnit }
                 : {}),
+              expiresAt:
+                existingTimer.status === "ACTIVE"
+                  ? resolveStoredTimerExpiresAt({
+                      startedAt: existingTimer.startedAt,
+                      durationValue: nextDuration,
+                      durationUnit: nextUnit,
+                      submissionDeadline: currentRfq?.submissionDeadline,
+                    })
+                  : null,
             },
           });
         } else if (timerDurationValue !== undefined) {
@@ -565,9 +666,18 @@ export const rfqRepository = {
               durationValue: timerDurationValue,
               durationUnit: timerDurationUnit ?? "DAYS",
               status: "PAUSED",
+              expiresAt: null,
             },
           });
         }
+      }
+
+      if (
+        deadlineChanged ||
+        timerDurationValue !== undefined ||
+        timerDurationUnit !== undefined
+      ) {
+        await syncActiveTimerExpiresAt(tx, id);
       }
 
       return tx.rfq.findUniqueOrThrow({
@@ -591,24 +701,7 @@ export const rfqRepository = {
   ) {
     const now = new Date();
     return prisma.$transaction(async (tx) => {
-      await tx.biddingTimer.upsert({
-        where: { rfqId: id },
-        create: {
-          rfqId: id,
-          startedAt: now,
-          durationValue: timer.durationValue,
-          durationUnit: timer.durationUnit,
-          status: "ACTIVE",
-        },
-        update: {
-          startedAt: now,
-          durationValue: timer.durationValue,
-          durationUnit: timer.durationUnit,
-          status: "ACTIVE",
-          closedAt: null,
-          pausedAt: null,
-        },
-      });
+      await upsertActiveBiddingTimer(tx, id, timer, now);
       return tx.rfq.update({
         where: { id },
         data: { status: "OPEN", publishedAt: now },
@@ -624,28 +717,31 @@ export const rfqRepository = {
     const now = new Date();
     return prisma.$transaction(async (tx) => {
       if (timer) {
-        await tx.biddingTimer.upsert({
-          where: { rfqId: id },
-          create: {
-            rfqId: id,
-            startedAt: now,
-            durationValue: timer.durationValue,
-            durationUnit: timer.durationUnit,
-            status: "ACTIVE",
-          },
-          update: {
-            startedAt: now,
-            durationValue: timer.durationValue,
-            durationUnit: timer.durationUnit,
-            status: "ACTIVE",
-            closedAt: null,
-            pausedAt: null,
-          },
-        });
+        await upsertActiveBiddingTimer(tx, id, timer, now);
       } else {
+        const existing = await tx.biddingTimer.findUnique({
+          where: { rfqId: id },
+        });
+        const rfqRow = await tx.rfq.findUnique({
+          where: { id },
+          select: { submissionDeadline: true },
+        });
         await tx.biddingTimer.updateMany({
           where: { rfqId: id },
-          data: { status: "ACTIVE", startedAt: now },
+          data: {
+            status: "ACTIVE",
+            startedAt: now,
+            pausedAt: null,
+            closedAt: null,
+            expiresAt: existing
+              ? resolveStoredTimerExpiresAt({
+                  startedAt: now,
+                  durationValue: existing.durationValue,
+                  durationUnit: existing.durationUnit,
+                  submissionDeadline: rfqRow?.submissionDeadline,
+                })
+              : now,
+          },
         });
       }
       return tx.rfq.update({
@@ -666,22 +762,22 @@ export const rfqRepository = {
   ) {
     const now = new Date();
     return prisma.$transaction(async (tx) => {
-      await tx.biddingTimer.upsert({
-        where: { rfqId: id },
-        create: {
-          rfqId: id,
-          startedAt: now,
+      await upsertActiveBiddingTimer(
+        tx,
+        id,
+        {
           durationValue: data.durationValue,
           durationUnit: data.durationUnit,
-          status: "ACTIVE",
         },
-        update: {
-          startedAt: now,
-          durationValue: data.durationValue,
-          durationUnit: data.durationUnit,
-          status: "ACTIVE",
-          closedAt: null,
-          pausedAt: null,
+        now,
+        data.submissionDeadline,
+      );
+      // New bidding window → allow a fresh closing-soon reminder.
+      await tx.rfqVendor.updateMany({
+        where: { rfqId: id },
+        data: {
+          closingReminderSentAt: null,
+          closingReminderClaimedAt: null,
         },
       });
       return tx.rfq.update({
@@ -792,32 +888,66 @@ export const rfqRepository = {
   },
 
   async addVendorInvitation(rfqId: string, vendorId: string) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const rfq = await prisma.rfq.findFirst({
+      where: { id: rfqId, organizationId },
+      select: { id: true },
+    });
+    if (!rfq) throw new AppError("RFQ not found", 404);
+    const vendor = await prisma.vendor.findFirst({
+      where: { id: vendorId, organizationId },
+      select: { id: true },
+    });
+    if (!vendor) throw new AppError("Vendor not found or not active", 404);
     return prisma.rfqVendor.create({ data: { rfqId, vendorId } });
   },
 
   async vendorInvitationExists(rfqId: string, vendorId: string) {
-    return prisma.rfqVendor.findUnique({
-      where: { rfqId_vendorId: { rfqId, vendorId } },
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    return prisma.rfqVendor.findFirst({
+      where: {
+        rfqId,
+        vendorId,
+        rfq: { organizationId },
+      },
       select: { rfqId: true },
     });
   },
 
   async markInvitationViewed(rfqId: string, vendorId: string) {
-    return prisma.rfqVendor.update({
-      where: { rfqId_vendorId: { rfqId, vendorId } },
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const result = await prisma.rfqVendor.updateMany({
+      where: {
+        rfqId,
+        vendorId,
+        rfq: { organizationId },
+        firstViewedAt: null,
+      },
       data: { firstViewedAt: new Date() },
     });
+    return result.count;
   },
 
   async addAttachment(
     rfqId: string,
     data: AddRfqAttachmentDtoType & { uploadedById?: string },
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const rfq = await prisma.rfq.findFirst({
+      where: { id: rfqId, organizationId },
+      select: { id: true },
+    });
+    if (!rfq) {
+      throw new AppError("RFQ not found", 404);
+    }
     return prisma.rfqAttachment.create({ data: { rfqId, ...data } });
   },
 
-  async deleteAttachment(id: string) {
-    return prisma.rfqAttachment.delete({ where: { id } });
+  async deleteAttachment(id: string, rfqId: string) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    return prisma.rfqAttachment.deleteMany({
+      where: { id, rfqId, rfq: { organizationId } },
+    });
   },
 
   async replaceLineItems(
@@ -831,8 +961,17 @@ export const rfqRepository = {
       sortPosition?: number;
     }>,
   ) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
+    const rfq = await prisma.rfq.findFirst({
+      where: { id: rfqId, organizationId },
+      select: { id: true },
+    });
+    if (!rfq) throw new AppError("RFQ not found", 404);
+
     return prisma.$transaction([
-      prisma.rfqLineItem.deleteMany({ where: { rfqId } }),
+      prisma.rfqLineItem.deleteMany({
+        where: { rfqId, rfq: { organizationId } },
+      }),
       prisma.rfqLineItem.createMany({
         data: lineItems.map((li, idx) => ({
           rfqId,
@@ -849,10 +988,50 @@ export const rfqRepository = {
 
   async markInviteEmailsSent(rfqId: string, vendorIds: string[]) {
     if (!vendorIds.length) return;
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     await prisma.rfqVendor.updateMany({
-      where: { rfqId, vendorId: { in: vendorIds } },
+      where: {
+        rfqId,
+        vendorId: { in: vendorIds },
+        rfq: { organizationId },
+      },
       data: { inviteEmailSentAt: new Date() },
     });
+  },
+
+  /**
+   * Vendors invited to this RFQ that should receive invitation email.
+   * Always scoped to RfqVendor rows — never emails non-invited vendors.
+   */
+  async findRfqInviteEmailTargets(
+    rfqId: string,
+    vendorIds?: string[],
+    options?: { includeAlreadyEmailed?: boolean },
+  ) {
+    const includeAlreadyEmailed = options?.includeAlreadyEmailed === true;
+    const rows = await prisma.rfqVendor.findMany({
+      where: {
+        rfqId,
+        ...(vendorIds?.length ? { vendorId: { in: vendorIds } } : {}),
+        ...(includeAlreadyEmailed ? {} : { inviteEmailSentAt: null }),
+        vendor: { status: { in: ["ACTIVE", "PENDING"] } },
+      },
+      select: {
+        vendorId: true,
+        vendor: {
+          select: {
+            id: true,
+            tradingName: true,
+            primaryEmail: true,
+            secondaryEmail: true,
+            members: {
+              select: { user: { select: { email: true, name: true } } },
+            },
+          },
+        },
+      },
+    });
+    return rows.map((row) => row.vendor).filter(Boolean);
   },
 
   async findVendorInviteTargets(vendorIds: string[]) {
@@ -921,8 +1100,9 @@ export const rfqRepository = {
   },
 
   async closeTimer(rfqId: string) {
+    const organizationId = requireOrganizationId(getRequestOrganizationId());
     return prisma.biddingTimer.updateMany({
-      where: { rfqId },
+      where: { rfqId, rfq: { organizationId } },
       data: { status: "CLOSED", closedAt: new Date() },
     });
   },

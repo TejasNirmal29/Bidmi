@@ -9,6 +9,7 @@ const vendorBidsRoutes = [
     protected: true,
     role: Constants.Role.VENDOR,
     loginPath: VENDOR_LOGIN_PATH,
+    featureKey: "rfq",
   },
   {
     path: "/vendor/bids/:id",
@@ -16,6 +17,7 @@ const vendorBidsRoutes = [
     protected: true,
     role: Constants.Role.VENDOR,
     loginPath: VENDOR_LOGIN_PATH,
+    featureKey: "rfq",
   },
 ];
 

@@ -41,8 +41,8 @@ export type UpsertBudgetDtoType = z.infer<typeof UpsertBudgetDto>;
 export const BudgetTransactionListQueryDto = z.object({
   department: z.string().trim().max(100).optional(),
   year: z.coerce.number().int().min(2000).max(2100).optional(),
-  purchaseOrderId: z.string().cuid().optional(),
-  rfqId: z.string().cuid().optional(),
+  purchaseOrderId: z.uuid().optional(),
+  rfqId: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 export type BudgetTransactionListQueryDtoType = z.infer<

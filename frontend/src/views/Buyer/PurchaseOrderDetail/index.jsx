@@ -76,6 +76,9 @@ import {
   PO_PAYMENT_TERMS,
   resolvePoTerms,
 } from "@utils/buyer/poTerms";
+import TermsClausesEditor, {
+  TermsClausesDisplay,
+} from "@components/common/TermsClausesEditor";
 import {
   PO_SECTION_IDS,
   scrollToPoSection,
@@ -1001,13 +1004,37 @@ export default function BuyerPurchaseOrderDetail() {
                         </Flex>
                       </>
                     ) : (
-                      <Alert
-                        type="info"
-                        showIcon
-                        style={{ borderRadius: 10 }}
-                        message="No matching budget"
-                        description="No department budget matches this PO's department, category, and issue period."
-                      />
+                      <>
+                        <Alert
+                          type="warning"
+                          showIcon
+                          style={{ borderRadius: 10 }}
+                          message="No budgetary added"
+                          description="No department budget matches this PO. Available is treated as 0, so the impact is fully negative."
+                        />
+                        <Row gutter={[12, 12]}>
+                          <Col xs={12} md={8}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: "#f0f5ff", border: "1px solid #d6e4ff" }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>PO amount</Text>
+                              <Text strong style={{ fontSize: 15 }}>{formatCurrency(Number(impact.amount ?? 0), currency)}</Text>
+                            </div>
+                          </Col>
+                          <Col xs={12} md={8}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: "#fff2f0", border: "1px solid #ffccc7" }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>Available</Text>
+                              <Text strong style={{ fontSize: 15, color: "#cf1322" }}>{formatCurrency(0, currency)}</Text>
+                            </div>
+                          </Col>
+                          <Col xs={12} md={8}>
+                            <div style={{ padding: "10px 12px", borderRadius: 10, background: "#fff2f0", border: "1px solid #ffccc7" }}>
+                              <Text type="secondary" style={{ fontSize: 11, textTransform: "uppercase", display: "block", marginBottom: 2 }}>Impact</Text>
+                              <Text strong style={{ fontSize: 15, color: "#cf1322" }}>
+                                {formatCurrency(-Math.abs(Number(impact.amount ?? 0)), currency)}
+                              </Text>
+                            </div>
+                          </Col>
+                        </Row>
+                      </>
                     )}
                   </Flex>
                 );
@@ -1106,21 +1133,15 @@ export default function BuyerPurchaseOrderDetail() {
                         </span>
                       }
                     >
-                      <Input.TextArea
-                        rows={12}
-                        maxLength={12000}
-                        showCount
-                        style={{
-                          fontFamily: "inherit",
-                          fontSize: 14,
-                          lineHeight: 1.65,
-                        }}
-                        placeholder={DEFAULT_PO_TERMS}
+                      <TermsClausesEditor
+                        format="plain"
+                        template="po"
+                        showRestore={false}
                       />
                     </Form.Item>
                     <Button
                       type="link"
-                      style={{ paddingLeft: 0, marginTop: -8 }}
+                      style={{ paddingLeft: 0, marginTop: 8 }}
                       onClick={() =>
                         form.setFieldValue(
                           "termsAndConditions",
@@ -1128,7 +1149,7 @@ export default function BuyerPurchaseOrderDetail() {
                         )
                       }
                     >
-                      Restore default terms
+                      Restore organisation default terms
                     </Button>
                   </Col>
                 </Row>
@@ -1293,9 +1314,7 @@ export default function BuyerPurchaseOrderDetail() {
                 </Descriptions>
               </Card>
               <Card title="Terms of Purchase" style={{ borderRadius: 12 }}>
-                <div style={{ whiteSpace: "pre-wrap" }}>
-                  {po.termsAndConditions || "—"}
-                </div>
+                <TermsClausesDisplay value={po.termsAndConditions} />
                 {canAdminRfqActions && po.internalNotes ? (
                   <Descriptions
                     bordered

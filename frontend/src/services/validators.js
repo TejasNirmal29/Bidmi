@@ -53,6 +53,10 @@ function rfqForm(data = {}) {
   return { errors };
 }
 
+const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/i;
+const BANK_ACCOUNT_RE = /^[0-9]{9,18}$/;
+const SWIFT_RE = /^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$/i;
+
 function vendorForm(data = {}) {
   const errors = {};
   const name = normalize(data.name);
@@ -60,17 +64,26 @@ function vendorForm(data = {}) {
   const gst = normalize(data.gst);
   const pan = normalize(data.pan);
   const category = normalize(data.category);
+  const categories = Array.isArray(data.categories)
+    ? data.categories.map((item) => normalize(item)).filter(Boolean)
+    : category
+      ? [category]
+      : [];
   const contactPerson = normalize(data.contactPerson);
   const emailValue = normalize(data.email);
   const secondaryEmail = normalize(data.secondaryEmail);
   const phoneValue = normalize(data.phone);
   const address = normalize(data.address);
   const location = normalize(data.location);
+  const bankIfsc = normalize(data.bankIfscCode);
+  const bankAccount = normalize(data.bankAccountNumber)?.replace(/\s/g, "");
+  const bankSwift = normalize(data.bankSwiftCode);
 
-  if (!name) errors.name = "This field is required";
-  else if (name.length < 3) errors.name = "Must be at least 3 characters";
+  if (!name) errors.name = "Enter the Trading Name";
+  else if (name.length < 3)
+    errors.name = "Trading Name must be at least 3 characters";
 
-  if (!legalName) errors.legalName = "This field is required";
+  if (!legalName) errors.legalName = "Enter the Legal Name";
 
   if (!gst) errors.gst = "This field is required";
   else if (!GST_RE.test(gst)) errors.gst = "Enter a valid GST number";
@@ -78,7 +91,10 @@ function vendorForm(data = {}) {
   if (!pan) errors.pan = "This field is required";
   else if (!PAN_RE.test(pan)) errors.pan = "Enter a valid PAN";
 
-  if (!category) errors.category = "This field is required";
+  if (!categories.length) errors.categories = "Select at least one category";
+  else if (categories.length > 20) {
+    errors.categories = "Select at most 20 categories";
+  }
 
   if (!contactPerson) errors.contactPerson = "This field is required";
   if (!emailValue) errors.email = "This field is required";
@@ -99,6 +115,16 @@ function vendorForm(data = {}) {
 
   if (!address) errors.address = "This field is required";
   if (!location) errors.location = "This field is required";
+
+  if (bankIfsc && !IFSC_RE.test(bankIfsc)) {
+    errors.bankIfscCode = "Enter a valid IFSC (e.g. HDFC0001234)";
+  }
+  if (bankAccount && !BANK_ACCOUNT_RE.test(bankAccount)) {
+    errors.bankAccountNumber = "Account number should be 9–18 digits";
+  }
+  if (bankSwift && !SWIFT_RE.test(bankSwift)) {
+    errors.bankSwiftCode = "Enter a valid SWIFT / BIC code";
+  }
 
   const ratingError = numberRange(data.rating, 0, 5);
   if (ratingError) errors.rating = ratingError;

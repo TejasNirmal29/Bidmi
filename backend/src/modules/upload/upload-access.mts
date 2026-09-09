@@ -18,6 +18,7 @@ import { isVendorVisiblePoStatus } from "@/modules/purchase-order/completeness.m
 
 const RFQ_ACCESS_SELECT = {
   id: true,
+  organizationId: true,
   status: true,
   rfqType: true,
   vendorSelectionMode: true,
@@ -41,6 +42,15 @@ async function loadRfqForAccess(rfqId: string) {
   });
 }
 
+function assertSameOrg(
+  resourceOrgId: string | null | undefined,
+  actorOrgId: string | null | undefined,
+): void {
+  if (!resourceOrgId || !actorOrgId || resourceOrgId !== actorOrgId) {
+    throw new AppError("Forbidden: file access denied", 403);
+  }
+}
+
 function normalizeUploadUrl(raw: string): string {
   const trimmed = raw.trim();
   if (trimmed.startsWith("/uploads/")) return trimmed;
@@ -48,12 +58,26 @@ function normalizeUploadUrl(raw: string): string {
 }
 
 function uploaderPrefix(userId: string): string {
-  return `u-${userId.slice(0, 8)}-`;
+  return `u-${userId}-`;
 }
 
 export function isUploaderOwnedPath(fileUrl: string, userId: string): boolean {
   const fileName = path.basename(fileUrl);
   return fileName.startsWith(uploaderPrefix(userId));
+}
+
+/** Reject client-supplied file URLs that the actor did not upload. */
+export function assertUploaderOwnedFile(
+  fileUrl: string | null | undefined,
+  userId: string,
+): void {
+  if (!fileUrl) return;
+  if (!isUploaderOwnedPath(fileUrl, userId)) {
+    throw new AppError(
+      "Forbidden: fileUrl must reference a file you uploaded",
+      403,
+    );
+  }
 }
 
 /**
@@ -112,18 +136,16 @@ export async function assertUploadFileAccess(
   }
 
   if (user.actorType === "BUYER") {
-    const branding = await prisma.platformConfig.findUnique({
-      where: { id: 1 },
-      select: {
-        companyLogoUrl: true,
-        poLetterheadUrl: true,
-        poFooterImageUrl: true,
-      },
-    });
+    const { platformConfigRepository } = await import(
+      "@/modules/shared/repositories/platform-config.repository.mts"
+    );
+    const branding = await platformConfigRepository.getPoBranding(
+      user.organizationId,
+    );
     const brandingUrls = [
-      branding?.companyLogoUrl,
-      branding?.poLetterheadUrl,
-      branding?.poFooterImageUrl,
+      branding.companyLogoUrl,
+      branding.poLetterheadUrl,
+      branding.poFooterImageUrl,
     ]
       .filter((value): value is string => Boolean(value))
       .map((value) => normalizeUploadUrl(value));
@@ -140,7 +162,9 @@ export async function assertUploadFileAccess(
         where: { fileUrl: url },
         select: {
           documentType: true,
-          quotation: { select: { rfqId: true, vendorId: true } },
+          quotation: {
+            select: { rfqId: true, vendorId: true, organizationId: true },
+          },
         },
       }),
       prisma.vendorDocument.findFirst({
@@ -153,14 +177,21 @@ export async function assertUploadFileAccess(
           documentType: true,
           sendToVendor: true,
           purchaseOrder: {
-            select: { rfqId: true, vendorId: true, status: true },
+            select: {
+              rfqId: true,
+              vendorId: true,
+              status: true,
+              organizationId: true,
+            },
           },
         },
       }),
       prisma.negotiationMessage.findFirst({
         where: { attachmentUrl: url },
         select: {
-          negotiation: { select: { rfqId: true, vendorId: true } },
+          negotiation: {
+            select: { rfqId: true, vendorId: true, organizationId: true },
+          },
         },
       }),
     ]);
@@ -168,33 +199,49 @@ export async function assertUploadFileAccess(
   if (user.actorType === "BUYER") {
     if (rfqAttachment) {
       const rfq = await loadRfqForAccess(rfqAttachment.rfqId);
-      if (rfq) return;
+      if (rfq) {
+        assertSameOrg(rfq.organizationId, user.organizationId);
+        return;
+      }
     }
 
     if (quotationDoc?.quotation) {
+      assertSameOrg(
+        quotationDoc.quotation.organizationId,
+        user.organizationId,
+      );
       const rfq = await loadRfqForAccess(quotationDoc.quotation.rfqId);
       assertBuyerMayReadQuotationDoc(rfq, quotationDoc.documentType);
       return;
     }
 
     if (poDoc?.purchaseOrder) {
+      assertSameOrg(poDoc.purchaseOrder.organizationId, user.organizationId);
       if (!poDoc.purchaseOrder.rfqId) return;
       const rfq = await loadRfqForAccess(poDoc.purchaseOrder.rfqId);
-      if (rfq) return;
+      if (rfq) {
+        assertSameOrg(rfq.organizationId, user.organizationId);
+      }
       return;
     }
 
     if (negotiationMsg?.negotiation) {
-      const rfq = await loadRfqForAccess(negotiationMsg.negotiation.rfqId);
-      if (rfq) return;
+      assertSameOrg(
+        negotiationMsg.negotiation.organizationId,
+        user.organizationId,
+      );
+      return;
     }
 
     if (vendorDoc) {
       const vendor = await prisma.vendor.findUnique({
         where: { id: vendorDoc.vendorId },
-        select: { id: true },
+        select: { id: true, organizationId: true },
       });
-      if (vendor) return;
+      if (vendor) {
+        assertSameOrg(vendor.organizationId, user.organizationId);
+        return;
+      }
     }
 
     throw new AppError("Forbidden: file access denied", 403);
@@ -205,13 +252,24 @@ export async function assertUploadFileAccess(
 
     if (rfqAttachment) {
       const rfq = await loadRfqForAccess(rfqAttachment.rfqId);
-      if (rfq && vendorCanAccessRfq(rfq, user.vendorId)) return;
+      if (
+        rfq &&
+        vendorCanAccessRfq(rfq, user.vendorId, user.organizationId)
+      ) {
+        return;
+      }
     }
 
     // Own vendor files only — never competitor quotation/PO/negotiation attachments.
-    if (quotationDoc?.quotation?.vendorId === user.vendorId) return;
+    if (
+      quotationDoc?.quotation?.vendorId === user.vendorId &&
+      quotationDoc.quotation.organizationId === user.organizationId
+    ) {
+      return;
+    }
     if (
       poDoc?.purchaseOrder?.vendorId === user.vendorId &&
+      poDoc.purchaseOrder.organizationId === user.organizationId &&
       isVendorVisiblePoStatus(poDoc.purchaseOrder.status) &&
       isVendorVisiblePoDocument({
         documentType: poDoc.documentType,
@@ -220,7 +278,12 @@ export async function assertUploadFileAccess(
     ) {
       return;
     }
-    if (negotiationMsg?.negotiation?.vendorId === user.vendorId) return;
+    if (
+      negotiationMsg?.negotiation?.vendorId === user.vendorId &&
+      negotiationMsg.negotiation.organizationId === user.organizationId
+    ) {
+      return;
+    }
 
     throw new AppError("Forbidden: file access denied", 403);
   }
@@ -236,6 +299,9 @@ export function assertUploadEntityForUser(
   const vendorEntities = new Set(["quotation", "vendor", "negotiation"]);
 
   if (user.actorType === "BUYER") {
+    if (user.buyerPermission === "VIEWER") {
+      throw new AppError("You have view-only access", 403);
+    }
     if (!buyerEntities.has(entity)) {
       throw new AppError(
         `Buyers cannot upload to entity type "${entity}".`,

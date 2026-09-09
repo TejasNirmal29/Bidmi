@@ -9,6 +9,7 @@ const vendorPurchaseOrderRoutes = [
     protected: true,
     role: Constants.Role.VENDOR,
     loginPath: VENDOR_LOGIN_PATH,
+    featureKey: "purchaseOrders",
   },
   {
     path: "/vendor/purchase-orders/:id",
@@ -16,6 +17,7 @@ const vendorPurchaseOrderRoutes = [
     protected: true,
     role: Constants.Role.VENDOR,
     loginPath: VENDOR_LOGIN_PATH,
+    featureKey: "purchaseOrders",
   },
 ];
 

@@ -8,6 +8,8 @@ const buyerVendorRoutes = [
     component: lazy(() => import("@views/Buyer/CreateVendor")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "vendorPortal",
+    permissions: ["PROCUREMENT_ADMIN", "PROCUREMENT_STAFF"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -15,6 +17,8 @@ const buyerVendorRoutes = [
     component: lazy(() => import("@views/Buyer/CreateVendor")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "vendorPortal",
+    permissions: ["PROCUREMENT_ADMIN", "PROCUREMENT_STAFF"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -22,6 +26,7 @@ const buyerVendorRoutes = [
     component: lazy(() => import("@views/Buyer/VendorDetail")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "vendorPortal",
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -29,6 +34,7 @@ const buyerVendorRoutes = [
     component: lazy(() => import("@views/Buyer/Vendors")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "vendorPortal",
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

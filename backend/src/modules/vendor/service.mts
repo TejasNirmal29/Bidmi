@@ -3,16 +3,19 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import { authRepository } from "@/modules/auth/repository.mts";
 import PasswordService from "@/lib/brcypt.mts";
-import MailService from "@/utils/mailer.mts";
-import JWTService from "@/lib/jwt.mts";
+import { issueVendorInviteEmail } from "@/modules/auth/password-reset.mts";
 import { assertBuyer, assertVendor, assertBuyerCanWrite, assertAdmin } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { AUDIT } from "@/constants/main.mts";
 import AuditService from "@/utils/audit.service.mts";
+import { assertCanAddVendor, withOrgQuotaLock } from "@/lib/planLimits.mts";
+import { requireOrganizationId } from "@/lib/orgGuard.mts";
+import { prismaUnscoped } from "@/lib/prisma.mts";
 import {
   CreateVendorDto,
+  normalizeVendorCategories,
   type CreateVendorDtoType,
   type UpdateVendorProfileDtoType,
   type VendorInvitationsQueryDtoType,
@@ -37,11 +40,17 @@ type VendorListRow = Awaited<
 function mapVendorRow(row: VendorListRow) {
   const hasLogin = (row._count?.members ?? 0) > 0;
   const inviteStatus =
-    row.status === "ACTIVE"
-      ? "Active"
-      : hasLogin
-        ? "Invited"
-        : "Pending Invite";
+    row.status === "INACTIVE"
+      ? "Inactive"
+      : row.status === "BLACKLISTED"
+        ? "Blacklisted"
+        : row.status === "ACTIVE"
+          ? "Active"
+          : hasLogin
+            ? "Invited"
+            : "Pending Invite";
+  const categories = normalizeVendorCategories(row.supplyCategories ?? []);
+  const primary = categories[0] ?? "";
 
   return {
     id: row.id,
@@ -49,8 +58,9 @@ function mapVendorRow(row: VendorListRow) {
     name: row.tradingName,
     tradingName: row.tradingName,
     legalName: row.legalName,
-    category: row.supplyCategory,
-    supplyCategory: row.supplyCategory,
+    category: primary,
+    categories,
+    supplyCategories: categories,
     contactPerson: row.primaryContactName,
     primaryContactName: row.primaryContactName,
     email: row.primaryEmail,
@@ -65,6 +75,11 @@ function mapVendorRow(row: VendorListRow) {
     addressLine1: row.addressLine1,
     bank: row.bankName,
     bankName: row.bankName,
+    bankAccountHolder: row.bankAccountHolder ?? null,
+    bankAccountNumberMasked: maskBankAccount(row.bankAccountNumber),
+    bankIfscCode: row.bankIfscCode ?? null,
+    bankBranchName: row.bankBranchName ?? null,
+    bankSwiftCode: row.bankSwiftCode ?? null,
     gst: row.gstNumber,
     pan: row.panNumber,
     rating: row.rating ? Number(row.rating) : null,
@@ -79,7 +94,8 @@ function mapVendorRow(row: VendorListRow) {
     status: row.status,
     inviteStatus,
     hasLogin,
-    canSendInvite: row.status !== "ACTIVE",
+    canSendInvite: row.status === "PENDING",
+    canReactivate: row.status === "INACTIVE",
   };
 }
 
@@ -100,8 +116,8 @@ function serializeVendorProfile(
     bannerUrl: row.bannerUrl,
     description: row.description,
     businessType: row.businessType,
-    supplyCategory: row.supplyCategory,
-    industry: row.supplyCategory,
+    supplyCategories: row.supplyCategories ?? [],
+    industry: row.supplyCategories?.[0] ?? null,
     establishedYear: row.establishedYear,
     employeeCount: row.employeeCount,
     annualTurnoverBand: row.annualTurnoverBand,
@@ -120,7 +136,6 @@ function serializeVendorProfile(
     country: row.country,
     bankAccountHolder: row.bankAccountHolder,
     bankName: row.bankName,
-    bankAccountNumber: row.bankAccountNumber,
     bankAccountNumberMasked: maskBankAccount(row.bankAccountNumber),
     bankIfscCode: row.bankIfscCode,
     bankBranchName: row.bankBranchName,
@@ -143,31 +158,34 @@ function serializeVendorProfile(
   };
 }
 
-async function sendVendorInviteEmail(user: {
-  id: string;
-  email: string;
-  name: string;
+async function sendVendorInviteEmail(input: {
+  user: { id: string; email: string; name: string };
+  vendor: {
+    tradingName: string;
+    vendorCode: string;
+    organizationId: string;
+  };
+  invitedByName?: string;
 }) {
-  const token = JWTService.signPasswordResetToken({
-    userId: user.id,
-    email: user.email,
-    actorType: "VENDOR",
+  const org = await prismaUnscoped.organization.findUnique({
+    where: { id: input.vendor.organizationId },
+    select: { name: true, slug: true },
   });
-  const frontendUrl = (
-    process.env.FRONTEND_URL ?? "http://localhost:5173"
-  ).replace(/\/$/, "");
-  const resetUrl = `${frontendUrl}/auth/reset-password?token=${encodeURIComponent(token)}`;
+  if (!org) throw new AppError("Organization not found", 404);
 
-  await MailService.sendPasswordResetEmail({
-    to: user.email,
-    name: user.name,
-    resetUrl,
-    expiresInMinutes: Math.floor(JWTService.resetTokenExpirySeconds / 60),
+  await issueVendorInviteEmail({
+    user: input.user,
+    organizationName: org.name,
+    organizationSlug: org.slug,
+    vendorTradingName: input.vendor.tradingName,
+    vendorCode: input.vendor.vendorCode,
+    invitedByName: input.invitedByName,
   });
 }
 
 async function assertVendorIdentifiersAvailable(
   dto: Pick<CreateVendorDtoType, "email" | "secondaryEmail" | "gst" | "pan">,
+  organizationId: string,
   excludeVendorId?: string,
 ) {
   const emails = [dto.email, dto.secondaryEmail].filter(
@@ -179,19 +197,24 @@ async function assertVendorIdentifiersAvailable(
       excludeVendorId,
     );
     if (existingVendor) {
-      throw new AppError("A vendor with this email already exists", 409);
-    }
-    const existingUser = await authRepository.findVendorByEmail(email);
-    if (existingUser) {
-      throw new AppError("A vendor user with this email already exists", 409);
-    }
-    const buyerWithEmail = await authRepository.findBuyerByEmail(email);
-    if (buyerWithEmail) {
       throw new AppError(
-        "This email is already used by a buyer account. Use a different vendor contact email.",
-        400,
+        "A vendor with this email already exists in this organization",
+        409,
       );
     }
+    // Scope to this org — the same email may be a vendor in another tenant.
+    const existingUser = await authRepository.findVendorByEmail(
+      email,
+      organizationId,
+    );
+    if (existingUser) {
+      throw new AppError(
+        "A vendor portal login already uses this email in this organization. Pick another contact email, or open the existing vendor and resend invite.",
+        409,
+      );
+    }
+    // Buyer emails are allowed as vendor *contact* emails. Portal invite still
+    // cannot create a second User with the same (organizationId, email).
   }
 
   if (dto.gst) {
@@ -222,14 +245,25 @@ function bulkFailureReason(err: unknown): string {
   return "Unable to create vendor";
 }
 
-async function assertValidVendorCategory(category: string) {
+async function assertValidVendorCategories(categories: string[]) {
   const lists = await platformConfigRepository.getRfqLists();
-  const match = lists.rfqCategories.some(
-    (item) => item.toLowerCase() === category.trim().toLowerCase(),
+  const byLower = new Map(
+    lists.rfqCategories.map((item) => [item.toLowerCase().trim(), item]),
   );
-  if (!match) {
-    throw new AppError("Choose a valid category", 400);
+  const resolved: string[] = [];
+  for (const category of categories) {
+    const canonical = byLower.get(category.trim().toLowerCase());
+    if (!canonical) {
+      throw new AppError(`Choose a valid category: ${category}`, 400);
+    }
+    if (!resolved.some((item) => item.toLowerCase() === canonical.toLowerCase())) {
+      resolved.push(canonical);
+    }
   }
+  if (!resolved.length) {
+    throw new AppError("Select at least one supply category", 400);
+  }
+  return resolved;
 }
 
 class VendorService {
@@ -288,8 +322,10 @@ class VendorService {
         );
       }
       if (normalizedSecondary) {
+        const organizationId = requireOrganizationId(actor.organizationId);
         await assertVendorIdentifiersAvailable(
           { email: normalizedSecondary, gst: "", pan: "" },
+          organizationId,
           vendorId,
         );
       }
@@ -320,10 +356,18 @@ class VendorService {
   async create(dto: CreateVendorDtoType, actor: JWTPayload, ip?: string) {
     assertBuyer(actor);
     assertBuyerCanWrite(actor);
-    await assertVendorIdentifiersAvailable(dto);
-    await assertValidVendorCategory(dto.category);
+    const organizationId = requireOrganizationId(actor.organizationId);
+    await assertVendorIdentifiersAvailable(dto, organizationId);
+    const categories = await assertValidVendorCategories(
+      dto.categories?.length ? dto.categories : [dto.category],
+    );
+    dto.category = categories[0];
+    dto.categories = categories;
 
-    const vendor = await vendorRepository.create(dto);
+    const vendor = await withOrgQuotaLock(organizationId, "vendors", async () => {
+      await assertCanAddVendor(organizationId);
+      return vendorRepository.create(dto, organizationId);
+    });
     void AuditService.log({
       action: AUDIT.VENDOR_CREATED,
       entityType: "Vendor",
@@ -352,8 +396,16 @@ class VendorService {
       throw new AppError("Inactive vendors cannot be edited", 400);
     }
 
-    await assertVendorIdentifiersAvailable(dto, id);
-    await assertValidVendorCategory(dto.category);
+    await assertVendorIdentifiersAvailable(
+      dto,
+      requireOrganizationId(actor.organizationId),
+      id,
+    );
+    const categories = await assertValidVendorCategories(
+      dto.categories?.length ? dto.categories : [dto.category],
+    );
+    dto.category = categories[0];
+    dto.categories = categories;
 
     const vendor = await vendorRepository.updateDirectory(id, dto);
     if (!vendor) throw new AppError("Vendor not found", 404);
@@ -449,17 +501,38 @@ class VendorService {
     if (vendor.status === "ACTIVE") {
       throw new AppError("Vendor is already active", 400);
     }
+    if (vendor.status === "BLACKLISTED") {
+      throw new AppError("Blacklisted vendors cannot be invited to the portal", 400);
+    }
+    if (vendor.status === "INACTIVE") {
+      throw new AppError(
+        "Reactivate this vendor first, then send a login invite",
+        400,
+      );
+    }
+    if (vendor.status !== "PENDING") {
+      throw new AppError("Only pending vendors can receive a login invite", 400);
+    }
 
     const hasMember = await vendorRepository.hasMember(vendorId);
     if (hasMember) {
       const existingUser = await authRepository.findVendorByEmail(
         vendor.primaryEmail,
+        requireOrganizationId(actor.organizationId),
       );
       if (!existingUser) {
         throw new AppError("Vendor login account not found", 404);
       }
 
-      await sendVendorInviteEmail(existingUser);
+      await sendVendorInviteEmail({
+        user: existingUser,
+        vendor: {
+          tradingName: vendor.tradingName,
+          vendorCode: vendor.vendorCode,
+          organizationId: vendor.organizationId,
+        },
+        invitedByName: actor.name,
+      });
       void AuditService.log({
         action: AUDIT.VENDOR_INVITED,
         entityType: "Vendor",
@@ -467,6 +540,7 @@ class VendorService {
         performedByUserId: actor.sub,
         vendorId,
         description: `Login invite resent to ${vendor.primaryEmail}`,
+        ipAddress: ip,
       });
 
       const updated = await vendorRepository.findById(vendorId);
@@ -474,19 +548,25 @@ class VendorService {
       return mapVendorRow(updated);
     }
 
+    const organizationId = requireOrganizationId(actor.organizationId);
     const existingUser = await authRepository.findVendorByEmail(
       vendor.primaryEmail,
+      organizationId,
     );
     if (existingUser) {
-      throw new AppError("A user with this email already exists", 409);
+      throw new AppError(
+        "A vendor portal login already uses this email in this organization. Open that vendor to resend invite, or change this vendor’s contact email.",
+        409,
+      );
     }
 
     const buyerWithEmail = await authRepository.findBuyerByEmail(
       vendor.primaryEmail,
+      organizationId,
     );
     if (buyerWithEmail) {
       throw new AppError(
-        "This email is already used by a buyer account. Use a different vendor contact email for portal login.",
+        "This email belongs to a buyer account, so it cannot be used for vendor portal login. Change the vendor contact email, then send the invite.",
         400,
       );
     }
@@ -503,7 +583,15 @@ class VendorService {
       isAdmin: true,
     });
 
-    await sendVendorInviteEmail(user);
+    await sendVendorInviteEmail({
+      user,
+      vendor: {
+        tradingName: vendor.tradingName,
+        vendorCode: vendor.vendorCode,
+        organizationId: vendor.organizationId,
+      },
+      invitedByName: actor.name,
+    });
     void AuditService.log({
       action: AUDIT.VENDOR_INVITED,
       entityType: "Vendor",
@@ -511,6 +599,7 @@ class VendorService {
       performedByUserId: actor.sub,
       vendorId,
       description: `Login invite sent to ${vendor.primaryEmail}`,
+      ipAddress: ip,
     });
 
     const updated = await vendorRepository.findById(vendorId);
@@ -546,6 +635,40 @@ class VendorService {
       performedByUserId: actor.sub,
       vendorId,
       description: `Vendor deactivated: ${vendor.tradingName}`,
+      ipAddress: ip,
+    });
+
+    return mapVendorRow(updated);
+  }
+
+  async reactivate(vendorId: string, actor: JWTPayload, ip?: string) {
+    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
+    assertAdmin(actor);
+
+    const vendor = await vendorRepository.findById(vendorId);
+    if (!vendor) throw new AppError("Vendor not found", 404);
+    if (vendor.status !== "INACTIVE") {
+      throw new AppError("Only inactive vendors can be reactivated", 400);
+    }
+
+    const { vendor: updated, memberUserIds } =
+      await vendorRepository.reactivate(vendorId);
+
+    const { invalidateTokenVersionCache } = await import(
+      "@/lib/auth-token.mts"
+    );
+    for (const userId of memberUserIds) {
+      invalidateTokenVersionCache(userId);
+    }
+
+    void AuditService.log({
+      action: AUDIT.VENDOR_ACTIVATED,
+      entityType: "Vendor",
+      entityId: vendorId,
+      performedByUserId: actor.sub,
+      vendorId,
+      description: `Vendor reactivated: ${vendor.tradingName}`,
       ipAddress: ip,
     });
 

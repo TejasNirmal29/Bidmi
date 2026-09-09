@@ -1,4 +1,4 @@
-import React, { memo, useState, useCallback } from "react";
+import React, { memo, useState, useCallback, useMemo } from "react";
 import {
   Layout,
   Flex,
@@ -26,6 +26,7 @@ import {
   getSelectedNavKey,
   getSettingsPathForUser,
   filterBuyerNavItems,
+  filterVendorNavItems,
 } from "@utils/auth/roles";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
@@ -34,7 +35,6 @@ const { Header } = Layout;
 const { Text, Title } = Typography;
 const { useBreakpoint } = Grid;
 
-// Your specific color palette
 const BRAND = "#701a40";
 const GOLD = "#f5b041";
 
@@ -49,15 +49,15 @@ const AppHeader = () => {
 
   const isMobile = !screens.md;
 
-  const navRole =
-    getNavRoleFromUser(storeUser) ??
-    (location.pathname.startsWith("/buyer") ? "buyer" : "vendor");
+  const navRole = getNavRoleFromUser(storeUser);
   const user = navRole === "buyer" && !skipBuyerQuery ? buyerUser : storeUser;
   const config = NAV_CONFIG[navRole];
-  const visibleItems =
-    navRole === "buyer"
-      ? filterBuyerNavItems(config?.items ?? [], user)
-      : config?.items ?? [];
+  const visibleItems = useMemo(() => {
+    if (navRole === "buyer") return filterBuyerNavItems(config?.items ?? [], user);
+    if (navRole === "vendor") return filterVendorNavItems(config?.items ?? [], user);
+    if (navRole === "platform") return config?.items ?? [];
+    return config?.items ?? [];
+  }, [navRole, config, user]);
   const navItems = [
     { path: config?.homePath || "/" },
     ...visibleItems,
@@ -65,6 +65,10 @@ const AppHeader = () => {
   const selectedKey = getSelectedNavKey(location.pathname, navItems);
   const displayRole = config?.label ?? "Portal";
   const displayName = user?.name ?? "User";
+  const companyDisplayName =
+    user?.organizationName ||
+    user?.companyName ||
+    null;
   const onPortalRoute =
     location.pathname.startsWith("/buyer") ||
     location.pathname.startsWith("/vendor");
@@ -83,13 +87,17 @@ const AppHeader = () => {
 
   const userDropdown = {
     items: [
-      {
-        key: "settings",
-        icon: <SettingOutlined />,
-        label: "Settings",
-        onClick: () => navigate(getSettingsPathForUser(user)),
-      },
-      { type: "divider" },
+      ...(navRole === "buyer" || navRole === "vendor" || navRole === "platform"
+        ? [
+            {
+              key: "settings",
+              icon: <SettingOutlined />,
+              label: "Settings",
+              onClick: () => navigate(getSettingsPathForUser(user)),
+            },
+            { type: "divider" },
+          ]
+        : []),
       {
         key: "logout",
         icon: <LogoutOutlined />,
@@ -122,18 +130,22 @@ const AppHeader = () => {
           />
         </Flex>
 
-        {/* Right Section */}
         <Flex align="center" gap={isMobile ? 10 : 16}>
-          <NotificationBell enabled={notificationsEnabled} iconColor={BRAND} />
+          {notificationsEnabled && (
+            <NotificationBell enabled={notificationsEnabled} iconColor={BRAND} />
+          )}
           {screens.md && (
             <Flex vertical align="flex-end" style={{ marginRight: 8 }}>
-              <Text
-                style={{
-                  color: BRAND,
-                }}
-              >
-                {displayName}
-              </Text>
+              <Text style={{ color: BRAND, lineHeight: 1.2 }}>{displayName}</Text>
+              {companyDisplayName ? (
+                <Text
+                  type="secondary"
+                  style={{ fontSize: 12, lineHeight: 1.2, maxWidth: 220 }}
+                  ellipsis
+                >
+                  {companyDisplayName}
+                </Text>
+              ) : null}
             </Flex>
           )}
 
@@ -147,6 +159,7 @@ const AppHeader = () => {
                 cursor: "pointer",
                 border: `2px solid ${BRAND}`,
               }}
+              icon={!displayName ? <UserOutlined /> : undefined}
             >
               {(displayName[0] ?? "U").toUpperCase()}
             </Avatar>
@@ -166,7 +179,6 @@ const AppHeader = () => {
         </Flex>
       </Header>
 
-      {/* Mobile Drawer */}
       <Drawer
         open={mobileOpen}
         onClose={() => setMobileOpen(false)}
@@ -192,7 +204,7 @@ const AppHeader = () => {
             {displayName}
           </Title>
           <Text type="secondary">
-            {displayRole}
+            {companyDisplayName || displayRole}
           </Text>
         </div>
 
@@ -208,7 +220,7 @@ const AppHeader = () => {
             {
               key: config?.homePath || "/",
               icon: <HomeOutlined />,
-              label: "Dashboard",
+              label: "Home",
             },
             ...(visibleItems.map((item) => ({
               key: item.path,
@@ -237,7 +249,6 @@ const AppHeader = () => {
         </div>
       </Drawer>
 
-      {/* Top Spacer */}
       <div style={{ height: "var(--header-height)" }} aria-hidden="true" />
     </>
   );

@@ -62,7 +62,12 @@ export function registerSocketEventBridge(socket, store, handlers = {}) {
 
   const onNotificationNew = (payload) => {
     handlers.onNotificationNew?.(payload);
-    dispatch(baseApi.util.invalidateTags(NOTIFICATION_TAGS));
+    dispatch(
+      baseApi.util.invalidateTags([
+        ...NOTIFICATION_TAGS,
+        { type: "VendorInvitations", id: "LIST" },
+      ]),
+    );
   };
 
   const onNotificationUpdated = (payload) => {

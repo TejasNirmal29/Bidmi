@@ -1,21 +1,20 @@
 import { z } from "zod";
 
-const cuidField = (label: string) =>
-  z.string().min(1, `${label} is required`).max(64);
+const uuidField = (label: string) => z.uuid(`Invalid ${label} format`);
 
-export const IdParamDto = z.object({ id: cuidField("id") });
-export const RfqIdParamDto = z.object({ rfqId: cuidField("rfqId") });
+export const IdParamDto = z.object({ id: uuidField("id") });
+export const RfqIdParamDto = z.object({ rfqId: uuidField("rfqId") });
 export const RfqAndIdParamDto = z.object({
-  rfqId: cuidField("rfqId"),
-  id: cuidField("id"),
+  rfqId: uuidField("rfqId"),
+  id: uuidField("id"),
 });
 export const RfqAndDocIdParamDto = z.object({
-  rfqId: cuidField("rfqId"),
-  docId: cuidField("docId"),
+  rfqId: uuidField("rfqId"),
+  docId: uuidField("docId"),
 });
 export const RfqAndVendorParamDto = z.object({
-  rfqId: cuidField("rfqId"),
-  vendorId: cuidField("vendorId"),
+  rfqId: uuidField("rfqId"),
+  vendorId: uuidField("vendorId"),
 });
 
 export type IdParamDtoType = z.infer<typeof IdParamDto>;

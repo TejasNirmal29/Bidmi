@@ -28,7 +28,9 @@ export async function getAllVendors(search = "") {
     id: v.id,
     tradingName: v.name,
     vendorCode: v.code,
-    supplyCategory: v.category,
+    category: v.category,
+    categories: v.categories ?? (v.category ? [v.category] : []),
+    supplyCategories: v.categories ?? (v.category ? [v.category] : []),
   }));
 }
 
@@ -42,7 +44,9 @@ export async function getVendorsByCategory(category) {
     id: v.id,
     tradingName: v.name,
     vendorCode: v.code,
-    supplyCategory: v.category,
+    category: v.category,
+    categories: v.categories ?? (v.category ? [v.category] : []),
+    supplyCategories: v.categories ?? (v.category ? [v.category] : []),
   }));
 }
 

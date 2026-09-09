@@ -8,6 +8,8 @@ const buyerAuditRoutes = [
     component: lazy(() => import("@views/Buyer/AuditLogs")),
     protected: true,
     role: Constants.Role.BUYER,
+    featureKey: "auditLogs",
+    permissions: ["PROCUREMENT_ADMIN"],
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

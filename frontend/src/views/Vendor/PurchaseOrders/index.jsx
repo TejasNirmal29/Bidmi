@@ -17,15 +17,12 @@ export default function VendorPurchaseOrders() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
-  const { data, isLoading } = useListVendorPurchaseOrdersQuery(undefined, {
-    skip: skipQuery,
-  });
+  const { data, isLoading, isFetching } = useListVendorPurchaseOrdersQuery(
+    { page, limit },
+    { skip: skipQuery },
+  );
 
-  const rows = Array.isArray(data) ? data : data?.data ?? [];
-  const pagedRows = useMemo(() => {
-    const start = (page - 1) * limit;
-    return rows.slice(start, start + limit);
-  }, [rows, page, limit]);
+  const rows = data?.data ?? [];
 
   const columns = useMemo(
     () => [
@@ -93,12 +90,12 @@ export default function VendorPurchaseOrders() {
           <DataTable
             rowKey="id"
             columns={columns}
-            dataSource={pagedRows}
-            loading={isLoading}
+            dataSource={rows}
+            loading={isLoading || isFetching}
             meta={{
-              page,
-              limit,
-              total: rows.length,
+              page: data?.page ?? page,
+              limit: data?.limit ?? limit,
+              total: data?.total ?? 0,
             }}
             onChange={(nextPage, nextLimit) => {
               setPage(nextPage);

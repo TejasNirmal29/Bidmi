@@ -1,5 +1,6 @@
 import type { Socket } from "socket.io";
 import { z } from "zod";
+import { runWithOrganization } from "@/lib/orgAls.mts";
 import { realtimeLogger } from "@/lib/realtime-logger.mts";
 import { negotiationRepository } from "@/modules/negotiation/repository.mts";
 import { negotiationRoom } from "@/modules/realtime/lib/rooms.mts";
@@ -35,15 +36,27 @@ async function assertNegotiationAccess(
   rfqId: string,
   negotiationId: string,
 ): Promise<boolean> {
-  const negotiation = await negotiationRepository.findById(negotiationId);
-  if (!negotiation || negotiation.rfqId !== rfqId) return false;
-
   const user = socket.data.user;
-  if (user.actorType === "BUYER") return true;
-  if (user.actorType === "VENDOR") {
-    return user.vendorId === negotiation.vendorId;
-  }
-  return false;
+  return runWithOrganization(user.organizationId ?? null, async () => {
+    const negotiation = await negotiationRepository.findById(negotiationId);
+    if (!negotiation || negotiation.rfqId !== rfqId) return false;
+
+    if (
+      !user.organizationId ||
+      !negotiation.organizationId ||
+      negotiation.organizationId !== user.organizationId
+    ) {
+      return false;
+    }
+
+    if (user.actorType === "BUYER") {
+      return true;
+    }
+    if (user.actorType === "VENDOR") {
+      return user.vendorId === negotiation.vendorId;
+    }
+    return false;
+  });
 }
 
 export function registerNegotiationHandlers(socket: RealtimeSocket): void {

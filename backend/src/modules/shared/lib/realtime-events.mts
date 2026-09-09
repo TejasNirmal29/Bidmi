@@ -15,9 +15,10 @@ export function rfqRealtimeFire(
     | typeof SOCKET_EVENTS.RFQ_CANCELLED
     | typeof SOCKET_EVENTS.RFQ_DELETED,
   payload: RfqEventPayload,
+  options?: { vendorIds?: string[] },
 ): void {
   if (!socketEmitterService.isReady()) return;
-  socketEmitterService.emitRfqEvent(event, payload);
+  socketEmitterService.emitRfqEvent(event, payload, options);
 }
 
 export function clarificationRealtimeFire(

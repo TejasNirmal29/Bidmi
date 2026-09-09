@@ -8,6 +8,7 @@ const buyerTeamRoutes = [
     component: lazy(() => import("@views/Buyer/TeamForm")),
     protected: true,
     role: Constants.Role.BUYER,
+    permissions: ["PROCUREMENT_ADMIN"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -15,6 +16,7 @@ const buyerTeamRoutes = [
     component: lazy(() => import("@views/Buyer/TeamForm")),
     protected: true,
     role: Constants.Role.BUYER,
+    permissions: ["PROCUREMENT_ADMIN"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -22,6 +24,7 @@ const buyerTeamRoutes = [
     component: lazy(() => import("@views/Buyer/TeamDetail")),
     protected: true,
     role: Constants.Role.BUYER,
+    permissions: ["PROCUREMENT_ADMIN"],
     loginPath: BUYER_LOGIN_PATH,
   },
   {
@@ -29,6 +32,7 @@ const buyerTeamRoutes = [
     component: lazy(() => import("@views/Buyer/TeamManagement")),
     protected: true,
     role: Constants.Role.BUYER,
+    permissions: ["PROCUREMENT_ADMIN"],
     loginPath: BUYER_LOGIN_PATH,
   },
 ];

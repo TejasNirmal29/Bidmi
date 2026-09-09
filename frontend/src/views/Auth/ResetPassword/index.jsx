@@ -11,6 +11,7 @@ import { useNotifier } from "@components/NotificationProvider";
 import Services from "@services";
 import Helpers from "@helpers/common";
 import { BRAND, BUYER_LOGIN_PATH } from "@constants/buyer";
+import { VENDOR_LOGIN_PATH } from "@constants/vendor";
 
 const { Text } = Typography;
 
@@ -20,6 +21,9 @@ export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const tokenFromUrl = searchParams.get("token") || "";
+  const portal = (searchParams.get("portal") ?? "").toLowerCase();
+  const orgSlug = (searchParams.get("org") ?? "").trim().toLowerCase();
+  const isInvite = searchParams.get("invite") === "1";
 
   const onFinish = async (values) => {
     if (!tokenFromUrl) {
@@ -39,14 +43,30 @@ export default function ResetPassword() {
 
       await Services.resetPassword(payload);
       notify("success", {
-        message: "Password reset successful",
-        description: "You can now sign in with your new password.",
+        message: isInvite
+          ? "Password set successfully"
+          : "Password reset successful",
+        description: isInvite
+          ? "Sign in to the vendor portal with your email and new password."
+          : "You can now sign in with your new password.",
       });
-      navigate(BUYER_LOGIN_PATH);
+      const loginPath =
+        portal === "vendor"
+          ? orgSlug
+            ? `${VENDOR_LOGIN_PATH}/${orgSlug}`
+            : VENDOR_LOGIN_PATH
+          : portal === "platform"
+            ? "/auth/platform"
+            : BUYER_LOGIN_PATH;
+      navigate(loginPath);
     } catch (err) {
       notify("error", {
-        message: "Reset failed",
-        description: Helpers.errorHandler(err),
+        message: isInvite ? "Could not set password" : "Reset failed",
+        description: Helpers.errorHandler(err).includes("already used")
+          ? isInvite
+            ? "This link was already used or expired. Ask your buyer to resend the invite."
+            : "This link was already used or expired. Request a new password reset email."
+          : Helpers.errorHandler(err),
       });
     } finally {
       setLoading(false);
@@ -55,11 +75,13 @@ export default function ResetPassword() {
 
   return (
     <AuthPageShell
-      title="Reset Password"
-      subtitle="Open the link from your email and choose a new strong password."
-      titleLevel={4}
-      maxWidth={420}
-      bodyPadding="30px 28px"
+      title={isInvite ? "Set your password" : "Reset password"}
+      subtitle={
+        isInvite
+          ? "Create a password to activate your Bidmi vendor account"
+          : "Choose a new strong password for your account"
+      }
+      maxWidth={360}
       footer={false}
     >
       {!!tokenFromUrl && (
@@ -71,7 +93,9 @@ export default function ResetPassword() {
             marginBottom: 16,
           }}
         >
-          Reset token detected from link
+          {isInvite
+            ? "Invite link verified — set your password below"
+            : "Reset token detected from link"}
         </Text>
       )}
       {!tokenFromUrl && (
@@ -83,22 +107,22 @@ export default function ResetPassword() {
             marginBottom: 16,
           }}
         >
-          Missing token in URL. Please use the reset link from your email.
+          Missing token in URL. Please use the link from your email.
         </Text>
       )}
 
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
         <Form.Item
           name="password"
-          label="New Password"
+          label={isInvite ? "Password" : "New Password"}
           rules={[
-            { required: true, message: "New password is required" },
+            { required: true, message: "Password is required" },
             { min: 8, message: "Minimum 8 characters" },
           ]}
         >
           <Input.Password
             size="large"
-            placeholder="New password"
+            placeholder={isInvite ? "Create a password" : "New password"}
             prefix={<LockOutlined style={{ color: "#bfbfbf" }} />}
             iconRender={(v) =>
               v ? (
@@ -113,7 +137,7 @@ export default function ResetPassword() {
 
         <Form.Item
           name="confirmPassword"
-          label="Confirm New Password"
+          label={isInvite ? "Confirm password" : "Confirm New Password"}
           dependencies={["password"]}
           rules={[
             { required: true, message: "Confirm password is required" },
@@ -129,7 +153,7 @@ export default function ResetPassword() {
         >
           <Input.Password
             size="large"
-            placeholder="Confirm new password"
+            placeholder="Confirm password"
             prefix={<LockOutlined style={{ color: "#bfbfbf" }} />}
             iconRender={(v) =>
               v ? (
@@ -157,7 +181,7 @@ export default function ResetPassword() {
             marginTop: 4,
           }}
         >
-          Reset Password
+          {isInvite ? "Set password & continue" : "Reset Password"}
         </Button>
       </Form>
     </AuthPageShell>

@@ -219,7 +219,7 @@ export type PriceRevisionGroupByOutputType = {
   id: string
   rfqId: string
   vendorId: string
-  requestedById: string
+  requestedById: string | null
   reasonText: string | null
   offeredAmount: runtime.Decimal | null
   respondBy: Date | null
@@ -256,7 +256,7 @@ export type PriceRevisionWhereInput = {
   id?: Prisma.StringFilter<"PriceRevision"> | string
   rfqId?: Prisma.StringFilter<"PriceRevision"> | string
   vendorId?: Prisma.StringFilter<"PriceRevision"> | string
-  requestedById?: Prisma.StringFilter<"PriceRevision"> | string
+  requestedById?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
   reasonText?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
   offeredAmount?: Prisma.DecimalNullableFilter<"PriceRevision"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
@@ -264,6 +264,7 @@ export type PriceRevisionWhereInput = {
   status?: Prisma.EnumPriceRevisionStatusFilter<"PriceRevision"> | $Enums.PriceRevisionStatus
   requestedAt?: Prisma.DateTimeFilter<"PriceRevision"> | Date | string
   respondedAt?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
+  requestedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
 }
@@ -272,7 +273,7 @@ export type PriceRevisionOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  requestedById?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrderInput | Prisma.SortOrder
   reasonText?: Prisma.SortOrderInput | Prisma.SortOrder
   offeredAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   respondBy?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -280,6 +281,7 @@ export type PriceRevisionOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   requestedAt?: Prisma.SortOrder
   respondedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  requestedBy?: Prisma.UserOrderByWithRelationInput
   rfq?: Prisma.RfqOrderByWithRelationInput
   vendor?: Prisma.VendorOrderByWithRelationInput
 }
@@ -291,7 +293,7 @@ export type PriceRevisionWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.PriceRevisionWhereInput | Prisma.PriceRevisionWhereInput[]
   rfqId?: Prisma.StringFilter<"PriceRevision"> | string
   vendorId?: Prisma.StringFilter<"PriceRevision"> | string
-  requestedById?: Prisma.StringFilter<"PriceRevision"> | string
+  requestedById?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
   reasonText?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
   offeredAmount?: Prisma.DecimalNullableFilter<"PriceRevision"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
@@ -299,6 +301,7 @@ export type PriceRevisionWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumPriceRevisionStatusFilter<"PriceRevision"> | $Enums.PriceRevisionStatus
   requestedAt?: Prisma.DateTimeFilter<"PriceRevision"> | Date | string
   respondedAt?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
+  requestedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   rfq?: Prisma.XOR<Prisma.RfqScalarRelationFilter, Prisma.RfqWhereInput>
   vendor?: Prisma.XOR<Prisma.VendorScalarRelationFilter, Prisma.VendorWhereInput>
 }, "id">
@@ -307,7 +310,7 @@ export type PriceRevisionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   rfqId?: Prisma.SortOrder
   vendorId?: Prisma.SortOrder
-  requestedById?: Prisma.SortOrder
+  requestedById?: Prisma.SortOrderInput | Prisma.SortOrder
   reasonText?: Prisma.SortOrderInput | Prisma.SortOrder
   offeredAmount?: Prisma.SortOrderInput | Prisma.SortOrder
   respondBy?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -329,7 +332,7 @@ export type PriceRevisionScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"PriceRevision"> | string
   rfqId?: Prisma.StringWithAggregatesFilter<"PriceRevision"> | string
   vendorId?: Prisma.StringWithAggregatesFilter<"PriceRevision"> | string
-  requestedById?: Prisma.StringWithAggregatesFilter<"PriceRevision"> | string
+  requestedById?: Prisma.StringNullableWithAggregatesFilter<"PriceRevision"> | string | null
   reasonText?: Prisma.StringNullableWithAggregatesFilter<"PriceRevision"> | string | null
   offeredAmount?: Prisma.DecimalNullableWithAggregatesFilter<"PriceRevision"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.DateTimeNullableWithAggregatesFilter<"PriceRevision"> | Date | string | null
@@ -341,7 +344,6 @@ export type PriceRevisionScalarWhereWithAggregatesInput = {
 
 export type PriceRevisionCreateInput = {
   id?: string
-  requestedById: string
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -349,6 +351,7 @@ export type PriceRevisionCreateInput = {
   status?: $Enums.PriceRevisionStatus
   requestedAt?: Date | string
   respondedAt?: Date | string | null
+  requestedBy?: Prisma.UserCreateNestedOneWithoutPriceRevisionsRequestedInput
   rfq: Prisma.RfqCreateNestedOneWithoutPriceRevisionsInput
   vendor: Prisma.VendorCreateNestedOneWithoutPriceRevisionsInput
 }
@@ -357,7 +360,7 @@ export type PriceRevisionUncheckedCreateInput = {
   id?: string
   rfqId: string
   vendorId: string
-  requestedById: string
+  requestedById?: string | null
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -369,7 +372,6 @@ export type PriceRevisionUncheckedCreateInput = {
 
 export type PriceRevisionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -377,6 +379,7 @@ export type PriceRevisionUpdateInput = {
   status?: Prisma.EnumPriceRevisionStatusFieldUpdateOperationsInput | $Enums.PriceRevisionStatus
   requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requestedBy?: Prisma.UserUpdateOneWithoutPriceRevisionsRequestedNestedInput
   rfq?: Prisma.RfqUpdateOneRequiredWithoutPriceRevisionsNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutPriceRevisionsNestedInput
 }
@@ -385,7 +388,7 @@ export type PriceRevisionUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
+  requestedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -399,7 +402,7 @@ export type PriceRevisionCreateManyInput = {
   id?: string
   rfqId: string
   vendorId: string
-  requestedById: string
+  requestedById?: string | null
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -411,7 +414,6 @@ export type PriceRevisionCreateManyInput = {
 
 export type PriceRevisionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -425,7 +427,7 @@ export type PriceRevisionUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
+  requestedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -493,6 +495,48 @@ export type PriceRevisionMinOrderByAggregateInput = {
 
 export type PriceRevisionSumOrderByAggregateInput = {
   offeredAmount?: Prisma.SortOrder
+}
+
+export type PriceRevisionCreateNestedManyWithoutRequestedByInput = {
+  create?: Prisma.XOR<Prisma.PriceRevisionCreateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput> | Prisma.PriceRevisionCreateWithoutRequestedByInput[] | Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput | Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput[]
+  createMany?: Prisma.PriceRevisionCreateManyRequestedByInputEnvelope
+  connect?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+}
+
+export type PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput = {
+  create?: Prisma.XOR<Prisma.PriceRevisionCreateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput> | Prisma.PriceRevisionCreateWithoutRequestedByInput[] | Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput | Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput[]
+  createMany?: Prisma.PriceRevisionCreateManyRequestedByInputEnvelope
+  connect?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+}
+
+export type PriceRevisionUpdateManyWithoutRequestedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PriceRevisionCreateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput> | Prisma.PriceRevisionCreateWithoutRequestedByInput[] | Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput | Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput[]
+  upsert?: Prisma.PriceRevisionUpsertWithWhereUniqueWithoutRequestedByInput | Prisma.PriceRevisionUpsertWithWhereUniqueWithoutRequestedByInput[]
+  createMany?: Prisma.PriceRevisionCreateManyRequestedByInputEnvelope
+  set?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  disconnect?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  delete?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  connect?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  update?: Prisma.PriceRevisionUpdateWithWhereUniqueWithoutRequestedByInput | Prisma.PriceRevisionUpdateWithWhereUniqueWithoutRequestedByInput[]
+  updateMany?: Prisma.PriceRevisionUpdateManyWithWhereWithoutRequestedByInput | Prisma.PriceRevisionUpdateManyWithWhereWithoutRequestedByInput[]
+  deleteMany?: Prisma.PriceRevisionScalarWhereInput | Prisma.PriceRevisionScalarWhereInput[]
+}
+
+export type PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput = {
+  create?: Prisma.XOR<Prisma.PriceRevisionCreateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput> | Prisma.PriceRevisionCreateWithoutRequestedByInput[] | Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput[]
+  connectOrCreate?: Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput | Prisma.PriceRevisionCreateOrConnectWithoutRequestedByInput[]
+  upsert?: Prisma.PriceRevisionUpsertWithWhereUniqueWithoutRequestedByInput | Prisma.PriceRevisionUpsertWithWhereUniqueWithoutRequestedByInput[]
+  createMany?: Prisma.PriceRevisionCreateManyRequestedByInputEnvelope
+  set?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  disconnect?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  delete?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  connect?: Prisma.PriceRevisionWhereUniqueInput | Prisma.PriceRevisionWhereUniqueInput[]
+  update?: Prisma.PriceRevisionUpdateWithWhereUniqueWithoutRequestedByInput | Prisma.PriceRevisionUpdateWithWhereUniqueWithoutRequestedByInput[]
+  updateMany?: Prisma.PriceRevisionUpdateManyWithWhereWithoutRequestedByInput | Prisma.PriceRevisionUpdateManyWithWhereWithoutRequestedByInput[]
+  deleteMany?: Prisma.PriceRevisionScalarWhereInput | Prisma.PriceRevisionScalarWhereInput[]
 }
 
 export type PriceRevisionCreateNestedManyWithoutVendorInput = {
@@ -583,9 +627,8 @@ export type EnumPriceRevisionStatusFieldUpdateOperationsInput = {
   set?: $Enums.PriceRevisionStatus
 }
 
-export type PriceRevisionCreateWithoutVendorInput = {
+export type PriceRevisionCreateWithoutRequestedByInput = {
   id?: string
-  requestedById: string
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -594,12 +637,82 @@ export type PriceRevisionCreateWithoutVendorInput = {
   requestedAt?: Date | string
   respondedAt?: Date | string | null
   rfq: Prisma.RfqCreateNestedOneWithoutPriceRevisionsInput
+  vendor: Prisma.VendorCreateNestedOneWithoutPriceRevisionsInput
+}
+
+export type PriceRevisionUncheckedCreateWithoutRequestedByInput = {
+  id?: string
+  rfqId: string
+  vendorId: string
+  reasonText?: string | null
+  offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Date | string | null
+  internalNote?: string | null
+  status?: $Enums.PriceRevisionStatus
+  requestedAt?: Date | string
+  respondedAt?: Date | string | null
+}
+
+export type PriceRevisionCreateOrConnectWithoutRequestedByInput = {
+  where: Prisma.PriceRevisionWhereUniqueInput
+  create: Prisma.XOR<Prisma.PriceRevisionCreateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput>
+}
+
+export type PriceRevisionCreateManyRequestedByInputEnvelope = {
+  data: Prisma.PriceRevisionCreateManyRequestedByInput | Prisma.PriceRevisionCreateManyRequestedByInput[]
+  skipDuplicates?: boolean
+}
+
+export type PriceRevisionUpsertWithWhereUniqueWithoutRequestedByInput = {
+  where: Prisma.PriceRevisionWhereUniqueInput
+  update: Prisma.XOR<Prisma.PriceRevisionUpdateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedUpdateWithoutRequestedByInput>
+  create: Prisma.XOR<Prisma.PriceRevisionCreateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedCreateWithoutRequestedByInput>
+}
+
+export type PriceRevisionUpdateWithWhereUniqueWithoutRequestedByInput = {
+  where: Prisma.PriceRevisionWhereUniqueInput
+  data: Prisma.XOR<Prisma.PriceRevisionUpdateWithoutRequestedByInput, Prisma.PriceRevisionUncheckedUpdateWithoutRequestedByInput>
+}
+
+export type PriceRevisionUpdateManyWithWhereWithoutRequestedByInput = {
+  where: Prisma.PriceRevisionScalarWhereInput
+  data: Prisma.XOR<Prisma.PriceRevisionUpdateManyMutationInput, Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByInput>
+}
+
+export type PriceRevisionScalarWhereInput = {
+  AND?: Prisma.PriceRevisionScalarWhereInput | Prisma.PriceRevisionScalarWhereInput[]
+  OR?: Prisma.PriceRevisionScalarWhereInput[]
+  NOT?: Prisma.PriceRevisionScalarWhereInput | Prisma.PriceRevisionScalarWhereInput[]
+  id?: Prisma.StringFilter<"PriceRevision"> | string
+  rfqId?: Prisma.StringFilter<"PriceRevision"> | string
+  vendorId?: Prisma.StringFilter<"PriceRevision"> | string
+  requestedById?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
+  reasonText?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
+  offeredAmount?: Prisma.DecimalNullableFilter<"PriceRevision"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
+  internalNote?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
+  status?: Prisma.EnumPriceRevisionStatusFilter<"PriceRevision"> | $Enums.PriceRevisionStatus
+  requestedAt?: Prisma.DateTimeFilter<"PriceRevision"> | Date | string
+  respondedAt?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
+}
+
+export type PriceRevisionCreateWithoutVendorInput = {
+  id?: string
+  reasonText?: string | null
+  offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Date | string | null
+  internalNote?: string | null
+  status?: $Enums.PriceRevisionStatus
+  requestedAt?: Date | string
+  respondedAt?: Date | string | null
+  requestedBy?: Prisma.UserCreateNestedOneWithoutPriceRevisionsRequestedInput
+  rfq: Prisma.RfqCreateNestedOneWithoutPriceRevisionsInput
 }
 
 export type PriceRevisionUncheckedCreateWithoutVendorInput = {
   id?: string
   rfqId: string
-  requestedById: string
+  requestedById?: string | null
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -635,26 +748,8 @@ export type PriceRevisionUpdateManyWithWhereWithoutVendorInput = {
   data: Prisma.XOR<Prisma.PriceRevisionUpdateManyMutationInput, Prisma.PriceRevisionUncheckedUpdateManyWithoutVendorInput>
 }
 
-export type PriceRevisionScalarWhereInput = {
-  AND?: Prisma.PriceRevisionScalarWhereInput | Prisma.PriceRevisionScalarWhereInput[]
-  OR?: Prisma.PriceRevisionScalarWhereInput[]
-  NOT?: Prisma.PriceRevisionScalarWhereInput | Prisma.PriceRevisionScalarWhereInput[]
-  id?: Prisma.StringFilter<"PriceRevision"> | string
-  rfqId?: Prisma.StringFilter<"PriceRevision"> | string
-  vendorId?: Prisma.StringFilter<"PriceRevision"> | string
-  requestedById?: Prisma.StringFilter<"PriceRevision"> | string
-  reasonText?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
-  offeredAmount?: Prisma.DecimalNullableFilter<"PriceRevision"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
-  respondBy?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
-  internalNote?: Prisma.StringNullableFilter<"PriceRevision"> | string | null
-  status?: Prisma.EnumPriceRevisionStatusFilter<"PriceRevision"> | $Enums.PriceRevisionStatus
-  requestedAt?: Prisma.DateTimeFilter<"PriceRevision"> | Date | string
-  respondedAt?: Prisma.DateTimeNullableFilter<"PriceRevision"> | Date | string | null
-}
-
 export type PriceRevisionCreateWithoutRfqInput = {
   id?: string
-  requestedById: string
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -662,13 +757,14 @@ export type PriceRevisionCreateWithoutRfqInput = {
   status?: $Enums.PriceRevisionStatus
   requestedAt?: Date | string
   respondedAt?: Date | string | null
+  requestedBy?: Prisma.UserCreateNestedOneWithoutPriceRevisionsRequestedInput
   vendor: Prisma.VendorCreateNestedOneWithoutPriceRevisionsInput
 }
 
 export type PriceRevisionUncheckedCreateWithoutRfqInput = {
   id?: string
   vendorId: string
-  requestedById: string
+  requestedById?: string | null
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -704,10 +800,62 @@ export type PriceRevisionUpdateManyWithWhereWithoutRfqInput = {
   data: Prisma.XOR<Prisma.PriceRevisionUpdateManyMutationInput, Prisma.PriceRevisionUncheckedUpdateManyWithoutRfqInput>
 }
 
+export type PriceRevisionCreateManyRequestedByInput = {
+  id?: string
+  rfqId: string
+  vendorId: string
+  reasonText?: string | null
+  offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Date | string | null
+  internalNote?: string | null
+  status?: $Enums.PriceRevisionStatus
+  requestedAt?: Date | string
+  respondedAt?: Date | string | null
+}
+
+export type PriceRevisionUpdateWithoutRequestedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  internalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumPriceRevisionStatusFieldUpdateOperationsInput | $Enums.PriceRevisionStatus
+  requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  rfq?: Prisma.RfqUpdateOneRequiredWithoutPriceRevisionsNestedInput
+  vendor?: Prisma.VendorUpdateOneRequiredWithoutPriceRevisionsNestedInput
+}
+
+export type PriceRevisionUncheckedUpdateWithoutRequestedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  internalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumPriceRevisionStatusFieldUpdateOperationsInput | $Enums.PriceRevisionStatus
+  requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
+export type PriceRevisionUncheckedUpdateManyWithoutRequestedByInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rfqId?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorId?: Prisma.StringFieldUpdateOperationsInput | string
+  reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  internalNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumPriceRevisionStatusFieldUpdateOperationsInput | $Enums.PriceRevisionStatus
+  requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+}
+
 export type PriceRevisionCreateManyVendorInput = {
   id?: string
   rfqId: string
-  requestedById: string
+  requestedById?: string | null
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -719,7 +867,6 @@ export type PriceRevisionCreateManyVendorInput = {
 
 export type PriceRevisionUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -727,13 +874,14 @@ export type PriceRevisionUpdateWithoutVendorInput = {
   status?: Prisma.EnumPriceRevisionStatusFieldUpdateOperationsInput | $Enums.PriceRevisionStatus
   requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requestedBy?: Prisma.UserUpdateOneWithoutPriceRevisionsRequestedNestedInput
   rfq?: Prisma.RfqUpdateOneRequiredWithoutPriceRevisionsNestedInput
 }
 
 export type PriceRevisionUncheckedUpdateWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
+  requestedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -746,7 +894,7 @@ export type PriceRevisionUncheckedUpdateWithoutVendorInput = {
 export type PriceRevisionUncheckedUpdateManyWithoutVendorInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   rfqId?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
+  requestedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -759,7 +907,7 @@ export type PriceRevisionUncheckedUpdateManyWithoutVendorInput = {
 export type PriceRevisionCreateManyRfqInput = {
   id?: string
   vendorId: string
-  requestedById: string
+  requestedById?: string | null
   reasonText?: string | null
   offeredAmount?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Date | string | null
@@ -771,7 +919,6 @@ export type PriceRevisionCreateManyRfqInput = {
 
 export type PriceRevisionUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -779,13 +926,14 @@ export type PriceRevisionUpdateWithoutRfqInput = {
   status?: Prisma.EnumPriceRevisionStatusFieldUpdateOperationsInput | $Enums.PriceRevisionStatus
   requestedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   respondedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  requestedBy?: Prisma.UserUpdateOneWithoutPriceRevisionsRequestedNestedInput
   vendor?: Prisma.VendorUpdateOneRequiredWithoutPriceRevisionsNestedInput
 }
 
 export type PriceRevisionUncheckedUpdateWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
+  requestedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -798,7 +946,7 @@ export type PriceRevisionUncheckedUpdateWithoutRfqInput = {
 export type PriceRevisionUncheckedUpdateManyWithoutRfqInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   vendorId?: Prisma.StringFieldUpdateOperationsInput | string
-  requestedById?: Prisma.StringFieldUpdateOperationsInput | string
+  requestedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reasonText?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   offeredAmount?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   respondBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -822,6 +970,7 @@ export type PriceRevisionSelect<ExtArgs extends runtime.Types.Extensions.Interna
   status?: boolean
   requestedAt?: boolean
   respondedAt?: boolean
+  requestedBy?: boolean | Prisma.PriceRevision$requestedByArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["priceRevision"]>
@@ -838,6 +987,7 @@ export type PriceRevisionSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   status?: boolean
   requestedAt?: boolean
   respondedAt?: boolean
+  requestedBy?: boolean | Prisma.PriceRevision$requestedByArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["priceRevision"]>
@@ -854,6 +1004,7 @@ export type PriceRevisionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   status?: boolean
   requestedAt?: boolean
   respondedAt?: boolean
+  requestedBy?: boolean | Prisma.PriceRevision$requestedByArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["priceRevision"]>
@@ -874,14 +1025,17 @@ export type PriceRevisionSelectScalar = {
 
 export type PriceRevisionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "rfqId" | "vendorId" | "requestedById" | "reasonText" | "offeredAmount" | "respondBy" | "internalNote" | "status" | "requestedAt" | "respondedAt", ExtArgs["result"]["priceRevision"]>
 export type PriceRevisionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  requestedBy?: boolean | Prisma.PriceRevision$requestedByArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }
 export type PriceRevisionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  requestedBy?: boolean | Prisma.PriceRevision$requestedByArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }
 export type PriceRevisionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  requestedBy?: boolean | Prisma.PriceRevision$requestedByArgs<ExtArgs>
   rfq?: boolean | Prisma.RfqDefaultArgs<ExtArgs>
   vendor?: boolean | Prisma.VendorDefaultArgs<ExtArgs>
 }
@@ -889,6 +1043,7 @@ export type PriceRevisionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Type
 export type $PriceRevisionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "PriceRevision"
   objects: {
+    requestedBy: Prisma.$UserPayload<ExtArgs> | null
     rfq: Prisma.$RfqPayload<ExtArgs>
     vendor: Prisma.$VendorPayload<ExtArgs>
   }
@@ -896,7 +1051,7 @@ export type $PriceRevisionPayload<ExtArgs extends runtime.Types.Extensions.Inter
     id: string
     rfqId: string
     vendorId: string
-    requestedById: string
+    requestedById: string | null
     reasonText: string | null
     offeredAmount: runtime.Decimal | null
     respondBy: Date | null
@@ -1298,6 +1453,7 @@ readonly fields: PriceRevisionFieldRefs;
  */
 export interface Prisma__PriceRevisionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  requestedBy<T extends Prisma.PriceRevision$requestedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PriceRevision$requestedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   rfq<T extends Prisma.RfqDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.RfqDefaultArgs<ExtArgs>>): Prisma.Prisma__RfqClient<runtime.Types.Result.GetResult<Prisma.$RfqPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   vendor<T extends Prisma.VendorDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.VendorDefaultArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
@@ -1738,6 +1894,25 @@ export type PriceRevisionDeleteManyArgs<ExtArgs extends runtime.Types.Extensions
    * Limit how many PriceRevisions to delete.
    */
   limit?: number
+}
+
+/**
+ * PriceRevision.requestedBy
+ */
+export type PriceRevision$requestedByArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the User
+   */
+  select?: Prisma.UserSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the User
+   */
+  omit?: Prisma.UserOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserInclude<ExtArgs> | null
+  where?: Prisma.UserWhereInput
 }
 
 /**

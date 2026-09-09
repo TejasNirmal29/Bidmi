@@ -41,7 +41,7 @@ export default function VendorInvitations() {
         search: search || undefined,
         filter: tab,
       },
-      { skip: skipQuery },
+      { skip: skipQuery, refetchOnFocus: true },
     );
 
   const rows = data?.data ?? [];
@@ -126,7 +126,7 @@ export default function VendorInvitations() {
           if (record.leaderboardEnabled === false) {
             if (record.vendorOutcome) {
               return (
-                <Tag color={record.vendorOutcome === "Awarded" ? "success" : "default"}>
+                <Tag color={record.vendorOutcome === "Awarded" ? "green" : "default"} variant="outlined">
                   {record.vendorOutcome}
                 </Tag>
               );
@@ -143,7 +143,7 @@ export default function VendorInvitations() {
           }
           if (record.vendorOutcome) {
             return (
-              <Tag color={record.vendorOutcome === "Awarded" ? "success" : "default"}>
+              <Tag color={record.vendorOutcome === "Awarded" ? "green" : "default"} variant="outlined">
                 {record.vendorOutcome}
               </Tag>
             );
@@ -157,16 +157,6 @@ export default function VendorInvitations() {
           }
           return "—";
         },
-      },
-      {
-        title: "Rank",
-        key: "rank",
-        width: 80,
-        render: (_, record) =>
-          record.leaderboardEnabled === false
-            ? "—"
-            : record.evaluationRankLabel ??
-              (record.evaluationRank != null ? `L${record.evaluationRank}` : "—"),
       },
       {
         title: "Your Quote",

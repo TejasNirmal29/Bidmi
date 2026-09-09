@@ -80,12 +80,12 @@ export type PrismaVersion = {
 }
 
 /**
- * Prisma Client JS version: 7.8.0
- * Query Engine version: 3c6e192761c0362d496ed980de936e2f3cebcd3a
+ * Prisma Client JS version: 7.10.0
+ * Query Engine version: 0edf323efd1d98336f3f0a68684b56f689b900d3
  */
 export const prismaVersion: PrismaVersion = {
-  client: "7.8.0",
-  engine: "3c6e192761c0362d496ed980de936e2f3cebcd3a"
+  client: "7.10.0",
+  engine: "0edf323efd1d98336f3f0a68684b56f689b900d3"
 }
 
 /**
@@ -156,6 +156,19 @@ export type Subset<T, U> = {
 };
 
 /**
+ * Resolved type of the argument passed to the `PrismaClient` constructor.
+ *
+ * When called without a narrower options type (the common case), this resolves
+ * to `PrismaClientOptions` directly, which produces a clear TypeScript error
+ * message (`not assignable to parameter of type 'PrismaClientOptions'`) when
+ * the argument is missing or incomplete. When the user supplies a narrower
+ * options type (e.g. via a literal), it falls back to `Subset` to keep
+ * filtering out unknown properties.
+ */
+export type PrismaClientConstructorArgs<Options extends PrismaClientOptions> =
+  [PrismaClientOptions] extends [Options] ? PrismaClientOptions : Subset<Options, PrismaClientOptions>;
+
+/**
  * SelectSubset
  * @desc From `T` pick properties that exist in `U`. Simple version of Intersection.
  * Additionally, it validates, if both select and include are present. If the case, it errors.
@@ -187,7 +200,7 @@ type Without<T, U> = { [P in Exclude<keyof T, keyof U>]?: never };
 export type XOR<T, U> =
   T extends object ?
   U extends object ?
-    (Without<T, U> & U) | (Without<U, T> & T)
+    ((Without<T, U> & U) | (Without<U, T> & T)) & object
   : U : T
 
 
@@ -384,6 +397,8 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
+  Plan: 'Plan',
+  Organization: 'Organization',
   User: 'User',
   UserSession: 'UserSession',
   Vendor: 'Vendor',
@@ -412,7 +427,6 @@ export const ModelName = {
   RfqActivityEvent: 'RfqActivityEvent',
   Notification: 'Notification',
   EntityCounter: 'EntityCounter',
-  PlatformConfig: 'PlatformConfig',
   DepartmentBudget: 'DepartmentBudget',
   DepartmentBudgetLine: 'DepartmentBudgetLine',
   BudgetTransaction: 'BudgetTransaction'
@@ -431,10 +445,158 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "platformConfig" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction"
+    modelProps: "plan" | "organization" | "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
+    Plan: {
+      payload: Prisma.$PlanPayload<ExtArgs>
+      fields: Prisma.PlanFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlanFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlanFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>
+        }
+        findFirst: {
+          args: Prisma.PlanFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlanFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>
+        }
+        findMany: {
+          args: Prisma.PlanFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>[]
+        }
+        create: {
+          args: Prisma.PlanCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>
+        }
+        createMany: {
+          args: Prisma.PlanCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlanCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>[]
+        }
+        delete: {
+          args: Prisma.PlanDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>
+        }
+        update: {
+          args: Prisma.PlanUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>
+        }
+        deleteMany: {
+          args: Prisma.PlanDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlanUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlanUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>[]
+        }
+        upsert: {
+          args: Prisma.PlanUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanPayload>
+        }
+        aggregate: {
+          args: Prisma.PlanAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlan>
+        }
+        groupBy: {
+          args: Prisma.PlanGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlanGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlanCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlanCountAggregateOutputType> | number
+        }
+      }
+    }
+    Organization: {
+      payload: Prisma.$OrganizationPayload<ExtArgs>
+      fields: Prisma.OrganizationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        update: {
+          args: Prisma.OrganizationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationPayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganization>
+        }
+        groupBy: {
+          args: Prisma.OrganizationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationCountAggregateOutputType> | number
+        }
+      }
+    }
     User: {
       payload: Prisma.$UserPayload<ExtArgs>
       fields: Prisma.UserFieldRefs
@@ -2507,80 +2669,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
-    PlatformConfig: {
-      payload: Prisma.$PlatformConfigPayload<ExtArgs>
-      fields: Prisma.PlatformConfigFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.PlatformConfigFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.PlatformConfigFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>
-        }
-        findFirst: {
-          args: Prisma.PlatformConfigFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.PlatformConfigFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>
-        }
-        findMany: {
-          args: Prisma.PlatformConfigFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>[]
-        }
-        create: {
-          args: Prisma.PlatformConfigCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>
-        }
-        createMany: {
-          args: Prisma.PlatformConfigCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.PlatformConfigCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>[]
-        }
-        delete: {
-          args: Prisma.PlatformConfigDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>
-        }
-        update: {
-          args: Prisma.PlatformConfigUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>
-        }
-        deleteMany: {
-          args: Prisma.PlatformConfigDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.PlatformConfigUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.PlatformConfigUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>[]
-        }
-        upsert: {
-          args: Prisma.PlatformConfigUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlatformConfigPayload>
-        }
-        aggregate: {
-          args: Prisma.PlatformConfigAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregatePlatformConfig>
-        }
-        groupBy: {
-          args: Prisma.PlatformConfigGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.PlatformConfigGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.PlatformConfigCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.PlatformConfigCountAggregateOutputType> | number
-        }
-      }
-    }
     DepartmentBudget: {
       payload: Prisma.$DepartmentBudgetPayload<ExtArgs>
       fields: Prisma.DepartmentBudgetFieldRefs
@@ -2842,6 +2930,84 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const PlanScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  name: 'name',
+  description: 'description',
+  supportTier: 'supportTier',
+  sortOrder: 'sortOrder',
+  maxVendors: 'maxVendors',
+  maxSuperAdmins: 'maxSuperAdmins',
+  maxEmployees: 'maxEmployees',
+  storageMb: 'storageMb',
+  featureVendorPortal: 'featureVendorPortal',
+  featureRfq: 'featureRfq',
+  featureBidSubmission: 'featureBidSubmission',
+  featureNegotiations: 'featureNegotiations',
+  featureBudget: 'featureBudget',
+  featurePurchaseOrders: 'featurePurchaseOrders',
+  featureApprovalWorkflow: 'featureApprovalWorkflow',
+  featureAdvancedAnalytics: 'featureAdvancedAnalytics',
+  featureEmailNotifications: 'featureEmailNotifications',
+  featureReminders: 'featureReminders',
+  featureAuditLogs: 'featureAuditLogs',
+  featureRbac: 'featureRbac',
+  featureMfa: 'featureMfa',
+  featureWhiteLabel: 'featureWhiteLabel',
+  isActive: 'isActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlanScalarFieldEnum = (typeof PlanScalarFieldEnum)[keyof typeof PlanScalarFieldEnum]
+
+
+export const OrganizationScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  slug: 'slug',
+  status: 'status',
+  planId: 'planId',
+  storageUsedBytes: 'storageUsedBytes',
+  companyName: 'companyName',
+  companyWebsite: 'companyWebsite',
+  companyAddress: 'companyAddress',
+  companyCity: 'companyCity',
+  companyState: 'companyState',
+  companyPincode: 'companyPincode',
+  companyPhone: 'companyPhone',
+  companyGstNumber: 'companyGstNumber',
+  companyContactName: 'companyContactName',
+  companyLogoUrl: 'companyLogoUrl',
+  poLetterheadUrl: 'poLetterheadUrl',
+  poFooterImageUrl: 'poFooterImageUrl',
+  poRequireApproval: 'poRequireApproval',
+  poApprovalThreshold: 'poApprovalThreshold',
+  poDefaultTerms: 'poDefaultTerms',
+  defaultCurrency: 'defaultCurrency',
+  defaultGstPercent: 'defaultGstPercent',
+  rfqCodePrefix: 'rfqCodePrefix',
+  poCodePrefix: 'poCodePrefix',
+  vendorCodePrefix: 'vendorCodePrefix',
+  quotationCodePrefix: 'quotationCodePrefix',
+  submissionReminderLeadHours: 'submissionReminderLeadHours',
+  allowVendorSelfRegistration: 'allowVendorSelfRegistration',
+  defaultNegotiationMaxRounds: 'defaultNegotiationMaxRounds',
+  requireMfaBuyers: 'requireMfaBuyers',
+  requireMfaVendors: 'requireMfaVendors',
+  rfqCategories: 'rfqCategories',
+  departments: 'departments',
+  departmentCategories: 'departmentCategories',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  deletedAt: 'deletedAt',
+  deletionReason: 'deletionReason'
+} as const
+
+export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
+
+
 export const UserScalarFieldEnum = {
   id: 'id',
   email: 'email',
@@ -2859,8 +3025,10 @@ export const UserScalarFieldEnum = {
   mfaSecretEnc: 'mfaSecretEnc',
   mfaBackupCodesHash: 'mfaBackupCodesHash',
   mfaVerifiedAt: 'mfaVerifiedAt',
+  passwordResetJtiHash: 'passwordResetJtiHash',
   createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
+  updatedAt: 'updatedAt',
+  organizationId: 'organizationId'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -2882,11 +3050,12 @@ export type UserSessionScalarFieldEnum = (typeof UserSessionScalarFieldEnum)[key
 export const VendorScalarFieldEnum = {
   id: 'id',
   vendorCode: 'vendorCode',
+  organizationId: 'organizationId',
   tradingName: 'tradingName',
   legalName: 'legalName',
   gstNumber: 'gstNumber',
   panNumber: 'panNumber',
-  supplyCategory: 'supplyCategory',
+  supplyCategories: 'supplyCategories',
   website: 'website',
   description: 'description',
   primaryContactName: 'primaryContactName',
@@ -3000,6 +3169,7 @@ export type VendorContactScalarFieldEnum = (typeof VendorContactScalarFieldEnum)
 export const RfqScalarFieldEnum = {
   id: 'id',
   rfqCode: 'rfqCode',
+  organizationId: 'organizationId',
   title: 'title',
   category: 'category',
   requestingDept: 'requestingDept',
@@ -3078,6 +3248,8 @@ export const RfqVendorScalarFieldEnum = {
   vendorId: 'vendorId',
   invitedAt: 'invitedAt',
   inviteEmailSentAt: 'inviteEmailSentAt',
+  closingReminderClaimedAt: 'closingReminderClaimedAt',
+  closingReminderSentAt: 'closingReminderSentAt',
   firstViewedAt: 'firstViewedAt'
 } as const
 
@@ -3102,6 +3274,7 @@ export const QuotationScalarFieldEnum = {
   quotationCode: 'quotationCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   version: 'version',
   status: 'status',
   subtotalAmount: 'subtotalAmount',
@@ -3177,6 +3350,7 @@ export const NegotiationScalarFieldEnum = {
   id: 'id',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   roundNumber: 'roundNumber',
   status: 'status',
   createdAt: 'createdAt',
@@ -3248,7 +3422,8 @@ export const BiddingTimerScalarFieldEnum = {
   durationUnit: 'durationUnit',
   status: 'status',
   pausedAt: 'pausedAt',
-  closedAt: 'closedAt'
+  closedAt: 'closedAt',
+  expiresAt: 'expiresAt'
 } as const
 
 export type BiddingTimerScalarFieldEnum = (typeof BiddingTimerScalarFieldEnum)[keyof typeof BiddingTimerScalarFieldEnum]
@@ -3259,6 +3434,7 @@ export const PurchaseOrderScalarFieldEnum = {
   poCode: 'poCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  organizationId: 'organizationId',
   origin: 'origin',
   subtotalAmount: 'subtotalAmount',
   totalGstAmount: 'totalGstAmount',
@@ -3288,6 +3464,7 @@ export const PurchaseOrderScalarFieldEnum = {
   validUntil: 'validUntil',
   issuedAt: 'issuedAt',
   submittedAt: 'submittedAt',
+  submittedByUserId: 'submittedByUserId',
   approvedAt: 'approvedAt',
   approvedByUserId: 'approvedByUserId',
   acknowledgedAt: 'acknowledgedAt',
@@ -3343,6 +3520,7 @@ export type PurchaseOrderDocumentScalarFieldEnum = (typeof PurchaseOrderDocument
 
 export const AuditLogScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   entityType: 'entityType',
   entityId: 'entityId',
   action: 'action',
@@ -3374,6 +3552,7 @@ export type RfqActivityEventScalarFieldEnum = (typeof RfqActivityEventScalarFiel
 export const NotificationScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
+  organizationId: 'organizationId',
   title: 'title',
   bodyText: 'bodyText',
   actionUrl: 'actionUrl',
@@ -3386,6 +3565,7 @@ export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[k
 
 
 export const EntityCounterScalarFieldEnum = {
+  organizationId: 'organizationId',
   entityType: 'entityType',
   year: 'year',
   lastValue: 'lastValue'
@@ -3394,44 +3574,9 @@ export const EntityCounterScalarFieldEnum = {
 export type EntityCounterScalarFieldEnum = (typeof EntityCounterScalarFieldEnum)[keyof typeof EntityCounterScalarFieldEnum]
 
 
-export const PlatformConfigScalarFieldEnum = {
-  id: 'id',
-  companyName: 'companyName',
-  companyAddress: 'companyAddress',
-  companyCity: 'companyCity',
-  companyState: 'companyState',
-  companyPincode: 'companyPincode',
-  companyPhone: 'companyPhone',
-  companyGstNumber: 'companyGstNumber',
-  companyContactName: 'companyContactName',
-  companyLogoUrl: 'companyLogoUrl',
-  poLetterheadUrl: 'poLetterheadUrl',
-  poFooterImageUrl: 'poFooterImageUrl',
-  poRequireApproval: 'poRequireApproval',
-  poApprovalThreshold: 'poApprovalThreshold',
-  poDefaultTerms: 'poDefaultTerms',
-  defaultCurrency: 'defaultCurrency',
-  defaultGstPercent: 'defaultGstPercent',
-  rfqCodePrefix: 'rfqCodePrefix',
-  poCodePrefix: 'poCodePrefix',
-  vendorCodePrefix: 'vendorCodePrefix',
-  quotationCodePrefix: 'quotationCodePrefix',
-  submissionReminderLeadHours: 'submissionReminderLeadHours',
-  allowVendorSelfRegistration: 'allowVendorSelfRegistration',
-  defaultNegotiationMaxRounds: 'defaultNegotiationMaxRounds',
-  requireMfaBuyers: 'requireMfaBuyers',
-  requireMfaVendors: 'requireMfaVendors',
-  rfqCategories: 'rfqCategories',
-  departments: 'departments',
-  departmentCategories: 'departmentCategories',
-  updatedAt: 'updatedAt'
-} as const
-
-export type PlatformConfigScalarFieldEnum = (typeof PlatformConfigScalarFieldEnum)[keyof typeof PlatformConfigScalarFieldEnum]
-
-
 export const DepartmentBudgetScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   department: 'department',
   year: 'year',
   month: 'month',
@@ -3457,6 +3602,7 @@ export type DepartmentBudgetLineScalarFieldEnum = (typeof DepartmentBudgetLineSc
 
 export const BudgetTransactionScalarFieldEnum = {
   id: 'id',
+  organizationId: 'organizationId',
   budgetLineId: 'budgetLineId',
   purchaseOrderId: 'purchaseOrderId',
   rfqId: 'rfqId',
@@ -3482,19 +3628,19 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
+
+
 export const NullableJsonNullValueInput = {
   DbNull: DbNull,
   JsonNull: JsonNull
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
-
-
-export const JsonNullValueInput = {
-  JsonNull: JsonNull
-} as const
-
-export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -3505,6 +3651,14 @@ export const QueryMode = {
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
 
 
+export const NullsOrder = {
+  first: 'first',
+  last: 'last'
+} as const
+
+export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
+
+
 export const JsonNullValueFilter = {
   DbNull: DbNull,
   JsonNull: JsonNull,
@@ -3512,14 +3666,6 @@ export const JsonNullValueFilter = {
 } as const
 
 export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
-
-
-export const NullsOrder = {
-  first: 'first',
-  last: 'last'
-} as const
-
-export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
 
@@ -3539,6 +3685,97 @@ export type StringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 
  * Reference to a field of type 'String[]'
  */
 export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'String[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Int'
+ */
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime'
+ */
+export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
+    
+
+
+/**
+ * Reference to a field of type 'DateTime[]'
+ */
+export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'OrganizationStatus'
+ */
+export type EnumOrganizationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrganizationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'OrganizationStatus[]'
+ */
+export type ListEnumOrganizationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OrganizationStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal'
+ */
+export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
+    
+
+
+/**
+ * Reference to a field of type 'Decimal[]'
+ */
+export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Json'
+ */
+export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+/**
+ * Reference to a field of type 'QueryMode'
+ */
+export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -3571,55 +3808,6 @@ export type ListEnumBuyerPermissionFieldRefInput<$PrismaModel> = FieldRefInputTy
 
 
 /**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime'
- */
-export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
-    
-
-
-/**
- * Reference to a field of type 'DateTime[]'
- */
-export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
-    
-
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
-    
-
-
-/**
- * Reference to a field of type 'Json'
- */
-export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-/**
- * Reference to a field of type 'QueryMode'
- */
-export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
-    
-
-
-/**
  * Reference to a field of type 'VendorVerificationStatus'
  */
 export type EnumVendorVerificationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VendorVerificationStatus'>
@@ -3630,20 +3818,6 @@ export type EnumVendorVerificationStatusFieldRefInput<$PrismaModel> = FieldRefIn
  * Reference to a field of type 'VendorVerificationStatus[]'
  */
 export type ListEnumVendorVerificationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VendorVerificationStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'Decimal'
- */
-export type DecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal'>
-    
-
-
-/**
- * Reference to a field of type 'Decimal[]'
- */
-export type ListDecimalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Decimal[]'>
     
 
 
@@ -3936,19 +4110,10 @@ export type BatchPayload = {
 export const defineExtension = runtime.Extensions.defineExtension as unknown as runtime.Types.Extensions.ExtendsHook<"define", TypeMapCb, runtime.Types.Extensions.DefaultArgs>
 export type DefaultPrismaClient = PrismaClient
 export type ErrorFormat = 'pretty' | 'colorless' | 'minimal'
-export type PrismaClientOptions = ({
-  /**
-   * Instance of a Driver Adapter, e.g., like one provided by `@prisma/adapter-pg`.
-   */
-  adapter: runtime.SqlDriverAdapterFactory
-  accelerateUrl?: never
-} | {
-  /**
-   * Prisma Accelerate URL allowing the client to connect through Accelerate instead of a direct database.
-   */
-  accelerateUrl: string
-  adapter?: never
-}) & {
+/**
+ * Options common to all variants of `PrismaClientOptions`, regardless of whether you connect to your database through a driver adapter or through Prisma Accelerate.
+ */
+export interface PrismaClientBaseOptions {
   /**
    * @default "colorless"
    */
@@ -4035,7 +4200,59 @@ export type PrismaClientOptions = ({
    */
   queryPlanCacheMaxSize?: number
 }
+
+/**
+ * `PrismaClient` options for connecting to your database through Prisma Accelerate instead of a driver adapter.
+ * 
+ * Learn more: https://pris.ly/d/accelerate
+ */
+export interface PrismaClientOptionsWithAccelerateUrl extends PrismaClientBaseOptions {
+  /**
+   * The Prisma Accelerate connection URL. Use this option to connect to your database through Prisma Accelerate instead of using a driver adapter to connect directly.
+   * 
+   * Learn more: https://pris.ly/d/accelerate
+   */
+  accelerateUrl: string
+  adapter?: never
+}
+
+/**
+ * `PrismaClient` options for connecting to your database through a driver adapter. This is the common case in Prisma 7.
+ * 
+ * Learn more: https://pris.ly/d/driver-adapters
+ */
+export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions {
+  /**
+   * A driver adapter that PrismaClient uses to connect to your database, such as the ones provided by `@prisma/adapter-pg`, `@prisma/adapter-libsql`, `@prisma/adapter-planetscale`, etc.
+   * 
+   * A driver adapter is **required** unless you connect to your database through Prisma Accelerate (in which case use `accelerateUrl` instead).
+   * 
+   * Learn more: https://pris.ly/d/driver-adapters
+   * 
+   * @example
+   * ```ts
+   * import { PrismaPg } from '@prisma/adapter-pg'
+   * import { PrismaClient } from './generated/prisma/client'
+   * 
+   * const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
+   * const prisma = new PrismaClient({ adapter })
+   * ```
+   */
+  adapter: runtime.SqlDriverAdapterFactory
+  accelerateUrl?: never
+}
+
+/**
+ * Options passed to the `PrismaClient` constructor.
+ * 
+ * A driver adapter (or, alternatively, a Prisma Accelerate URL) is **required**. See {@link PrismaClientOptionsWithAdapter} and {@link PrismaClientOptionsWithAccelerateUrl} for the two variants. All other properties live in {@link PrismaClientBaseOptions} and are optional.
+ * 
+ * Learn more about driver adapters: https://pris.ly/d/driver-adapters
+ */
+export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
+  plan?: Prisma.PlanOmit
+  organization?: Prisma.OrganizationOmit
   user?: Prisma.UserOmit
   userSession?: Prisma.UserSessionOmit
   vendor?: Prisma.VendorOmit
@@ -4064,7 +4281,6 @@ export type GlobalOmitConfig = {
   rfqActivityEvent?: Prisma.RfqActivityEventOmit
   notification?: Prisma.NotificationOmit
   entityCounter?: Prisma.EntityCounterOmit
-  platformConfig?: Prisma.PlatformConfigOmit
   departmentBudget?: Prisma.DepartmentBudgetOmit
   departmentBudgetLine?: Prisma.DepartmentBudgetLineOmit
   budgetTransaction?: Prisma.BudgetTransactionOmit

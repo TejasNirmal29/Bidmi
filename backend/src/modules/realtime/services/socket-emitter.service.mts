@@ -105,10 +105,11 @@ class SocketEmitterService {
   }
 
   emitToBuyerOrg<E extends ServerToClientEvent>(
+    organizationId: string,
     event: E,
     payload: EventPayload<E>,
   ): void {
-    this.emitSafe(buyerOrgRoom(), event, payload);
+    this.emitSafe(buyerOrgRoom(organizationId), event, payload);
   }
 
   emitNotificationNew(
@@ -145,8 +146,15 @@ class SocketEmitterService {
       | typeof SOCKET_EVENTS.RFQ_CANCELLED
       | typeof SOCKET_EVENTS.RFQ_DELETED,
     payload: RfqEventPayload,
+    options?: { vendorIds?: string[] },
   ): void {
     this.emitToRfq(payload.rfqId, event, payload);
+    // Fan out to vendor org rooms so Invitations list refreshes without
+    // requiring the vendor to already be on the RFQ detail page.
+    for (const vendorId of options?.vendorIds ?? []) {
+      if (!vendorId) continue;
+      this.emitToVendorOrg(vendorId, event, payload);
+    }
   }
 
   emitClarificationEvent(

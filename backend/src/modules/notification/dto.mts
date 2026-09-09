@@ -16,7 +16,7 @@ export type NotificationListQueryDtoType = z.infer<
 >;
 
 export const NotificationIdParamDto = z.object({
-  id: z.cuid("Invalid notification id"),
+  id: z.uuid("Invalid notification id"),
 });
 
 export type NotificationIdParamDtoType = z.infer<typeof NotificationIdParamDto>;

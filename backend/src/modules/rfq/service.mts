@@ -5,6 +5,7 @@ import {
   assertBuyer,
   assertAdmin,
   assertBuyerCanAward,
+  assertBuyerCanWrite,
 } from "@/modules/shared/lib/guards.mts";
 import {
   auditFire,
@@ -26,8 +27,10 @@ import {
   validateCreateRfqModes,
   vendorCanAccessRfq,
 } from "@/modules/shared/lib/rfq-visibility.mts";
+import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
 import { prisma } from "@/lib/prisma.mts";
+import { hasFeature } from "@/lib/planLimits.mts";
 import { RFQ_DETAIL_SELECT } from "@/modules/shared/prisma/selects.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
@@ -70,6 +73,21 @@ import type {
   UpsertRfqLineItemsDtoType,
 } from "./dto.mts";
 
+/** Retry create only when the compound org+rfqCode unique index collides. */
+function isRfqCodeUniqueViolation(err: unknown): boolean {
+  if (typeof err !== "object" || err === null) return false;
+  if (!("code" in err) || (err as { code?: string }).code !== "P2002") {
+    return false;
+  }
+  const target = (err as { meta?: { target?: string | string[] } }).meta
+    ?.target;
+  if (!target) return false;
+  const fields = (Array.isArray(target) ? target : [target]).map(String);
+  return fields.some(
+    (f) => f === "rfqCode" || f.includes("rfqCode") || f.includes("organizationId_rfqCode"),
+  );
+}
+
 function emitRfqSocketEvent(
   rfqId: string,
   rfq: { rfqCode: string; title: string; status: string },
@@ -80,14 +98,19 @@ function emitRfqSocketEvent(
     | typeof SOCKET_EVENTS.RFQ_AWARDED
     | typeof SOCKET_EVENTS.RFQ_CANCELLED
     | typeof SOCKET_EVENTS.RFQ_DELETED,
+  options?: { vendorIds?: string[] },
 ): void {
-  rfqRealtimeFire(event, {
-    rfqId,
-    rfqCode: rfq.rfqCode,
-    title: rfq.title,
-    status: rfq.status,
-    updatedAt: new Date().toISOString(),
-  });
+  rfqRealtimeFire(
+    event,
+    {
+      rfqId,
+      rfqCode: rfq.rfqCode,
+      title: rfq.title,
+      status: rfq.status,
+      updatedAt: new Date().toISOString(),
+    },
+    options,
+  );
 }
 
 class RfqService {
@@ -103,9 +126,11 @@ class RfqService {
     if (!rfq) throw new AppError("RFQ not found", 404);
 
     if (actor.actorType === "VENDOR") {
-      if (!vendorCanAccessRfq(rfq, actor.vendorId!)) {
-        throw new AppError("Forbidden: you are not invited to this RFQ", 403);
-      }
+      if (
+          !vendorCanAccessRfq(rfq, actor.vendorId!, actor.organizationId)
+        ) {
+          throw new AppError("Forbidden: you are not invited to this RFQ", 403);
+        }
 
       const invited = rfq.invitedVendors.find(
         (iv) => iv.vendorId === actor.vendorId,
@@ -123,10 +148,7 @@ class RfqService {
   }
 
   async createRfq(dto: CreateRfqDtoType, actor: JWTPayload, ip?: string) {
-    assertBuyer(actor);
-    if (actor.buyerPermission === "VIEWER") {
-      throw new AppError("Forbidden: viewers cannot create RFQs", 403);
-    }
+    assertBuyerCanWrite(actor);
 
     if (dto.isMultiRoundNegotiation && dto.negotiationMaxRounds === undefined) {
       throw new AppError(
@@ -170,7 +192,9 @@ class RfqService {
     const vendorChecks = await Promise.all(
       vendorIdsToValidate.map((id) => vendorRepository.findActiveById(id)),
     );
-    const badVendor = vendorChecks.findIndex((v) => !v);
+    const badVendor = vendorChecks.findIndex(
+      (v) => !v || v.organizationId !== actor.organizationId,
+    );
     if (badVendor !== -1) {
       throw new AppError(
         `Vendor ${vendorIdsToValidate[badVendor]} not found or not active`,
@@ -178,14 +202,12 @@ class RfqService {
       );
     }
 
-    const rfqCode = await generateRfqCode();
     const isBlindBidding = resolveBlindBidding({
       vendorSelectionMode: dto.vendorSelectionMode,
       isBlindBidding: dto.isBlindBidding,
     });
 
-    const rfq = await rfqRepository.create({
-      rfqCode,
+    const createPayloadBase = {
       title: dto.title,
       category: dto.category,
       requestingDept: dto.requestingDept,
@@ -231,7 +253,28 @@ class RfqService {
       timerDurationUnit: dto.timerDurationUnit,
       createdById: actor.sub,
       createdBy: { name: actor.name },
-    });
+    };
+
+    // Counter + insert are separate txs; rare rfqCode P2002 (counter drift /
+    // manual codes) gets a bounded regenerate/retry. Other unique violations
+    // must not burn sequence numbers.
+    const maxCodeAttempts = 3;
+    let rfq: Awaited<ReturnType<typeof rfqRepository.create>> | null = null;
+    let rfqCode = "";
+    for (let attempt = 1; attempt <= maxCodeAttempts; attempt += 1) {
+      rfqCode = await generateRfqCode();
+      try {
+        rfq = await rfqRepository.create({
+          ...createPayloadBase,
+          rfqCode,
+        });
+        break;
+      } catch (err) {
+        const isRfqCodeClash = isRfqCodeUniqueViolation(err);
+        if (!isRfqCodeClash || attempt === maxCodeAttempts) throw err;
+      }
+    }
+    if (!rfq) throw new AppError("Unable to allocate RFQ code", 500);
 
     auditFire({
       entityType: "Rfq",
@@ -252,7 +295,7 @@ class RfqService {
     actor: JWTPayload,
     ip?: string,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
 
@@ -345,6 +388,21 @@ class RfqService {
       }
     }
 
+    if (dto.invitedVendorIds !== undefined && dto.invitedVendorIds.length > 0) {
+      const vendorChecks = await Promise.all(
+        dto.invitedVendorIds.map((id) => vendorRepository.findActiveById(id)),
+      );
+      const badVendor = vendorChecks.findIndex(
+        (v) => !v || v.organizationId !== actor.organizationId,
+      );
+      if (badVendor !== -1) {
+        throw new AppError(
+          `Vendor ${dto.invitedVendorIds[badVendor]} not found or not active`,
+          400,
+        );
+      }
+    }
+
     const nextDept = dto.requestingDept ?? rfq.requestingDept;
     const nextCategory = dto.category ?? rfq.category;
     if (dto.requestingDept !== undefined || dto.category !== undefined) {
@@ -396,7 +454,7 @@ class RfqService {
   }
 
   async publishRfq(id: string, actor: JWTPayload, ip?: string) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (rfq.status !== "DRAFT") {
@@ -453,28 +511,40 @@ class RfqService {
       ipAddress: ip,
     });
 
-    const vendorUserIds = await vendorMemberRepository.findUserIdsByVendorIds(
-      rfq.invitedVendors.map((iv) => iv.vendorId),
-    );
+    const invitedVendorIds = rfq.invitedVendors.map((iv) => iv.vendorId);
 
-    notifyFire(vendorUserIds, {
-      title: "Bidding is open",
-      bodyText: `You have been invited to bid on ${rfq.rfqCode}: ${rfq.title}. You can submit a quotation now.`,
-      actionUrl: `/vendor/bids/${id}`,
+    if (invitedVendorIds.length) {
+      const vendorUserIds =
+        await vendorMemberRepository.findUserIdsByVendorIds(invitedVendorIds);
+
+      notifyFire(vendorUserIds, {
+        title: "Bidding is open",
+        bodyText: `You have been invited to bid on ${rfq.rfqCode}: ${rfq.title}. You can submit a quotation now.`,
+        actionUrl: `/vendor/bids/${id}`,
+      });
+
+      // Emails go only to vendors on this RFQ's invite list (not all org vendors).
+      inviteEmailFire(
+        {
+          id,
+          rfqCode: rfq.rfqCode,
+          title: rfq.title,
+          submissionDeadline: rfq.submissionDeadline,
+          organizationId: rfq.organizationId,
+        },
+        invitedVendorIds,
+      );
+    }
+
+    emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_PUBLISHED, {
+      vendorIds: invitedVendorIds,
     });
-
-    inviteEmailFire(
-      { id, rfqCode: rfq.rfqCode, title: rfq.title },
-      rfq.invitedVendors.map((iv) => iv.vendorId),
-    );
-
-    emitRfqSocketEvent(id, updated, SOCKET_EVENTS.RFQ_PUBLISHED);
 
     return updated;
   }
 
   async openBidding(id: string, actor: JWTPayload, ip?: string) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (rfq.status !== "PUBLISHED") {
@@ -639,27 +709,39 @@ class RfqService {
     assertBuyerCanAward(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (rfq.status !== "CONTRACTING") {
-      throw new AppError(
-        "Create and send purchase orders before completing the RFQ",
-        400,
-      );
-    }
-    assertRfqTransition(rfq.status, "COMPLETED", "complete");
 
-    const issuedPo = await prisma.purchaseOrder.findFirst({
-      where: {
-        rfqId: id,
-        status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
-      },
-      select: { id: true },
-    });
-    if (!issuedPo) {
+    const purchaseOrdersEnabled = actor.organizationId
+      ? await hasFeature(actor.organizationId, "purchaseOrders")
+      : false;
+
+    if (purchaseOrdersEnabled) {
+      if (rfq.status !== "CONTRACTING") {
+        throw new AppError(
+          "Create and send purchase orders before completing the RFQ",
+          400,
+        );
+      }
+      const issuedPo = await prisma.purchaseOrder.findFirst({
+        where: {
+          rfqId: id,
+          status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
+        },
+        select: { id: true },
+      });
+      if (!issuedPo) {
+        throw new AppError(
+          "Send a purchase order to the vendor before completing the RFQ",
+          400,
+        );
+      }
+    } else if (rfq.status !== "AWARDED" && rfq.status !== "CONTRACTING") {
       throw new AppError(
-        "Send a purchase order to the vendor before completing the RFQ",
+        "Only awarded RFQs can be marked completed on this plan",
         400,
       );
     }
+
+    assertRfqTransition(rfq.status, "COMPLETED", "complete");
 
     const updated = await prisma.rfq.update({
       where: { id },
@@ -680,7 +762,7 @@ class RfqService {
   }
 
   async closeBidding(id: string, actor: JWTPayload, ip?: string) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (rfq.status !== "OPEN") {
@@ -725,7 +807,7 @@ class RfqService {
   }
 
   async moveToEvaluation(id: string, actor: JWTPayload, ip?: string) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (!["OPEN", "CLOSED"].includes(rfq.status)) {
@@ -1004,13 +1086,16 @@ class RfqService {
     actor: JWTPayload,
     ip?: string,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const [rfq, vendor] = await Promise.all([
       rfqRepository.findById(id),
       vendorRepository.findActiveById(dto.vendorId),
     ]);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (!vendor) throw new AppError("Vendor not found or not active", 404);
+    if (vendor.organizationId !== rfq.organizationId) {
+      throw new AppError("Vendor not found or not active", 404);
+    }
     if (["AWARDED", "CLOSED", "CANCELLED"].includes(rfq.status)) {
       throw new AppError("Cannot invite vendors to a completed RFQ", 400);
     }
@@ -1044,9 +1129,16 @@ class RfqService {
         bodyText: `You have been invited to bid on ${rfq.rfqCode}: ${rfq.title}`,
         actionUrl: `/vendor/bids/${id}`,
       });
-      inviteEmailFire({ id, rfqCode: rfq.rfqCode, title: rfq.title }, [
-        dto.vendorId,
-      ]);
+      inviteEmailFire(
+        {
+          id,
+          rfqCode: rfq.rfqCode,
+          title: rfq.title,
+          submissionDeadline: rfq.submissionDeadline,
+          organizationId: rfq.organizationId,
+        },
+        [dto.vendorId],
+      );
     }
 
     return rfqRepository.findById(id);
@@ -1057,12 +1149,13 @@ class RfqService {
     dto: AddRfqAttachmentDtoType,
     actor: JWTPayload,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (!canEditRfq(rfq.status)) {
       throw new AppError("Cannot add attachments to a completed RFQ", 400);
     }
+    assertUploaderOwnedFile(dto.fileUrl, actor.sub);
     return rfqRepository.addAttachment(id, { ...dto, uploadedById: actor.sub });
   }
 
@@ -1071,7 +1164,7 @@ class RfqService {
     attachmentId: string,
     actor: JWTPayload,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (!canEditRfq(rfq.status)) {
@@ -1080,7 +1173,12 @@ class RfqService {
         400,
       );
     }
-    return rfqRepository.deleteAttachment(attachmentId);
+    const { count } = await rfqRepository.deleteAttachment(
+      attachmentId,
+      rfqId,
+    );
+    if (count === 0) throw new AppError("Attachment not found", 404);
+    return { success: true };
   }
 
   async upsertLineItems(
@@ -1088,7 +1186,7 @@ class RfqService {
     dto: UpsertRfqLineItemsDtoType,
     actor: JWTPayload,
   ) {
-    assertBuyer(actor);
+    assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
     if (rfq.status !== "DRAFT") {
@@ -1107,9 +1205,11 @@ class RfqService {
     const requirements = rfq.documentRequirements ?? [];
 
     if (actor.actorType === "VENDOR") {
-      if (!vendorCanAccessRfq(rfq, actor.vendorId!)) {
-        throw new AppError("Forbidden: you are not invited to this RFQ", 403);
-      }
+      if (
+          !vendorCanAccessRfq(rfq, actor.vendorId!, actor.organizationId)
+        ) {
+          throw new AppError("Forbidden: you are not invited to this RFQ", 403);
+        }
 
       const quotation = await quotationRepository.findByRfqAndVendor(
         id,

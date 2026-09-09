@@ -153,7 +153,15 @@ export function canCloseAndEvaluate(status) {
   return status === "OPEN" || status === "CLOSED";
 }
 
-export function canMarkRfqCompleted(status, hasIssuedPo) {
+export function canMarkRfqCompleted(
+  status,
+  hasIssuedPo,
+  { purchaseOrdersEnabled = true } = {},
+) {
+  if (!purchaseOrdersEnabled) {
+    // Business (and other plans without POs): award is the terminal commercial step.
+    return status === "AWARDED" || status === "CONTRACTING";
+  }
   return status === "CONTRACTING" && Boolean(hasIssuedPo);
 }
 
@@ -167,16 +175,20 @@ export function getBidFlowGuidance({
   draftPurchaseOrder,
   hasIssuedPo,
   l1VendorName,
+  purchaseOrdersEnabled = true,
 }) {
   const status = effectiveRfqStatus(rfq);
   if (!status || status === "CANCELLED") return null;
 
   if (status === "DRAFT") {
+    const invited = rfq?.invitedVendors?.length ?? 0;
     return {
       type: "info",
-      title: "Next: Publish & open bidding",
+      title: "Ready to publish",
       description:
-        "Review line items, documents, and invited vendors, then publish. Vendors can submit quotations as soon as you publish.",
+        invited > 0
+          ? `Invite list has ${invited} vendor${invited === 1 ? "" : "s"}. Publish to open bidding and send invitation emails. Invited vendors who have not quoted yet also get a closing-soon reminder before the deadline.`
+          : "Review line items and documents, add invites if you want emails, then publish. Public RFQs can still be discovered without invites.",
     };
   }
 
@@ -213,7 +225,7 @@ export function getBidFlowGuidance({
     };
   }
 
-  if (canCreateAndSendPos) {
+  if (purchaseOrdersEnabled && canCreateAndSendPos) {
     const poStatus = draftPurchaseOrder?.status;
     if (poStatus === "PENDING_APPROVAL") {
       return {
@@ -237,6 +249,19 @@ export function getBidFlowGuidance({
         : `${
             rfq.awardedVendor?.tradingName ?? "The selected vendor"
           } has been awarded. Create a draft purchase order from the winning bid. Do not send until it is approved.`,
+    };
+  }
+
+  if (
+    !purchaseOrdersEnabled &&
+    (status === "AWARDED" || status === "CONTRACTING")
+  ) {
+    return {
+      type: "success",
+      title: "Next: Mark completed",
+      description: `${
+        rfq.awardedVendor?.tradingName ?? "The selected vendor"
+      } has been awarded. Purchase orders are not on your plan — mark the RFQ completed when procurement is done, or upgrade to enable POs.`,
     };
   }
 

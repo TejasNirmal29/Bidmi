@@ -2,10 +2,11 @@
 
 export const VENDOR_SUMMARY_SELECT = {
   id: true,
+  organizationId: true,
   vendorCode: true,
   tradingName: true,
   primaryEmail: true,
-  supplyCategory: true,
+  supplyCategories: true,
   logoUrl: true,
   rating: true,
 } as const;
@@ -139,6 +140,7 @@ export const TIMER_SELECT = {
   status: true,
   pausedAt: true,
   closedAt: true,
+  expiresAt: true,
 } as const;
 
 export const DOCUMENT_FILE_SELECT = {
@@ -163,8 +165,13 @@ export const NEGOTIATION_MESSAGE_SELECT = {
   authorUser: { select: { id: true, name: true } },
 } as const;
 
+/** Cap chat history per request to avoid OOM on long threads. */
+export const NEGOTIATION_MESSAGE_TAKE = 200;
+export const NEGOTIATION_INBOX_TAKE = 150;
+
 export const NEGOTIATION_THREAD_SELECT = {
   id: true,
+  organizationId: true,
   rfqId: true,
   vendorId: true,
   roundNumber: true,
@@ -172,10 +179,26 @@ export const NEGOTIATION_THREAD_SELECT = {
   createdAt: true,
   updatedAt: true,
   vendor: { select: VENDOR_SUMMARY_SELECT },
+  _count: { select: { messages: true } },
   messages: {
     select: NEGOTIATION_MESSAGE_SELECT,
     orderBy: { sentAt: "asc" as const },
+    take: NEGOTIATION_MESSAGE_TAKE,
   },
+} as const;
+
+/** Embedded on RFQ detail — metadata only; chat loads via /negotiations. */
+export const NEGOTIATION_SUMMARY_SELECT = {
+  id: true,
+  organizationId: true,
+  rfqId: true,
+  vendorId: true,
+  roundNumber: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  vendor: { select: VENDOR_SUMMARY_SELECT },
+  _count: { select: { messages: true } },
 } as const;
 
 export const NEGOTIATION_WITH_RFQ_SELECT = {
@@ -187,11 +210,13 @@ export const NEGOTIATION_WITH_RFQ_SELECT = {
   createdAt: true,
   updatedAt: true,
   vendor: { select: VENDOR_SUMMARY_SELECT },
+  _count: { select: { messages: true } },
   messages: {
     select: NEGOTIATION_MESSAGE_SELECT,
     orderBy: { sentAt: "asc" as const },
+    take: NEGOTIATION_MESSAGE_TAKE,
   },
-      rfq: {
+  rfq: {
     select: {
       id: true,
       rfqCode: true,
@@ -207,6 +232,7 @@ export const NEGOTIATION_WITH_RFQ_SELECT = {
 
 export const RFQ_DETAIL_SELECT = {
   id: true,
+  organizationId: true,
   rfqCode: true,
   title: true,
   category: true,
@@ -287,7 +313,7 @@ export const RFQ_DETAIL_SELECT = {
     select: QUOTATION_IN_RFQ_SELECT,
   },
   negotiations: {
-    select: NEGOTIATION_THREAD_SELECT,
+    select: NEGOTIATION_SUMMARY_SELECT,
   },
   priceRevisions: {
     select: {
@@ -374,11 +400,12 @@ export const VENDOR_PICKER_SELECT = {
   id: true,
   vendorCode: true,
   tradingName: true,
-  supplyCategory: true,
+  supplyCategories: true,
 } as const;
 
 export const VENDOR_LIST_SELECT = {
   id: true,
+  organizationId: true,
   vendorCode: true,
   tradingName: true,
   legalName: true,
@@ -386,12 +413,17 @@ export const VENDOR_LIST_SELECT = {
   secondaryEmail: true,
   primaryContactName: true,
   primaryPhone: true,
-  supplyCategory: true,
+  supplyCategories: true,
   city: true,
   state: true,
   website: true,
   addressLine1: true,
   bankName: true,
+  bankAccountHolder: true,
+  bankAccountNumber: true,
+  bankIfscCode: true,
+  bankBranchName: true,
+  bankSwiftCode: true,
   gstNumber: true,
   panNumber: true,
   rating: true,
@@ -410,7 +442,7 @@ export const VENDOR_PROFILE_SELECT = {
   legalName: true,
   gstNumber: true,
   panNumber: true,
-  supplyCategory: true,
+  supplyCategories: true,
   website: true,
   description: true,
   primaryContactName: true,

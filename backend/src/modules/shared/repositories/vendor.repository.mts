@@ -6,6 +6,7 @@ import {
   VENDOR_PROFILE_SELECT,
   VENDOR_SUMMARY_SELECT,
 } from "@/modules/shared/prisma/selects.mts";
+import { normalizeBankAccountNumber } from "@/modules/shared/lib/vendor-profile.mts";
 import type {
   CreateVendorDtoType,
   UpdateVendorProfileDtoType,
@@ -13,7 +14,7 @@ import type {
 } from "@/modules/vendor/dto.mts";
 
 /** Vendor columns that cannot be set to null in Prisma. */
-const NON_NULLABLE_VENDOR_FIELDS = new Set(["tradingName", "supplyCategory"]);
+const NON_NULLABLE_VENDOR_FIELDS = new Set(["tradingName"]);
 
 function sanitizeVendorScalarUpdate(
   fields: Omit<
@@ -26,7 +27,18 @@ function sanitizeVendorScalarUpdate(
     if (value === undefined) continue;
     if (value === null && NON_NULLABLE_VENDOR_FIELDS.has(key)) continue;
     // Masked bank field: empty string must not wipe an existing account number.
-    if (key === "bankAccountNumber" && typeof value === "string" && !value.trim()) {
+    if (key === "bankAccountNumber") {
+      if (typeof value === "string" && !value.trim()) continue;
+      if (value === null) continue;
+      data[key] = normalizeBankAccountNumber(String(value));
+      continue;
+    }
+    if (key === "bankIfscCode" && typeof value === "string") {
+      data[key] = value.trim().toUpperCase() || null;
+      continue;
+    }
+    if (key === "bankSwiftCode" && typeof value === "string") {
+      data[key] = value.trim().toUpperCase() || null;
       continue;
     }
     data[key] = value;
@@ -80,23 +92,32 @@ export const vendorRepository = {
     });
   },
 
-  async create(data: CreateVendorDtoType) {
-    const vendorCode = await generateEntityCode("VEN", "VEN");
+  async create(data: CreateVendorDtoType, organizationId: string) {
+    const vendorCode = await generateEntityCode("VEN", "VEN", organizationId);
+    const bankName = data.bankName?.trim() || data.bank?.trim() || null;
     return prisma.vendor.create({
       data: {
+        organizationId,
         vendorCode,
         tradingName: data.name,
         legalName: data.legalName,
         gstNumber: data.gst,
         panNumber: data.pan,
-        supplyCategory: data.category,
+        supplyCategories: data.categories?.length
+          ? data.categories
+          : [data.category],
         primaryContactName: data.contactPerson,
         primaryEmail: data.email.toLowerCase().trim(),
         secondaryEmail: data.secondaryEmail
           ? data.secondaryEmail.toLowerCase().trim()
           : null,
         primaryPhone: data.phone,
-        bankName: data.bank || null,
+        bankName,
+        bankAccountHolder: data.bankAccountHolder?.trim() || null,
+        bankAccountNumber: normalizeBankAccountNumber(data.bankAccountNumber),
+        bankIfscCode: data.bankIfscCode?.trim().toUpperCase() || null,
+        bankBranchName: data.bankBranchName?.trim() || null,
+        bankSwiftCode: data.bankSwiftCode?.trim().toUpperCase() || null,
         website: data.website || null,
         addressLine1: data.address,
         city: data.location,
@@ -108,12 +129,18 @@ export const vendorRepository = {
 
   async updateDirectory(id: string, data: CreateVendorDtoType) {
     const nextEmail = data.email.toLowerCase().trim();
+    const bankName = data.bankName?.trim() || data.bank?.trim() || null;
+    const categories = data.categories?.length
+      ? data.categories
+      : [data.category];
     return prisma.$transaction(async (tx) => {
       const existing = await tx.vendor.findUnique({
         where: { id },
-        select: { primaryEmail: true },
+        select: { primaryEmail: true, bankAccountNumber: true },
       });
       if (!existing) return null;
+
+      const nextAccount = normalizeBankAccountNumber(data.bankAccountNumber);
 
       const vendor = await tx.vendor.update({
         where: { id },
@@ -122,14 +149,20 @@ export const vendorRepository = {
           legalName: data.legalName,
           gstNumber: data.gst,
           panNumber: data.pan,
-          supplyCategory: data.category,
+          supplyCategories: categories,
           primaryContactName: data.contactPerson,
           primaryEmail: nextEmail,
           secondaryEmail: data.secondaryEmail
             ? data.secondaryEmail.toLowerCase().trim()
             : null,
           primaryPhone: data.phone,
-          bankName: data.bank || null,
+          bankName,
+          bankAccountHolder: data.bankAccountHolder?.trim() || null,
+          // Keep existing account when the form leaves the field blank (masked UX).
+          ...(nextAccount ? { bankAccountNumber: nextAccount } : {}),
+          bankIfscCode: data.bankIfscCode?.trim().toUpperCase() || null,
+          bankBranchName: data.bankBranchName?.trim() || null,
+          bankSwiftCode: data.bankSwiftCode?.trim().toUpperCase() || null,
           website: data.website || null,
           addressLine1: data.address,
           city: data.location,
@@ -193,55 +226,107 @@ export const vendorRepository = {
     });
   },
 
+  async reactivate(id: string) {
+    return prisma.$transaction(async (tx) => {
+      const members = await tx.vendorMember.findMany({
+        where: { vendorId: id },
+        select: {
+          userId: true,
+          user: { select: { lastLoginAt: true } },
+        },
+      });
+      const memberUserIds = members.map((m) => m.userId);
+      const previouslyUsedPortal = members.some((m) => m.user.lastLoginAt);
+      // Restored portal users who already logged in stay Active; otherwise Pending Invite.
+      const nextStatus = previouslyUsedPortal ? "ACTIVE" : "PENDING";
+
+      const vendor = await tx.vendor.update({
+        where: { id },
+        data: { status: nextStatus },
+        select: VENDOR_LIST_SELECT,
+      });
+
+      if (memberUserIds.length) {
+        await tx.user.updateMany({
+          where: { id: { in: memberUserIds } },
+          data: { isActive: true, tokenVersion: { increment: 1 } },
+        });
+        await tx.userSession.deleteMany({
+          where: { userId: { in: memberUserIds } },
+        });
+      }
+      return { vendor, memberUserIds, nextStatus };
+    });
+  },
+
   async hasMember(vendorId: string) {
     const count = await prisma.vendorMember.count({ where: { vendorId } });
     return count > 0;
   },
 
   async findDirectoryList(params: VendorListQueryDtoType) {
-    const { page, limit, search, supplyCategory } = params;
+    const { page, limit, search, supplyCategory, status } = params;
     const skip = (page - 1) * limit;
 
+    const statusFilter =
+      status === "inactive"
+        ? { status: "INACTIVE" as const }
+        : status === "all"
+          ? {
+              status: {
+                in: ["PENDING", "ACTIVE", "INACTIVE"] as (
+                  | "PENDING"
+                  | "ACTIVE"
+                  | "INACTIVE"
+                )[],
+              },
+            }
+          : {
+              status: {
+                in: ["PENDING", "ACTIVE"] as ("PENDING" | "ACTIVE")[],
+              },
+            };
+
     const where = {
-      status: { in: ["PENDING", "ACTIVE"] as ("PENDING" | "ACTIVE")[] },
-      ...(supplyCategory
-        ? {
-            supplyCategory: {
-              contains: supplyCategory,
-              mode: "insensitive" as const,
-            },
-          }
-        : {}),
-      ...(search
-        ? {
-            OR: [
+      ...statusFilter,
+      AND: [
+        ...(supplyCategory
+          ? [{ supplyCategories: { has: supplyCategory } }]
+          : []),
+        ...(search
+          ? [
               {
-                tradingName: { contains: search, mode: "insensitive" as const },
+                OR: [
+                  {
+                    tradingName: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  {
+                    vendorCode: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  { supplyCategories: { has: search } },
+                  {
+                    primaryEmail: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  {
+                    secondaryEmail: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                ],
               },
-              {
-                vendorCode: { contains: search, mode: "insensitive" as const },
-              },
-              {
-                supplyCategory: {
-                  contains: search,
-                  mode: "insensitive" as const,
-                },
-              },
-              {
-                primaryEmail: {
-                  contains: search,
-                  mode: "insensitive" as const,
-                },
-              },
-              {
-                secondaryEmail: {
-                  contains: search,
-                  mode: "insensitive" as const,
-                },
-              },
-            ],
-          }
-        : {}),
+            ]
+          : []),
+      ],
     };
 
     const [rows, total] = await Promise.all([
@@ -274,26 +359,29 @@ export const vendorRepository = {
     const where = {
       status: "ACTIVE" as const,
       members: { some: {} },
-      ...(category
-        ? {
-            supplyCategory: {
-              contains: category,
-              mode: "insensitive" as const,
-            },
-          }
-        : {}),
-      ...(search
-        ? {
-            OR: [
+      AND: [
+        ...(category ? [{ supplyCategories: { has: category } }] : []),
+        ...(search
+          ? [
               {
-                tradingName: { contains: search, mode: "insensitive" as const },
+                OR: [
+                  {
+                    tradingName: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  {
+                    vendorCode: {
+                      contains: search,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                ],
               },
-              {
-                vendorCode: { contains: search, mode: "insensitive" as const },
-              },
-            ],
-          }
-        : {}),
+            ]
+          : []),
+      ],
     };
 
     return prisma.vendor.findMany({

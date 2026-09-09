@@ -5,9 +5,13 @@ const INVITE_STATUS_COLORS = {
   Invited: "blue",
   "Pending Invite": "gold",
   Pending: "gold",
+  Inactive: "default",
+  Blacklisted: "red",
 };
 
 export function getInviteStatusLabel(record) {
+  if (String(record?.status) === "INACTIVE") return "Inactive";
+  if (String(record?.status) === "BLACKLISTED") return "Blacklisted";
   if (record?.inviteStatus) return record.inviteStatus;
   if (record?.lastLoginAt) return "Active";
   if (record?.status === "ACTIVE") return "Active";
@@ -21,9 +25,21 @@ export function isVendorActive(record) {
   );
 }
 
-/** Show Send/Resend Invite for every non-active vendor row. */
+export function isVendorInactive(record) {
+  return String(record?.status) === "INACTIVE";
+}
+
+/** Show Send/Resend Invite for pending (non-active, non-inactive) vendors. */
 export function canShowSendInvite(record) {
+  if (isVendorInactive(record)) return false;
+  if (record?.canSendInvite === false) return false;
+  if (record?.canSendInvite === true) return true;
   return !isVendorActive(record);
+}
+
+export function canShowReactivate(record) {
+  if (record?.canReactivate === true) return true;
+  return isVendorInactive(record);
 }
 
 export function getSendInviteLabel(record) {

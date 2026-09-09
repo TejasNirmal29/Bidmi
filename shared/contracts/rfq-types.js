@@ -89,12 +89,11 @@ export function visibleToVendor(rfq, vendorId) {
   return invited.includes(vendorId);
 }
 
-/** Buyer can see quote amounts during the live bid and after close. */
+/** Buyer can see quote amounts after close (or explicit commercial unseal), never while OPEN. */
 export function quotesUnsealedForBuyer(rfq) {
   if (!isSealedMode(rfq)) return true;
   if (rfq?.commercialUnsealedAt) return true;
   return [
-    "OPEN",
     "CLOSED",
     "EVALUATION",
     "NEGOTIATION",

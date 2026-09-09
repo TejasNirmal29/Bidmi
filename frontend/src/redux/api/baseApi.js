@@ -52,6 +52,11 @@ export const baseApi = createApi({
     "Budgets",
     "VendorAwards",
     "VendorEvaluationResults",
+    "PlatformPlans",
+    "PlatformOrgs",
+    "PlatformOperators",
+    "PlatformAudit",
+    "OrgPlan",
   ],
   endpoints: () => ({}),
 });

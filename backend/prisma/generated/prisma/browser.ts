@@ -18,6 +18,16 @@ export { Prisma }
 export * as $Enums from './enums.ts'
 export * from './enums.ts';
 /**
+ * Model Plan
+ * 
+ */
+export type Plan = Prisma.PlanModel
+/**
+ * Model Organization
+ * 
+ */
+export type Organization = Prisma.OrganizationModel
+/**
  * Model User
  * 
  */
@@ -154,14 +164,9 @@ export type RfqActivityEvent = Prisma.RfqActivityEventModel
 export type Notification = Prisma.NotificationModel
 /**
  * Model EntityCounter
- * Atomic per-entity-type, per-year counters for concurrency-safe code generation.
+ * Atomic per-org, per-entity-type, per-year counters for concurrency-safe code generation.
  */
 export type EntityCounter = Prisma.EntityCounterModel
-/**
- * Model PlatformConfig
- * 
- */
-export type PlatformConfig = Prisma.PlatformConfigModel
 /**
  * Model DepartmentBudget
  * 

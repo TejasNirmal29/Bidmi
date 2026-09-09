@@ -29,7 +29,12 @@ import {
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { rfqRepository } from "@/modules/rfq/repository.mts";
-import { vendorCanAccessRfq } from "@/modules/shared/lib/rfq-visibility.mts";
+import {
+  quotesUnsealedForBuyer,
+  sealRankingRowsForBuyer,
+  vendorCanAccessRfq,
+} from "@/modules/shared/lib/rfq-visibility.mts";
+import { assertVendorInvited } from "@/modules/shared/lib/vendor-invitation.mts";
 import { rfqRealtimeFire } from "@/modules/shared/lib/realtime-events.mts";
 import { SOCKET_EVENTS } from "@/modules/realtime/types/events.mts";
 import { bidRankingRepository } from "./repository.mts";
@@ -121,6 +126,12 @@ class BidRankingService {
     assertBuyer(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
+    if (rfq.status === "OPEN" && !quotesUnsealedForBuyer(rfq)) {
+      throw new AppError(
+        "Rankings are unavailable until sealed bidding closes",
+        400,
+      );
+    }
     if (rfq.status !== "OPEN") {
       this.assertEvaluationPhase(rfq.status);
     }
@@ -154,15 +165,7 @@ class BidRankingService {
     this.assertEvaluationPhase(rfq.status);
 
     for (const r of dto.rankings) {
-      const isInvited = rfq.invitedVendors.some(
-        (iv) => iv.vendorId === r.vendorId,
-      );
-      if (!isInvited) {
-        throw new AppError(
-          `Vendor ${r.vendorId} is not invited to this RFQ`,
-          400,
-        );
-      }
+      assertVendorInvited(rfq, r.vendorId);
     }
 
     await bidRankingRepository.upsertMany(rfqId, dto);
@@ -186,7 +189,7 @@ class BidRankingService {
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
     const rows = await bidRankingRepository.findByRfq(rfqId);
-    return sortByRankPosition(rows);
+    return sortByRankPosition(sealRankingRowsForBuyer(rows, rfq));
   }
 
   async getEvaluationResults(rfqId: string, actor: JWTPayload) {
@@ -195,7 +198,7 @@ class BidRankingService {
     if (!rfq) throw new AppError("RFQ not found", 404);
 
     const rankings = sortByRankPosition(
-      await bidRankingRepository.findByRfq(rfqId),
+      sealRankingRowsForBuyer(await bidRankingRepository.findByRfq(rfqId), rfq),
     );
     const topRanked = getTopRanked(rankings);
     const comparisonMode = rfq.commercialComparisonMode ?? "GRAND_TOTAL";
@@ -221,6 +224,14 @@ class BidRankingService {
       recommendedVendorId: topRanked?.vendorId ?? null,
       rankings: rankings.map((row) => {
         const quote = quoteByVendor.get(row.vendorId);
+        if (!quotesUnsealedForBuyer(rfq)) {
+          return {
+            ...row,
+            exGstTotal: null,
+            freightTotal: null,
+            gstTotal: null,
+          };
+        }
         const freight = (quote?.lines ?? []).reduce(
           (sum, line) => sum + (Number(line.freightAmount) || 0),
           0,
@@ -237,10 +248,14 @@ class BidRankingService {
     };
   }
 
-  async getVendorResult(rfqId: string, vendorId: string) {
+  async getVendorResult(
+    rfqId: string,
+    vendorId: string,
+    vendorOrganizationId?: string | null,
+  ) {
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
-    if (!vendorCanAccessRfq(rfq, vendorId)) {
+    if (!vendorCanAccessRfq(rfq, vendorId, vendorOrganizationId)) {
       throw new AppError("RFQ not found", 404);
     }
 
@@ -287,7 +302,10 @@ class BidRankingService {
     }
 
     const showLiveBoard =
-      isLive && leaderboardEnabled && sortedRows.length > 0;
+      isLive &&
+      leaderboardEnabled &&
+      quotesUnsealedForBuyer(rfq) &&
+      sortedRows.length > 0;
     const maskedLiveBoard = showLiveBoard
       ? maskVendorLeaderboardRows(sortedRows, vendorId, visibility)
       : null;
@@ -400,6 +418,7 @@ class BidRankingService {
     if (rfq.status !== "EVALUATION") {
       throw new AppError("Vendors can only be rejected during EVALUATION", 400);
     }
+    assertVendorInvited(rfq, vendorId);
 
     const quote = rfq.quotations.find((q) => q.vendorId === vendorId);
     await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
@@ -448,6 +467,7 @@ class BidRankingService {
         400,
       );
     }
+    assertVendorInvited(rfq, vendorId);
 
     const quote = rfq.quotations.find((q) => q.vendorId === vendorId);
     await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
@@ -498,6 +518,13 @@ class BidRankingService {
     if (rfq.status !== "OPEN") {
       throw new AppError("Rank can only be overridden while bidding is open", 400);
     }
+    if (!quotesUnsealedForBuyer(rfq)) {
+      throw new AppError(
+        "Rank override is unavailable until sealed bidding closes",
+        400,
+      );
+    }
+    assertVendorInvited(rfq, vendorId);
 
     await bidRankingRepository.updateVendorEvaluation(rfqId, vendorId, {
       rankPosition: dto.rankPosition,
@@ -696,8 +723,12 @@ class BidRankingService {
   }
 
   async refreshLiveRanks(rfqId: string, actor?: JWTPayload) {
-    await this.recalculateSilently(rfqId, actor);
     const rfq = await rfqRepository.findById(rfqId);
+    if (rfq && rfq.status === "OPEN" && !quotesUnsealedForBuyer(rfq)) {
+      await this.emitLiveUpdate(rfqId, rfq.status, rfq.rfqCode);
+      return;
+    }
+    await this.recalculateSilently(rfqId, actor);
     await this.emitLiveUpdate(rfqId, rfq?.status, rfq?.rfqCode);
   }
 

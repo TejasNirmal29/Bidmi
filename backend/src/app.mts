@@ -8,10 +8,21 @@ import routes from "@/modules/main.mts";
 import { globalRateLimiter } from "@/middlewares/rate-limit.middleware.mts";
 import { globalErrorHandler } from "@/middlewares/error.middleware.mts";
 import { getDbStatus, shutdownDb } from "@/lib/prisma.mts";
-import { startBiddingTimerJob } from "@/jobs/biddingTimer.job.mts";
-import { startPriceRevisionExpiryJob } from "@/jobs/priceRevisionExpiry.job.mts";
+import { startBiddingTimerJob, stopBiddingTimerJob, waitForBiddingTimerJobIdle } from "@/jobs/biddingTimer.job.mts";
+import {
+  startPriceRevisionExpiryJob,
+  stopPriceRevisionExpiryJob,
+  waitForPriceRevisionExpiryJobIdle,
+} from "@/jobs/priceRevisionExpiry.job.mts";
+import {
+  startClosingReminderJob,
+  stopClosingReminderJob,
+  waitForClosingReminderJobIdle,
+} from "@/jobs/closingReminder.job.mts";
 import { initRealtimeServer } from "@/modules/realtime/index.mts";
 import { validateProductionEnv } from "@/lib/env.mts";
+import { resolveCorsOrigin } from "@/lib/corsOrigin.mts";
+import { initApm } from "@/lib/apm.mts";
 import { authenticateFileAccess } from "@/middlewares/authMiddleware.mts";
 import { createAuthenticatedUploadHandler } from "@/modules/upload/upload-access.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
@@ -24,17 +35,9 @@ const usePrettyLogging = env === "development";
 console.log(`[server] NODE_ENV: ${env}`);
 
 validateProductionEnv();
+void initApm();
 
-if (isRuntimeSecureEnv && !process.env.CORS_ORIGIN) {
-  throw new Error(
-    "[server] CORS_ORIGIN must be set in production. " +
-      "Refusing to start without explicit CORS configuration.",
-  );
-}
-
-const corsOrigin =
-  process.env.CORS_ORIGIN ??
-  (isRuntimeSecureEnv ? undefined : "http://localhost:5173");
+const corsOrigin = resolveCorsOrigin(env, process.env.CORS_ORIGIN);
 
 function redactAccessTokenInUrl(url?: string): string {
   if (!url) return "";
@@ -128,7 +131,7 @@ app.get(
       return;
     }
 
-    HttpResponse.ok(res, { db }, "API & Database healthy");
+    HttpResponse.ok(res, { status: "ok" }, "API & Database healthy");
   },
 );
 
@@ -162,15 +165,17 @@ let realtimeServer: ReturnType<typeof initRealtimeServer> | undefined;
 const server = app.listen(PORT, async () => {
   console.log(`[server] Listening on http://localhost:${PORT}`);
   console.log(`[server] Environment: ${env}`);
+  console.log(`[server] CORS origin: ${JSON.stringify(corsOrigin)}`);
   try {
     await platformConfigRepository.ensureRow();
   } catch (err) {
-    console.error("[server] PlatformConfig bootstrap failed:", err);
+    console.error("[server] Organizations bootstrap failed:", err);
   }
   void MailService.verifyConnection();
   realtimeServer = initRealtimeServer(server, corsOrigin);
   startBiddingTimerJob();
   startPriceRevisionExpiryJob();
+  startClosingReminderJob();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -182,9 +187,10 @@ const server = app.listen(PORT, async () => {
 // Shutdown order:
 //   1. Guard against double-execution (SIGTERM + SIGINT can both fire)
 //   2. Start 8 s emergency brake (fires before Docker's 10 s SIGKILL)
-//   3. Close HTTP server — no new requests accepted
-//   4. Disconnect DB    — flush Prisma + drain pg pool
-//   5. Exit cleanly
+//   3. Stop cron jobs — no new background work
+//   4. Close realtime + HTTP — no new requests / sockets
+//   5. Disconnect DB — flush Prisma + drain pg pool
+//   6. Exit cleanly
 // ─────────────────────────────────────────────────────────────────────────────
 
 let _isShuttingDown = false;
@@ -211,6 +217,21 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
   forceExit.unref();
 
   try {
+    // Step 1 — Stop background jobs before closing sockets/DB.
+    stopBiddingTimerJob();
+    stopPriceRevisionExpiryJob();
+    stopClosingReminderJob();
+    console.log("[system] Cron jobs stopped.");
+
+    // Step 1b — Drain in-flight ticks (bounded; force-exit still at 8s).
+    await Promise.all([
+      waitForBiddingTimerJobIdle(3_000),
+      waitForPriceRevisionExpiryJobIdle(3_000),
+      waitForClosingReminderJobIdle(3_000),
+    ]);
+    console.log("[system] Cron jobs idle.");
+
+    // Step 2 — Close realtime (Socket.IO) then HTTP.
     await new Promise<void>((resolve) => {
       if (!realtimeServer) {
         resolve();
@@ -220,13 +241,12 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
     });
     console.log("[system] Realtime server closed.");
 
-    // Step 1 — Stop accepting new HTTP connections.
     await new Promise<void>((resolve, reject) => {
       server.close((err) => (err ? reject(err) : resolve()));
     });
     console.log("[system] HTTP server closed.");
 
-    // Step 2 — Disconnect DB. Safe now that HTTP is fully down.
+    // Step 3 — Disconnect DB. Safe now that HTTP/jobs are fully down.
     await shutdownDb();
 
     clearTimeout(forceExit);
@@ -238,8 +258,13 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
   }
 }
 
-process.on("SIGTERM", () => handleGracefulShutdown("SIGTERM"));
-process.on("SIGINT", () => handleGracefulShutdown("SIGINT"));
+// Single source of truth for process lifecycle signals (not in prisma.mts).
+process.on("SIGTERM", () => {
+  void handleGracefulShutdown("SIGTERM");
+});
+process.on("SIGINT", () => {
+  void handleGracefulShutdown("SIGINT");
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Unhandled error safety net

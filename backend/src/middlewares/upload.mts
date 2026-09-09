@@ -31,6 +31,7 @@
 
 import multer, { type FileFilterCallback } from "multer";
 import sharp from "sharp";
+import type { Metadata } from "sharp";
 import path from "path";
 import fs from "fs";
 import { promisify } from "util";
@@ -39,6 +40,7 @@ import rateLimit from "express-rate-limit";
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
+import { reserveStorageBytes } from "@/lib/planLimits.mts";
 
 // ─── Directory setup ──────────────────────────────────────────────────────────
 
@@ -78,8 +80,16 @@ Object.values(UPLOAD_ENTITY_DIRS).forEach((dir) => {
 
 // ─── Size limits ──────────────────────────────────────────────────────────────
 
-const PDF_SIZE_LIMIT = 10 * 1024 * 1024; // 10 MB — PDF/Word docs
-const IMG_SIZE_LIMIT = 10 * 1024 * 1024; // 10 MB — before Sharp compression
+const configuredUploadMb = Number.parseInt(
+  process.env.UPLOAD_MAX_FILE_SIZE_MB ?? "10",
+  10,
+);
+const FILE_SIZE_LIMIT =
+  (Number.isFinite(configuredUploadMb) && configuredUploadMb > 0
+    ? configuredUploadMb
+    : 10) * 1024 * 1024;
+const PDF_SIZE_LIMIT = FILE_SIZE_LIMIT;
+const IMG_SIZE_LIMIT = FILE_SIZE_LIMIT;
 const MAX_FILES = 10;
 
 // ─── Allowed types ────────────────────────────────────────────────────────────
@@ -232,6 +242,7 @@ async function processUploadedFile(
   file: Express.Multer.File,
   entity: UploadEntityType,
   ownerUserId?: string,
+  organizationId?: string | null,
 ): Promise<string> {
   const ext = path.extname(file.originalname).toLowerCase();
   const mime = file.mimetype.toLowerCase();
@@ -252,9 +263,15 @@ async function processUploadedFile(
   // 2. AV scan
   await scanForVirus(file.path);
 
-  // 3. Build sharded output path
+  // 3. Build sharded output path (nests under orgId when present)
   const entityDir = UPLOAD_ENTITY_DIRS[entity];
-  const outPath = buildShardedPath(entityDir, entity, ext, ownerUserId);
+  const outPath = buildShardedPath(
+    entityDir,
+    entity,
+    ext,
+    ownerUserId,
+    organizationId,
+  );
 
   if (isPdf || isOfficeOrZip) {
     await fs.promises.rename(file.path, outPath);
@@ -264,8 +281,18 @@ async function processUploadedFile(
     deleteFile(file.path);
   }
 
+  if (organizationId) {
+    let storedBytes = file.size ?? 0;
+    try {
+      storedBytes = (await fs.promises.stat(outPath)).size;
+    } catch {
+      /* use multer size */
+    }
+    await reserveStorageBytes(organizationId, storedBytes);
+  }
+
   // Return as a URL path that Express static will serve
-  // e.g.  /uploads/rfq/2026/06/13/14/rfq-xxx.pdf
+  // e.g.  /uploads/rfq/<orgId>/2026/06/13/14/rfq-xxx.pdf
   const relativePath = path
     .relative(UPLOAD_BASE_DIR, outPath)
     .split(path.sep)
@@ -293,6 +320,7 @@ async function processUploadedFile(
 export function uploadMiddleware(entity: UploadEntityType) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const ownerUserId = (req as AuthRequest).user?.sub;
+    const organizationId = (req as AuthRequest).user?.organizationId ?? null;
     runMulterUpload(req, res, async (multerErr) => {
       if (multerErr) return next(multerErr);
 
@@ -304,7 +332,14 @@ export function uploadMiddleware(entity: UploadEntityType) {
         const urls: string[] = [];
         for (const file of files) {
           // Sequential — prevents concurrent Sharp OOM on large payloads
-          urls.push(await processUploadedFile(file, entity, ownerUserId));
+          urls.push(
+            await processUploadedFile(
+              file,
+              entity,
+              ownerUserId,
+              organizationId,
+            ),
+          );
         }
         res.locals.uploadedUrls = urls;
         res.locals.uploadedUrl = urls[0];
@@ -437,7 +472,8 @@ function _cleanupReqFiles(req: Request): void {
 }
 
 /**
- * Sharded output path:  entityDir/yyyy/mm/dd/hh/<entity>-<ts>-<rand><ext>
+ * Sharded output path:
+ *   entityDir/[orgId/]yyyy/mm/dd/hh/<entity>-<ts>-<rand><ext>
  * Prevents any single directory from exceeding ~thousands of files.
  */
 function buildShardedPath(
@@ -445,6 +481,7 @@ function buildShardedPath(
   prefix: string,
   ext: string,
   ownerUserId?: string,
+  organizationId?: string | null,
 ): string {
   const now = new Date();
   const yyyy = `${now.getUTCFullYear()}`;
@@ -452,10 +489,12 @@ function buildShardedPath(
   const dd = `${now.getUTCDate()}`.padStart(2, "0");
   const hh = `${now.getUTCHours()}`.padStart(2, "0");
 
-  const dir = path.join(baseDir, yyyy, mm, dd, hh);
+  const dir = organizationId
+    ? path.join(baseDir, organizationId, yyyy, mm, dd, hh)
+    : path.join(baseDir, yyyy, mm, dd, hh);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 
-  const ownerPrefix = ownerUserId ? `u-${ownerUserId.slice(0, 8)}-` : "";
+  const ownerPrefix = ownerUserId ? `u-${ownerUserId}-` : "";
   const filename = `${ownerPrefix}${prefix}-${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
   return path.join(dir, filename);
 }
@@ -515,7 +554,7 @@ async function assertSafeContent(params: {
   }
 
   // Image: validate via Sharp metadata
-  let metadata: sharp.Metadata;
+  let metadata: Metadata;
   try {
     metadata = await sharp(params.filePath).metadata();
   } catch {
@@ -562,9 +601,21 @@ async function scanForVirus(filePath: string): Promise<void> {
     ) {
       throw new AppError("Malware detected in uploaded file.", 400);
     }
+    if (err.code === "ENOENT") {
+      if (AV_FAIL_OPEN) {
+        process.stderr.write(
+          `[upload] AV scan skipped (fail-open; binary missing): ${filePath} — ${err.message}\n`,
+        );
+        return;
+      }
+      throw new AppError(
+        "Virus scan is not available. Uploads cannot be accepted until scanning is configured.",
+        503,
+      );
+    }
     if (AV_FAIL_OPEN) {
       process.stderr.write(
-        `[upload] AV scan skipped (fail-open): ${filePath} — ${err.message}\n`,
+        `[upload] AV scan skipped (fail-open; scan error): ${filePath} — ${err.message}\n`,
       );
       return;
     }

@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 
+import Constants from "@constants";
+
 function Welcome() {
   const navigate = useNavigate();
 
@@ -22,6 +24,11 @@ function Welcome() {
 
     if (role === "VENDOR") {
       navigate("/vendor/home", { replace: true });
+      return;
+    }
+
+    if (role === "PLATFORM_SUPER_ADMIN") {
+      navigate(Constants.Paths.PLATFORM_HOME, { replace: true });
       return;
     }
 

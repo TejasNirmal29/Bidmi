@@ -16,10 +16,12 @@ import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-mem
 import { rfqRepository } from "@/modules/rfq/repository.mts";
 import { resolveNegotiationMaxRounds } from "@/modules/shared/lib/negotiation-rounds.mts";
 import { negotiationRepository } from "./repository.mts";
+import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
 import type {
   OpenNegotiationDtoType,
   SendNegotiationMessageDtoType,
   CloseNegotiationDtoType,
+  ListNegotiationsQueryDtoType,
 } from "./dto.mts";
 
 class NegotiationService {
@@ -161,7 +163,9 @@ class NegotiationService {
         actionUrl: `/vendor/bids/${rfqId}?tab=negotiations`,
       });
     } else {
-      const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+      const buyerUserIds = await userRepository.findProcurementBuyerUserIds(
+        rfq.organizationId,
+      );
       notifyFire(buyerUserIds, {
         title: "Negotiation Started",
         bodyText: `A vendor opened a negotiation on ${rfq.rfqCode}`,
@@ -172,14 +176,31 @@ class NegotiationService {
     return full ?? negotiation;
   }
 
-  async listAllForBuyer(actor: JWTPayload) {
+  async listAllForBuyer(
+    actor: JWTPayload,
+    query: ListNegotiationsQueryDtoType = { scope: "live" },
+  ) {
     assertBuyer(actor);
-    return negotiationRepository.findAllForBuyer();
+    const scope = query.scope ?? "live";
+    const [items, counts] = await Promise.all([
+      negotiationRepository.findAllForBuyer(scope),
+      negotiationRepository.countInboxForBuyer(),
+    ]);
+    return { items, counts, scope };
   }
 
-  async listAllForVendor(actor: JWTPayload) {
+  async listAllForVendor(
+    actor: JWTPayload,
+    query: ListNegotiationsQueryDtoType = { scope: "live" },
+  ) {
     assertVendor(actor);
-    return negotiationRepository.findAllForVendor(actor.vendorId!);
+    const scope = query.scope ?? "live";
+    const vendorId = actor.vendorId!;
+    const [items, counts] = await Promise.all([
+      negotiationRepository.findAllForVendor(vendorId, scope),
+      negotiationRepository.countInboxForVendor(vendorId),
+    ]);
+    return { items, counts, scope };
   }
 
   async sendMessage(
@@ -204,6 +225,7 @@ class NegotiationService {
 
     if (actor.actorType === "BUYER") {
       assertBuyer(actor);
+      assertBuyerCanWrite(actor);
     } else if (actor.actorType === "VENDOR") {
       assertVendor(actor);
       if (actor.vendorId !== negotiation.vendorId) {
@@ -217,6 +239,7 @@ class NegotiationService {
     }
 
     const authorType = actor.actorType === "BUYER" ? "BUYER" : "VENDOR";
+    assertUploaderOwnedFile(dto.attachmentUrl, actor.sub);
     const message = await negotiationRepository.sendMessage(negotiationId, {
       messageText: dto.messageText,
       attachmentUrl: dto.attachmentUrl ?? undefined,
@@ -258,7 +281,9 @@ class NegotiationService {
         actionUrl: `/vendor/bids/${rfqId}?tab=negotiations`,
       });
     } else {
-      const buyerUserIds = await userRepository.findProcurementBuyerUserIds();
+      const buyerUserIds = await userRepository.findProcurementBuyerUserIds(
+        rfq.organizationId,
+      );
       notifyFire(buyerUserIds, {
         title: "New negotiation message",
         bodyText: `A vendor replied on negotiation for ${rfq.rfqCode}`,

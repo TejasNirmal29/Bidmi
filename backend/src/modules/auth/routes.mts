@@ -10,6 +10,7 @@ import {
 import {
   validateBuyerLogin,
   validateVendorLogin,
+  validatePlatformLogin,
   validateAdminLogin,
   validateForgotPassword,
   validateResetPassword,
@@ -40,6 +41,12 @@ router.post(
   authRateLimit,
   validateVendorLogin,
   authController.vendorLogin,
+);
+router.post(
+  "/platform/login",
+  strictRateLimit,
+  validatePlatformLogin,
+  authController.platformLogin,
 );
 router.post(
   "/admin/login",

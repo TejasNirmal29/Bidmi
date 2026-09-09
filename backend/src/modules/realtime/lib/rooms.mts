@@ -14,6 +14,6 @@ export function vendorRoom(vendorId: string): string {
   return `vendor:${vendorId}`;
 }
 
-export function buyerOrgRoom(): string {
-  return "buyer-org:procurement";
+export function buyerOrgRoom(organizationId: string): string {
+  return `buyer-org:${organizationId}`;
 }

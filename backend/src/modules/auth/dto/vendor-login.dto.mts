@@ -7,6 +7,7 @@ export const VendorLoginSchema = z.object({
     .toLowerCase()
     .min(1, "Email is required"),
   password: z.string().min(1, "Password is required"),
+  orgSlug: z.string().trim().toLowerCase().min(2).max(60).optional(),
 });
 
 export type VendorLoginDto = z.infer<typeof VendorLoginSchema>;

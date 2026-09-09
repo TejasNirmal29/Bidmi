@@ -4,6 +4,7 @@ import {
   requireBuyer,
   requireVendor,
   requirePermission,
+  requirePlanFeature,
 } from "@/middlewares/authMiddleware.mts";
 import { reportsController } from "./controller.mts";
 import { validateReportQuery } from "./validation.mts";
@@ -14,7 +15,8 @@ router.get(
   "/reports/buyer/export",
   authenticate,
   requireBuyer,
-  requirePermission("PROCUREMENT_STAFF", "VIEWER"),
+  requirePlanFeature("advancedAnalytics"),
+  requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateReportQuery,
   reportsController.exportBuyerReport,
 );
@@ -23,6 +25,7 @@ router.get(
   "/reports/vendor/export",
   authenticate,
   requireVendor,
+  requirePlanFeature("advancedAnalytics"),
   validateReportQuery,
   reportsController.exportVendorReport,
 );
@@ -31,6 +34,7 @@ router.get(
   "/reports/buyer",
   authenticate,
   requireBuyer,
+  requirePlanFeature("advancedAnalytics"),
   requirePermission("PROCUREMENT_STAFF", "VIEWER"),
   validateReportQuery,
   reportsController.getBuyerReport,
@@ -40,6 +44,7 @@ router.get(
   "/reports/vendor",
   authenticate,
   requireVendor,
+  requirePlanFeature("advancedAnalytics"),
   validateReportQuery,
   reportsController.getVendorReport,
 );

@@ -13,6 +13,7 @@ import {
   DeleteOutlined,
   EditOutlined,
   MailOutlined,
+  UndoOutlined,
 } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -24,12 +25,15 @@ import { confirmDeleteSoft } from "@utils/confirmDelete";
 import Helpers from "@helpers/common";
 import {
   InviteStatusTag,
+  canShowReactivate,
   canShowSendInvite,
   getSendInviteLabel,
+  isVendorInactive,
 } from "@utils/onboarding.jsx";
 import {
   useDeactivateVendorMutation,
   useGetVendorQuery,
+  useReactivateVendorMutation,
   useSendVendorLoginInviteMutation,
 } from "@redux/features/bid/bidApi";
 
@@ -50,8 +54,11 @@ export default function VendorDetail() {
     useSendVendorLoginInviteMutation();
   const [deactivateVendor, { isLoading: removing }] =
     useDeactivateVendorMutation();
+  const [reactivateVendor, { isLoading: reactivating }] =
+    useReactivateVendorMutation();
 
   const name = vendor?.name || vendor?.tradingName || "Vendor";
+  const inactive = isVendorInactive(vendor);
 
   const handleSendInvite = async () => {
     try {
@@ -71,7 +78,7 @@ export default function VendorDetail() {
   const handleRemove = async () => {
     const ok = await confirmDeleteSoft({
       title: "Remove this vendor?",
-      content: `${name} will be deactivated and lose portal access. This cannot be undone from the directory.`,
+      content: `${name} will be deactivated and lose portal access. You can restore them later from Inactive vendors.`,
       okText: "Remove",
     });
     if (!ok) return;
@@ -82,6 +89,24 @@ export default function VendorDetail() {
     } catch (error) {
       notify("error", {
         message: "Failed to remove vendor",
+        description: Helpers.errorHandler(error?.data ?? error),
+      });
+    }
+  };
+
+  const handleReactivate = async () => {
+    try {
+      const updated = await reactivateVendor(id).unwrap();
+      notify("success", {
+        message: "Vendor reactivated",
+        description:
+          updated?.status === "PENDING"
+            ? "Send a login invite so they can set a password and access the portal."
+            : "Portal access is restored. They can sign in with their existing password.",
+      });
+    } catch (error) {
+      notify("error", {
+        message: "Failed to reactivate vendor",
         description: Helpers.errorHandler(error?.data ?? error),
       });
     }
@@ -134,6 +159,23 @@ export default function VendorDetail() {
                     </Button>
                   </Popconfirm>
                 ) : null}
+                {canAdminRfqActions && canShowReactivate(vendor) ? (
+                  <Popconfirm
+                    title="Reactivate this vendor?"
+                    description="Restores the vendor to the directory and re-enables portal login when applicable."
+                    onConfirm={handleReactivate}
+                    okText="Reactivate"
+                    cancelText="Cancel"
+                  >
+                    <Button
+                      type="primary"
+                      icon={<UndoOutlined />}
+                      loading={reactivating}
+                    >
+                      Reactivate
+                    </Button>
+                  </Popconfirm>
+                ) : null}
                 {canEdit ? (
                   <Button
                     icon={<EditOutlined />}
@@ -142,7 +184,7 @@ export default function VendorDetail() {
                     Edit
                   </Button>
                 ) : null}
-                {canAdminRfqActions ? (
+                {canAdminRfqActions && !inactive ? (
                   <Button
                     danger
                     icon={<DeleteOutlined />}
@@ -165,14 +207,19 @@ export default function VendorDetail() {
                 <Descriptions.Item label="Status">
                   <InviteStatusTag record={vendor} />
                 </Descriptions.Item>
-                <Descriptions.Item label="Name">
+                <Descriptions.Item label="Trading Name">
                   {display(vendor.name || vendor.tradingName)}
                 </Descriptions.Item>
-                <Descriptions.Item label="Legal name">
+                <Descriptions.Item label="Legal Name">
                   {display(vendor.legalName)}
                 </Descriptions.Item>
-                <Descriptions.Item label="Category">
-                  {display(vendor.category || vendor.supplyCategory)}
+                <Descriptions.Item label="Supply categories">
+                  {Array.isArray(vendor.categories) && vendor.categories.length
+                    ? vendor.categories.join(", ")
+                    : Array.isArray(vendor.supplyCategories) &&
+                        vendor.supplyCategories.length
+                      ? vendor.supplyCategories.join(", ")
+                      : display(vendor.category)}
                 </Descriptions.Item>
                 <Descriptions.Item label="GST">
                   {display(vendor.gst)}
@@ -201,8 +248,23 @@ export default function VendorDetail() {
                 <Descriptions.Item label="Address">
                   {display(vendor.address || vendor.addressLine1)}
                 </Descriptions.Item>
-                <Descriptions.Item label="Bank">
-                  {display(vendor.bank || vendor.bankName)}
+                <Descriptions.Item label="Account holder">
+                  {display(vendor.bankAccountHolder)}
+                </Descriptions.Item>
+                <Descriptions.Item label="Bank name">
+                  {display(vendor.bankName || vendor.bank)}
+                </Descriptions.Item>
+                <Descriptions.Item label="Account number">
+                  {display(vendor.bankAccountNumberMasked)}
+                </Descriptions.Item>
+                <Descriptions.Item label="IFSC">
+                  {display(vendor.bankIfscCode)}
+                </Descriptions.Item>
+                <Descriptions.Item label="Branch">
+                  {display(vendor.bankBranchName)}
+                </Descriptions.Item>
+                <Descriptions.Item label="SWIFT / BIC">
+                  {display(vendor.bankSwiftCode)}
                 </Descriptions.Item>
                 <Descriptions.Item label="Rating">
                   {vendor.rating || vendor.rating === 0
