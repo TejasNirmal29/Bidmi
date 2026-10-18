@@ -531,7 +531,12 @@ jobs:
               exit 1
             fi
 
-            ${DOCKER} compose --env-file .env.production up -d --no-build
+            if ! ${DOCKER} compose --env-file .env.production up -d --no-build; then
+              echo "ERROR: One or more production services failed to start."
+              ${DOCKER} compose --env-file .env.production ps -a || true
+              ${DOCKER} compose --env-file .env.production logs --tail 120 clamav backend frontend || true
+              exit 1
+            fi
             sleep 15
 
             echo "Verifying backend health..."

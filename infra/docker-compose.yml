@@ -116,6 +116,9 @@ services:
   clamav:
     image: clamav/clamav:1.5.4-debian13-slim
     restart: unless-stopped
+    # Use the image's non-root startup path so its runtime needs no extra caps.
+    user: "100:100"
+    entrypoint: ["/init-unprivileged"]
     networks:
       - backend_net
     healthcheck:
@@ -123,7 +126,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 10
-      start_period: 180s
+      # Upstream allows six minutes for signature startup.
+      start_period: 360s
     deploy:
       resources:
         limits:
