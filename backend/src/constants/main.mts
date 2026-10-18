@@ -146,6 +146,20 @@ export const AUDIT = {
   BUDGET_COMMITTED: "Budget.Committed",
   BUDGET_SPENT: "Budget.Spent",
   BUDGET_RELEASED: "Budget.Released",
+
+  // ── Iravya Procurement ─────────────────────────────────────────────────────
+  IRAVYA_REQUEST_CREATED: "IravyaServiceRequest.Created",
+  IRAVYA_REQUEST_UPDATED: "IravyaServiceRequest.Updated",
+  IRAVYA_REQUEST_SUBMITTED: "IravyaServiceRequest.Submitted",
+  IRAVYA_REQUEST_APPROVED: "IravyaServiceRequest.Approved",
+  IRAVYA_REQUEST_CHANGES_REQUESTED: "IravyaServiceRequest.ChangesRequested",
+  IRAVYA_REQUEST_REJECTED: "IravyaServiceRequest.Rejected",
+  IRAVYA_REQUEST_SENT: "IravyaServiceRequest.SentToRipl",
+  IRAVYA_REQUEST_DELIVERY_FAILED: "IravyaServiceRequest.DeliveryFailed",
+  IRAVYA_OFFERS_RECEIVED: "IravyaServiceRequest.OffersReceived",
+  IRAVYA_OFFER_SELECTED: "IravyaServiceRequest.OfferSelected",
+  IRAVYA_REQUEST_STATUS_UPDATED: "IravyaServiceRequest.StatusUpdated",
+  IRAVYA_SUBSCRIPTION_UPDATED: "IravyaProcurementSubscription.Updated",
 } as const;
 
 /**

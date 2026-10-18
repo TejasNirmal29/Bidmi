@@ -10,8 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 
-COPY package*.json ./
-COPY prisma       ./prisma/
+COPY backend/package*.json ./
+COPY backend/prisma       ./prisma/
 
 RUN --mount=type=cache,target=/root/.npm \
   npm ci --no-audit --no-fund
@@ -24,7 +24,8 @@ RUN npx prisma generate
 # =============================================================================
 FROM deps AS builder
 
-COPY . .
+COPY backend/ ./
+COPY data/ /data/
 
 RUN npm run build:production
 

@@ -12,6 +12,7 @@ import {
   Select,
   Space,
   Spin,
+  InputNumber,
   Table,
   Tag,
   Typography,
@@ -32,12 +33,24 @@ import {
   useSuspendOrganizationMutation,
   useActivateOrganizationMutation,
   useUpdateOrganizationMutation,
+  useGetIravyaSubscriptionQuery,
+  useConfigureIravyaSubscriptionMutation,
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
 
 const { Text, Title } = Typography;
 const PRIMARY = "#701a40";
+const IRAVYA_INDUSTRIES = [
+  "Real Estate",
+  "SMBs and LEs",
+  "Government",
+  "Medical",
+  "Banking",
+  "Education",
+  "IT-ITS Companies",
+];
+const IRAVYA_REQUEST_LIMITS = { TRIAL: 5, SILVER: 15, GOLD: 25, PLATINUM: 50 };
 
 const STATUS_COLORS = {
   ACTIVE: "green",
@@ -76,16 +89,23 @@ export default function OrganizationView() {
   const [modal, contextHolder] = Modal.useModal();
   const [editForm] = Form.useForm();
   const [editOpen, setEditOpen] = useState(false);
+  const [iravyaOpen, setIravyaOpen] = useState(false);
+  const [iravyaForm] = Form.useForm();
 
   const { data, isLoading, isError } = useGetOrganizationQuery(id, {
     skip: !id,
   });
   const { data: plansRes } = useListPlansQuery();
+  const { data: iravyaSubscription } = useGetIravyaSubscriptionQuery(id, {
+    skip: !id,
+  });
   const [suspendOrg, { isLoading: suspending }] =
     useSuspendOrganizationMutation();
   const [activateOrg, { isLoading: unlocking }] =
     useActivateOrganizationMutation();
   const [updateOrg, { isLoading: updating }] = useUpdateOrganizationMutation();
+  const [configureIravya, { isLoading: savingIravya }] =
+    useConfigureIravyaSubscriptionMutation();
 
   const org = data;
   const plans = useMemo(
@@ -175,6 +195,55 @@ export default function OrganizationView() {
     setEditOpen(true);
   };
 
+  const openIravya = () => {
+    const tier = iravyaSubscription?.tier ?? "TRIAL";
+    const industryCatalog = iravyaSubscription?.defaultIndustry ??
+      (iravyaSubscription?.catalogIndustries?.length === 1
+        ? iravyaSubscription.catalogIndustries[0]
+        : undefined);
+    iravyaForm.setFieldsValue({
+      status: iravyaSubscription?.status ?? "SUSPENDED",
+      tier,
+      monthlyRequestLimit:
+        iravyaSubscription?.monthlyRequestLimit ?? IRAVYA_REQUEST_LIMITS[tier],
+      industryCatalog,
+    });
+    setIravyaOpen(true);
+  };
+
+  const saveIravya = async () => {
+    try {
+      const { industryCatalog, ...values } = await iravyaForm.validateFields();
+      const updated = await configureIravya({
+        id,
+        ...values,
+        catalogIndustries: [industryCatalog],
+        defaultIndustry: industryCatalog,
+      }).unwrap();
+      if (updated?.riplSync?.failed) {
+        notify("warning", {
+          message: "Plan updated; RIPL sync needs attention",
+          description: `${updated.riplSync.failed} open request(s) could not be updated yet. Automatic retry is queued; you do not need to save the plan again.`,
+        });
+      } else {
+        notify("success", {
+          message: updated?.riplSync?.attempted
+            ? updated?.riplSync?.queued
+              ? "Iravya Procurement plan updated; RIPL sync is queued"
+              : "Iravya Procurement plan updated and synced with RIPL"
+            : "Iravya Procurement subscription updated",
+        });
+      }
+      setIravyaOpen(false);
+    } catch (err) {
+      if (!err?.errorFields)
+        notify("error", {
+          message: "Update failed",
+          description: Helpers.errorHandler(err),
+        });
+    }
+  };
+
   const handleSaveSubscription = async () => {
     try {
       const values = await editForm.validateFields();
@@ -220,9 +289,7 @@ export default function OrganizationView() {
               <Button
                 type={suspended ? "primary" : "default"}
                 danger={!suspended}
-                icon={
-                  suspended ? <UnlockOutlined /> : <PauseCircleOutlined />
-                }
+                icon={suspended ? <UnlockOutlined /> : <PauseCircleOutlined />}
                 loading={unlocking || suspending}
                 onClick={confirmToggle}
                 style={
@@ -245,7 +312,9 @@ export default function OrganizationView() {
           <Card style={{ borderRadius: 12 }}>
             <Text type="danger">Company not found.</Text>
             <div style={{ marginTop: 12 }}>
-              <Button onClick={() => navigate(Constants.Paths.PLATFORM_COMPANIES)}>
+              <Button
+                onClick={() => navigate(Constants.Paths.PLATFORM_COMPANIES)}
+              >
                 Back to companies
               </Button>
             </div>
@@ -307,6 +376,47 @@ export default function OrganizationView() {
               </Row>
             </Card>
 
+            <Card
+              title="Iravya Procurement add-on"
+              extra={
+                <Button icon={<EditOutlined />} onClick={openIravya}>
+                  Manage add-on
+                </Button>
+              }
+              style={{ borderRadius: 12 }}
+            >
+              {iravyaSubscription ? (
+                <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
+                  <Descriptions.Item label="Status">
+                    <Tag
+                      color={
+                        iravyaSubscription.status === "ACTIVE"
+                          ? "green"
+                          : "default"
+                      }
+                    >
+                      {iravyaSubscription.status}
+                    </Tag>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Service tier">
+                    {iravyaSubscription.tier}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Monthly requests">
+                    {iravyaSubscription.monthlyRequestLimit ?? "Unlimited"}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Industry catalogs">
+                    {iravyaSubscription.catalogIndustries?.join(", ") ||
+                      "None enabled"}
+                  </Descriptions.Item>
+                </Descriptions>
+              ) : (
+                <Text type="secondary">
+                  Not subscribed. Configure the separately sold add-on to enable
+                  it for this company.
+                </Text>
+              )}
+            </Card>
+
             <Card title="Organization admins" style={{ borderRadius: 12 }}>
               <Table
                 rowKey="id"
@@ -353,6 +463,77 @@ export default function OrganizationView() {
             rules={[{ required: true, message: "Select status" }]}
           >
             <Select options={STATUS_OPTIONS} />
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={`Iravya Procurement — ${org?.name ?? "Company"}`}
+        open={iravyaOpen}
+        onCancel={() => setIravyaOpen(false)}
+        onOk={saveIravya}
+        confirmLoading={savingIravya}
+        okText="Save add-on"
+        width={560}
+      >
+        <Form form={iravyaForm} layout="vertical">
+          <Form.Item
+            name="status"
+            label="Add-on status"
+            rules={[{ required: true }]}
+          >
+            <Select
+              options={[
+                { value: "ACTIVE", label: "Active" },
+                { value: "SUSPENDED", label: "Suspended" },
+                { value: "EXPIRED", label: "Expired" },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name="tier"
+            label="Purchased Iravya tier"
+            rules={[{ required: true }]}
+          >
+            <Select
+              onChange={(tier) =>
+                iravyaForm.setFieldValue(
+                  "monthlyRequestLimit",
+                  IRAVYA_REQUEST_LIMITS[tier],
+                )
+              }
+              options={[
+                { value: "TRIAL", label: "Trial · L1" },
+                { value: "SILVER", label: "Silver · L1" },
+                { value: "GOLD", label: "Gold · L1 + L2" },
+                { value: "PLATINUM", label: "Platinum · L1 + L2 + L3" },
+              ]}
+            />
+          </Form.Item>
+          <Form.Item
+            name="monthlyRequestLimit"
+            label="Monthly request limit"
+            extra="Leave empty for unlimited requests."
+          >
+            <InputNumber
+              min={1}
+              precision={0}
+              style={{ width: "100%" }}
+              placeholder="Unlimited"
+            />
+          </Form.Item>
+          <Form.Item
+            name="industryCatalog"
+            label="Company industry catalog"
+            rules={[{ required: true, message: "Choose one industry catalog" }]}
+          >
+            <Select
+              options={IRAVYA_INDUSTRIES.map((value) => ({
+                value,
+                label: value,
+              }))}
+              placeholder="Select one industry"
+            />
           </Form.Item>
         </Form>
       </Modal>

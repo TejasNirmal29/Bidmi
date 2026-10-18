@@ -127,7 +127,8 @@ jobs:
       - name: Build & push — backend
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
-          context: ./backend
+          # Backend imports the shared procurement catalog from the repo-level data/ directory.
+          context: .
           file: ./backend/Dockerfile
           push: true
           tags: |
@@ -168,6 +169,9 @@ jobs:
           FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL || 'https://bidmi.raccainfotech.com' }}
           VENDOR_PORTAL_URL: ${{ vars.VENDOR_PORTAL_URL || secrets.VENDOR_PORTAL_URL || 'https://bidmi.raccainfotech.com/vendor' }}
           VITE_BASE_URL: ${{ vars.VITE_BASE_URL || secrets.VITE_BASE_URL || 'https://bidmi.raccainfotech.com/api/v1' }}
+          RIPL_PROCUREMENT_WEBHOOK_URL: ${{ vars.RIPL_PROCUREMENT_WEBHOOK_URL || 'https://crm.raccainfotech.com/api/v1/iravya-procurement/webhook' }}
+          RIPL_PROCUREMENT_WEBHOOK_SECRET: ${{ secrets.RIPL_PROCUREMENT_WEBHOOK_SECRET }}
+          BIDMI_PUBLIC_API_URL: ${{ vars.BIDMI_PUBLIC_API_URL || 'https://bidmi.raccainfotech.com' }}
           SMTP_HOST: ${{ vars.SMTP_HOST || secrets.SMTP_HOST }}
           SMTP_PORT: ${{ vars.SMTP_PORT || secrets.SMTP_PORT || '587' }}
           SMTP_SECURE: ${{ vars.SMTP_SECURE || secrets.SMTP_SECURE || 'false' }}
@@ -194,6 +198,7 @@ jobs:
             JWT_SECRET JWT_REFRESH_SECRET JWT_RESET_SECRET JWT_MFA_PENDING_SECRET MFA_ENCRYPTION_KEY \
             SMTP_USER SMTP_PASS \
             BACKUP_ENCRYPTION_KEY \
+            RIPL_PROCUREMENT_WEBHOOK_SECRET \
             SSH_HOST SSH_USER SSH_PRIVATE_KEY \
             GHCR_PAT GHCR_USERNAME; do
             val=$(eval "echo \"\${${secret_env}:-}\"" 2>/dev/null || echo "")
@@ -204,6 +209,12 @@ jobs:
               echo "  OK: ${secret_env}"
             fi
           done
+          if ! [[ "$RIPL_PROCUREMENT_WEBHOOK_SECRET" =~ ^[a-fA-F0-9]{64}$ ]]; then
+            echo "FAILED: RIPL_PROCUREMENT_WEBHOOK_SECRET must be 64 hexadecimal characters"
+            exit 1
+          fi
+          case "$RIPL_PROCUREMENT_WEBHOOK_URL" in https://*) ;; *) echo "FAILED: RIPL_PROCUREMENT_WEBHOOK_URL must use HTTPS"; exit 1 ;; esac
+          case "$BIDMI_PUBLIC_API_URL" in https://*) ;; *) echo "FAILED: BIDMI_PUBLIC_API_URL must use HTTPS"; exit 1 ;; esac
           if [ -n "$MISSING" ]; then
             echo "FAILED: Missing secrets: $MISSING"
             exit 1
@@ -219,6 +230,9 @@ jobs:
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          RIPL_PROCUREMENT_WEBHOOK_SECRET: ${{ secrets.RIPL_PROCUREMENT_WEBHOOK_SECRET }}
+          RIPL_PROCUREMENT_WEBHOOK_URL: ${{ vars.RIPL_PROCUREMENT_WEBHOOK_URL || 'https://crm.raccainfotech.com/api/v1/iravya-procurement/webhook' }}
+          BIDMI_PUBLIC_API_URL: ${{ vars.BIDMI_PUBLIC_API_URL || 'https://bidmi.raccainfotech.com' }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}

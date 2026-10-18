@@ -28,6 +28,46 @@ export type Plan = Prisma.PlanModel
  */
 export type Organization = Prisma.OrganizationModel
 /**
+ * Model IravyaProcurementSubscription
+ * Separately sold Iravya Procurement add-on; independent from the core Bidmi plan.
+ */
+export type IravyaProcurementSubscription = Prisma.IravyaProcurementSubscriptionModel
+/**
+ * Model IravyaProcurementSyncOutbox
+ * 
+ */
+export type IravyaProcurementSyncOutbox = Prisma.IravyaProcurementSyncOutboxModel
+/**
+ * Model IravyaServiceRequest
+ * 
+ */
+export type IravyaServiceRequest = Prisma.IravyaServiceRequestModel
+/**
+ * Model IravyaServiceRequestItem
+ * 
+ */
+export type IravyaServiceRequestItem = Prisma.IravyaServiceRequestItemModel
+/**
+ * Model IravyaServiceRequestAttachment
+ * 
+ */
+export type IravyaServiceRequestAttachment = Prisma.IravyaServiceRequestAttachmentModel
+/**
+ * Model IravyaServiceOffer
+ * 
+ */
+export type IravyaServiceOffer = Prisma.IravyaServiceOfferModel
+/**
+ * Model IravyaServiceMessage
+ * 
+ */
+export type IravyaServiceMessage = Prisma.IravyaServiceMessageModel
+/**
+ * Model IravyaServiceOfferAttachment
+ * 
+ */
+export type IravyaServiceOfferAttachment = Prisma.IravyaServiceOfferAttachmentModel
+/**
  * Model User
  * 
  */
@@ -182,3 +222,8 @@ export type DepartmentBudgetLine = Prisma.DepartmentBudgetLineModel
  * 
  */
 export type BudgetTransaction = Prisma.BudgetTransactionModel
+/**
+ * Model IravyaProcurementWebhookEvent
+ * 
+ */
+export type IravyaProcurementWebhookEvent = Prisma.IravyaProcurementWebhookEventModel

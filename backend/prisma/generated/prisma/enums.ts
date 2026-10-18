@@ -27,6 +27,51 @@ export const OrganizationStatus = {
 export type OrganizationStatus = (typeof OrganizationStatus)[keyof typeof OrganizationStatus]
 
 
+export const IravyaSubscriptionStatus = {
+  ACTIVE: 'ACTIVE',
+  SUSPENDED: 'SUSPENDED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type IravyaSubscriptionStatus = (typeof IravyaSubscriptionStatus)[keyof typeof IravyaSubscriptionStatus]
+
+
+export const IravyaProcurementTier = {
+  TRIAL: 'TRIAL',
+  SILVER: 'SILVER',
+  GOLD: 'GOLD',
+  PLATINUM: 'PLATINUM'
+} as const
+
+export type IravyaProcurementTier = (typeof IravyaProcurementTier)[keyof typeof IravyaProcurementTier]
+
+
+export const IravyaOfferTier = {
+  L1: 'L1',
+  L2: 'L2',
+  L3: 'L3'
+} as const
+
+export type IravyaOfferTier = (typeof IravyaOfferTier)[keyof typeof IravyaOfferTier]
+
+
+export const IravyaRequestStatus = {
+  DRAFT: 'DRAFT',
+  PENDING_APPROVAL: 'PENDING_APPROVAL',
+  CHANGES_REQUESTED: 'CHANGES_REQUESTED',
+  REJECTED: 'REJECTED',
+  APPROVED: 'APPROVED',
+  DELIVERY_FAILED: 'DELIVERY_FAILED',
+  SENT_TO_RIPL: 'SENT_TO_RIPL',
+  RESPONSE_RECEIVED: 'RESPONSE_RECEIVED',
+  OFFER_SELECTED: 'OFFER_SELECTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  COMPLETED: 'COMPLETED'
+} as const
+
+export type IravyaRequestStatus = (typeof IravyaRequestStatus)[keyof typeof IravyaRequestStatus]
+
+
 export const BuyerPermission = {
   PROCUREMENT_ADMIN: 'PROCUREMENT_ADMIN',
   PROCUREMENT_STAFF: 'PROCUREMENT_STAFF',

@@ -60,28 +60,67 @@ const refreshClient = axios.create({ baseURL: BASE_URL });
 
 // ─── Response parsing ─────────────────────────────────────────────────────────
 
-function parseError(messages) {
-  if (!messages) {
+const RATE_LIMIT_MESSAGE =
+  "Too many requests. Please wait a moment and try again.";
+
+function looksLikeHtml(value) {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return (
+    trimmed.startsWith("<!") ||
+    trimmed.startsWith("<html") ||
+    /<\/?[a-z][\s\S]*>/i.test(trimmed.slice(0, 200))
+  );
+}
+
+function humanizeErrorMessage(payload, status) {
+  if (status === 429) return RATE_LIMIT_MESSAGE;
+  if (status === 502 || status === 503 || status === 504) {
+    return "Service temporarily unavailable. Please try again.";
+  }
+  if (looksLikeHtml(payload)) {
+    return "Something went wrong. Please try again.";
+  }
+  if (typeof payload === "string") return payload;
+  if (!payload) return null;
+  if (Array.isArray(payload)) return payload;
+  if (typeof payload === "object") {
+    const raw =
+      payload.messages ?? payload.message ?? payload.error ?? "Request failed";
+    if (typeof raw === "string" && looksLikeHtml(raw)) {
+      return status === 429
+        ? RATE_LIMIT_MESSAGE
+        : "Something went wrong. Please try again.";
+    }
+    return raw;
+  }
+  return null;
+}
+
+function parseError(messages, status) {
+  const normalized = humanizeErrorMessage(messages, status);
+  if (!normalized) {
     return Promise.reject({ messages: ["Something went wrong!"] });
   }
 
-  if (typeof messages === "string") {
-    return Promise.reject({ messages: [messages] });
+  if (typeof normalized === "string") {
+    return Promise.reject({ messages: [normalized] });
   }
 
-  if (Array.isArray(messages)) {
-    return Promise.reject({ messages });
-  }
-
-  if (typeof messages === "object") {
-    const normalized =
-      messages.messages ?? messages.message ?? messages.error ?? "Request failed";
+  if (Array.isArray(normalized)) {
     return Promise.reject({
-      messages: Array.isArray(normalized) ? normalized : [normalized],
+      messages: normalized.map((item) => {
+        if (looksLikeHtml(item)) {
+          return status === 429
+            ? RATE_LIMIT_MESSAGE
+            : "Something went wrong. Please try again.";
+        }
+        return item;
+      }),
     });
   }
 
-  return Promise.reject({ messages: ["Something went wrong!"] });
+  return Promise.reject({ messages: [String(normalized)] });
 }
 
 function parseBody(response) {
@@ -94,6 +133,20 @@ function parseBody(response) {
   return parseError(
     response.data?.messages ?? response.data?.message ?? "Request failed",
   );
+}
+
+async function normalizeErrorPayload(payload) {
+  if (typeof Blob === "undefined" || !(payload instanceof Blob)) return payload;
+  // Error responses should be small JSON/text documents. Avoid reading an
+  // unexpectedly large binary body into another string just to show an error.
+  if (payload.size > 64 * 1024) return null;
+  const text = await payload.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
 }
 
 // ─── Token helpers ────────────────────────────────────────────────────────────
@@ -281,9 +334,8 @@ https.interceptors.response.use(
 
     // ── All other errors (including 401 errors from explicit Auth routes) ────
     if (error?.response) {
-      // Maps your backend's {"success":false,"message":"Invalid email..."} directly 
-      // into your form's parse handler
-      return parseError(error.response.data);
+      // Maps backend JSON errors; also strips HTML error pages (e.g. nginx 429).
+      return parseError(await normalizeErrorPayload(error.response.data), status);
     }
 
     return parseError(error?.message ?? "Network error");

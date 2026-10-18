@@ -1,6 +1,7 @@
 import {
   Card,
   Col,
+  Descriptions,
   Flex,
   Progress,
   Row,
@@ -18,6 +19,8 @@ import {
   ShopOutlined,
 } from "@ant-design/icons";
 import { useGetOrgPlanUsageQuery } from "@redux/api/orgPlanApi";
+import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
+import { useNavigate } from "react-router-dom";
 import {
   PLAN_FEATURE_DEFS,
   formatStorageFromMb,
@@ -153,7 +156,13 @@ function FeatureGroup({ title, items }) {
 
 /** Org plan quotas, limits, and included features. */
 export default function PlanUsageCard() {
+  const navigate = useNavigate();
   const { data, isFetching } = useGetOrgPlanUsageQuery();
+  const {
+    data: iravyaSubscription,
+    isFetching: isIravyaSubscriptionFetching,
+    isError: isIravyaSubscriptionError,
+  } = useGetIravyaSubscriptionSummaryQuery();
   const snapshot = data;
   if (!snapshot && !isFetching) return null;
 
@@ -225,6 +234,37 @@ export default function PlanUsageCard() {
             ) : null}
           </Space>
         </Flex>
+      </Card>
+
+      <Card
+        loading={isIravyaSubscriptionFetching}
+        title="Iravya Procurement add-on"
+        extra={(
+          <Tag color={iravyaSubscription?.status === "ACTIVE" ? "green" : iravyaSubscription?.status === "SUSPENDED" || iravyaSubscription?.status === "EXPIRED" ? "red" : "default"}>
+            {isIravyaSubscriptionError ? "Unavailable" : iravyaSubscription?.status === "ACTIVE" ? "Active" : iravyaSubscription?.status === "SUSPENDED" ? "Suspended" : iravyaSubscription?.status === "EXPIRED" ? "Expired" : "Not subscribed"}
+          </Tag>
+        )}
+        style={{ borderRadius: 14 }}
+      >
+        {isIravyaSubscriptionError ? (
+          <Text type="secondary">Subscription details are unavailable. Contact your Bidmi administrator if this continues.</Text>
+        ) : iravyaSubscription?.status === "NOT_CONFIGURED" ? (
+          <Text type="secondary">This separately subscribed add-on has not been configured for your organization.</Text>
+        ) : (
+          <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
+            <Descriptions.Item label="Service tier">{iravyaSubscription?.tier ?? "—"}</Descriptions.Item>
+            <Descriptions.Item label="Requests this month">
+              {iravyaSubscription?.requestsUsedThisMonth ?? 0} / {iravyaSubscription?.monthlyRequestLimit ?? "Unlimited"}
+            </Descriptions.Item>
+            <Descriptions.Item label="Industry catalogs">
+              {iravyaSubscription?.catalogIndustries?.join(", ") || "None configured"}
+            </Descriptions.Item>
+            <Descriptions.Item label="Default industry">{iravyaSubscription?.defaultIndustry ?? "—"}</Descriptions.Item>
+          </Descriptions>
+        )}
+        <Button type="link" style={{ paddingInline: 0, marginTop: 8 }} onClick={() => navigate("/buyer/iravya-procurement")}>
+          Open Iravya Procurement
+        </Button>
       </Card>
 
       <Card

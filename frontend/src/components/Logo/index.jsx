@@ -17,27 +17,31 @@ export default function Logo({
   };
 
   const config = sizeConfig[size] || sizeConfig.medium;
-  const logoUrl = LOGO_MAIN;
+  const logoUrl = variant === "icon" ? "/logo-mark.svg" : LOGO_MAIN;
 
   if (variant === "icon") {
+    const markSize = size === "large" ? 56 : 44;
+
     return (
       <Flex
         align="center"
         justify="center"
         onClick={onClick}
         style={{
+          width: markSize,
+          height: markSize,
           cursor: onClick ? "pointer" : "default",
-          backgroundColor: isDark ? "#1a1a1a" : "#ffffff",
-          borderRadius: "8px",
-          padding: "8px 12px",
+          backgroundColor: "transparent",
+          boxSizing: "border-box",
+          flexShrink: 0,
         }}
       >
         <img
           src={logoUrl}
-          alt="Iravya Logo"
+          alt="Iravya symbol"
           loading="lazy"
           style={{
-            height: config.height,
+            height: markSize,
             width: "auto",
             display: "block",
             objectFit: "contain",

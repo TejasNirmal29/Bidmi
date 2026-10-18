@@ -18,6 +18,7 @@
 //   UPLOAD_AV_SCAN_ENABLED       "true" to enable ClamAV  (default: false)
 //   UPLOAD_AV_SCAN_CMD           ClamAV binary  (default: "clamscan")
 //   UPLOAD_AV_SCAN_ARGS          Space-separated extra flags  (default: "--no-summary")
+//   UPLOAD_AV_SCAN_HOST/PORT     Optional clamd TCP endpoint (used by production)
 //   UPLOAD_AV_FAIL_OPEN          "true" = skip on scan error; dev default true, prod false
 //   UPLOAD_RATE_LIMIT_WINDOW_MS  Rate-limit window ms  (default: 900000 = 15 min)
 //   UPLOAD_RATE_LIMIT_MAX        Max requests per window  (default: 60)
@@ -35,6 +36,7 @@ import type { Metadata } from "sharp";
 import path from "path";
 import fs from "fs";
 import { promisify } from "util";
+import net from "node:net";
 import { execFile } from "child_process";
 import rateLimit from "express-rate-limit";
 import type { Request, Response, NextFunction } from "express";
@@ -68,6 +70,7 @@ export const UPLOAD_ENTITY_DIRS = {
   vendor: path.join(UPLOAD_BASE_DIR, "vendor"),
   po: path.join(UPLOAD_BASE_DIR, "po"),
   negotiation: path.join(UPLOAD_BASE_DIR, "negotiation"),
+  procurement: path.join(UPLOAD_BASE_DIR, "procurement"),
   _tmp: path.join(UPLOAD_BASE_DIR, "_tmp"),
 } as const;
 
@@ -127,7 +130,10 @@ const IMAGE_FORMATS = new Set(["jpeg", "png", "webp"]);
 const execFileAsync = promisify(execFile);
 
 const AV_ENABLED = process.env.UPLOAD_AV_SCAN_ENABLED === "true";
+export const VIRUS_SCAN_ENABLED = AV_ENABLED;
 const AV_CMD = process.env.UPLOAD_AV_SCAN_CMD ?? "clamscan";
+const AV_HOST = process.env.UPLOAD_AV_SCAN_HOST?.trim();
+const AV_PORT = Number.parseInt(process.env.UPLOAD_AV_SCAN_PORT ?? "3310", 10);
 const AV_ARGS = (process.env.UPLOAD_AV_SCAN_ARGS ?? "--no-summary")
   .split(" ")
   .map((s) => s.trim())
@@ -522,7 +528,7 @@ async function compressImage(
   await pipeline.toFile(outPath);
 }
 
-async function assertSafeContent(params: {
+export async function assertSafeContent(params: {
   filePath: string;
   originalName: string;
   mime: string;
@@ -543,12 +549,20 @@ async function assertSafeContent(params: {
   }
 
   if ([".doc", ".docx", ".xls", ".xlsx", ".zip"].includes(ext)) {
-    if (ext === ".zip") {
-      const isZip =
-        head[0] === 0x50 &&
-        head[1] === 0x4b &&
+    const expectedMime: Record<string, string> = {
+      ".doc": "application/msword",
+      ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ".xls": "application/vnd.ms-excel",
+      ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ".zip": mime === "application/x-zip-compressed" ? mime : "application/zip",
+    };
+    if (mime !== expectedMime[ext])
+      throw new AppError("MIME type does not match file extension.", 400);
+    const zipBased = [".docx", ".xlsx", ".zip"].includes(ext);
+    if (zipBased) {
+      const isZip = head[0] === 0x50 && head[1] === 0x4b &&
         (head[2] === 0x03 || head[2] === 0x05 || head[2] === 0x07);
-      if (!isZip) throw new AppError("Invalid ZIP file.", 400);
+      if (!isZip) throw new AppError("Invalid Office or ZIP file.", 400);
     }
     return;
   }
@@ -582,13 +596,62 @@ async function assertSafeContent(params: {
     throw new AppError("MIME type does not match file content.", 400);
 }
 
-async function scanForVirus(filePath: string): Promise<void> {
+async function scanWithClamAvDaemon(filePath: string): Promise<void> {
+  await new Promise<void>((resolve, reject) => {
+    const socket = net.createConnection({ host: AV_HOST, port: AV_PORT });
+    const input = fs.createReadStream(filePath);
+    let response = "";
+    let settled = false;
+    const fail = (error: Error) => {
+      if (settled) return;
+      settled = true;
+      input.destroy();
+      socket.destroy();
+      reject(error);
+    };
+    socket.setTimeout(60_000, () => fail(Object.assign(new Error("ClamAV scan timed out"), { code: "ETIMEDOUT" })));
+    socket.on("error", (error) => fail(error));
+    socket.on("close", () => fail(Object.assign(new Error("ClamAV closed the scan connection without a result"), { code: "EIO" })));
+    input.on("error", fail);
+    socket.on("data", (chunk: Buffer | string) => {
+      response += chunk.toString("utf8");
+      if (!response.includes("\0")) return;
+      settled = true;
+      input.destroy();
+      socket.destroy();
+      const result = response.replace(/\0.*$/s, "").trim();
+      if (/FOUND$/i.test(result)) reject(Object.assign(new Error(result), { code: 1 }));
+      else if (/ OK$/i.test(result)) resolve();
+      else reject(Object.assign(new Error(`ClamAV returned an invalid scan response: ${result.slice(-160)}`), { code: "EIO" }));
+    });
+    socket.on("connect", () => {
+      socket.write("zINSTREAM\0");
+      input.on("data", (chunk: Buffer | string) => {
+        input.pause();
+        const fileChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        const size = Buffer.allocUnsafe(4);
+        size.writeUInt32BE(fileChunk.length);
+        socket.write(Buffer.concat([size, fileChunk]), (error) => {
+          if (error) return fail(error);
+          input.resume();
+        });
+      });
+      input.on("end", () => {
+        const terminator = Buffer.alloc(4);
+        socket.end(terminator);
+      });
+    });
+  });
+}
+
+export async function scanForVirus(filePath: string): Promise<void> {
   if (!AV_ENABLED) return;
   try {
-    await execFileAsync(AV_CMD, [...AV_ARGS, filePath], {
-      windowsHide: true,
-      maxBuffer: 1024 * 1024,
-    });
+    if (AV_HOST) await scanWithClamAvDaemon(filePath);
+    else await execFileAsync(AV_CMD, [...AV_ARGS, filePath], {
+        windowsHide: true,
+        maxBuffer: 1024 * 1024,
+      });
   } catch (e) {
     const err = e as NodeJS.ErrnoException & {
       code?: number | string;

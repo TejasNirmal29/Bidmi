@@ -6,7 +6,7 @@ const axiosBaseQuery =
   async (args) => {
     try {
       const request = typeof args === "string" ? { url: args } : args;
-      const { url, method = "GET", data, body, params, headers } = request;
+      const { url, method = "GET", data, body, params, headers, responseType } = request;
 
       const result = await https({
         url: baseUrl + url,
@@ -14,8 +14,12 @@ const axiosBaseQuery =
         data: data ?? body,
         params,
         headers,
+        responseType,
       });
-      return { data: result };
+      // The response interceptor returns the full Axios response for binary
+      // requests so callers can access headers. RTK Query consumers need its
+      // payload, otherwise createObjectURL receives an AxiosResponse object.
+      return { data: responseType === "blob" ? result.data : result };
     } catch (err) {
       if (import.meta.env.MODE !== "production") {
         console.error("[baseApi]", err);
@@ -57,6 +61,7 @@ export const baseApi = createApi({
     "PlatformOperators",
     "PlatformAudit",
     "OrgPlan",
+    "IravyaRequests",
   ],
   endpoints: () => ({}),
 });

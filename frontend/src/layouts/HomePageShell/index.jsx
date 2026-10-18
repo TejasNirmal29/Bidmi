@@ -1,7 +1,7 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Flex, Typography, Grid, Card } from "antd";
-import { QuestionCircleOutlined } from "@ant-design/icons";
+import { Button, Flex, Typography, Grid, Card, Input } from "antd";
+import { QuestionCircleOutlined, SearchOutlined } from "@ant-design/icons";
 
 const { Text } = Typography;
 const { useBreakpoint } = Grid;
@@ -9,9 +9,50 @@ const { useBreakpoint } = Grid;
 const BRAND = "#701a40";
 const GOLD = "#f5b041";
 
-export function HomePageShell({ items, helpPath }) {
+function normalizeSearchText(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
+}
+
+function getSearchableItemText(item) {
+  if (!item || typeof item !== "object") return "";
+  const fields = [item.label, item.title, item.desc, item.key, item.path, item.keywords, item.aliases];
+  const nested = [item.children, item.items, item.subItems, item.routes, item.pages]
+    .flatMap((entries) => Array.isArray(entries) ? entries.map(getSearchableItemText) : []);
+  return [...fields, ...nested].flat(Infinity).filter(Boolean).join(" ");
+}
+
+export function HomePageShell({ items, helpPath, onItemClick }) {
   const screens = useBreakpoint();
   const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+
+  const filteredItems = useMemo(() => {
+    const query = normalizeSearchText(search).trim();
+    if (!query) return items ?? [];
+    const terms = query.split(/\s+/).filter(Boolean);
+    const matches = (item) => {
+      const text = normalizeSearchText(getSearchableItemText(item));
+      const words = text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      return terms.every((term) => text.includes(term) || words.some((word) => word.startsWith(term)));
+    };
+
+    return (items ?? []).flatMap((item) => {
+      const matchingPages = (item.pages ?? []).filter(matches);
+      if (matchingPages.length) {
+        return matchingPages.map((page) => ({
+          ...page,
+          key: `page:${item.key}:${page.key}`,
+          icon: item.icon,
+          color: item.color,
+          searchParent: item.label,
+        }));
+      }
+      return matches(item) ? [item] : [];
+    });
+  }, [items, search]);
 
   const count = items?.length || 0;
 
@@ -23,39 +64,65 @@ export function HomePageShell({ items, helpPath }) {
       : 1;
 
   const footerInset = screens.md ? 24 : 16;
+  const tileGridWidth = screens.md
+    ? cols * 210 + Math.max(0, cols - 1) * 32
+    : "100%";
+  const searchWidth = screens.md ? tileGridWidth + 24 : "100%";
 
   return (
     <Flex
       vertical
       align="center"
-      justify="center"
+      justify="flex-start"
       className="full-height"
       style={{
-        padding: screens.md ? "" : "40px",
+        paddingTop: screens.md ? 28 : 20,
+        paddingRight: screens.md ? 24 : 16,
         paddingBottom: 72,
+        paddingLeft: screens.md ? 24 : 16,
         position: "relative",
       }}
     >
+      <Input
+        className="home-module-search"
+        aria-label="Search modules"
+        placeholder="Search modules, pages, or actions"
+        prefix={<SearchOutlined style={{ color: "rgba(255,255,255,0.75)" }} />}
+        allowClear
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        style={{
+          width: "100%",
+          maxWidth: searchWidth,
+          marginBottom: 24,
+        }}
+      />
       <div
         style={{
           display: "grid",
           width: "100%",
           maxWidth: screens.md ? 840 : 520,
-          gridTemplateColumns: screens.md
-            ? `repeat(${cols}, minmax(200px, 240px))`
+          gridTemplateColumns: screens.xl
+            ? `repeat(${cols}, minmax(180px, 210px))`
+            : screens.md
+              ? `repeat(${cols}, minmax(180px, 210px))`
             : "repeat(2, minmax(0, 1fr))",
           gap: screens.md ? 32 : 14,
           justifyContent: "center",
-          alignContent: "center",
+          alignContent: "start",
         }}
       >
-        {items.map((item) => (
+        {filteredItems.length > 0 ? filteredItems.map((item) => (
           <MenuCard
             key={item.key}
             item={item}
-            onClick={() => navigate(item.path)}
+            onClick={() => (onItemClick && !item.searchParent ? onItemClick(item) : navigate(item.path))}
           />
-        ))}
+        )) : (
+          <Text style={{ gridColumn: "1 / -1", color: "rgba(255,255,255,0.8)", textAlign: "center" }}>
+            No matching modules or pages found
+          </Text>
+        )}
       </div>
 
       <Flex
@@ -92,24 +159,24 @@ export function HomePageShell({ items, helpPath }) {
 
 function MenuCard({ item, onClick }) {
   const screens = useBreakpoint();
-  const iconSize = screens.md ? 60 : 52;
+  const iconSize = screens.md ? 48 : 44;
 
   return (
     <Card
       hoverable
       onClick={onClick}
       style={{
-        borderRadius: 20,
+        borderRadius: 28,
         textAlign: "center",
-        border: "none",
-        background: "#fff",
-        boxShadow: "0 10px 30px rgba(0,0,0,0.15)",
+        border: "1px solid rgba(255,255,255,0.28)",
+        background: "rgba(255,255,255,0.06)",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
         height: "100%",
       }}
       styles={{
         body: {
-          padding: screens.md ? "32px 24px" : "24px 16px",
+          padding: screens.md ? "28px 22px" : "22px 14px",
           height: "100%",
           boxSizing: "border-box",
         },
@@ -136,9 +203,9 @@ function MenuCard({ item, onClick }) {
           style={{
             width: iconSize,
             height: iconSize,
-            borderRadius: 14,
+            borderRadius: 13,
             background: item.color || BRAND,
-            fontSize: screens.md ? 26 : 22,
+            fontSize: screens.md ? 20 : 18,
             color: "#fff",
             flexShrink: 0,
             boxShadow: `0 8px 20px ${item.color || BRAND}44`,
@@ -147,20 +214,23 @@ function MenuCard({ item, onClick }) {
           {item.icon}
         </Flex>
 
-        <Flex vertical gap={4} align="center">
+        <Flex vertical align="center" justify="center" gap={4}>
+          {item.searchParent && (
+            <Text style={{ color: "rgba(255,255,255,0.68)", fontSize: 11, lineHeight: 1.1 }}>
+              {item.searchParent}
+            </Text>
+          )}
           <Text
             strong
             style={{
-              color: "#1a1a1a",
+              color: "#fff",
               display: "block",
               lineHeight: 1.2,
+              textShadow: "0 2px 4px rgba(0,0,0,0.3)",
             }}
           >
             {item.label}
           </Text>
-          {item.desc && (
-            <Text style={{ color: "#888" }}>{item.desc}</Text>
-          )}
         </Flex>
       </Flex>
     </Card>

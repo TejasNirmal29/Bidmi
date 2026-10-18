@@ -1,6 +1,16 @@
 import Constants from "@constants";
 import dayjs from "dayjs";
 
+function looksLikeHtml(value) {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  return (
+    trimmed.startsWith("<!") ||
+    trimmed.startsWith("<html") ||
+    /<\/?[a-z][\s\S]*>/i.test(trimmed.slice(0, 200))
+  );
+}
+
 function extractMessages(err) {
   if (!err) return null;
 
@@ -15,6 +25,11 @@ function extractMessages(err) {
 class CommonHelpers {
   static errorHandler = (err) => {
     try {
+      const status = err?.status ?? err?.response?.status ?? err?.data?.status;
+      if (status === 429) {
+        return "Too many requests. Please wait a moment and try again.";
+      }
+
       const messages = extractMessages(err);
       if (!messages?.length) {
         return "Error occurred while processing your request";
@@ -37,6 +52,10 @@ class CommonHelpers {
         }
       } else {
         text = String(message);
+      }
+
+      if (looksLikeHtml(text) || /too many requests/i.test(text)) {
+        return "Too many requests. Please wait a moment and try again.";
       }
 
       const missing = err?.missing ?? err?.data?.missing ?? err?.data?.data?.missing;

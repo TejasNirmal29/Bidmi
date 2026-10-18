@@ -349,6 +349,8 @@ export type UserWhereInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentListRelationFilter
   departmentBudgetsCreated?: Prisma.DepartmentBudgetListRelationFilter
   priceRevisionsRequested?: Prisma.PriceRevisionListRelationFilter
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestListRelationFilter
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -389,6 +391,8 @@ export type UserOrderByWithRelationInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentOrderByRelationAggregateInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetOrderByRelationAggregateInput
   priceRevisionsRequested?: Prisma.PriceRevisionOrderByRelationAggregateInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestOrderByRelationAggregateInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -433,6 +437,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentListRelationFilter
   departmentBudgetsCreated?: Prisma.DepartmentBudgetListRelationFilter
   priceRevisionsRequested?: Prisma.PriceRevisionListRelationFilter
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestListRelationFilter
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestListRelationFilter
 }, "id" | "organizationId_email">
 
 export type UserOrderByWithAggregationInput = {
@@ -526,6 +532,8 @@ export type UserCreateInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -565,6 +573,8 @@ export type UserUncheckedCreateInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserUpdateInput = {
@@ -604,6 +614,8 @@ export type UserUpdateInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -643,6 +655,8 @@ export type UserUncheckedUpdateInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -721,6 +735,16 @@ export type UserListRelationFilter = {
 
 export type UserOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type UserScalarRelationFilter = {
+  is?: Prisma.UserWhereInput
+  isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
 }
 
 export type UserOrganizationIdEmailCompoundUniqueInput = {
@@ -803,16 +827,6 @@ export type UserSumOrderByAggregateInput = {
   tokenVersion?: Prisma.SortOrder
 }
 
-export type UserScalarRelationFilter = {
-  is?: Prisma.UserWhereInput
-  isNot?: Prisma.UserWhereInput
-}
-
-export type UserNullableScalarRelationFilter = {
-  is?: Prisma.UserWhereInput | null
-  isNot?: Prisma.UserWhereInput | null
-}
-
 export type UserCreateNestedManyWithoutOrganizationInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutOrganizationInput, Prisma.UserUncheckedCreateWithoutOrganizationInput> | Prisma.UserCreateWithoutOrganizationInput[] | Prisma.UserUncheckedCreateWithoutOrganizationInput[]
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutOrganizationInput | Prisma.UserCreateOrConnectWithoutOrganizationInput[]
@@ -853,6 +867,36 @@ export type UserUncheckedUpdateManyWithoutOrganizationNestedInput = {
   update?: Prisma.UserUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.UserUpdateWithWhereUniqueWithoutOrganizationInput[]
   updateMany?: Prisma.UserUpdateManyWithWhereWithoutOrganizationInput | Prisma.UserUpdateManyWithWhereWithoutOrganizationInput[]
   deleteMany?: Prisma.UserScalarWhereInput | Prisma.UserScalarWhereInput[]
+}
+
+export type UserCreateNestedOneWithoutIravyaRequestsCreatedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsCreatedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIravyaRequestsCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutIravyaRequestsApprovedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsApprovedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsApprovedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIravyaRequestsApprovedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutIravyaRequestsCreatedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsCreatedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsCreatedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIravyaRequestsCreatedInput
+  upsert?: Prisma.UserUpsertWithoutIravyaRequestsCreatedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutIravyaRequestsCreatedInput, Prisma.UserUpdateWithoutIravyaRequestsCreatedInput>, Prisma.UserUncheckedUpdateWithoutIravyaRequestsCreatedInput>
+}
+
+export type UserUpdateOneWithoutIravyaRequestsApprovedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsApprovedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsApprovedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutIravyaRequestsApprovedInput
+  upsert?: Prisma.UserUpsertWithoutIravyaRequestsApprovedInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutIravyaRequestsApprovedInput, Prisma.UserUpdateWithoutIravyaRequestsApprovedInput>, Prisma.UserUncheckedUpdateWithoutIravyaRequestsApprovedInput>
 }
 
 export type EnumUserRoleFieldUpdateOperationsInput = {
@@ -1147,6 +1191,8 @@ export type UserCreateWithoutOrganizationInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutOrganizationInput = {
@@ -1185,6 +1231,8 @@ export type UserUncheckedCreateWithoutOrganizationInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutOrganizationInput = {
@@ -1239,6 +1287,358 @@ export type UserScalarWhereInput = {
   organizationId?: Prisma.StringNullableFilter<"User"> | string | null
 }
 
+export type UserCreateWithoutIravyaRequestsCreatedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
+}
+
+export type UserUncheckedCreateWithoutIravyaRequestsCreatedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
+}
+
+export type UserCreateOrConnectWithoutIravyaRequestsCreatedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsCreatedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsCreatedInput>
+}
+
+export type UserCreateWithoutIravyaRequestsApprovedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+}
+
+export type UserUncheckedCreateWithoutIravyaRequestsApprovedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+}
+
+export type UserCreateOrConnectWithoutIravyaRequestsApprovedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsApprovedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsApprovedInput>
+}
+
+export type UserUpsertWithoutIravyaRequestsCreatedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutIravyaRequestsCreatedInput, Prisma.UserUncheckedUpdateWithoutIravyaRequestsCreatedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsCreatedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsCreatedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutIravyaRequestsCreatedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutIravyaRequestsCreatedInput, Prisma.UserUncheckedUpdateWithoutIravyaRequestsCreatedInput>
+}
+
+export type UserUpdateWithoutIravyaRequestsCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
+}
+
+export type UserUncheckedUpdateWithoutIravyaRequestsCreatedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
+}
+
+export type UserUpsertWithoutIravyaRequestsApprovedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutIravyaRequestsApprovedInput, Prisma.UserUncheckedUpdateWithoutIravyaRequestsApprovedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutIravyaRequestsApprovedInput, Prisma.UserUncheckedCreateWithoutIravyaRequestsApprovedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutIravyaRequestsApprovedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutIravyaRequestsApprovedInput, Prisma.UserUncheckedUpdateWithoutIravyaRequestsApprovedInput>
+}
+
+export type UserUpdateWithoutIravyaRequestsApprovedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+}
+
+export type UserUncheckedUpdateWithoutIravyaRequestsApprovedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+}
+
 export type UserCreateWithoutSessionsInput = {
   id?: string
   email: string
@@ -1275,6 +1675,8 @@ export type UserCreateWithoutSessionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -1313,6 +1715,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -1367,6 +1771,8 @@ export type UserUpdateWithoutSessionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -1405,6 +1811,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutVendorMembershipInput = {
@@ -1443,6 +1851,8 @@ export type UserCreateWithoutVendorMembershipInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutVendorMembershipInput = {
@@ -1481,6 +1891,8 @@ export type UserUncheckedCreateWithoutVendorMembershipInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutVendorMembershipInput = {
@@ -1535,6 +1947,8 @@ export type UserUpdateWithoutVendorMembershipInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVendorMembershipInput = {
@@ -1573,6 +1987,8 @@ export type UserUncheckedUpdateWithoutVendorMembershipInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutRfqsCreatedInput = {
@@ -1611,6 +2027,8 @@ export type UserCreateWithoutRfqsCreatedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutRfqsCreatedInput = {
@@ -1649,6 +2067,8 @@ export type UserUncheckedCreateWithoutRfqsCreatedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutRfqsCreatedInput = {
@@ -1692,6 +2112,8 @@ export type UserCreateWithoutRankingsApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutRankingsApprovedInput = {
@@ -1730,6 +2152,8 @@ export type UserUncheckedCreateWithoutRankingsApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutRankingsApprovedInput = {
@@ -1784,6 +2208,8 @@ export type UserUpdateWithoutRfqsCreatedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
@@ -1822,6 +2248,8 @@ export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUpsertWithoutRankingsApprovedInput = {
@@ -1871,6 +2299,8 @@ export type UserUpdateWithoutRankingsApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
@@ -1909,6 +2339,8 @@ export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutRfqAttachmentsUploadedInput = {
@@ -1947,6 +2379,8 @@ export type UserCreateWithoutRfqAttachmentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutRfqAttachmentsUploadedInput = {
@@ -1985,6 +2419,8 @@ export type UserUncheckedCreateWithoutRfqAttachmentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutRfqAttachmentsUploadedInput = {
@@ -2039,6 +2475,8 @@ export type UserUpdateWithoutRfqAttachmentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput = {
@@ -2077,6 +2515,8 @@ export type UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutQuotationDocumentsUploadedInput = {
@@ -2115,6 +2555,8 @@ export type UserCreateWithoutQuotationDocumentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutQuotationDocumentsUploadedInput = {
@@ -2153,6 +2595,8 @@ export type UserUncheckedCreateWithoutQuotationDocumentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutQuotationDocumentsUploadedInput = {
@@ -2207,6 +2651,8 @@ export type UserUpdateWithoutQuotationDocumentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput = {
@@ -2245,6 +2691,8 @@ export type UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutNegotiationMessagesInput = {
@@ -2283,6 +2731,8 @@ export type UserCreateWithoutNegotiationMessagesInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
@@ -2321,6 +2771,8 @@ export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutNegotiationMessagesInput = {
@@ -2375,6 +2827,8 @@ export type UserUpdateWithoutNegotiationMessagesInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
@@ -2413,6 +2867,8 @@ export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutPriceRevisionsRequestedInput = {
@@ -2451,6 +2907,8 @@ export type UserCreateWithoutPriceRevisionsRequestedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutPriceRevisionsRequestedInput = {
@@ -2489,6 +2947,8 @@ export type UserUncheckedCreateWithoutPriceRevisionsRequestedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutPriceRevisionsRequestedInput = {
@@ -2543,6 +3003,8 @@ export type UserUpdateWithoutPriceRevisionsRequestedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPriceRevisionsRequestedInput = {
@@ -2581,6 +3043,8 @@ export type UserUncheckedUpdateWithoutPriceRevisionsRequestedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutEvaluatedRankingsInput = {
@@ -2619,6 +3083,8 @@ export type UserCreateWithoutEvaluatedRankingsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
@@ -2657,6 +3123,8 @@ export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutEvaluatedRankingsInput = {
@@ -2711,6 +3179,8 @@ export type UserUpdateWithoutEvaluatedRankingsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
@@ -2749,6 +3219,8 @@ export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutPurchaseOrdersSubmittedInput = {
@@ -2787,6 +3259,8 @@ export type UserCreateWithoutPurchaseOrdersSubmittedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput = {
@@ -2825,6 +3299,8 @@ export type UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutPurchaseOrdersSubmittedInput = {
@@ -2868,6 +3344,8 @@ export type UserCreateWithoutPurchaseOrdersApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutPurchaseOrdersApprovedInput = {
@@ -2906,6 +3384,8 @@ export type UserUncheckedCreateWithoutPurchaseOrdersApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutPurchaseOrdersApprovedInput = {
@@ -2960,6 +3440,8 @@ export type UserUpdateWithoutPurchaseOrdersSubmittedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput = {
@@ -2998,6 +3480,8 @@ export type UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUpsertWithoutPurchaseOrdersApprovedInput = {
@@ -3047,6 +3531,8 @@ export type UserUpdateWithoutPurchaseOrdersApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput = {
@@ -3085,6 +3571,8 @@ export type UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -3123,6 +3611,8 @@ export type UserCreateWithoutPurchaseOrderDocumentsUploadedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -3161,6 +3651,8 @@ export type UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -3215,6 +3707,8 @@ export type UserUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -3253,6 +3747,8 @@ export type UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutAuditActionsInput = {
@@ -3291,6 +3787,8 @@ export type UserCreateWithoutAuditActionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutAuditActionsInput = {
@@ -3329,6 +3827,8 @@ export type UserUncheckedCreateWithoutAuditActionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutAuditActionsInput = {
@@ -3383,6 +3883,8 @@ export type UserUpdateWithoutAuditActionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditActionsInput = {
@@ -3421,6 +3923,8 @@ export type UserUncheckedUpdateWithoutAuditActionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -3459,6 +3963,8 @@ export type UserCreateWithoutNotificationsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -3497,6 +4003,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -3551,6 +4059,8 @@ export type UserUpdateWithoutNotificationsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -3589,6 +4099,8 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutDepartmentBudgetsCreatedInput = {
@@ -3627,6 +4139,8 @@ export type UserCreateWithoutDepartmentBudgetsCreatedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput = {
@@ -3665,6 +4179,8 @@ export type UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutDepartmentBudgetsCreatedInput = {
@@ -3719,6 +4235,8 @@ export type UserUpdateWithoutDepartmentBudgetsCreatedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput = {
@@ -3757,6 +4275,8 @@ export type UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput = {
   quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateWithoutBudgetTransactionsInput = {
@@ -3795,6 +4315,8 @@ export type UserCreateWithoutBudgetTransactionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
 }
 
 export type UserUncheckedCreateWithoutBudgetTransactionsInput = {
@@ -3833,6 +4355,8 @@ export type UserUncheckedCreateWithoutBudgetTransactionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
 }
 
 export type UserCreateOrConnectWithoutBudgetTransactionsInput = {
@@ -3887,6 +4411,8 @@ export type UserUpdateWithoutBudgetTransactionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBudgetTransactionsInput = {
@@ -3925,6 +4451,8 @@ export type UserUncheckedUpdateWithoutBudgetTransactionsInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserCreateManyOrganizationInput = {
@@ -3985,6 +4513,8 @@ export type UserUpdateWithoutOrganizationInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrganizationInput = {
@@ -4023,6 +4553,8 @@ export type UserUncheckedUpdateWithoutOrganizationInput = {
   purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
   departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
   priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutOrganizationInput = {
@@ -4068,6 +4600,8 @@ export type UserCountOutputType = {
   purchaseOrderDocumentsUploaded: number
   departmentBudgetsCreated: number
   priceRevisionsRequested: number
+  iravyaRequestsCreated: number
+  iravyaRequestsApproved: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4086,6 +4620,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   purchaseOrderDocumentsUploaded?: boolean | UserCountOutputTypeCountPurchaseOrderDocumentsUploadedArgs
   departmentBudgetsCreated?: boolean | UserCountOutputTypeCountDepartmentBudgetsCreatedArgs
   priceRevisionsRequested?: boolean | UserCountOutputTypeCountPriceRevisionsRequestedArgs
+  iravyaRequestsCreated?: boolean | UserCountOutputTypeCountIravyaRequestsCreatedArgs
+  iravyaRequestsApproved?: boolean | UserCountOutputTypeCountIravyaRequestsApprovedArgs
 }
 
 /**
@@ -4203,6 +4739,20 @@ export type UserCountOutputTypeCountPriceRevisionsRequestedArgs<ExtArgs extends 
   where?: Prisma.PriceRevisionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountIravyaRequestsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IravyaServiceRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountIravyaRequestsApprovedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IravyaServiceRequestWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -4242,6 +4792,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   purchaseOrderDocumentsUploaded?: boolean | Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs>
   departmentBudgetsCreated?: boolean | Prisma.User$departmentBudgetsCreatedArgs<ExtArgs>
   priceRevisionsRequested?: boolean | Prisma.User$priceRevisionsRequestedArgs<ExtArgs>
+  iravyaRequestsCreated?: boolean | Prisma.User$iravyaRequestsCreatedArgs<ExtArgs>
+  iravyaRequestsApproved?: boolean | Prisma.User$iravyaRequestsApprovedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -4335,6 +4887,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   purchaseOrderDocumentsUploaded?: boolean | Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs>
   departmentBudgetsCreated?: boolean | Prisma.User$departmentBudgetsCreatedArgs<ExtArgs>
   priceRevisionsRequested?: boolean | Prisma.User$priceRevisionsRequestedArgs<ExtArgs>
+  iravyaRequestsCreated?: boolean | Prisma.User$iravyaRequestsCreatedArgs<ExtArgs>
+  iravyaRequestsApproved?: boolean | Prisma.User$iravyaRequestsApprovedArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4364,6 +4918,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     purchaseOrderDocumentsUploaded: Prisma.$PurchaseOrderDocumentPayload<ExtArgs>[]
     departmentBudgetsCreated: Prisma.$DepartmentBudgetPayload<ExtArgs>[]
     priceRevisionsRequested: Prisma.$PriceRevisionPayload<ExtArgs>[]
+    iravyaRequestsCreated: Prisma.$IravyaServiceRequestPayload<ExtArgs>[]
+    iravyaRequestsApproved: Prisma.$IravyaServiceRequestPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4806,6 +5362,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   purchaseOrderDocumentsUploaded<T extends Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$purchaseOrderDocumentsUploadedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderDocumentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   departmentBudgetsCreated<T extends Prisma.User$departmentBudgetsCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$departmentBudgetsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentBudgetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   priceRevisionsRequested<T extends Prisma.User$priceRevisionsRequestedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$priceRevisionsRequestedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PriceRevisionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  iravyaRequestsCreated<T extends Prisma.User$iravyaRequestsCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$iravyaRequestsCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  iravyaRequestsApproved<T extends Prisma.User$iravyaRequestsApprovedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$iravyaRequestsApprovedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5651,6 +6209,54 @@ export type User$priceRevisionsRequestedArgs<ExtArgs extends runtime.Types.Exten
   take?: number
   skip?: number
   distinct?: Prisma.PriceRevisionScalarFieldEnum | Prisma.PriceRevisionScalarFieldEnum[]
+}
+
+/**
+ * User.iravyaRequestsCreated
+ */
+export type User$iravyaRequestsCreatedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IravyaServiceRequest
+   */
+  select?: Prisma.IravyaServiceRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IravyaServiceRequest
+   */
+  omit?: Prisma.IravyaServiceRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IravyaServiceRequestInclude<ExtArgs> | null
+  where?: Prisma.IravyaServiceRequestWhereInput
+  orderBy?: Prisma.IravyaServiceRequestOrderByWithRelationInput | Prisma.IravyaServiceRequestOrderByWithRelationInput[]
+  cursor?: Prisma.IravyaServiceRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IravyaServiceRequestScalarFieldEnum | Prisma.IravyaServiceRequestScalarFieldEnum[]
+}
+
+/**
+ * User.iravyaRequestsApproved
+ */
+export type User$iravyaRequestsApprovedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IravyaServiceRequest
+   */
+  select?: Prisma.IravyaServiceRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IravyaServiceRequest
+   */
+  omit?: Prisma.IravyaServiceRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IravyaServiceRequestInclude<ExtArgs> | null
+  where?: Prisma.IravyaServiceRequestWhereInput
+  orderBy?: Prisma.IravyaServiceRequestOrderByWithRelationInput | Prisma.IravyaServiceRequestOrderByWithRelationInput[]
+  cursor?: Prisma.IravyaServiceRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IravyaServiceRequestScalarFieldEnum | Prisma.IravyaServiceRequestScalarFieldEnum[]
 }
 
 /**

@@ -98,6 +98,30 @@ a {
   justify-content: space-between;
   padding: 0 20px;
 }
+.home-module-search.ant-input-affix-wrapper {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+}
+.home-module-search.ant-input-affix-wrapper:hover,
+.home-module-search.ant-input-affix-wrapper:focus,
+.home-module-search.ant-input-affix-wrapper-focused {
+  border-color: rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.1);
+}
+.home-module-search .ant-input {
+  color: #fff !important;
+  background: transparent;
+}
+.home-module-search .ant-input::placeholder {
+  color: rgba(255, 255, 255, 0.72) !important;
+}
+.home-module-search .ant-input-clear-icon {
+  color: rgba(255, 255, 255, 0.8);
+}
 .app-header-content {
   height: 100%;
   max-width: var(--max-width);
@@ -1007,6 +1031,43 @@ a {
   overflow-x: auto;
 }
 
+/* Compact Racca-style service request list. */
+.iravya-procurement-table-card {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(112, 26, 64, 0.12);
+}
+
+.iravya-procurement-table-card .ant-card-head {
+  min-height: 46px;
+  padding: 0 16px;
+  background: rgba(112, 26, 64, 0.035);
+  border-bottom-color: rgba(112, 26, 64, 0.1);
+}
+
+.iravya-procurement-table-card .ant-card-head-title,
+.iravya-procurement-table-card .ant-card-extra {
+  padding: 9px 0;
+}
+
+.iravya-procurement-table-card .ant-table,
+.iravya-procurement-table-card .ant-table-container,
+.iravya-procurement-table-card .ant-table-content {
+  background: transparent !important;
+}
+
+.iravya-procurement-table-card .ant-table-thead > tr > th {
+  background: rgba(112, 26, 64, 0.045);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.iravya-procurement-table-card .ant-table-tbody > tr > td {
+  background: rgba(255, 255, 255, 0.55);
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
 @media (max-width: 991px) {
   .negotiation-inbox {
     flex-direction: column;
@@ -1030,7 +1091,7 @@ a {
   letter-spacing: var(--font-body-tracking);
 }
 
-.app-typography .ant-typography:not(h1):not(h2):not(h3):not(h4):not(h5),
+.app-typography .ant-typography:not(h1):not(h2):not(h3):not(h4):not(h5):not(.bidmi-header-wordmark),
 .app-typography .ant-table,
 .app-typography .ant-table-thead > tr > th,
 .app-typography .ant-table-tbody > tr > td,

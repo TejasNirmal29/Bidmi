@@ -82,6 +82,7 @@ export const BUYER_ROUTES = {
   help: "/buyer/help",
   settings: "/buyer/settings",
   auditLogs: "/buyer/audit-logs",
+  iravyaProcurement: "/buyer/iravya-procurement",
 };
 
 export const BRAND = "#701a40";

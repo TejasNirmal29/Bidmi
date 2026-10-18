@@ -2,13 +2,14 @@ import { prisma } from "@/lib/prisma.mts";
 import { getRequestOrganizationId } from "@/lib/orgAls.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 
-export type EntityCodeType = "RFQ" | "QUO" | "PO" | "VEN";
+export type EntityCodeType = "RFQ" | "QUO" | "PO" | "VEN" | "IRV";
 
 const ADVISORY_LOCK_IDS: Record<EntityCodeType, number> = {
   RFQ: 2001,
   QUO: 2002,
   PO: 2003,
   VEN: 2004,
+  IRV: 2005,
 };
 
 function orgHash(organizationId: string): number {

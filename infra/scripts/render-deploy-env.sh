@@ -64,7 +64,9 @@ VITE_BASE_URL="${VITE_BASE_URL:-https://bidmi.raccainfotech.com/api/v1}"
 
 UPLOAD_BASE_DIR=/data/uploads
 UPLOAD_MAX_FILE_SIZE_MB="${UPLOAD_MAX_FILE_SIZE_MB:-10}"
-UPLOAD_AV_SCAN_ENABLED="${UPLOAD_AV_SCAN_ENABLED:-false}"
+UPLOAD_AV_SCAN_ENABLED=true
+UPLOAD_AV_SCAN_HOST=clamav
+UPLOAD_AV_SCAN_PORT=3310
 DATA_ROOT=/mnt/racca-data/bidmi
 
 SMTP_HOST="${SMTP_HOST:-smtp.sendgrid.net}"
@@ -92,6 +94,9 @@ write_env_var "JWT_REFRESH_SECRET" "${JWT_REFRESH_SECRET:-}"
 write_env_var "JWT_RESET_SECRET" "${JWT_RESET_SECRET:-}"
 write_env_var "JWT_MFA_PENDING_SECRET" "${JWT_MFA_PENDING_SECRET:-}"
 write_env_var "MFA_ENCRYPTION_KEY" "${MFA_ENCRYPTION_KEY:-}"
+write_env_var "RIPL_PROCUREMENT_WEBHOOK_URL" "${RIPL_PROCUREMENT_WEBHOOK_URL:-https://crm.raccainfotech.com/api/v1/iravya-procurement/webhook}"
+write_env_var "RIPL_PROCUREMENT_WEBHOOK_SECRET" "${RIPL_PROCUREMENT_WEBHOOK_SECRET:-}"
+write_env_var "BIDMI_PUBLIC_API_URL" "${BIDMI_PUBLIC_API_URL:-https://bidmi.raccainfotech.com}"
 write_env_var "BACKUP_ENCRYPTION_KEY" "${BACKUP_ENCRYPTION_KEY:-}"
 write_env_var "BACKUP_OFFSITE_REMOTE" "${BACKUP_OFFSITE_REMOTE:-}"
 write_env_var "RCLONE_CONFIG_B64" "${RCLONE_CONFIG_B64:-}"

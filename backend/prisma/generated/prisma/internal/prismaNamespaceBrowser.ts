@@ -53,6 +53,14 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   Plan: 'Plan',
   Organization: 'Organization',
+  IravyaProcurementSubscription: 'IravyaProcurementSubscription',
+  IravyaProcurementSyncOutbox: 'IravyaProcurementSyncOutbox',
+  IravyaServiceRequest: 'IravyaServiceRequest',
+  IravyaServiceRequestItem: 'IravyaServiceRequestItem',
+  IravyaServiceRequestAttachment: 'IravyaServiceRequestAttachment',
+  IravyaServiceOffer: 'IravyaServiceOffer',
+  IravyaServiceMessage: 'IravyaServiceMessage',
+  IravyaServiceOfferAttachment: 'IravyaServiceOfferAttachment',
   User: 'User',
   UserSession: 'UserSession',
   Vendor: 'Vendor',
@@ -83,7 +91,8 @@ export const ModelName = {
   EntityCounter: 'EntityCounter',
   DepartmentBudget: 'DepartmentBudget',
   DepartmentBudgetLine: 'DepartmentBudgetLine',
-  BudgetTransaction: 'BudgetTransaction'
+  BudgetTransaction: 'BudgetTransaction',
+  IravyaProcurementWebhookEvent: 'IravyaProcurementWebhookEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -178,6 +187,147 @@ export const OrganizationScalarFieldEnum = {
 } as const
 
 export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
+
+
+export const IravyaProcurementSubscriptionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  status: 'status',
+  tier: 'tier',
+  monthlyRequestLimit: 'monthlyRequestLimit',
+  catalogIndustries: 'catalogIndustries',
+  defaultIndustry: 'defaultIndustry',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  syncVersion: 'syncVersion',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementSubscriptionScalarFieldEnum = (typeof IravyaProcurementSubscriptionScalarFieldEnum)[keyof typeof IravyaProcurementSubscriptionScalarFieldEnum]
+
+
+export const IravyaProcurementSyncOutboxScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionVersion: 'subscriptionVersion',
+  batchNumber: 'batchNumber',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lockedAt: 'lockedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementSyncOutboxScalarFieldEnum = (typeof IravyaProcurementSyncOutboxScalarFieldEnum)[keyof typeof IravyaProcurementSyncOutboxScalarFieldEnum]
+
+
+export const IravyaServiceRequestScalarFieldEnum = {
+  id: 'id',
+  requestCode: 'requestCode',
+  organizationId: 'organizationId',
+  title: 'title',
+  industry: 'industry',
+  department: 'department',
+  projectReference: 'projectReference',
+  description: 'description',
+  deliveryLocation: 'deliveryLocation',
+  requiredBy: 'requiredBy',
+  urgency: 'urgency',
+  status: 'status',
+  requesterId: 'requesterId',
+  submittedAt: 'submittedAt',
+  approvedById: 'approvedById',
+  approvedAt: 'approvedAt',
+  reviewNote: 'reviewNote',
+  riplRequestId: 'riplRequestId',
+  deliveryAttempts: 'deliveryAttempts',
+  lastDeliveryError: 'lastDeliveryError',
+  sentToRiplAt: 'sentToRiplAt',
+  responseReceivedAt: 'responseReceivedAt',
+  selectedTier: 'selectedTier',
+  selectedAt: 'selectedAt',
+  availableOfferTiers: 'availableOfferTiers',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaServiceRequestScalarFieldEnum = (typeof IravyaServiceRequestScalarFieldEnum)[keyof typeof IravyaServiceRequestScalarFieldEnum]
+
+
+export const IravyaServiceRequestItemScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  category: 'category',
+  itemName: 'itemName',
+  quantity: 'quantity',
+  unit: 'unit',
+  specification: 'specification',
+  sortPosition: 'sortPosition'
+} as const
+
+export type IravyaServiceRequestItemScalarFieldEnum = (typeof IravyaServiceRequestItemScalarFieldEnum)[keyof typeof IravyaServiceRequestItemScalarFieldEnum]
+
+
+export const IravyaServiceRequestAttachmentScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  displayName: 'displayName',
+  fileUrl: 'fileUrl',
+  mimeType: 'mimeType',
+  fileSizeBytes: 'fileSizeBytes'
+} as const
+
+export type IravyaServiceRequestAttachmentScalarFieldEnum = (typeof IravyaServiceRequestAttachmentScalarFieldEnum)[keyof typeof IravyaServiceRequestAttachmentScalarFieldEnum]
+
+
+export const IravyaServiceOfferScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  tier: 'tier',
+  price: 'price',
+  currency: 'currency',
+  serviceDetails: 'serviceDetails',
+  followUpDetails: 'followUpDetails',
+  responseTarget: 'responseTarget',
+  exclusions: 'exclusions',
+  validUntil: 'validUntil',
+  proposalUrl: 'proposalUrl',
+  publicName: 'publicName',
+  receivedAt: 'receivedAt'
+} as const
+
+export type IravyaServiceOfferScalarFieldEnum = (typeof IravyaServiceOfferScalarFieldEnum)[keyof typeof IravyaServiceOfferScalarFieldEnum]
+
+
+export const IravyaServiceMessageScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  senderRole: 'senderRole',
+  senderName: 'senderName',
+  message: 'message',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaServiceMessageScalarFieldEnum = (typeof IravyaServiceMessageScalarFieldEnum)[keyof typeof IravyaServiceMessageScalarFieldEnum]
+
+
+export const IravyaServiceOfferAttachmentScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  tier: 'tier',
+  displayName: 'displayName',
+  storedPath: 'storedPath',
+  mimeType: 'mimeType',
+  fileSizeBytes: 'fileSizeBytes',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaServiceOfferAttachmentScalarFieldEnum = (typeof IravyaServiceOfferAttachmentScalarFieldEnum)[keyof typeof IravyaServiceOfferAttachmentScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -790,6 +940,14 @@ export const BudgetTransactionScalarFieldEnum = {
 } as const
 
 export type BudgetTransactionScalarFieldEnum = (typeof BudgetTransactionScalarFieldEnum)[keyof typeof BudgetTransactionScalarFieldEnum]
+
+
+export const IravyaProcurementWebhookEventScalarFieldEnum = {
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaProcurementWebhookEventScalarFieldEnum = (typeof IravyaProcurementWebhookEventScalarFieldEnum)[keyof typeof IravyaProcurementWebhookEventScalarFieldEnum]
 
 
 export const SortOrder = {

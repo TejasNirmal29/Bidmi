@@ -113,6 +113,26 @@ services:
       - ALL
     <<: *security-defaults
 
+  clamav:
+    image: clamav/clamav:1.5.4-debian13-slim
+    restart: unless-stopped
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "clamdscan --ping=1 --host=127.0.0.1 --port=3310 >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+    deploy:
+      resources:
+        limits:
+          memory: 3g
+    logging: *default-logging
+    cap_drop:
+      - ALL
+    <<: *security-defaults
+
   backend:
     image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
     restart: unless-stopped
@@ -123,6 +143,9 @@ services:
       PORT: 8000
       TZ: UTC
       UPLOAD_BASE_DIR: /data/uploads
+      UPLOAD_AV_SCAN_ENABLED: "true"
+      UPLOAD_AV_SCAN_HOST: clamav
+      UPLOAD_AV_SCAN_PORT: 3310
     # Stay at 1 replica until Redis + shared uploads exist. Scaling API
     # replicas would split in-memory sockets, jobs, and local upload state.
     volumes:
@@ -136,6 +159,8 @@ services:
         condition: service_healthy
       uploads_init:
         condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8000/api/v1/health >/dev/null 2>&1 || exit 1"]
       interval: 15s

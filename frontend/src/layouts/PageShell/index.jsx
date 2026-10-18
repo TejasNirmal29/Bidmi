@@ -10,6 +10,10 @@ export default function PageShell({
   title,
   subtitle,
   backPath,
+  backIcon,
+  backLabel = "Go back",
+  roleTag,
+  compact = false,
   breadcrumbs = [],
   extra,
   children,
@@ -33,7 +37,9 @@ export default function PageShell({
         vertical
         style={{
           background: "#ffffff",
-          padding: screens.md ? "24px 40px" : "16px 20px",
+          padding: compact
+            ? screens.md ? "16px 24px" : "12px 16px"
+            : screens.md ? "24px 40px" : "16px 20px",
           borderBottom: "1px solid var(--border-subtle)",
         }}
       >
@@ -46,7 +52,9 @@ export default function PageShell({
             <Button
               type="text"
               shape="circle"
-              icon={<ArrowLeftOutlined style={{ color: "var(--primary)" }} />}
+              aria-label={backLabel}
+              title={backLabel}
+              icon={backIcon ?? <ArrowLeftOutlined style={{ color: "var(--primary)" }} />}
               onClick={() => navigate(backPath)}
               style={{
                 background: "#f5f5f5",
@@ -58,7 +66,14 @@ export default function PageShell({
           )}
 
           <Flex vertical style={{ flex: 1, minWidth: 180 }}>
-        
+            {roleTag && (
+              <Flex align="center" gap={6} style={{ marginBottom: 3 }}>
+                <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--gold)", flexShrink: 0 }} />
+                <Text style={{ fontSize: 10, fontWeight: 700, color: "#999", letterSpacing: 1.5, textTransform: "uppercase" }}>
+                  {roleTag}
+                </Text>
+              </Flex>
+            )}
 
             <Title
               level={screens.md ? 3 : 4}
@@ -91,7 +106,9 @@ export default function PageShell({
         vertical
         style={{
           flex: 1,
-          padding: screens.md ? "32px 40px" : "20px 16px",
+          padding: compact
+            ? screens.md ? "20px 24px" : "16px"
+            : screens.md ? "32px 40px" : "20px 16px",
           width: "100%",
           maxWidth: "var(--max-width)",
           margin: "0 auto",

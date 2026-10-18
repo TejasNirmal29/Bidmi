@@ -2,6 +2,9 @@ import type { Request, Response } from "express";
 import asyncHandler from "@/lib/asyncHandler.mts";
 import HttpResponse from "@/utils/response.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
+import { iravyaProcurementService } from "@/modules/iravya-procurement/service.mts";
+import AuditService from "@/utils/audit.service.mts";
+import { AUDIT } from "@/constants/main.mts";
 import platformService from "./service.mts";
 import type {
   CreateOrganizationDtoType,
@@ -14,8 +17,39 @@ import type {
   ListOrganizationsQueryDtoType,
   SoftDeleteOrganizationDtoType,
 } from "./dto.mts";
+import type { ConfigureSubscriptionDtoType } from "@/modules/iravya-procurement/validation.mts";
 
 class PlatformController {
+  getIravyaSubscription = asyncHandler(async (req: Request, res: Response) => {
+    const subscription = await iravyaProcurementService.getSubscription(req.params.id as string);
+    HttpResponse.ok(res, subscription, "Iravya Procurement subscription retrieved");
+  });
+
+  configureIravyaSubscription = asyncHandler(async (req: Request, res: Response) => {
+    const subscription = await iravyaProcurementService.configureSubscription(
+      req.params.id as string,
+      req.body as ConfigureSubscriptionDtoType,
+    );
+    const user = (req as AuthRequest).user;
+    await AuditService.log({
+      action: AUDIT.PLATFORM_CONFIG_UPDATED,
+      entityType: "IravyaProcurementSubscription",
+      entityId: req.params.id as string,
+      organizationId: req.params.id as string,
+      performedByUserId: user.sub,
+      description: "Iravya Procurement add-on configured",
+      changePayload: {
+        status: subscription.status,
+        tier: subscription.tier,
+        monthlyRequestLimit: subscription.monthlyRequestLimit,
+        catalogIndustries: subscription.catalogIndustries,
+        defaultIndustry: subscription.defaultIndustry,
+        riplSync: subscription.riplSync,
+      },
+    });
+    HttpResponse.ok(res, subscription, "Iravya Procurement subscription updated");
+  });
+
   getDashboard = asyncHandler(async (_req: Request, res: Response) => {
     const data = await platformService.getDashboard();
     HttpResponse.ok(res, data, "Platform dashboard");

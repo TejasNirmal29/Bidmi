@@ -399,6 +399,14 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   Plan: 'Plan',
   Organization: 'Organization',
+  IravyaProcurementSubscription: 'IravyaProcurementSubscription',
+  IravyaProcurementSyncOutbox: 'IravyaProcurementSyncOutbox',
+  IravyaServiceRequest: 'IravyaServiceRequest',
+  IravyaServiceRequestItem: 'IravyaServiceRequestItem',
+  IravyaServiceRequestAttachment: 'IravyaServiceRequestAttachment',
+  IravyaServiceOffer: 'IravyaServiceOffer',
+  IravyaServiceMessage: 'IravyaServiceMessage',
+  IravyaServiceOfferAttachment: 'IravyaServiceOfferAttachment',
   User: 'User',
   UserSession: 'UserSession',
   Vendor: 'Vendor',
@@ -429,7 +437,8 @@ export const ModelName = {
   EntityCounter: 'EntityCounter',
   DepartmentBudget: 'DepartmentBudget',
   DepartmentBudgetLine: 'DepartmentBudgetLine',
-  BudgetTransaction: 'BudgetTransaction'
+  BudgetTransaction: 'BudgetTransaction',
+  IravyaProcurementWebhookEvent: 'IravyaProcurementWebhookEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -445,7 +454,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "plan" | "organization" | "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction"
+    modelProps: "plan" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "userSession" | "vendor" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "iravyaProcurementWebhookEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -594,6 +603,598 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.OrganizationCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.OrganizationCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaProcurementSubscription: {
+      payload: Prisma.$IravyaProcurementSubscriptionPayload<ExtArgs>
+      fields: Prisma.IravyaProcurementSubscriptionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaProcurementSubscriptionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaProcurementSubscriptionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaProcurementSubscriptionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaProcurementSubscriptionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaProcurementSubscriptionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaProcurementSubscriptionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaProcurementSubscriptionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaProcurementSubscriptionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaProcurementSubscriptionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>
+        }
+        update: {
+          args: Prisma.IravyaProcurementSubscriptionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaProcurementSubscriptionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaProcurementSubscriptionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaProcurementSubscriptionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaProcurementSubscriptionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSubscriptionPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaProcurementSubscriptionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaProcurementSubscription>
+        }
+        groupBy: {
+          args: Prisma.IravyaProcurementSubscriptionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaProcurementSubscriptionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaProcurementSubscriptionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaProcurementSubscriptionCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaProcurementSyncOutbox: {
+      payload: Prisma.$IravyaProcurementSyncOutboxPayload<ExtArgs>
+      fields: Prisma.IravyaProcurementSyncOutboxFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaProcurementSyncOutboxFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaProcurementSyncOutboxFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaProcurementSyncOutboxFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaProcurementSyncOutboxFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaProcurementSyncOutboxFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaProcurementSyncOutboxCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaProcurementSyncOutboxCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaProcurementSyncOutboxCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaProcurementSyncOutboxDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>
+        }
+        update: {
+          args: Prisma.IravyaProcurementSyncOutboxUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaProcurementSyncOutboxDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaProcurementSyncOutboxUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaProcurementSyncOutboxUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaProcurementSyncOutboxUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementSyncOutboxPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaProcurementSyncOutboxAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaProcurementSyncOutbox>
+        }
+        groupBy: {
+          args: Prisma.IravyaProcurementSyncOutboxGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaProcurementSyncOutboxGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaProcurementSyncOutboxCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaProcurementSyncOutboxCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaServiceRequest: {
+      payload: Prisma.$IravyaServiceRequestPayload<ExtArgs>
+      fields: Prisma.IravyaServiceRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaServiceRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaServiceRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaServiceRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaServiceRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaServiceRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaServiceRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaServiceRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaServiceRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaServiceRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>
+        }
+        update: {
+          args: Prisma.IravyaServiceRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaServiceRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaServiceRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaServiceRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaServiceRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaServiceRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaServiceRequest>
+        }
+        groupBy: {
+          args: Prisma.IravyaServiceRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaServiceRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceRequestCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaServiceRequestItem: {
+      payload: Prisma.$IravyaServiceRequestItemPayload<ExtArgs>
+      fields: Prisma.IravyaServiceRequestItemFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaServiceRequestItemFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaServiceRequestItemFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaServiceRequestItemFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaServiceRequestItemFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaServiceRequestItemFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaServiceRequestItemCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaServiceRequestItemCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaServiceRequestItemCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaServiceRequestItemDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>
+        }
+        update: {
+          args: Prisma.IravyaServiceRequestItemUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaServiceRequestItemDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaServiceRequestItemUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaServiceRequestItemUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaServiceRequestItemUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestItemPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaServiceRequestItemAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaServiceRequestItem>
+        }
+        groupBy: {
+          args: Prisma.IravyaServiceRequestItemGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceRequestItemGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaServiceRequestItemCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceRequestItemCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaServiceRequestAttachment: {
+      payload: Prisma.$IravyaServiceRequestAttachmentPayload<ExtArgs>
+      fields: Prisma.IravyaServiceRequestAttachmentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaServiceRequestAttachmentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaServiceRequestAttachmentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaServiceRequestAttachmentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaServiceRequestAttachmentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaServiceRequestAttachmentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaServiceRequestAttachmentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaServiceRequestAttachmentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaServiceRequestAttachmentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaServiceRequestAttachmentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>
+        }
+        update: {
+          args: Prisma.IravyaServiceRequestAttachmentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaServiceRequestAttachmentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaServiceRequestAttachmentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaServiceRequestAttachmentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaServiceRequestAttachmentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceRequestAttachmentPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaServiceRequestAttachmentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaServiceRequestAttachment>
+        }
+        groupBy: {
+          args: Prisma.IravyaServiceRequestAttachmentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceRequestAttachmentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaServiceRequestAttachmentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceRequestAttachmentCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaServiceOffer: {
+      payload: Prisma.$IravyaServiceOfferPayload<ExtArgs>
+      fields: Prisma.IravyaServiceOfferFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaServiceOfferFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaServiceOfferFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaServiceOfferFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaServiceOfferFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaServiceOfferFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaServiceOfferCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaServiceOfferCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaServiceOfferCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaServiceOfferDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>
+        }
+        update: {
+          args: Prisma.IravyaServiceOfferUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaServiceOfferDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaServiceOfferUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaServiceOfferUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaServiceOfferUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaServiceOfferAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaServiceOffer>
+        }
+        groupBy: {
+          args: Prisma.IravyaServiceOfferGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceOfferGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaServiceOfferCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceOfferCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaServiceMessage: {
+      payload: Prisma.$IravyaServiceMessagePayload<ExtArgs>
+      fields: Prisma.IravyaServiceMessageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaServiceMessageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaServiceMessageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaServiceMessageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaServiceMessageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>
+        }
+        findMany: {
+          args: Prisma.IravyaServiceMessageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>[]
+        }
+        create: {
+          args: Prisma.IravyaServiceMessageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>
+        }
+        createMany: {
+          args: Prisma.IravyaServiceMessageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaServiceMessageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaServiceMessageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>
+        }
+        update: {
+          args: Prisma.IravyaServiceMessageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaServiceMessageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaServiceMessageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaServiceMessageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaServiceMessageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceMessagePayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaServiceMessageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaServiceMessage>
+        }
+        groupBy: {
+          args: Prisma.IravyaServiceMessageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceMessageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaServiceMessageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceMessageCountAggregateOutputType> | number
+        }
+      }
+    }
+    IravyaServiceOfferAttachment: {
+      payload: Prisma.$IravyaServiceOfferAttachmentPayload<ExtArgs>
+      fields: Prisma.IravyaServiceOfferAttachmentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaServiceOfferAttachmentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaServiceOfferAttachmentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaServiceOfferAttachmentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaServiceOfferAttachmentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaServiceOfferAttachmentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaServiceOfferAttachmentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaServiceOfferAttachmentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaServiceOfferAttachmentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaServiceOfferAttachmentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>
+        }
+        update: {
+          args: Prisma.IravyaServiceOfferAttachmentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaServiceOfferAttachmentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaServiceOfferAttachmentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaServiceOfferAttachmentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaServiceOfferAttachmentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaServiceOfferAttachmentPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaServiceOfferAttachmentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaServiceOfferAttachment>
+        }
+        groupBy: {
+          args: Prisma.IravyaServiceOfferAttachmentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceOfferAttachmentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaServiceOfferAttachmentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaServiceOfferAttachmentCountAggregateOutputType> | number
         }
       }
     }
@@ -2891,6 +3492,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    IravyaProcurementWebhookEvent: {
+      payload: Prisma.$IravyaProcurementWebhookEventPayload<ExtArgs>
+      fields: Prisma.IravyaProcurementWebhookEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.IravyaProcurementWebhookEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.IravyaProcurementWebhookEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>
+        }
+        findFirst: {
+          args: Prisma.IravyaProcurementWebhookEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.IravyaProcurementWebhookEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>
+        }
+        findMany: {
+          args: Prisma.IravyaProcurementWebhookEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>[]
+        }
+        create: {
+          args: Prisma.IravyaProcurementWebhookEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>
+        }
+        createMany: {
+          args: Prisma.IravyaProcurementWebhookEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.IravyaProcurementWebhookEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>[]
+        }
+        delete: {
+          args: Prisma.IravyaProcurementWebhookEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>
+        }
+        update: {
+          args: Prisma.IravyaProcurementWebhookEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.IravyaProcurementWebhookEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.IravyaProcurementWebhookEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.IravyaProcurementWebhookEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.IravyaProcurementWebhookEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$IravyaProcurementWebhookEventPayload>
+        }
+        aggregate: {
+          args: Prisma.IravyaProcurementWebhookEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateIravyaProcurementWebhookEvent>
+        }
+        groupBy: {
+          args: Prisma.IravyaProcurementWebhookEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaProcurementWebhookEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.IravyaProcurementWebhookEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.IravyaProcurementWebhookEventCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3006,6 +3681,147 @@ export const OrganizationScalarFieldEnum = {
 } as const
 
 export type OrganizationScalarFieldEnum = (typeof OrganizationScalarFieldEnum)[keyof typeof OrganizationScalarFieldEnum]
+
+
+export const IravyaProcurementSubscriptionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  status: 'status',
+  tier: 'tier',
+  monthlyRequestLimit: 'monthlyRequestLimit',
+  catalogIndustries: 'catalogIndustries',
+  defaultIndustry: 'defaultIndustry',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  syncVersion: 'syncVersion',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementSubscriptionScalarFieldEnum = (typeof IravyaProcurementSubscriptionScalarFieldEnum)[keyof typeof IravyaProcurementSubscriptionScalarFieldEnum]
+
+
+export const IravyaProcurementSyncOutboxScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionVersion: 'subscriptionVersion',
+  batchNumber: 'batchNumber',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lockedAt: 'lockedAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementSyncOutboxScalarFieldEnum = (typeof IravyaProcurementSyncOutboxScalarFieldEnum)[keyof typeof IravyaProcurementSyncOutboxScalarFieldEnum]
+
+
+export const IravyaServiceRequestScalarFieldEnum = {
+  id: 'id',
+  requestCode: 'requestCode',
+  organizationId: 'organizationId',
+  title: 'title',
+  industry: 'industry',
+  department: 'department',
+  projectReference: 'projectReference',
+  description: 'description',
+  deliveryLocation: 'deliveryLocation',
+  requiredBy: 'requiredBy',
+  urgency: 'urgency',
+  status: 'status',
+  requesterId: 'requesterId',
+  submittedAt: 'submittedAt',
+  approvedById: 'approvedById',
+  approvedAt: 'approvedAt',
+  reviewNote: 'reviewNote',
+  riplRequestId: 'riplRequestId',
+  deliveryAttempts: 'deliveryAttempts',
+  lastDeliveryError: 'lastDeliveryError',
+  sentToRiplAt: 'sentToRiplAt',
+  responseReceivedAt: 'responseReceivedAt',
+  selectedTier: 'selectedTier',
+  selectedAt: 'selectedAt',
+  availableOfferTiers: 'availableOfferTiers',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaServiceRequestScalarFieldEnum = (typeof IravyaServiceRequestScalarFieldEnum)[keyof typeof IravyaServiceRequestScalarFieldEnum]
+
+
+export const IravyaServiceRequestItemScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  category: 'category',
+  itemName: 'itemName',
+  quantity: 'quantity',
+  unit: 'unit',
+  specification: 'specification',
+  sortPosition: 'sortPosition'
+} as const
+
+export type IravyaServiceRequestItemScalarFieldEnum = (typeof IravyaServiceRequestItemScalarFieldEnum)[keyof typeof IravyaServiceRequestItemScalarFieldEnum]
+
+
+export const IravyaServiceRequestAttachmentScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  displayName: 'displayName',
+  fileUrl: 'fileUrl',
+  mimeType: 'mimeType',
+  fileSizeBytes: 'fileSizeBytes'
+} as const
+
+export type IravyaServiceRequestAttachmentScalarFieldEnum = (typeof IravyaServiceRequestAttachmentScalarFieldEnum)[keyof typeof IravyaServiceRequestAttachmentScalarFieldEnum]
+
+
+export const IravyaServiceOfferScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  tier: 'tier',
+  price: 'price',
+  currency: 'currency',
+  serviceDetails: 'serviceDetails',
+  followUpDetails: 'followUpDetails',
+  responseTarget: 'responseTarget',
+  exclusions: 'exclusions',
+  validUntil: 'validUntil',
+  proposalUrl: 'proposalUrl',
+  publicName: 'publicName',
+  receivedAt: 'receivedAt'
+} as const
+
+export type IravyaServiceOfferScalarFieldEnum = (typeof IravyaServiceOfferScalarFieldEnum)[keyof typeof IravyaServiceOfferScalarFieldEnum]
+
+
+export const IravyaServiceMessageScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  senderRole: 'senderRole',
+  senderName: 'senderName',
+  message: 'message',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaServiceMessageScalarFieldEnum = (typeof IravyaServiceMessageScalarFieldEnum)[keyof typeof IravyaServiceMessageScalarFieldEnum]
+
+
+export const IravyaServiceOfferAttachmentScalarFieldEnum = {
+  id: 'id',
+  requestId: 'requestId',
+  tier: 'tier',
+  displayName: 'displayName',
+  storedPath: 'storedPath',
+  mimeType: 'mimeType',
+  fileSizeBytes: 'fileSizeBytes',
+  publishedAt: 'publishedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaServiceOfferAttachmentScalarFieldEnum = (typeof IravyaServiceOfferAttachmentScalarFieldEnum)[keyof typeof IravyaServiceOfferAttachmentScalarFieldEnum]
 
 
 export const UserScalarFieldEnum = {
@@ -3620,6 +4436,14 @@ export const BudgetTransactionScalarFieldEnum = {
 export type BudgetTransactionScalarFieldEnum = (typeof BudgetTransactionScalarFieldEnum)[keyof typeof BudgetTransactionScalarFieldEnum]
 
 
+export const IravyaProcurementWebhookEventScalarFieldEnum = {
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaProcurementWebhookEventScalarFieldEnum = (typeof IravyaProcurementWebhookEventScalarFieldEnum)[keyof typeof IravyaProcurementWebhookEventScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3776,6 +4600,62 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaSubscriptionStatus'
+ */
+export type EnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaSubscriptionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaSubscriptionStatus[]'
+ */
+export type ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaSubscriptionStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaProcurementTier'
+ */
+export type EnumIravyaProcurementTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaProcurementTier'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaProcurementTier[]'
+ */
+export type ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaProcurementTier[]'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaRequestStatus'
+ */
+export type EnumIravyaRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaRequestStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaRequestStatus[]'
+ */
+export type ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaRequestStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaOfferTier'
+ */
+export type EnumIravyaOfferTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaOfferTier'>
+    
+
+
+/**
+ * Reference to a field of type 'IravyaOfferTier[]'
+ */
+export type ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'IravyaOfferTier[]'>
     
 
 
@@ -4253,6 +5133,14 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   plan?: Prisma.PlanOmit
   organization?: Prisma.OrganizationOmit
+  iravyaProcurementSubscription?: Prisma.IravyaProcurementSubscriptionOmit
+  iravyaProcurementSyncOutbox?: Prisma.IravyaProcurementSyncOutboxOmit
+  iravyaServiceRequest?: Prisma.IravyaServiceRequestOmit
+  iravyaServiceRequestItem?: Prisma.IravyaServiceRequestItemOmit
+  iravyaServiceRequestAttachment?: Prisma.IravyaServiceRequestAttachmentOmit
+  iravyaServiceOffer?: Prisma.IravyaServiceOfferOmit
+  iravyaServiceMessage?: Prisma.IravyaServiceMessageOmit
+  iravyaServiceOfferAttachment?: Prisma.IravyaServiceOfferAttachmentOmit
   user?: Prisma.UserOmit
   userSession?: Prisma.UserSessionOmit
   vendor?: Prisma.VendorOmit
@@ -4284,6 +5172,7 @@ export type GlobalOmitConfig = {
   departmentBudget?: Prisma.DepartmentBudgetOmit
   departmentBudgetLine?: Prisma.DepartmentBudgetLineOmit
   budgetTransaction?: Prisma.BudgetTransactionOmit
+  iravyaProcurementWebhookEvent?: Prisma.IravyaProcurementWebhookEventOmit
 }
 
 /* Types for Logging */

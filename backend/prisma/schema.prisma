@@ -43,6 +43,39 @@ enum OrganizationStatus {
   TRIAL
 }
 
+enum IravyaSubscriptionStatus {
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+}
+
+enum IravyaProcurementTier {
+  TRIAL
+  SILVER
+  GOLD
+  PLATINUM
+}
+
+enum IravyaOfferTier {
+  L1
+  L2
+  L3
+}
+
+enum IravyaRequestStatus {
+  DRAFT
+  PENDING_APPROVAL
+  CHANGES_REQUESTED
+  REJECTED
+  APPROVED
+  DELIVERY_FAILED
+  SENT_TO_RIPL
+  RESPONSE_RECEIVED
+  OFFER_SELECTED
+  IN_PROGRESS
+  COMPLETED
+}
+
 /// What a BUYER-role user is allowed to do.
 enum BuyerPermission {
   PROCUREMENT_ADMIN // Full control: create, publish, award, issue POs
@@ -300,6 +333,9 @@ model Organization {
   entityCounters     EntityCounter[]
   departmentBudgets  DepartmentBudget[]
   budgetTransactions BudgetTransaction[]
+  iravyaSubscription IravyaProcurementSubscription?
+  iravyaRequests     IravyaServiceRequest[]
+  iravyaSyncOutbox   IravyaProcurementSyncOutbox[]
 
   @@index([status])
   @@index([planId])
@@ -307,53 +343,215 @@ model Organization {
   @@map("organizations")
 }
 
+/// Separately sold Iravya Procurement add-on; independent from the core Bidmi plan.
+model IravyaProcurementSubscription {
+  id                  String                   @id @default(uuid(7))
+  organizationId      String                   @unique
+  status              IravyaSubscriptionStatus @default(ACTIVE)
+  tier                IravyaProcurementTier    @default(TRIAL)
+  monthlyRequestLimit Int?
+  catalogIndustries   String[]                 @default([])
+  defaultIndustry     String?
+  startsAt            DateTime                 @default(now())
+  endsAt              DateTime?
+  syncVersion         Int                      @default(1) @map("sync_version")
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+  organization        Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("iravya_procurement_subscriptions")
+}
+
+model IravyaProcurementSyncOutbox {
+  id                  String       @id @default(uuid(7))
+  organizationId      String       @map("organization_id")
+  subscriptionVersion Int          @map("subscription_version")
+  batchNumber         Int          @map("batch_number")
+  payload             Json
+  status              String       @default("PENDING") @db.VarChar(20)
+  attempts            Int          @default(0)
+  nextAttemptAt       DateTime     @default(now()) @map("next_attempt_at")
+  lockedAt            DateTime?    @map("locked_at")
+  lastError           String?      @db.Text @map("last_error")
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, subscriptionVersion, batchNumber])
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("iravya_procurement_sync_outbox")
+}
+
+model IravyaServiceRequest {
+  id                 String                           @id @default(uuid(7))
+  requestCode        String
+  organizationId     String
+  title              String
+  industry           String
+  department         String
+  projectReference   String?
+  description        String?                          @db.Text
+  deliveryLocation   String
+  requiredBy         DateTime?
+  urgency            String                           @default("STANDARD")
+  status             IravyaRequestStatus              @default(DRAFT)
+  requesterId        String
+  submittedAt        DateTime?
+  approvedById       String?
+  approvedAt         DateTime?
+  reviewNote         String?                          @db.Text
+  riplRequestId      String?
+  deliveryAttempts   Int                              @default(0)
+  lastDeliveryError  String?                          @db.Text
+  sentToRiplAt       DateTime?
+  responseReceivedAt DateTime?
+  selectedTier       IravyaOfferTier?
+  selectedAt         DateTime?
+  availableOfferTiers IravyaOfferTier[]          @default([])
+  createdAt          DateTime                         @default(now())
+  updatedAt          DateTime                         @updatedAt
+  organization       Organization                     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requester          User                             @relation("IravyaRequestRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  approver           User?                            @relation("IravyaRequestApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  items              IravyaServiceRequestItem[]
+  attachments        IravyaServiceRequestAttachment[]
+  offers             IravyaServiceOffer[]
+  messages           IravyaServiceMessage[]
+  offerAttachments   IravyaServiceOfferAttachment[]
+
+  @@unique([organizationId, requestCode])
+  @@index([organizationId, status, createdAt])
+  @@index([requesterId, createdAt])
+  @@map("iravya_service_requests")
+}
+
+model IravyaServiceRequestItem {
+  id            String               @id @default(uuid(7))
+  requestId     String
+  category      String
+  itemName      String
+  quantity      Decimal              @db.Decimal(12, 3)
+  unit          String
+  specification String?              @db.Text
+  sortPosition  Int                  @default(0)
+  request       IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("iravya_service_request_items")
+}
+
+model IravyaServiceRequestAttachment {
+  id            String               @id @default(uuid(7))
+  requestId     String
+  displayName   String
+  fileUrl       String
+  mimeType      String?
+  fileSizeBytes Int?
+  request       IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+  @@map("iravya_service_request_attachments")
+}
+
+model IravyaServiceOffer {
+  id              String               @id @default(uuid(7))
+  requestId       String
+  tier            IravyaOfferTier
+  price           Decimal              @db.Decimal(15, 2)
+  currency        String               @default("INR")
+  serviceDetails  String               @db.Text
+  followUpDetails String               @db.Text
+  responseTarget  String?
+  exclusions      String?              @db.Text
+  validUntil      DateTime?
+  proposalUrl     String?
+  publicName      String?              @map("public_name")
+  receivedAt      DateTime             @default(now())
+  request         IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, tier])
+  @@index([requestId])
+  @@map("iravya_service_offers")
+}
+
+model IravyaServiceMessage {
+  id         String               @id @default(uuid(7))
+  requestId  String               @map("request_id")
+  senderRole String               @map("sender_role")
+  senderName String               @map("sender_name")
+  message    String               @db.Text
+  createdAt  DateTime             @default(now()) @map("created_at")
+  request    IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, createdAt])
+  @@map("iravya_service_messages")
+}
+
+model IravyaServiceOfferAttachment {
+  id            String               @id @default(uuid(7))
+  requestId     String               @map("request_id")
+  tier          IravyaOfferTier
+  displayName   String               @map("display_name")
+  storedPath    String               @map("stored_path")
+  mimeType      String               @map("mime_type")
+  fileSizeBytes Int                  @map("file_size_bytes")
+  publishedAt   DateTime?            @map("published_at") @db.Timestamptz(6)
+  createdAt     DateTime             @default(now()) @map("created_at")
+  request       IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId, tier])
+  @@map("iravya_service_offer_attachments")
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // USER
 // ─────────────────────────────────────────────────────────────────────────────
 
 model User {
-  id              String          @id @default(uuid(7))
-  email           String
-  name            String
-  passwordHash    String
-  role            UserRole
-  buyerPermission BuyerPermission @default(PROCUREMENT_STAFF)
-  avatarUrl       String?
-  jobTitle        String?
-  phone           String?
-  isActive        Boolean         @default(true)
-  lastLoginAt     DateTime?
-  tokenVersion    Int             @default(0)
-  mfaEnabled      Boolean         @default(false)
+  id                   String          @id @default(uuid(7))
+  email                String
+  name                 String
+  passwordHash         String
+  role                 UserRole
+  buyerPermission      BuyerPermission @default(PROCUREMENT_STAFF)
+  avatarUrl            String?
+  jobTitle             String?
+  phone                String?
+  isActive             Boolean         @default(true)
+  lastLoginAt          DateTime?
+  tokenVersion         Int             @default(0)
+  mfaEnabled           Boolean         @default(false)
   /// AES-256-GCM encrypted TOTP secret (present during pending setup or when enabled)
-  mfaSecretEnc    String?
+  mfaSecretEnc         String?
   /// SHA-256 hashes of one-time recovery codes
-  mfaBackupCodesHash Json?
-  mfaVerifiedAt   DateTime?
+  mfaBackupCodesHash   Json?
+  mfaVerifiedAt        DateTime?
   /// SHA-256 of the one-time password-reset JWT `jti`; cleared on consume
   passwordResetJtiHash String?
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
 
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
-  rfqsCreated         Rfq[]                @relation("RfqCreatedBy")
-  rankingsApproved    Rfq[]                @relation("RfqRankingsApprovedBy")
-  evaluatedRankings   BidRanking[]         @relation("RankingEvaluatedBy")
-  purchaseOrdersSubmitted PurchaseOrder[]  @relation("PurchaseOrderSubmittedBy")
-  purchaseOrdersApproved  PurchaseOrder[]  @relation("PurchaseOrderApprovedBy")
-  negotiationMessages NegotiationMessage[]
-  auditActions        AuditLog[]
-  vendorMembership    VendorMember?
-  sessions            UserSession[]
-  notifications       Notification[]
-  budgetTransactions  BudgetTransaction[] @relation("BudgetTransactionActor")
-  rfqAttachmentsUploaded      RfqAttachment[]        @relation("RfqAttachmentUploadedBy")
-  quotationDocumentsUploaded  QuotationDocument[]    @relation("QuotationDocumentUploadedBy")
+  rfqsCreated                    Rfq[]                   @relation("RfqCreatedBy")
+  rankingsApproved               Rfq[]                   @relation("RfqRankingsApprovedBy")
+  evaluatedRankings              BidRanking[]            @relation("RankingEvaluatedBy")
+  purchaseOrdersSubmitted        PurchaseOrder[]         @relation("PurchaseOrderSubmittedBy")
+  purchaseOrdersApproved         PurchaseOrder[]         @relation("PurchaseOrderApprovedBy")
+  negotiationMessages            NegotiationMessage[]
+  auditActions                   AuditLog[]
+  vendorMembership               VendorMember?
+  sessions                       UserSession[]
+  notifications                  Notification[]
+  budgetTransactions             BudgetTransaction[]     @relation("BudgetTransactionActor")
+  rfqAttachmentsUploaded         RfqAttachment[]         @relation("RfqAttachmentUploadedBy")
+  quotationDocumentsUploaded     QuotationDocument[]     @relation("QuotationDocumentUploadedBy")
   purchaseOrderDocumentsUploaded PurchaseOrderDocument[] @relation("PurchaseOrderDocumentUploadedBy")
-  departmentBudgetsCreated    DepartmentBudget[]     @relation("DepartmentBudgetCreatedBy")
-  priceRevisionsRequested     PriceRevision[]        @relation("PriceRevisionRequestedBy")
+  departmentBudgetsCreated       DepartmentBudget[]      @relation("DepartmentBudgetCreatedBy")
+  priceRevisionsRequested        PriceRevision[]         @relation("PriceRevisionRequestedBy")
+  iravyaRequestsCreated          IravyaServiceRequest[]  @relation("IravyaRequestRequester")
+  iravyaRequestsApproved         IravyaServiceRequest[]  @relation("IravyaRequestApprover")
 
   @@unique([organizationId, email])
   @@index([role])
@@ -390,14 +588,14 @@ model Vendor {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
-  tradingName    String
-  legalName      String?
-  gstNumber      String?
-  panNumber      String?
+  tradingName      String
+  legalName        String?
+  gstNumber        String?
+  panNumber        String?
   /// Buyer-owned RFQ supply categories (multi-select). First entry is the primary.
   supplyCategories String[] @default([])
-  website        String?
-  description    String?
+  website          String?
+  description      String?
 
   primaryContactName String?
   primaryEmail       String
@@ -418,22 +616,22 @@ model Vendor {
   annualTurnoverBand String?
   certifications     String[]
 
-  logoUrl              String?
-  bannerUrl            String?
-  verificationStatus   VendorVerificationStatus @default(UNVERIFIED)
-  verifiedAt           DateTime?
-  businessType         String?
-  cinNumber            String?
-  msmeNumber           String?
-  taxRegistrationDetails String?
-  otherRegistrations   String?
-  country              String? @default("IN")
-  corporateEmail       String?
-  productCategories    String[]
-  servicesOffered      String[]
-  brands               String[]
+  logoUrl                   String?
+  bannerUrl                 String?
+  verificationStatus        VendorVerificationStatus @default(UNVERIFIED)
+  verifiedAt                DateTime?
+  businessType              String?
+  cinNumber                 String?
+  msmeNumber                String?
+  taxRegistrationDetails    String?
+  otherRegistrations        String?
+  country                   String?                  @default("IN")
+  corporateEmail            String?
+  productCategories         String[]
+  servicesOffered           String[]
+  brands                    String[]
   manufacturingCapabilities String?
-  deliveryRegions      String[]
+  deliveryRegions           String[]
 
   rating            Decimal? @db.Decimal(3, 1)
   cumulativePoValue Decimal  @default(0) @db.Decimal(15, 2)
@@ -550,14 +748,14 @@ model Rfq {
   organizationId String
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
-  title            String
-  category         String
-  requestingDept   String
-  projectReference String?
-  currency         String  @default("INR")
-  deliveryLocation String?
-  description          String?
-  termsAndConditions   String? @db.Text
+  title              String
+  category           String
+  requestingDept     String
+  projectReference   String?
+  currency           String  @default("INR")
+  deliveryLocation   String?
+  description        String?
+  termsAndConditions String? @db.Text
 
   publishedAt        DateTime?
   submissionDeadline DateTime?
@@ -569,15 +767,15 @@ model Rfq {
   rfqType             RfqType             @default(PRIVATE)
   vendorSelectionMode VendorSelectionMode @default(SPECIFIC)
 
-  allowQuotationRevisions Boolean @default(true)
-  isBlindBidding          Boolean @default(false)
+  allowQuotationRevisions Boolean   @default(true)
+  isBlindBidding          Boolean   @default(false)
   /// When true, buyer and vendor can start a private negotiation while bidding is open.
-  allowNegotiations       Boolean @default(true)
-  isMultiRoundNegotiation Boolean @default(false)
+  allowNegotiations       Boolean   @default(true)
+  isMultiRoundNegotiation Boolean   @default(false)
   /// Cap on how many negotiation rounds are allowed when isMultiRoundNegotiation = true.
   /// NULL means unlimited (not recommended — set a sensible default in PlatformConfig).
   negotiationMaxRounds    Int?
-  requireTechnicalBid     Boolean @default(false)
+  requireTechnicalBid     Boolean   @default(false)
   commercialUnsealedAt    DateTime?
 
   awardedVendorId String?
@@ -586,42 +784,42 @@ model Rfq {
   budgetAmount    Decimal? @db.Decimal(15, 2)
   awardNotes      String?
 
-  evaluationCompletedAt  DateTime?
-  rankingsApprovedAt     DateTime?
-  rankingsApprovedById   String?
-  rankingsPublishedAt    DateTime?
+  evaluationCompletedAt    DateTime?
+  rankingsApprovedAt       DateTime?
+  rankingsApprovedById     String?
+  rankingsPublishedAt      DateTime?
   /// When true, vendors can see the ranking leaderboard after it is published.
   /// Buyers always see rankings regardless of this flag.
-  leaderboardEnabled     Boolean @default(true)
+  leaderboardEnabled       Boolean   @default(true)
   /// What vendors see when leaderboard is active (buyer must pick at least one).
-  leaderboardShowRank      Boolean @default(true)
-  leaderboardShowNames     Boolean @default(false)
-  leaderboardShowPrices    Boolean @default(true)
-  leaderboardOwnRankOnly   Boolean @default(false)
+  leaderboardShowRank      Boolean   @default(true)
+  leaderboardShowNames     Boolean   @default(false)
+  leaderboardShowPrices    Boolean   @default(true)
+  leaderboardOwnRankOnly   Boolean   @default(false)
   /// GRAND_TOTAL | LANDED_COST — how commercial scores are computed.
-  commercialComparisonMode String @default("GRAND_TOTAL")
+  commercialComparisonMode String    @default("GRAND_TOTAL")
 
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  createdBy     User    @relation("RfqCreatedBy", fields: [createdById], references: [id])
-  awardedVendor Vendor? @relation("RfqAwardedToVendor", fields: [awardedVendorId], references: [id])
-  rankingsApprovedBy User? @relation("RfqRankingsApprovedBy", fields: [rankingsApprovedById], references: [id])
+  createdBy          User    @relation("RfqCreatedBy", fields: [createdById], references: [id])
+  awardedVendor      Vendor? @relation("RfqAwardedToVendor", fields: [awardedVendorId], references: [id])
+  rankingsApprovedBy User?   @relation("RfqRankingsApprovedBy", fields: [rankingsApprovedById], references: [id])
 
   lineItems            RfqLineItem[]
   attachments          RfqAttachment[]
   documentRequirements RfqDocumentRequirement[]
   invitedVendors       RfqVendor[]
-  quotations     Quotation[]
-  negotiations   Negotiation[]
-  priceRevisions PriceRevision[]
-  bidRankings    BidRanking[]
-  biddingTimer   BiddingTimer?
-  purchaseOrders PurchaseOrder[]
-  auditLogs      AuditLog[]
-  activityFeed   RfqActivityEvent[]
-  budgetTransactions BudgetTransaction[]
+  quotations           Quotation[]
+  negotiations         Negotiation[]
+  priceRevisions       PriceRevision[]
+  bidRankings          BidRanking[]
+  biddingTimer         BiddingTimer?
+  purchaseOrders       PurchaseOrder[]
+  auditLogs            AuditLog[]
+  activityFeed         RfqActivityEvent[]
+  budgetTransactions   BudgetTransaction[]
 
   @@unique([organizationId, rfqCode])
   @@index([status])
@@ -672,15 +870,15 @@ model RfqAttachment {
 }
 
 model RfqVendor {
-  rfqId                   String
-  vendorId                String
-  invitedAt               DateTime  @default(now())
-  inviteEmailSentAt       DateTime?
+  rfqId                    String
+  vendorId                 String
+  invitedAt                DateTime  @default(now())
+  inviteEmailSentAt        DateTime?
   /// Soft-claim while SMTP is in flight; cleared on failure or reclaim TTL.
   closingReminderClaimedAt DateTime?
   /// Set only after a successful send (or permanent skip — no address).
-  closingReminderSentAt   DateTime?
-  firstViewedAt           DateTime?
+  closingReminderSentAt    DateTime?
+  firstViewedAt            DateTime?
 
   rfq    Rfq    @relation(fields: [rfqId], references: [id], onDelete: Cascade)
   vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
@@ -691,13 +889,13 @@ model RfqVendor {
 }
 
 model RfqDocumentRequirement {
-  id           String                    @id @default(uuid(7))
+  id           String                      @id @default(uuid(7))
   rfqId        String
   audience     DocumentRequirementAudience
   documentType String
-  isRequired   Boolean                   @default(true)
-  isTechnical  Boolean                   @default(false)
-  sortOrder    Int                       @default(0)
+  isRequired   Boolean                     @default(true)
+  isTechnical  Boolean                     @default(false)
+  sortOrder    Int                         @default(0)
 
   rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
 
@@ -711,12 +909,12 @@ model RfqDocumentRequirement {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Quotation {
-  id            String          @id @default(uuid(7))
-  quotationCode String
+  id             String          @id @default(uuid(7))
+  quotationCode  String
   rfqId          String
   vendorId       String
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   version        Int             @default(1)
   status         QuotationStatus @default(DRAFT)
 
@@ -826,15 +1024,15 @@ model QuotationDocument {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Negotiation {
-  id          String            @id @default(uuid(7))
-  rfqId       String
-  vendorId    String
+  id             String            @id @default(uuid(7))
+  rfqId          String
+  vendorId       String
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  roundNumber Int               @default(1)
-  status      NegotiationStatus @default(OPEN)
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  roundNumber    Int               @default(1)
+  status         NegotiationStatus @default(OPEN)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
   rfq      Rfq                  @relation(fields: [rfqId], references: [id], onDelete: Cascade)
   vendor   Vendor               @relation(fields: [vendorId], references: [id])
@@ -876,11 +1074,11 @@ model PriceRevision {
   vendorId      String
   requestedById String?
   requestedBy   User?               @relation("PriceRevisionRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
-  reasonText     String?
-  offeredAmount  Decimal?            @db.Decimal(15, 2)
-  respondBy      DateTime?
-  internalNote   String?
-  status         PriceRevisionStatus @default(PENDING)
+  reasonText    String?
+  offeredAmount Decimal?            @db.Decimal(15, 2)
+  respondBy     DateTime?
+  internalNote  String?
+  status        PriceRevisionStatus @default(PENDING)
   requestedAt   DateTime            @default(now())
   respondedAt   DateTime?
 
@@ -909,15 +1107,15 @@ model BidRanking {
   warrantyMonths  Int?
   evaluationNotes String?
 
-  status           VendorEvaluationStatus @default(UNDER_EVALUATION)
-  buyerRemarks     String?
-  rejectionReason  String?
-  disqualifyReason String?
-  overrideReason   String?
-  isOverridden     Boolean  @default(false)
-  evaluatedAt      DateTime?
+  status            VendorEvaluationStatus @default(UNDER_EVALUATION)
+  buyerRemarks      String?
+  rejectionReason   String?
+  disqualifyReason  String?
+  overrideReason    String?
+  isOverridden      Boolean                @default(false)
+  evaluatedAt       DateTime?
   evaluatedByUserId String?
-  publishedAt      DateTime?
+  publishedAt       DateTime?
 
   rfq         Rfq    @relation(fields: [rfqId], references: [id], onDelete: Cascade)
   vendor      Vendor @relation(fields: [vendorId], references: [id])
@@ -959,22 +1157,22 @@ model BiddingTimer {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model PurchaseOrder {
-  id       String @id @default(uuid(7))
-  poCode   String
-  rfqId    String?
-  vendorId String
+  id             String              @id @default(uuid(7))
+  poCode         String
+  rfqId          String?
+  vendorId       String
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  origin   PurchaseOrderOrigin @default(LIVE)
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  origin         PurchaseOrderOrigin @default(LIVE)
 
   subtotalAmount   Decimal @db.Decimal(15, 2)
   totalGstAmount   Decimal @db.Decimal(15, 2)
   netPayableAmount Decimal @db.Decimal(15, 2)
 
-  paymentTerms  String?
-  deliveryTerms String?
+  paymentTerms       String?
+  deliveryTerms      String?
   termsAndConditions String? @db.Text
-  internalNotes String?
+  internalNotes      String?
 
   billingCompanyName String?
   billingContactName String?
@@ -1000,16 +1198,16 @@ model PurchaseOrder {
   issuedAt             DateTime?
   submittedAt          DateTime?
   submittedByUserId    String?
-  submittedBy          User?    @relation("PurchaseOrderSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: SetNull)
+  submittedBy          User?     @relation("PurchaseOrderSubmittedBy", fields: [submittedByUserId], references: [id], onDelete: SetNull)
   approvedAt           DateTime?
   approvedByUserId     String?
-  approvedBy           User?    @relation("PurchaseOrderApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
+  approvedBy           User?     @relation("PurchaseOrderApprovedBy", fields: [approvedByUserId], references: [id], onDelete: SetNull)
   acknowledgedAt       DateTime?
   deliveredAt          DateTime?
   rejectionReason      String?
   amendmentReason      String?
   parentPoId           String?
-  revisionNumber       Int      @default(1)
+  revisionNumber       Int       @default(1)
   budgetLineId         String?
   budgetCommittedAt    DateTime?
   budgetSpentAt        DateTime?
@@ -1018,14 +1216,14 @@ model PurchaseOrder {
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
-  rfq      Rfq?           @relation(fields: [rfqId], references: [id], onDelete: SetNull)
-  vendor   Vendor         @relation(fields: [vendorId], references: [id])
-  parentPo PurchaseOrder? @relation("PoAmendments", fields: [parentPoId], references: [id], onDelete: SetNull)
+  rfq        Rfq?            @relation(fields: [rfqId], references: [id], onDelete: SetNull)
+  vendor     Vendor          @relation(fields: [vendorId], references: [id])
+  parentPo   PurchaseOrder?  @relation("PoAmendments", fields: [parentPoId], references: [id], onDelete: SetNull)
   amendments PurchaseOrder[] @relation("PoAmendments")
 
-  lineItems PurchaseOrderLine[]
-  documents PurchaseOrderDocument[]
-  budgetLine DepartmentBudgetLine? @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
+  lineItems          PurchaseOrderLine[]
+  documents          PurchaseOrderDocument[]
+  budgetLine         DepartmentBudgetLine?   @relation(fields: [budgetLineId], references: [id], onDelete: SetNull)
   budgetTransactions BudgetTransaction[]
 
   @@unique([organizationId, poCode])
@@ -1147,16 +1345,16 @@ model RfqActivityEvent {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model Notification {
-  id        String    @id @default(uuid(7))
-  userId    String
+  id             String        @id @default(uuid(7))
+  userId         String
   organizationId String?
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  title     String
-  bodyText  String
-  actionUrl String?
-  isRead    Boolean   @default(false)
-  readAt    DateTime?
-  createdAt DateTime  @default(now())
+  title          String
+  bodyText       String
+  actionUrl      String?
+  isRead         Boolean       @default(false)
+  readAt         DateTime?
+  createdAt      DateTime      @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1174,27 +1372,27 @@ model EntityCounter {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   entityType     String
   year           Int
-  lastValue      Int    @default(0)
+  lastValue      Int          @default(0)
 
   @@id([organizationId, entityType, year])
   @@map("entity_counters")
 }
 
 model DepartmentBudget {
-  id          String           @id @default(uuid(7))
+  id             String                 @id @default(uuid(7))
   organizationId String
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  department  String
-  year        Int
+  organization   Organization           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  department     String
+  year           Int
   /// 0 = year-level budget (no month). 1–12 = calendar month.
-  month       Int              @default(0)
-  periodType  BudgetPeriodType
-  currency    String           @default("INR")
-  createdById String?
-  createdBy   User?            @relation("DepartmentBudgetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  lines       DepartmentBudgetLine[]
+  month          Int                    @default(0)
+  periodType     BudgetPeriodType
+  currency       String                 @default("INR")
+  createdById    String?
+  createdBy      User?                  @relation("DepartmentBudgetCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  lines          DepartmentBudgetLine[]
 
   @@unique([organizationId, department, year, month])
   @@index([year, month])
@@ -1205,11 +1403,11 @@ model DepartmentBudget {
 }
 
 model DepartmentBudgetLine {
-  id       String            @id @default(uuid(7))
-  budgetId String
-  category String
-  amount   Decimal           @db.Decimal(15, 2)
-  budget   DepartmentBudget  @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  id             String              @id @default(uuid(7))
+  budgetId       String
+  category       String
+  amount         Decimal             @db.Decimal(15, 2)
+  budget         DepartmentBudget    @relation(fields: [budgetId], references: [id], onDelete: Cascade)
   purchaseOrders PurchaseOrder[]
   transactions   BudgetTransaction[]
 
@@ -1250,4 +1448,12 @@ model BudgetTransaction {
   // Partial unique SPEND-per-PO enforced in SQL migrations
   // (budget_transactions_po_spend_unique) — Prisma cannot express WHERE type='SPEND'.
   @@map("budget_transactions")
+}
+
+model IravyaProcurementWebhookEvent {
+  idempotencyKey String   @id @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("iravya_procurement_webhook_events")
 }

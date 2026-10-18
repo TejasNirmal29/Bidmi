@@ -32,8 +32,10 @@ run() { ${SUDO} "$@"; }
 
 run cp nginx/upstreams-bidmi.conf /etc/nginx/conf.d/upstreams-bidmi.conf
 
-if [ -f nginx/conf.d/bidmi-rate-limits.conf ]; then
-  run cp nginx/conf.d/bidmi-rate-limits.conf /etc/nginx/conf.d/bidmi-rate-limits.conf
+# Shared zones (general/assets/auth/api) already live in /etc/nginx/nginx.conf.
+# A previous Bidmi conf.d file redeclared them and broke `nginx -t` — remove it.
+if [ -f /etc/nginx/conf.d/bidmi-rate-limits.conf ]; then
+  run rm -f /etc/nginx/conf.d/bidmi-rate-limits.conf
 fi
 
 if [ -f nginx/snippets/security-headers.conf ]; then

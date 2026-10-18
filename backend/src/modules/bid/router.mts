@@ -12,8 +12,13 @@ import vendorDocumentRoutes from "@/modules/vendor-documents/routes.mts";
 import notificationRoutes from "@/modules/notification/routes.mts";
 import reportsRoutes from "@/modules/reports/routes.mts";
 import budgetRoutes from "@/modules/budget/routes.mts";
+import iravyaProcurementRoutes from "@/modules/iravya-procurement/routes.mts";
 
 const router = Router();
+
+// Keep the signed RIPL callbacks before routers that install router-wide
+// authentication middleware (for example Audit and Budget).
+router.use(iravyaProcurementRoutes);
 
 router.use(rfqRoutes);
 router.use(quotationRoutes);

@@ -324,6 +324,91 @@ export type DateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
 }
 
+export type EnumIravyaSubscriptionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaSubscriptionStatus | Prisma.EnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel> | $Enums.IravyaSubscriptionStatus
+}
+
+export type EnumIravyaProcurementTierFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaProcurementTier | Prisma.EnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaProcurementTierFilter<$PrismaModel> | $Enums.IravyaProcurementTier
+}
+
+export type EnumIravyaSubscriptionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaSubscriptionStatus | Prisma.EnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaSubscriptionStatusWithAggregatesFilter<$PrismaModel> | $Enums.IravyaSubscriptionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel>
+}
+
+export type EnumIravyaProcurementTierWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaProcurementTier | Prisma.EnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaProcurementTierWithAggregatesFilter<$PrismaModel> | $Enums.IravyaProcurementTier
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaProcurementTierFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaProcurementTierFilter<$PrismaModel>
+}
+
+export type EnumIravyaRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaRequestStatus | Prisma.EnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaRequestStatusFilter<$PrismaModel> | $Enums.IravyaRequestStatus
+}
+
+export type EnumIravyaOfferTierNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumIravyaOfferTierNullableFilter<$PrismaModel> | $Enums.IravyaOfferTier | null
+}
+
+export type EnumIravyaRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaRequestStatus | Prisma.EnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.IravyaRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaRequestStatusFilter<$PrismaModel>
+}
+
+export type EnumIravyaOfferTierNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumIravyaOfferTierNullableWithAggregatesFilter<$PrismaModel> | $Enums.IravyaOfferTier | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaOfferTierNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaOfferTierNullableFilter<$PrismaModel>
+}
+
+export type EnumIravyaOfferTierFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaOfferTierFilter<$PrismaModel> | $Enums.IravyaOfferTier
+}
+
+export type EnumIravyaOfferTierWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaOfferTierWithAggregatesFilter<$PrismaModel> | $Enums.IravyaOfferTier
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaOfferTierFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaOfferTierFilter<$PrismaModel>
+}
+
 export type EnumUserRoleFilter<$PrismaModel = never> = {
   equals?: $Enums.UserRole | Prisma.EnumUserRoleFieldRefInput<$PrismaModel>
   in?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
@@ -1083,6 +1168,91 @@ export type NestedDateTimeNullableWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
   _min?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
   _max?: Prisma.NestedDateTimeNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaSubscriptionStatus | Prisma.EnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel> | $Enums.IravyaSubscriptionStatus
+}
+
+export type NestedEnumIravyaProcurementTierFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaProcurementTier | Prisma.EnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaProcurementTierFilter<$PrismaModel> | $Enums.IravyaProcurementTier
+}
+
+export type NestedEnumIravyaSubscriptionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaSubscriptionStatus | Prisma.EnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaSubscriptionStatus[] | Prisma.ListEnumIravyaSubscriptionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaSubscriptionStatusWithAggregatesFilter<$PrismaModel> | $Enums.IravyaSubscriptionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaSubscriptionStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumIravyaProcurementTierWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaProcurementTier | Prisma.EnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaProcurementTier[] | Prisma.ListEnumIravyaProcurementTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaProcurementTierWithAggregatesFilter<$PrismaModel> | $Enums.IravyaProcurementTier
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaProcurementTierFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaProcurementTierFilter<$PrismaModel>
+}
+
+export type NestedEnumIravyaRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaRequestStatus | Prisma.EnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaRequestStatusFilter<$PrismaModel> | $Enums.IravyaRequestStatus
+}
+
+export type NestedEnumIravyaOfferTierNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumIravyaOfferTierNullableFilter<$PrismaModel> | $Enums.IravyaOfferTier | null
+}
+
+export type NestedEnumIravyaRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaRequestStatus | Prisma.EnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaRequestStatus[] | Prisma.ListEnumIravyaRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.IravyaRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaRequestStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumIravyaOfferTierNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumIravyaOfferTierNullableWithAggregatesFilter<$PrismaModel> | $Enums.IravyaOfferTier | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaOfferTierNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaOfferTierNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumIravyaOfferTierFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaOfferTierFilter<$PrismaModel> | $Enums.IravyaOfferTier
+}
+
+export type NestedEnumIravyaOfferTierWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.IravyaOfferTier | Prisma.EnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  in?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.IravyaOfferTier[] | Prisma.ListEnumIravyaOfferTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumIravyaOfferTierWithAggregatesFilter<$PrismaModel> | $Enums.IravyaOfferTier
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumIravyaOfferTierFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumIravyaOfferTierFilter<$PrismaModel>
 }
 
 export type NestedEnumUserRoleFilter<$PrismaModel = never> = {

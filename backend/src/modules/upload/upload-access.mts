@@ -152,7 +152,7 @@ export async function assertUploadFileAccess(
     if (brandingUrls.includes(url)) return;
   }
 
-  const [rfqAttachment, quotationDoc, vendorDoc, poDoc, negotiationMsg] =
+  const [rfqAttachment, quotationDoc, vendorDoc, poDoc, negotiationMsg, procurementAttachment] =
     await Promise.all([
       prisma.rfqAttachment.findFirst({
         where: { fileUrl: url },
@@ -193,6 +193,10 @@ export async function assertUploadFileAccess(
             select: { rfqId: true, vendorId: true, organizationId: true },
           },
         },
+      }),
+      prisma.iravyaServiceRequestAttachment.findFirst({
+        where: { fileUrl: url },
+        select: { request: { select: { organizationId: true } } },
       }),
     ]);
 
@@ -242,6 +246,11 @@ export async function assertUploadFileAccess(
         assertSameOrg(vendor.organizationId, user.organizationId);
         return;
       }
+    }
+
+    if (procurementAttachment?.request) {
+      assertSameOrg(procurementAttachment.request.organizationId, user.organizationId);
+      return;
     }
 
     throw new AppError("Forbidden: file access denied", 403);
@@ -295,7 +304,7 @@ export function assertUploadEntityForUser(
   entity: string,
   user: AuthRequest["user"],
 ): void {
-  const buyerEntities = new Set(["rfq", "po", "negotiation"]);
+  const buyerEntities = new Set(["rfq", "po", "negotiation", "procurement"]);
   const vendorEntities = new Set(["quotation", "vendor", "negotiation"]);
 
   if (user.actorType === "BUYER") {

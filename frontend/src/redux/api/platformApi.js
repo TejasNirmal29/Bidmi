@@ -134,6 +134,18 @@ export const platformApi = baseApi.injectEndpoints({
       ],
     }),
 
+    getIravyaSubscription: builder.query({
+      query: (id) => ({ url: `/platform/organizations/${id}/iravya-procurement`, method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: (_result, _error, id) => [{ type: "PlatformOrgs", id: `iravya-${id}` }],
+    }),
+
+    configureIravyaSubscription: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/platform/organizations/${id}/iravya-procurement`, method: "PUT", body }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: (_result, _error, { id }) => [{ type: "PlatformOrgs", id: `iravya-${id}` }],
+    }),
+
     listPlatformOperators: builder.query({
       query: () => ({ url: "/platform/operators", method: "GET" }),
       transformResponse: unwrapResponse,
@@ -201,6 +213,8 @@ export const {
   useSuspendOrganizationMutation,
   useActivateOrganizationMutation,
   useAssignPlanMutation,
+  useGetIravyaSubscriptionQuery,
+  useConfigureIravyaSubscriptionMutation,
   useListPlatformOperatorsQuery,
   useCreatePlatformOperatorMutation,
   useUpdatePlatformOperatorMutation,

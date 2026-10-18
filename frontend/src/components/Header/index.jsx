@@ -120,14 +120,29 @@ const AppHeader = () => {
       >
         <Flex
           align="center"
-          gap={isMobile ? 8 : 12}
+          gap={0}
           style={{ cursor: "pointer" }}
           onClick={() => navigate(config?.homePath || "/")}
         >
           <Logo
-            size={isMobile ? "medium" : "large"}
-            variant={isMobile ? "icon" : "full"}
+            size="large"
+            variant="icon"
           />
+          <Text
+            className="bidmi-header-wordmark"
+            strong
+            style={{
+              color: "#000",
+              fontFamily: "Georgia, 'Times New Roman', serif",
+              fontSize: isMobile ? 24 : 28,
+              fontWeight: 900,
+              lineHeight: 1,
+              letterSpacing: 0.2,
+              whiteSpace: "nowrap",
+            }}
+          >
+            BidMI
+          </Text>
         </Flex>
 
         <Flex align="center" gap={isMobile ? 10 : 16}>

@@ -19,6 +19,7 @@ import {
   SoftDeleteOrganizationDto,
   ListOrganizationsQueryDto,
 } from "./dto.mts";
+import { ConfigureSubscriptionDto } from "@/modules/iravya-procurement/validation.mts";
 
 const router = Router();
 
@@ -82,6 +83,17 @@ router.post(
   validate(IdParamDto, "params"),
   validate(AssignPlanDto),
   platformController.assignPlan,
+);
+router.get(
+  "/organizations/:id/iravya-procurement",
+  validate(IdParamDto, "params"),
+  platformController.getIravyaSubscription,
+);
+router.put(
+  "/organizations/:id/iravya-procurement",
+  validate(IdParamDto, "params"),
+  validate(ConfigureSubscriptionDto),
+  platformController.configureIravyaSubscription,
 );
 
 router.get("/operators", platformController.listOperators);
