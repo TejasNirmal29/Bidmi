@@ -119,6 +119,12 @@ services:
     # Use the image's non-root startup path so its runtime needs no extra caps.
     user: "100:100"
     entrypoint: ["/init-unprivileged"]
+    environment:
+      # The upstream image's log directory is root-owned; this container runs
+      # as the unprivileged clamav user. Keep startup working without granting
+      # write access to system paths or adding Linux capabilities.
+      CLAMD_CONF_LogFile: /dev/null
+      FRESHCLAM_CONF_LogFile: /dev/null
     networks:
       - backend_net
     healthcheck:
