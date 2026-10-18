@@ -135,7 +135,7 @@ services:
     networks:
       - backend_net
     healthcheck:
-      test: ["CMD-SHELL", "clamdscan --ping=1 --host=127.0.0.1 --port=3310 >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "printf PING | nc -w 2 127.0.0.1 3310 | grep -qx PONG"]
       interval: 30s
       timeout: 10s
       retries: 10
