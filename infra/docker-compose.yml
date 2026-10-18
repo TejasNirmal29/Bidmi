@@ -14,6 +14,10 @@ networks:
   backend_net:
     driver: bridge
 
+volumes:
+  clamav_db:
+    name: bidmi_clamav_db
+
 x-logging: &default-logging
   driver: json-file
   options:
@@ -37,6 +41,7 @@ services:
     user: "0:0"
     volumes:
       - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/data/uploads
+      - clamav_db:/data/clamav
     networks:
       - backend_net
     logging: *default-logging
@@ -51,6 +56,8 @@ services:
         mkdir -p /data/uploads/negotiation
         mkdir -p /data/uploads/_tmp
         chown -R 1001:1001 /data/uploads 2>/dev/null || true
+        mkdir -p /data/clamav
+        chown -R 100:100 /data/clamav
 
   database:
     image: postgres:16-alpine
@@ -123,6 +130,8 @@ services:
     # ephemeral log directory rather than adding capabilities or broad access.
     tmpfs:
       - /var/log/clamav:uid=100,gid=100,mode=0755
+    volumes:
+      - clamav_db:/var/lib/clamav
     networks:
       - backend_net
     healthcheck:
