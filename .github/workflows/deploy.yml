@@ -52,6 +52,16 @@ jobs:
           restore-keys: |
             npm-${{ runner.os }}-
 
+      - name: Install PostgreSQL binaries for isolated backend tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql
+          PG_BIN="$(find /usr/lib/postgresql -type f -name initdb -printf '%h\n' | sort -V | tail -n 1)"
+          test -n "$PG_BIN"
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+          "$PG_BIN/initdb" --version
+          "$PG_BIN/pg_ctl" --version
+
       - name: Frontend — install & build
         working-directory: ./frontend
         env:
