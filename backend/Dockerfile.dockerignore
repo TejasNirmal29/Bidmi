@@ -4,6 +4,7 @@ node_modules
 backend/node_modules
 backend/dist
 backend/build
+backend/prisma/generated
 backend/.env
 backend/.env.*
 backend/data/uploads
