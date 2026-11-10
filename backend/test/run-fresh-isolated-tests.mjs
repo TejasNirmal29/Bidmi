@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import net from "node:net";
 import { randomUUID } from "node:crypto";
@@ -98,9 +98,17 @@ let status = 1;
 try {
   status = await run(initdb, ["-D", dataDirectory, "-U", user, "--auth-local=trust", "--auth-host=trust", "--encoding=UTF8", "--no-locale"]);
   if (status !== 0) throw new Error("initdb failed for fresh disposable cluster");
-  await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nlisten_addresses = '127.0.0.1'\nport = ${port}\nlogging_collector = off\nlog_min_messages = warning\nbidmi.test_instance = '${instanceId}'\n`, { flag: "a" });
+  await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = ''\nport = ${port}\nlogging_collector = off\nlog_min_messages = warning\nbidmi.test_instance = '${instanceId}'\n`, { flag: "a" });
   status = await run(pgctl, ["-D", dataDirectory, "-l", logFile, "-w", "-t", "30", "start"]);
-  if (status !== 0) throw new Error("Fresh disposable PostgreSQL did not start");
+  if (status !== 0) {
+    const log = await readFile(logFile, "utf8").catch(() => "");
+    const tail = log.split(/\r?\n/).slice(-40).map((line) => line
+      .replace(/(password|secret|token)=\S+/gi, "$1=[redacted]")
+      .replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted connection string]"))
+      .filter(Boolean);
+    if (tail.length) console.error(`Sanitized PostgreSQL startup log:\n${tail.join("\n")}`);
+    throw new Error("Fresh disposable PostgreSQL did not start");
+  }
   serverStarted = true;
 
   const admin = new Client({ connectionString: `postgresql://${user}@127.0.0.1:${port}/postgres`, connectionTimeoutMillis: 3000 });
