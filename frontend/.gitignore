@@ -9,6 +9,8 @@
 node_modules/
 dist/
 build/
+test-results/
+playwright-report/
 
 # Uploads (local dev only)
 data/uploads/

@@ -167,7 +167,7 @@ const PO_STATUS_VALUES = Object.values(PurchaseOrderStatus) as [
 export const ListPurchaseOrdersQueryDto = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  origin: z.enum(["LIVE", "LEGACY"]).optional(),
+  origin: z.enum(["LIVE", "LEGACY", "IRAVYA"]).optional(),
   status: z.enum(PO_STATUS_VALUES).optional(),
 });
 export type ListPurchaseOrdersQueryDtoType = z.infer<
@@ -177,6 +177,7 @@ export type ListPurchaseOrdersQueryDtoType = z.infer<
 export const ListVendorPurchaseOrdersQueryDto = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
+  origin: z.enum(["LIVE", "LEGACY", "IRAVYA"]).optional(),
 });
 export type ListVendorPurchaseOrdersQueryDtoType = z.infer<
   typeof ListVendorPurchaseOrdersQueryDto

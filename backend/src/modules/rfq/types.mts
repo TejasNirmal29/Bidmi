@@ -75,7 +75,7 @@ export interface UpdateRfqPayload {
   description?: string | null;
   termsAndConditions?: string | null;
   submissionDeadline?: Date;
-  expectedDelivery?: Date;
+  expectedDelivery?: Date | null;
   allowQuotationRevisions?: boolean;
   isBlindBidding?: boolean;
   allowNegotiations?: boolean;

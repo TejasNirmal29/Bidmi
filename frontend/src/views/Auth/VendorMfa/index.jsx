@@ -11,6 +11,7 @@ export default function VendorMfaFlow() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const state = location.state ?? {};
+  const successPath = "/vendor/home";
   const loginPath = state.orgSlug
     ? `/auth/vendor-login/${state.orgSlug}`
     : "/auth/vendor-login";
@@ -31,7 +32,7 @@ export default function VendorMfaFlow() {
           mfaToken={state.mfaToken}
           onLoginComplete={(data) => {
             dispatch(mfaLoginComplete(data));
-            navigate("/vendor/home", { replace: true });
+            navigate(successPath, { replace: true });
           }}
         />
       </AuthPageShell>
@@ -43,7 +44,7 @@ export default function VendorMfaFlow() {
       mfaToken={state.mfaToken}
       user={state.user}
       onCancelPath={loginPath}
-      successPath="/vendor/home"
+      successPath={successPath}
     />
   );
 }

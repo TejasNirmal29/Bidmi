@@ -9,7 +9,7 @@ export default function AuthPageShell({
   title,
   subtitle,
   badge,
-  titleLevel = 4,
+  titleLevel = 1,
   maxWidth = 340,
   bodyPadding = "22px 20px 18px",
   footer = true,

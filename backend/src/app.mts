@@ -7,7 +7,7 @@ import HttpResponse from "@/utils/response.mts";
 import routes from "@/modules/main.mts";
 import { globalRateLimiter } from "@/middlewares/rate-limit.middleware.mts";
 import { globalErrorHandler } from "@/middlewares/error.middleware.mts";
-import { getDbStatus, shutdownDb } from "@/lib/prisma.mts";
+import { getDbStatus, pool, shutdownDb } from "@/lib/prisma.mts";
 import { startBiddingTimerJob, stopBiddingTimerJob, waitForBiddingTimerJobIdle } from "@/jobs/biddingTimer.job.mts";
 import {
   startPriceRevisionExpiryJob,
@@ -19,11 +19,7 @@ import {
   stopClosingReminderJob,
   waitForClosingReminderJobIdle,
 } from "@/jobs/closingReminder.job.mts";
-import {
-  startSubscriptionSyncOutboxJob,
-  stopSubscriptionSyncOutboxJob,
-  waitForSubscriptionSyncOutboxIdle,
-} from "@/jobs/subscriptionSyncOutbox.job.mts";
+import { startBillingTrialExpiryJob, stopBillingTrialExpiryJob, waitForBillingTrialExpiryJobIdle } from "@/jobs/billingTrialExpiry.job.mts";
 import { initRealtimeServer } from "@/modules/realtime/index.mts";
 import { validateProductionEnv } from "@/lib/env.mts";
 import { resolveCorsOrigin } from "@/lib/corsOrigin.mts";
@@ -32,10 +28,22 @@ import { authenticateFileAccess } from "@/middlewares/authMiddleware.mts";
 import { createAuthenticatedUploadHandler } from "@/modules/upload/upload-access.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import MailService from "@/utils/mailer.mts";
+import { readRazorpayWebhookRuntime, mountRazorpayWebhookRoute } from "@/modules/billing/providers/razorpay/webhook-runtime.mts";
+import { PostgresBillingWebhookProcessor } from "@/modules/billing/services/durable-webhook-processor.mts";
+import { RazorpayBillingWebhookSynchronizer } from "@/modules/billing/services/razorpay-webhook-synchronizer.mts";
+import { DurableBillingWebhookWorker } from "@/modules/billing/services/durable-webhook-worker.mts";
+import { assertBillingWebhookPersistenceReady } from "@/modules/billing/services/webhook-persistence-readiness.mts";
+import { readBillingInvoiceRuntimeConfiguration, createConfiguredBillingInvoiceIssuer } from "@/modules/billing/services/billing-invoice-runtime.mts";
+import { BillingInvoiceReconciliationWorker } from "@/modules/billing/services/billing-invoice-reconciliation.worker.mts";
+import { readCommercialPolicy } from "@/modules/billing/domain/commercial-policy-runtime.mts";
+import type { RazorpayHttpProvider } from "@/modules/billing/providers/razorpay/razorpay-provider.mts";
+import { PostgresBillingInvoiceReconciliationRepository } from "@/modules/billing/repositories/billing-invoice-reconciliation.repository.mts";
+import { isLocalTestSandbox } from "@/modules/billing/domain/test-sandbox-policy.mts";
 
 const env = process.env.NODE_ENV ?? "development";
 const isRuntimeSecureEnv = env !== "development";
 const usePrettyLogging = env === "development";
+const localTestSandbox = isLocalTestSandbox(process.env);
 
 console.log(`[server] NODE_ENV: ${env}`);
 
@@ -51,6 +59,30 @@ function redactAccessTokenInUrl(url?: string): string {
 
 const app = express();
 const { PORT } = Appconfig;
+const razorpayWebhookRuntime = readRazorpayWebhookRuntime();
+const billingInvoiceRuntime = readBillingInvoiceRuntimeConfiguration();
+if (process.env.BILLING_INVOICE_INTEGRATION_ENABLED === "true" && !billingInvoiceRuntime.enabled) {
+  console.error("[billing-invoice] integration remains disabled; missing approved configuration:", billingInvoiceRuntime.blockers);
+}
+const billingInvoiceReconciliationRepository = new PostgresBillingInvoiceReconciliationRepository(pool);
+const billingInvoiceWorker = billingInvoiceRuntime.enabled
+  ? new BillingInvoiceReconciliationWorker(
+      billingInvoiceReconciliationRepository,
+      createConfiguredBillingInvoiceIssuer(pool, billingInvoiceRuntime),
+      (code) => console.error("[billing-invoice-worker] reconciliation requires retry or policy review", { code }),
+    )
+  : undefined;
+const billingWebhookInbox = razorpayWebhookRuntime.enabled ? new PostgresBillingWebhookProcessor(pool) : undefined;
+const billingWebhookWorker = razorpayWebhookRuntime.enabled
+  ? new DurableBillingWebhookWorker(
+      billingWebhookInbox!,
+      new RazorpayBillingWebhookSynchronizer(razorpayWebhookRuntime.provider as RazorpayHttpProvider, () => readCommercialPolicy(), billingInvoiceRuntime.enabled, localTestSandbox),
+      {
+        onFailure: () => console.error("[billing-webhook-worker] Batch failed; eligible inbox rows will be retried by lease/retry policy."),
+        onBatch: (totals) => console.info("[billing-webhook-worker] batch complete", totals),
+      },
+    )
+  : undefined;
 
 if (isRuntimeSecureEnv) {
   app.set("trust proxy", 1);
@@ -62,13 +94,6 @@ if (isRuntimeSecureEnv) {
 
 app.use(helmet());
 app.use(cors({ origin: corsOrigin }));
-app.use(express.json({
-  limit: "1mb",
-  verify: (req, _res, buffer) => {
-    (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
-  },
-}));
-
 app.use(
   (pinoHttp as any)({
     level: process.env.LOG_LEVEL ?? (isRuntimeSecureEnv ? "info" : "debug"),
@@ -111,6 +136,20 @@ app.use(
   }),
 );
 
+// This route must precede express.json so its route-local raw parser sees the
+// exact signed bytes. It remains absent unless an approved test-mode config is set.
+if (razorpayWebhookRuntime.enabled && billingWebhookInbox) {
+  await assertBillingWebhookPersistenceReady(pool);
+  mountRazorpayWebhookRoute(app, razorpayWebhookRuntime, billingWebhookInbox, `${Appconfig.PREFIX.V1}/billing/webhooks/razorpay`);
+  console.log("[billing] Razorpay test-mode webhook ingress enabled.");
+}
+
+app.use(express.json({
+  limit: "1mb",
+  verify: (req, _res, buffer) => {
+    (req as express.Request & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+  },
+}));
 
 app.use(globalRateLimiter);
 
@@ -141,7 +180,16 @@ app.get(
       return;
     }
 
-    HttpResponse.ok(res, { status: "ok" }, "API & Database healthy");
+    if (billingWebhookWorker && !billingWebhookWorker.health().ready) {
+      res.status(503).json({ success: false, message: "Service unhealthy" });
+      return;
+    }
+
+    HttpResponse.ok(res, {
+      status: "ok",
+      ...(billingWebhookWorker ? { billingWebhookWorker: "ready" } : {}),
+      billingInvoiceWorker: billingInvoiceWorker?.health().running ? "ready" : "disabled",
+    }, "API & Database healthy");
   },
 );
 
@@ -172,7 +220,8 @@ app.use(globalErrorHandler);
 
 let realtimeServer: ReturnType<typeof initRealtimeServer> | undefined;
 
-const server = app.listen(PORT, async () => {
+const listenHost = process.env.HOST?.trim();
+const onServerListening = async () => {
   console.log(`[server] Listening on http://localhost:${PORT}`);
   console.log(`[server] Environment: ${env}`);
   console.log(`[server] CORS origin: ${JSON.stringify(corsOrigin)}`);
@@ -186,8 +235,13 @@ const server = app.listen(PORT, async () => {
   startBiddingTimerJob();
   startPriceRevisionExpiryJob();
   startClosingReminderJob();
-  startSubscriptionSyncOutboxJob();
-});
+  startBillingTrialExpiryJob();
+  billingWebhookWorker?.start();
+  billingInvoiceWorker?.start();
+};
+const server = listenHost
+  ? app.listen(Number(PORT), listenHost, onServerListening)
+  : app.listen(PORT, onServerListening);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Graceful shutdown
@@ -229,10 +283,15 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
 
   try {
     // Step 1 — Stop background jobs before closing sockets/DB.
+    const billingWorkerDrained = await billingWebhookWorker?.stop(2_500);
+    if (billingWorkerDrained === false) {
+      console.warn("[billing-webhook-worker] Shutdown interrupted an in-flight batch; database leases will allow safe recovery.");
+    }
+    await billingInvoiceWorker?.stop();
     stopBiddingTimerJob();
     stopPriceRevisionExpiryJob();
     stopClosingReminderJob();
-    stopSubscriptionSyncOutboxJob();
+    stopBillingTrialExpiryJob();
     console.log("[system] Cron jobs stopped.");
 
     // Step 1b — Drain in-flight ticks (bounded; force-exit still at 8s).
@@ -240,7 +299,7 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
       waitForBiddingTimerJobIdle(3_000),
       waitForPriceRevisionExpiryJobIdle(3_000),
       waitForClosingReminderJobIdle(3_000),
-      waitForSubscriptionSyncOutboxIdle(3_000),
+      waitForBillingTrialExpiryJobIdle(3_000),
     ]);
     console.log("[system] Cron jobs idle.");
 

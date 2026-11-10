@@ -99,16 +99,18 @@ function humanizeErrorMessage(payload, status) {
 
 function parseError(messages, status) {
   const normalized = humanizeErrorMessage(messages, status);
+  const errorStatus = Number.isInteger(status) ? status : undefined;
+  const withStatus = (payload) => errorStatus ? { ...payload, status: errorStatus } : payload;
   if (!normalized) {
-    return Promise.reject({ messages: ["Something went wrong!"] });
+    return Promise.reject(withStatus({ messages: ["Something went wrong!"] }));
   }
 
   if (typeof normalized === "string") {
-    return Promise.reject({ messages: [normalized] });
+    return Promise.reject(withStatus({ messages: [normalized] }));
   }
 
   if (Array.isArray(normalized)) {
-    return Promise.reject({
+    return Promise.reject(withStatus({
       messages: normalized.map((item) => {
         if (looksLikeHtml(item)) {
           return status === 429
@@ -117,10 +119,10 @@ function parseError(messages, status) {
         }
         return item;
       }),
-    });
+    }));
   }
 
-  return Promise.reject({ messages: [String(normalized)] });
+  return Promise.reject(withStatus({ messages: [String(normalized)] }));
 }
 
 function parseBody(response) {
@@ -128,10 +130,11 @@ function parseBody(response) {
     return response.data;
   }
   if (response.status >= 500) {
-    return parseError("Internal Server Error");
+    return parseError("Internal Server Error", response.status);
   }
   return parseError(
     response.data?.messages ?? response.data?.message ?? "Request failed",
+    response.status,
   );
 }
 

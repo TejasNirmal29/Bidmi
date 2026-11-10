@@ -2,7 +2,9 @@ import React, { useMemo } from "react";
 import {
   Button,
   Card,
+  Checkbox,
   Col,
+  DatePicker,
   Flex,
   Form,
   Input,
@@ -17,6 +19,7 @@ import {
 import QuotationDocuments, {
   validateDocuments,
 } from "@components/Vendor/QuotationDocuments";
+import dayjs from "dayjs";
 import { resolveVendorDocumentConfig } from "@utils/documents";
 import { formatCurrency } from "@utils/buyer/format";
 import {
@@ -104,7 +107,8 @@ function LinePricingCard({
             ) : (
               <InputNumber
                 min={0.001}
-                max={Number(item.quantity) || undefined}
+                precision={3}
+                max={Math.min(Number(item.quantity) || 999_999_999.999, 999_999_999.999)}
                 style={{ width: "100%" }}
                 value={line.quantity}
                 addonAfter={item.uom}
@@ -132,6 +136,8 @@ function LinePricingCard({
             ) : (
               <InputNumber
                 min={0}
+                max={9_999_999_999.99}
+                precision={2}
                 style={{ width: "100%" }}
                 value={line.unitPrice}
                 status={showErrors && !(Number(line.unitPrice) > 0) ? "error" : undefined}
@@ -171,6 +177,8 @@ function LinePricingCard({
               ) : (
                 <InputNumber
                   min={0}
+                  max={99_999_999.99}
+                  precision={2}
                   style={{ width: "100%" }}
                   value={line.freightAmount ?? 0}
                   status={
@@ -195,6 +203,8 @@ function LinePricingCard({
             ) : (
               <InputNumber
                 min={1}
+                max={2_147_483_647}
+                precision={0}
                 style={{ width: "100%" }}
                 value={line.warrantyMonths}
                 status={
@@ -225,7 +235,7 @@ function LinePricingCard({
             ) : (
               <Input.TextArea
                 rows={2}
-                maxLength={1000}
+                maxLength={500}
                 showCount
                 placeholder="Add remarks for this item"
                 value={line.lineRemarks ?? ""}
@@ -335,6 +345,7 @@ export default function VendorQuoteSubmission({
   );
   const paymentTerms = Form.useWatch("paymentTerms", form);
   const deliveryLeadDays = Form.useWatch("deliveryLeadDays", form);
+  const isTechnicallyCompliant = Form.useWatch("isTechnicallyCompliant", form);
   const requireLinkedDocs = Boolean(onUploadComplete);
   const { valid: docsValid, missing: docsMissing } = validateDocuments(
     commercialDocs,
@@ -555,12 +566,14 @@ export default function VendorQuoteSubmission({
                 ? "Submit revision"
                 : "Submit quotation"}
           </Button>
-          <Button block loading={submitting} onClick={onSaveDraft}>
-            {ownQuotation &&
-            ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
-              ? "Save changes"
-              : "Save draft"}
-          </Button>
+          {!isPriceRevisionMode && (
+            <Button block loading={submitting} onClick={onSaveDraft}>
+              {ownQuotation &&
+              ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
+                ? "Save changes"
+                : "Save draft"}
+            </Button>
+          )}
           {lastSavedAt && (
             <Text type="secondary" style={{ textAlign: "center" }}>
               Last saved {lastSavedAt}
@@ -624,7 +637,7 @@ export default function VendorQuoteSubmission({
                     required={!readOnly}
                     rules={[{ required: !readOnly, message: "Required" }]}
                   >
-                    <InputNumber min={1} style={{ width: "100%" }} />
+                    <InputNumber min={1} max={2_147_483_647} precision={0} style={{ width: "100%" }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>
@@ -636,6 +649,55 @@ export default function VendorQuoteSubmission({
                   >
                     <Select options={PAYMENT_TERMS.map((v) => ({ value: v, label: v }))} />
                   </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="quoteValidUntil"
+                    label="Quotation valid until"
+                    extra="Optional. Leave blank if your price has no separate validity date."
+                  >
+                    <DatePicker
+                      style={{ width: "100%" }}
+                      format="DD MMM YYYY"
+                      disabledDate={(date) => date && date.endOf("day").isBefore(dayjs().startOf("day"))}
+                    />
+                  </Form.Item>
+                </Col>
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="supportYears"
+                    label="Support period (years)"
+                    extra="Optional support period after delivery; warranty is entered for each item above."
+                  >
+                    <InputNumber min={0} max={100} style={{ width: "100%" }} />
+                  </Form.Item>
+                </Col>
+                <Col span={24}>
+                  <Form.Item
+                    name="commercialRemarks"
+                    label="Commercial notes"
+                    extra="Optional terms, assumptions, or conditions relevant to your quotation."
+                  >
+                    <Input.TextArea rows={3} maxLength={2000} showCount />
+                  </Form.Item>
+                </Col>
+                <Col span={24}>
+                  <Form.Item
+                    name="isTechnicallyCompliant"
+                    valuePropName="checked"
+                    style={{ marginBottom: isTechnicallyCompliant === false ? 8 : 0 }}
+                  >
+                    <Checkbox>I confirm that my offer meets the RFQ technical requirements</Checkbox>
+                  </Form.Item>
+                  {isTechnicallyCompliant === false && (
+                    <Form.Item
+                      name="technicalComplianceNote"
+                      label="Technical deviations or clarifications"
+                      extra="Describe any exceptions so the buyer can review them clearly."
+                    >
+                      <Input.TextArea rows={3} maxLength={2000} showCount />
+                    </Form.Item>
+                  )}
                 </Col>
               </Row>
             </Form>

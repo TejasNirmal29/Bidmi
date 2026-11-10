@@ -12,10 +12,12 @@ import { AUDIT } from "@/constants/main.mts";
 import AuditService from "@/utils/audit.service.mts";
 import { assertCanAddVendor, withOrgQuotaLock } from "@/lib/planLimits.mts";
 import { requireOrganizationId } from "@/lib/orgGuard.mts";
-import { prismaUnscoped } from "@/lib/prisma.mts";
+import { runWithOrganization } from "@/lib/orgAls.mts";
+import { pool, prismaUnscoped } from "@/lib/prisma.mts";
 import {
   CreateVendorDto,
   normalizeVendorCategories,
+  normalizeIravyaContactPhone,
   type CreateVendorDtoType,
   type UpdateVendorProfileDtoType,
   type VendorInvitationsQueryDtoType,
@@ -36,6 +38,23 @@ import {
 type VendorListRow = Awaited<
   ReturnType<typeof vendorRepository.findDirectoryList>
 >["data"][number];
+
+async function withIravyaVendorRegistryLock<T>(work: () => Promise<T>): Promise<T> {
+  const connection = await pool.connect();
+  const lockKey = 1_147_966_021;
+  let locked = false;
+  try {
+    await connection.query("SELECT pg_advisory_lock($1)", [lockKey]);
+    locked = true;
+    return await work();
+  } finally {
+    try {
+      if (locked) await connection.query("SELECT pg_advisory_unlock($1)", [lockKey]);
+    } finally {
+      connection.release();
+    }
+  }
+}
 
 function mapVendorRow(row: VendorListRow) {
   const hasLogin = (row._count?.members ?? 0) > 0;
@@ -164,6 +183,7 @@ async function sendVendorInviteEmail(input: {
     tradingName: string;
     vendorCode: string;
     organizationId: string;
+    isIravyaProcurementOnly: boolean;
   };
   invitedByName?: string;
 }) {
@@ -179,6 +199,7 @@ async function sendVendorInviteEmail(input: {
     organizationSlug: org.slug,
     vendorTradingName: input.vendor.tradingName,
     vendorCode: input.vendor.vendorCode,
+    isIravyaProcurementOnly: input.vendor.isIravyaProcurementOnly,
     invitedByName: input.invitedByName,
   });
 }
@@ -324,7 +345,7 @@ class VendorService {
       if (normalizedSecondary) {
         const organizationId = requireOrganizationId(actor.organizationId);
         await assertVendorIdentifiersAvailable(
-          { email: normalizedSecondary, gst: "", pan: "" },
+          { email: normalizedSecondary, secondaryEmail: undefined, gst: "", pan: "" },
           organizationId,
           vendorId,
         );
@@ -375,6 +396,237 @@ class VendorService {
       performedByUserId: actor.sub,
       vendorId: vendor.id,
       description: `Vendor profile created: ${vendor.tradingName}`,
+      ipAddress: ip,
+    });
+    return mapVendorRow(vendor);
+  }
+
+  async createForPlatform(dto: CreateVendorDtoType, catalogCategoryIds: string[], actor: JWTPayload, ip?: string) {
+    return withIravyaVendorRegistryLock(() => this.createForPlatformLocked(dto, catalogCategoryIds, actor, ip));
+  }
+
+  async createForPlatformProcurementItem(dto: CreateVendorDtoType, requestId: string, itemId: string, actor: JWTPayload, ip?: string) {
+    const item = await prismaUnscoped.iravyaServiceRequestItem.findFirst({
+      where: { id: itemId, requestId },
+      select: { category: true, request: { select: { industry: true } } },
+    });
+    if (!item) throw new AppError("Procurement item not found", 404);
+    const category = await prismaUnscoped.iravyaProcurementCategory.findFirst({
+      where: { name: item.category, isActive: true, catalog: { name: item.request.industry, isActive: true } },
+      select: { id: true },
+    });
+    if (!category) throw new AppError("No active Vendor category mapping exists for this item", 409);
+    return this.createForPlatform(dto, [category.id], actor, ip);
+  }
+
+  async updateForPlatform(id: string, dto: CreateVendorDtoType, catalogCategoryIds: string[], actor: JWTPayload, ip?: string) {
+    if (actor.actorType !== "PLATFORM" || actor.role !== "PLATFORM_SUPER_ADMIN") {
+      throw new AppError("Forbidden: platform administrator access required", 403);
+    }
+    return withIravyaVendorRegistryLock(async () => {
+      const existing = await prismaUnscoped.vendor.findFirst({
+        where: { id, isIravyaProcurementOnly: true, organization: { isIravyaVendorTenant: true, deletedAt: null } },
+        select: { id: true, organizationId: true, primaryEmail: true },
+      });
+      if (!existing) throw new AppError("Iravya Vendor not found", 404);
+
+      const uniqueCategoryIds = [...new Set(catalogCategoryIds)];
+      if (!uniqueCategoryIds.length || uniqueCategoryIds.length !== catalogCategoryIds.length) throw new AppError("Select one or more distinct industry categories", 400);
+      const catalogCategories = await prismaUnscoped.iravyaProcurementCategory.findMany({
+        where: { id: { in: uniqueCategoryIds }, isActive: true, catalog: { isActive: true } },
+        select: { id: true, name: true },
+      });
+      if (catalogCategories.length !== uniqueCategoryIds.length) throw new AppError("One or more selected industry categories are no longer active", 409);
+
+      const primaryPhone = normalizeIravyaContactPhone(dto.phone);
+      const secondaryPhone = dto.secondaryPhone ? normalizeIravyaContactPhone(dto.secondaryPhone) : undefined;
+      if (!primaryPhone || (dto.secondaryPhone && !secondaryPhone)) throw new AppError("Enter a valid primary and secondary contact phone number", 400);
+      if (Boolean(dto.secondaryContactName) !== Boolean(dto.secondaryEmail)) throw new AppError("Enter both the secondary contact name and email, or leave both blank", 400);
+      const nextEmail = dto.email.trim().toLowerCase();
+      const secondaryEmail = dto.secondaryEmail?.trim().toLowerCase();
+      const registryScope = { isIravyaProcurementOnly: true, organization: { isIravyaVendorTenant: true, deletedAt: null } };
+      const emailValues = [nextEmail, secondaryEmail].filter((value): value is string => Boolean(value));
+      const emailConflict = await prismaUnscoped.vendor.findFirst({
+        where: { ...registryScope, id: { not: id }, OR: emailValues.flatMap((email) => [
+          { primaryEmail: { equals: email, mode: "insensitive" as const } },
+          { secondaryEmail: { equals: email, mode: "insensitive" as const } },
+        ]) }, select: { id: true },
+      });
+      if (emailConflict) throw new AppError("This contact email is already registered to another Iravya Vendor", 409);
+      const identifierConflict = await prismaUnscoped.vendor.findFirst({
+        where: { ...registryScope, id: { not: id }, OR: [
+          { gstNumber: { equals: dto.gst, mode: "insensitive" } },
+          { panNumber: { equals: dto.pan, mode: "insensitive" } },
+        ] }, select: { id: true },
+      });
+      if (identifierConflict) throw new AppError("Another Iravya Vendor already uses this GST or PAN", 409);
+
+      const categories = [...new Set(catalogCategories.map(({ name }) => name))];
+      const emailChanged = existing.primaryEmail.toLowerCase() !== nextEmail;
+      let primaryUserId: string | undefined;
+      try {
+        await prismaUnscoped.$transaction(async (tx) => {
+          const vendor = await tx.vendor.update({
+            where: { id },
+            data: {
+              tradingName: dto.name.trim(), legalName: dto.legalName.trim(),
+              gstNumber: dto.gst.trim().toUpperCase(), panNumber: dto.pan.trim().toUpperCase(),
+              supplyCategories: categories, primaryContactName: dto.contactPerson.trim(),
+              primaryEmail: nextEmail, secondaryEmail: secondaryEmail ?? null,
+              primaryPhone, city: dto.location.trim(), addressLine1: dto.address.trim(), addressLine2: null,
+            },
+            select: { id: true, organizationId: true },
+          });
+          const members = await tx.vendorMember.findMany({ where: { vendorId: id }, select: { userId: true, user: { select: { email: true } } } });
+          const primaryMember = members.find(({ user }) => user.email.toLowerCase() === existing.primaryEmail.toLowerCase()) ?? members[0];
+          if (primaryMember) {
+            primaryUserId = primaryMember.userId;
+            await tx.user.update({
+              where: { id: primaryMember.userId },
+              data: {
+                name: dto.contactPerson.trim(), email: nextEmail, phone: primaryPhone,
+                ...(emailChanged ? { tokenVersion: { increment: 1 } } : {}),
+              },
+            });
+            if (emailChanged) await tx.userSession.deleteMany({ where: { userId: primaryMember.userId } });
+          }
+          await tx.vendorContact.deleteMany({ where: { vendorId: id, isPrimary: false } });
+          if (dto.secondaryContactName && secondaryEmail) {
+            await tx.vendorContact.create({ data: {
+              vendorId: id, role: "OPERATIONS", name: dto.secondaryContactName.trim(), designation: "Secondary Contact",
+              email: secondaryEmail, phone: secondaryPhone ?? null, isPrimary: false,
+            } });
+          }
+          await tx.iravyaVendorCategory.deleteMany({ where: { vendorId: id } });
+          await tx.iravyaVendorCategory.createMany({ data: uniqueCategoryIds.map((categoryId) => ({ vendorId: id, categoryId })) });
+          await tx.organization.update({
+            where: { id: vendor.organizationId },
+            data: { name: `${dto.name.trim()} · Iravya Supplier`, companyName: dto.name.trim(), rfqCategories: categories, departmentCategories: { Procurement: categories } },
+          });
+        });
+      } catch (error) {
+        if ((error as { code?: string })?.code === "P2002") throw new AppError("This email, GSTIN, or PAN is already in use", 409);
+        throw error;
+      }
+      if (emailChanged && primaryUserId) {
+        const { invalidateTokenVersionCache } = await import("@/lib/auth-token.mts");
+        invalidateTokenVersionCache(primaryUserId);
+      }
+      void AuditService.log({
+        action: AUDIT.VENDOR_UPDATED, entityType: "Vendor", entityId: id, organizationId: existing.organizationId,
+        performedByUserId: actor.sub, vendorId: id, description: `Platform administrator updated Iravya Vendor ${dto.name.trim()}`, ipAddress: ip,
+      });
+      return id;
+    });
+  }
+
+  async setPlatformIravyaVendorStatus(id: string, status: "ACTIVE" | "INACTIVE", actor: JWTPayload, ip?: string) {
+    if (actor.actorType !== "PLATFORM" || actor.role !== "PLATFORM_SUPER_ADMIN") {
+      throw new AppError("Forbidden: platform administrator access required", 403);
+    }
+    const vendor = await prismaUnscoped.vendor.findFirst({
+      where: { id, isIravyaProcurementOnly: true, organization: { isIravyaVendorTenant: true, deletedAt: null } },
+      select: { id: true, tradingName: true, status: true, members: { select: { userId: true } } },
+    });
+    if (!vendor) throw new AppError("Iravya Vendor not found", 404);
+    if (vendor.status === "BLACKLISTED") throw new AppError("Blacklisted Vendors cannot be activated from this screen", 409);
+    if (vendor.status !== status) {
+      await prismaUnscoped.$transaction(async (tx) => {
+        await tx.vendor.update({ where: { id }, data: { status } });
+        if (vendor.members.length) {
+          await tx.user.updateMany({ where: { id: { in: vendor.members.map(({ userId }) => userId) } }, data: { isActive: status === "ACTIVE", tokenVersion: { increment: 1 } } });
+          await tx.userSession.deleteMany({ where: { userId: { in: vendor.members.map(({ userId }) => userId) } } });
+        }
+      });
+      if (vendor.members.length) {
+        const { invalidateTokenVersionCache } = await import("@/lib/auth-token.mts");
+        for (const { userId } of vendor.members) invalidateTokenVersionCache(userId);
+      }
+      void AuditService.log({
+        action: status === "ACTIVE" ? AUDIT.VENDOR_ACTIVATED : AUDIT.VENDOR_DEACTIVATED,
+        entityType: "Vendor", entityId: id, performedByUserId: actor.sub, vendorId: id,
+        description: `Platform administrator set Iravya Vendor ${vendor.tradingName} to ${status}`, ipAddress: ip,
+      });
+    }
+    return { id, status };
+  }
+
+  private async createForPlatformLocked(dto: CreateVendorDtoType, catalogCategoryIds: string[], actor: JWTPayload, ip?: string) {
+    if (actor.actorType !== "PLATFORM" || actor.role !== "PLATFORM_SUPER_ADMIN") {
+      throw new AppError("Forbidden: platform administrator access required", 403);
+    }
+    const uniqueCategoryIds = [...new Set(catalogCategoryIds)];
+    if (!uniqueCategoryIds.length || uniqueCategoryIds.length !== catalogCategoryIds.length) throw new AppError("Select one or more distinct industry categories", 400);
+    const catalogCategories = await prismaUnscoped.iravyaProcurementCategory.findMany({
+      where: { id: { in: uniqueCategoryIds }, isActive: true, catalog: { isActive: true } },
+      select: { id: true, name: true },
+    });
+    if (catalogCategories.length !== uniqueCategoryIds.length) throw new AppError("One or more selected industry categories are no longer active", 409);
+    const categories = [...new Set(catalogCategories.map((category) => category.name))];
+    const primaryPhone = normalizeIravyaContactPhone(dto.phone);
+    const secondaryPhone = dto.secondaryPhone ? normalizeIravyaContactPhone(dto.secondaryPhone) : undefined;
+    if (!primaryPhone || (dto.secondaryPhone && !secondaryPhone)) throw new AppError("Enter a valid primary and secondary contact phone number", 400);
+    dto.phone = primaryPhone;
+    dto.secondaryPhone = secondaryPhone ?? undefined;
+    if (Boolean(dto.secondaryContactName) !== Boolean(dto.secondaryEmail)) throw new AppError("Enter both the secondary contact name and email, or leave both blank", 400);
+    const registryScope = { isIravyaProcurementOnly: true, organization: { isIravyaVendorTenant: true, deletedAt: null } };
+    const emailChecks = [dto.email, dto.secondaryEmail].filter((value): value is string => Boolean(value));
+    const emailConflict = emailChecks.length
+      ? await prismaUnscoped.vendor.findFirst({
+          where: { ...registryScope, OR: emailChecks.flatMap((email) => [
+            { primaryEmail: { equals: email, mode: "insensitive" as const } },
+            { secondaryEmail: { equals: email, mode: "insensitive" as const } },
+          ]) },
+          select: { id: true },
+        })
+      : null;
+    if (emailConflict) throw new AppError("This contact email is already registered to an Iravya Vendor", 409);
+    const identifierConflict = await prismaUnscoped.vendor.findFirst({
+      where: { ...registryScope, OR: [
+        { gstNumber: { equals: dto.gst, mode: "insensitive" } },
+        { panNumber: { equals: dto.pan, mode: "insensitive" } },
+      ] },
+      select: { id: true },
+    });
+    if (identifierConflict) throw new AppError("A vendor with this GST or PAN is already registered for Iravya Procurement", 409);
+    const plan = await prismaUnscoped.plan.findUnique({ where: { code: "IRAVYA_VENDOR_PORTAL" } });
+    if (!plan?.isInternal || !plan.isActive) throw new AppError("Iravya supplier portal plan is not configured", 503);
+    const baseSlug = dto.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "supplier";
+    const organization = await prismaUnscoped.organization.create({
+      data: {
+        name: `${dto.name} · Iravya Supplier`,
+        slug: `iravya-supplier-${baseSlug}-${crypto.randomUUID().slice(0, 8)}`,
+        companyName: dto.name,
+        planId: plan.id,
+        rfqCategories: categories,
+        departments: ["Procurement"],
+        departmentCategories: { Procurement: categories },
+        isIravyaVendorTenant: true,
+      },
+      select: { id: true, name: true },
+    });
+    let vendor;
+    try {
+      vendor = await runWithOrganization(organization.id, async () => {
+        await assertVendorIdentifiersAvailable(dto, organization.id);
+        dto.category = categories[0];
+        dto.categories = categories;
+        const createdVendor = await vendorRepository.create(dto, organization.id, true);
+        await prismaUnscoped.iravyaVendorCategory.createMany({ data: uniqueCategoryIds.map((categoryId) => ({ vendorId: createdVendor.id, categoryId })) });
+        return createdVendor;
+      });
+    } catch (error) {
+      await prismaUnscoped.organization.delete({ where: { id: organization.id } }).catch(() => undefined);
+      throw error;
+    }
+    void AuditService.log({
+      action: AUDIT.VENDOR_CREATED,
+      entityType: "Vendor",
+      entityId: vendor.id,
+      organizationId: organization.id,
+      performedByUserId: actor.sub,
+      vendorId: vendor.id,
+      description: `Platform administrator registered Iravya-only supplier ${vendor.tradingName}`,
       ipAddress: ip,
     });
     return mapVendorRow(vendor);
@@ -530,6 +782,7 @@ class VendorService {
           tradingName: vendor.tradingName,
           vendorCode: vendor.vendorCode,
           organizationId: vendor.organizationId,
+          isIravyaProcurementOnly: vendor.isIravyaProcurementOnly,
         },
         invitedByName: actor.name,
       });
@@ -589,6 +842,7 @@ class VendorService {
         tradingName: vendor.tradingName,
         vendorCode: vendor.vendorCode,
         organizationId: vendor.organizationId,
+        isIravyaProcurementOnly: vendor.isIravyaProcurementOnly,
       },
       invitedByName: actor.name,
     });
@@ -605,6 +859,23 @@ class VendorService {
     const updated = await vendorRepository.findById(vendorId);
     if (!updated) throw new AppError("Vendor not found", 404);
     return mapVendorRow(updated);
+  }
+
+  async sendIravyaVendorInvite(vendorId: string, actor: JWTPayload, ip?: string) {
+    if (actor.actorType !== "PLATFORM" || actor.role !== "PLATFORM_SUPER_ADMIN") {
+      throw new AppError("Forbidden: platform administrator access required", 403);
+    }
+    const vendor = await prismaUnscoped.vendor.findFirst({ where: { id: vendorId, isIravyaProcurementOnly: true } });
+    if (!vendor?.isIravyaProcurementOnly || !vendor.organizationId) {
+      throw new AppError("Iravya supplier not found", 404);
+    }
+    const delegatedActor: JWTPayload = {
+      ...actor,
+      actorType: "BUYER",
+      organizationId: vendor.organizationId,
+      buyerPermission: "PROCUREMENT_ADMIN",
+    };
+    return runWithOrganization(vendor.organizationId, () => this.sendLoginInvite(vendorId, delegatedActor, ip));
   }
 
   async deactivate(vendorId: string, actor: JWTPayload, ip?: string) {

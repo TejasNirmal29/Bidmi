@@ -18,10 +18,12 @@ import { priceRevisionRepository } from "@/modules/price-revision/repository.mts
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
 import { checksumForUploadUrl } from "@/utils/fileChecksum.mts";
 import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
-import { vendorCanAccessRfq, sanitizeQuotationForBuyer } from "@/modules/shared/lib/rfq-visibility.mts";
+import { sanitizeQuotationForBuyer } from "@/modules/shared/lib/rfq-visibility.mts";
 import { quotationRepository } from "./repository.mts";
 import {
   assertQuotationFinalizePayload,
+  assertVendorMayAccessQuotationRfq,
+  assertPriceRevisionMustBeFinal,
   assertRfqAcceptingQuotations,
   assertRfqPriceRevisionSubmission,
   isPriceRevisionRfqStatus,
@@ -172,15 +174,13 @@ class QuotationService {
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
 
+    assertVendorMayAccessQuotationRfq(rfq, vendorId, actor.organizationId);
     const submissionAccess = await resolveQuotationSubmissionAccess(
       rfqId,
       vendorId,
       rfq,
     );
-
-    const isInvited = vendorCanAccessRfq(rfq, vendorId, actor.organizationId);
-    if (!isInvited)
-      throw new AppError("Forbidden: you are not invited to this RFQ", 403);
+    assertPriceRevisionMustBeFinal(submissionAccess, dto.asDraft);
 
     const rfqLineIds = new Set(rfq.lineItems.map((li) => li.id));
     const invalidLine = dto.lines.find((l) => !rfqLineIds.has(l.rfqLineItemId));
@@ -485,6 +485,11 @@ class QuotationService {
     assertVendor(actor);
     const rfq = await rfqRepository.findById(rfqId);
     if (!rfq) throw new AppError("RFQ not found", 404);
+    assertVendorMayAccessQuotationRfq(
+      rfq,
+      actor.vendorId!,
+      actor.organizationId,
+    );
     const submissionAccess = await resolveQuotationSubmissionAccess(
       rfqId,
       actor.vendorId!,

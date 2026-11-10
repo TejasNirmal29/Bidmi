@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Form, Input, Button, Typography, Flex } from "antd";
 import {
   UserOutlined,
@@ -14,15 +14,19 @@ import AuthAPI from "@redux/features/auth/api";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
 import { BRAND } from "@constants/buyer";
+import { buyerReturnToFromLoginSearch } from "@utils/auth/buyerReturnTo.mjs";
 
 const { Text } = Typography;
 
 export default function BuyerLogin() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const notify = useNotifier();
   const { orgSlug: orgSlugParam } = useParams();
   const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
+  const orgSlugRequired = import.meta.env.PROD;
+  const returnTo = buyerReturnToFromLoginSearch(location.search) ?? "/buyer/home";
 
   const { loading, accessToken, user } = useSelector((state) => state.auth);
 
@@ -31,7 +35,12 @@ export default function BuyerLogin() {
 
     switch (user?.role?.toUpperCase()) {
       case "BUYER":
-        navigate("/buyer/home", { replace: true });
+        navigate(
+          user?.billingEnforced && !user?.hasBillingAccess
+            ? "/buyer/billing"
+            : returnTo,
+          { replace: true },
+        );
         break;
 
       case "VENDOR":
@@ -45,7 +54,7 @@ export default function BuyerLogin() {
       default:
         break;
     }
-  }, [accessToken, user, navigate]);
+  }, [accessToken, user, navigate, returnTo]);
 
   const onFinish = async (values) => {
     const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
@@ -68,6 +77,7 @@ export default function BuyerLogin() {
             mfaSetupRequired: data.mfaSetupRequired,
             user: data.user,
             orgSlug: urlOrgSlug,
+            returnTo,
           },
         });
         return;
@@ -78,7 +88,7 @@ export default function BuyerLogin() {
         description: res?.message || "Welcome Back",
       });
 
-      navigate("/buyer/home", { replace: true });
+      navigate(returnTo, { replace: true });
     } catch (error) {
       notify("error", {
         message: "Login Failed",
@@ -94,10 +104,14 @@ export default function BuyerLogin() {
     >
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
         {urlOrgSlug ? null : (
-          <Form.Item name="orgSlug">
+          <Form.Item
+            name="orgSlug"
+            rules={orgSlugRequired ? [{ required: true, whitespace: true, message: "Organization slug is required" }] : []}
+          >
             <Input
               size="large"
-              placeholder="Organization slug (optional)"
+              placeholder={orgSlugRequired ? "Organization slug" : "Organization slug (optional)"}
+              aria-label="Organization slug"
               style={{
                 height: 48,
                 borderRadius: 10,
@@ -197,6 +211,19 @@ export default function BuyerLogin() {
         </Button>
 
         <Flex justify="center" style={{ marginTop: 18 }}>
+          <Text style={{ color: "#888" }}>
+            New to Bidmi?{" "}
+            <Button
+              type="link"
+              style={{ padding: 0, color: BRAND, fontWeight: 600 }}
+              onClick={() => navigate("/auth/buyer-register")}
+            >
+              Create an organization
+            </Button>
+          </Text>
+        </Flex>
+
+        <Flex justify="center" style={{ marginTop: 12 }}>
           <Text style={{ color: "#888" }}>
             Are you a Vendor?{" "}
             <Button

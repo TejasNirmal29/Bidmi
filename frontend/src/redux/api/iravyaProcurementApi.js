@@ -60,15 +60,25 @@ export const iravyaProcurementApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _error, { id }) => [{ type: "IravyaRequests", id }, { type: "IravyaRequests", id: "LIST" }],
     }),
-    retryIravyaDelivery: builder.mutation({
-      query: (id) => ({ url: `/bid/iravya-procurement/requests/${id}/retry`, method: "POST" }),
-      transformResponse: unwrapResponse,
-      invalidatesTags: (_result, _error, id) => [{ type: "IravyaRequests", id }, { type: "IravyaRequests", id: "LIST" }],
-    }),
     selectIravyaOffer: builder.mutation({
       query: ({ id, tier }) => ({ url: `/bid/iravya-procurement/requests/${id}/select-offer`, method: "POST", body: { tier } }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_result, _error, { id }) => [{ type: "IravyaRequests", id }, { type: "IravyaRequests", id: "LIST" }],
+    }),
+    getVendorIravyaQuotes: builder.query({
+      query: () => ({ url: "/bid/vendor/iravya-procurement/quotes" }),
+      transformResponse: unwrapResponse,
+      providesTags: [{ type: "IravyaRequests", id: "VENDOR_QUOTES" }],
+    }),
+    submitVendorIravyaQuote: builder.mutation({
+      query: ({ id, ...body }) => ({ url: `/bid/vendor/iravya-procurement/quotes/${id}`, method: "POST", body }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "IravyaRequests", id: "VENDOR_QUOTES" }],
+    }),
+    declineVendorIravyaQuote: builder.mutation({
+      query: ({ id, reason }) => ({ url: `/bid/vendor/iravya-procurement/quotes/${id}/decline`, method: "POST", body: { reason } }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "IravyaRequests", id: "VENDOR_QUOTES" }],
     }),
   }),
 });
@@ -86,6 +96,8 @@ export const {
   useUpdateIravyaRequestMutation,
   useSubmitIravyaRequestMutation,
   useReviewIravyaRequestMutation,
-  useRetryIravyaDeliveryMutation,
   useSelectIravyaOfferMutation,
+  useGetVendorIravyaQuotesQuery,
+  useSubmitVendorIravyaQuoteMutation,
+  useDeclineVendorIravyaQuoteMutation,
 } = iravyaProcurementApi;

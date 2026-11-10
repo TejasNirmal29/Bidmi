@@ -17,9 +17,10 @@
 // =============================================================================
 
 generator client {
-  provider      = "prisma-client"
-  output        = "./generated/prisma"
-  binaryTargets = ["native", "debian-openssl-3.0.x"]
+  provider        = "prisma-client"
+  output          = "./generated/prisma"
+  binaryTargets   = ["native", "debian-openssl-3.0.x"]
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -43,6 +44,13 @@ enum OrganizationStatus {
   TRIAL
 }
 
+enum EnterpriseInquiryStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CLOSED
+}
+
 enum IravyaSubscriptionStatus {
   ACTIVE
   SUSPENDED
@@ -54,12 +62,24 @@ enum IravyaProcurementTier {
   SILVER
   GOLD
   PLATINUM
+  DIAMOND
 }
 
 enum IravyaOfferTier {
   L1
   L2
   L3
+}
+
+enum IravyaProcurementTaxRuleStatus {
+  DRAFT
+  APPROVED
+  RETIRED
+}
+
+enum IravyaOfferFinancialModel {
+  LEGACY_SEPARATE_COST
+  SHARED_UNIT_PRICE
 }
 
 enum IravyaRequestStatus {
@@ -74,6 +94,14 @@ enum IravyaRequestStatus {
   OFFER_SELECTED
   IN_PROGRESS
   COMPLETED
+}
+
+enum IravyaVendorSourcingStatus {
+  INVITED
+  SUBMITTED
+  DECLINED
+  AWARDED
+  NOT_SELECTED
 }
 
 /// What a BUYER-role user is allowed to do.
@@ -193,6 +221,7 @@ enum PurchaseOrderStatus {
 enum PurchaseOrderOrigin {
   LIVE
   LEGACY
+  IRAVYA
 }
 
 enum TimerUnit {
@@ -233,6 +262,83 @@ enum BudgetTransactionType {
   RELEASE
 }
 
+enum BillingInterval {
+  MONTH
+  YEAR
+}
+
+enum PlanPublicationStatus {
+  DRAFT
+  PUBLIC
+  HIDDEN
+  ARCHIVED
+}
+
+enum BillingSubscriptionStatus {
+  TRIALING
+  PENDING_AUTHORIZATION
+  ACTIVE
+  PAST_DUE
+  SCHEDULED_CANCELLATION
+  CANCELED
+  EXPIRED
+}
+
+enum BillingPaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum BillingInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+enum BillingWebhookStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+  QUARANTINED
+}
+
+enum BillingReconciliationStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+enum BillingProviderOperationType {
+  CUSTOMER_CREATE
+  SUBSCRIPTION_CREATE
+  SUBSCRIPTION_CANCEL
+}
+
+enum BillingProviderOperationState {
+  PENDING
+  SUBMITTED
+  SUCCEEDED
+  AMBIGUOUS
+  FAILED
+  RECONCILIATION_REQUIRED
+}
+
+enum BillingProviderMode {
+  DISABLED
+  RAZORPAY_TEST
+  RAZORPAY_LIVE
+}
+
+enum BillingProduct {
+  BIDMI_CORE
+  IRAVYA_PROCUREMENT
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // PLAN + ORGANIZATION (multi-tenant SaaS)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -265,20 +371,49 @@ model Plan {
   featureMfa                Boolean @default(true)
   featureWhiteLabel         Boolean @default(false)
 
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive          Boolean               @default(true)
+  isInternal        Boolean               @default(false)
+  publicationStatus PlanPublicationStatus @default(DRAFT)
+  isDefault         Boolean               @default(false)
+  trialDurationDays Int?
+  salesAssisted     Boolean               @default(false)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
 
-  organizations Organization[]
+  organizations          Organization[]
+  prices                 PlanPrice[]
+  procurementEntitlement PlanProcurementEntitlement?
+  trialCatalogEntries    TrialCatalogEntry[]
 
   @@map("plans")
 }
 
+/// Procurement features bundled with one of the fixed BID MI plans.
+/// Existing organization-specific legacy settings remain separate until an
+/// explicitly approved Razorpay entitlement activation applies this mapping.
+model PlanProcurementEntitlement {
+  id                        String                @id @default(uuid(7))
+  planId                    String                @unique
+  enabled                   Boolean               @default(false)
+  tier                      IravyaProcurementTier
+  monthlyRequestLimit       Int?
+  catalogIndustries         String[]              @default([])
+  allowVendorNameVisibility Boolean               @default(false)
+  offerTiers                String[]              @default([])
+  createdAt                 DateTime              @default(now())
+  updatedAt                 DateTime              @updatedAt
+  plan                      Plan                  @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@map("plan_procurement_entitlements")
+}
+
 model Organization {
-  id     String             @id @default(uuid(7))
-  name   String
-  slug   String             @unique
-  status OrganizationStatus @default(ACTIVE)
+  id                   String             @id @default(uuid(7))
+  name                 String
+  slug                 String             @unique
+  status               OrganizationStatus @default(ACTIVE)
+  isIravyaVendorTenant Boolean            @default(false)
+  billingEnforced      Boolean            @default(false)
 
   plan   Plan   @relation(fields: [planId], references: [id], onDelete: Restrict)
   planId String
@@ -286,6 +421,7 @@ model Organization {
   storageUsedBytes BigInt @default(0)
 
   companyName                 String   @default("My Company")
+  companyType                 String?
   companyWebsite              String?
   companyAddress              String?
   companyCity                 String?
@@ -294,6 +430,7 @@ model Organization {
   companyPhone                String?
   companyGstNumber            String?
   companyContactName          String?
+  billingEmail                String?
   companyLogoUrl              String?
   poLetterheadUrl             String?
   poFooterImageUrl            String?
@@ -322,20 +459,30 @@ model Organization {
   deletedAt      DateTime?
   deletionReason String?
 
-  users              User[]
-  vendors            Vendor[]
-  rfqs               Rfq[]
-  quotations         Quotation[]
-  negotiations       Negotiation[]
-  purchaseOrders     PurchaseOrder[]
-  auditLogs          AuditLog[]
-  notifications      Notification[]
-  entityCounters     EntityCounter[]
-  departmentBudgets  DepartmentBudget[]
-  budgetTransactions BudgetTransaction[]
-  iravyaSubscription IravyaProcurementSubscription?
-  iravyaRequests     IravyaServiceRequest[]
-  iravyaSyncOutbox   IravyaProcurementSyncOutbox[]
+  users                     User[]
+  vendors                   Vendor[]
+  rfqs                      Rfq[]
+  quotations                Quotation[]
+  negotiations              Negotiation[]
+  purchaseOrders            PurchaseOrder[]
+  auditLogs                 AuditLog[]
+  notifications             Notification[]
+  emailOutbox               EmailOutbox[]
+  entityCounters            EntityCounter[]
+  departmentBudgets         DepartmentBudget[]
+  budgetTransactions        BudgetTransaction[]
+  iravyaSubscription        IravyaProcurementSubscription?
+  iravyaRequests            IravyaServiceRequest[]
+  iravyaSyncOutbox          IravyaProcurementSyncOutbox[]
+  billingCustomer           BillingCustomer?
+  billingSubscriptions      OrganizationSubscription[]
+  paymentTransactions       PaymentTransaction[]
+  billingInvoices           BillingInvoice[]
+  billingInvoiceReconciliationJobs BillingInvoiceReconciliationJob[]
+  billingTaxJurisdictionPolicies BillingTaxJurisdictionPolicy[]
+  billingAuditLogs          BillingAuditLog[]
+  billingProviderOperations BillingProviderOperation[]
+  planChangeRequests        SubscriptionPlanChangeRequest[]
 
   @@index([status])
   @@index([planId])
@@ -345,23 +492,26 @@ model Organization {
 
 /// Separately sold Iravya Procurement add-on; independent from the core Bidmi plan.
 model IravyaProcurementSubscription {
-  id                  String                   @id @default(uuid(7))
-  organizationId      String                   @unique
-  status              IravyaSubscriptionStatus @default(ACTIVE)
-  tier                IravyaProcurementTier    @default(TRIAL)
-  monthlyRequestLimit Int?
-  catalogIndustries   String[]                 @default([])
-  defaultIndustry     String?
-  startsAt            DateTime                 @default(now())
-  endsAt              DateTime?
-  syncVersion         Int                      @default(1) @map("sync_version")
-  createdAt           DateTime                 @default(now())
-  updatedAt           DateTime                 @updatedAt
-  organization        Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  id                        String                   @id @default(uuid(7))
+  organizationId            String                   @unique
+  status                    IravyaSubscriptionStatus @default(ACTIVE)
+  tier                      IravyaProcurementTier    @default(TRIAL)
+  monthlyRequestLimit       Int?
+  catalogIndustries         String[]                 @default([])
+  defaultIndustry           String?
+  allowVendorNameVisibility Boolean                  @default(false) @map("allow_vendor_name_visibility")
+  startsAt                  DateTime                 @default(now())
+  endsAt                    DateTime?
+  syncVersion               Int                      @default(1) @map("sync_version")
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @updatedAt
+  organization              Organization             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("iravya_procurement_subscriptions")
 }
 
+// Retained for historical audit and restore compatibility. The Racca sync path
+// is retired in application code and has no active worker or write path.
 model IravyaProcurementSyncOutbox {
   id                  String       @id @default(uuid(7))
   organizationId      String       @map("organization_id")
@@ -374,50 +524,59 @@ model IravyaProcurementSyncOutbox {
   lockedAt            DateTime?    @map("locked_at")
   lastError           String?      @db.Text @map("last_error")
   createdAt           DateTime     @default(now()) @map("created_at")
-  updatedAt           DateTime     @updatedAt @map("updated_at")
+  updatedAt           DateTime     @default(now()) @updatedAt @map("updated_at")
   organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
-  @@unique([organizationId, subscriptionVersion, batchNumber])
-  @@index([status, nextAttemptAt, createdAt])
+  @@unique([organizationId, subscriptionVersion, batchNumber], map: "iravya_procurement_sync_outbox_org_version_batch_key")
+  @@index([status, nextAttemptAt, createdAt], map: "iravya_procurement_sync_outbox_due_idx")
   @@map("iravya_procurement_sync_outbox")
 }
 
+model IravyaProcurementWebhookEvent {
+  idempotencyKey String   @id @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("iravya_procurement_webhook_events")
+}
+
 model IravyaServiceRequest {
-  id                 String                           @id @default(uuid(7))
-  requestCode        String
-  organizationId     String
-  title              String
-  industry           String
-  department         String
-  projectReference   String?
-  description        String?                          @db.Text
-  deliveryLocation   String
-  requiredBy         DateTime?
-  urgency            String                           @default("STANDARD")
-  status             IravyaRequestStatus              @default(DRAFT)
-  requesterId        String
-  submittedAt        DateTime?
-  approvedById       String?
-  approvedAt         DateTime?
-  reviewNote         String?                          @db.Text
-  riplRequestId      String?
-  deliveryAttempts   Int                              @default(0)
-  lastDeliveryError  String?                          @db.Text
-  sentToRiplAt       DateTime?
-  responseReceivedAt DateTime?
-  selectedTier       IravyaOfferTier?
-  selectedAt         DateTime?
-  availableOfferTiers IravyaOfferTier[]          @default([])
-  createdAt          DateTime                         @default(now())
-  updatedAt          DateTime                         @updatedAt
-  organization       Organization                     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  requester          User                             @relation("IravyaRequestRequester", fields: [requesterId], references: [id], onDelete: Restrict)
-  approver           User?                            @relation("IravyaRequestApprover", fields: [approvedById], references: [id], onDelete: SetNull)
-  items              IravyaServiceRequestItem[]
-  attachments        IravyaServiceRequestAttachment[]
-  offers             IravyaServiceOffer[]
-  messages           IravyaServiceMessage[]
-  offerAttachments   IravyaServiceOfferAttachment[]
+  id                  String                           @id @default(uuid(7))
+  requestCode         String
+  organizationId      String
+  title               String
+  industry            String
+  department          String
+  projectReference    String?
+  description         String?                          @db.Text
+  deliveryLocation    String
+  requiredBy          DateTime?
+  urgency             String                           @default("STANDARD")
+  status              IravyaRequestStatus              @default(DRAFT)
+  requesterId         String
+  submittedAt         DateTime?
+  approvedById        String?
+  approvedAt          DateTime?
+  reviewNote          String?                          @db.Text
+  riplRequestId       String?
+  deliveryAttempts    Int                              @default(0)
+  lastDeliveryError   String?                          @db.Text
+  sentToRiplAt        DateTime?
+  responseReceivedAt  DateTime?
+  selectedTier        IravyaOfferTier?
+  selectedAt          DateTime?
+  availableOfferTiers IravyaOfferTier[]                @default([])
+  createdAt           DateTime                         @default(now())
+  updatedAt           DateTime                         @updatedAt
+  organization        Organization                     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requester           User                             @relation("IravyaRequestRequester", fields: [requesterId], references: [id], onDelete: Restrict)
+  approver            User?                            @relation("IravyaRequestApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  items               IravyaServiceRequestItem[]
+  attachments         IravyaServiceRequestAttachment[]
+  offers              IravyaServiceOffer[]
+  messages            IravyaServiceMessage[]
+  offerAttachments    IravyaServiceOfferAttachment[]
+  purchaseOrders      PurchaseOrder[]
 
   @@unique([organizationId, requestCode])
   @@index([organizationId, status, createdAt])
@@ -426,18 +585,140 @@ model IravyaServiceRequest {
 }
 
 model IravyaServiceRequestItem {
-  id            String               @id @default(uuid(7))
-  requestId     String
-  category      String
-  itemName      String
-  quantity      Decimal              @db.Decimal(12, 3)
-  unit          String
-  specification String?              @db.Text
-  sortPosition  Int                  @default(0)
-  request       IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  id                       String                   @id @default(uuid(7))
+  requestId                String
+  category                 String
+  itemName                 String
+  quantity                 Decimal                  @db.Decimal(12, 3)
+  unit                     String
+  specification            String?                  @db.Text
+  supplierDescription      String?                  @map("supplier_description") @db.Text
+  fulfillmentVendorId      String?                  @map("fulfillment_vendor_id")
+  vendorPurchaseUnitPrice  Decimal?                 @map("vendor_purchase_unit_price") @db.Decimal(15, 2)
+  vendorPurchaseGstPercent Decimal?                 @map("vendor_purchase_gst_percent") @db.Decimal(5, 2)
+  vendorPurchaseCurrency   String?                  @map("vendor_purchase_currency")
+  customerPriceIncludesGst Boolean                  @default(false) @map("customer_price_includes_gst")
+  sortPosition             Int                      @default(0)
+  request                  IravyaServiceRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  fulfillmentVendor        Vendor?                  @relation(fields: [fulfillmentVendorId], references: [id], onDelete: Restrict)
+  tierOffers               IravyaServiceItemOffer[]
+  vendorSourcing           IravyaVendorSourcing[]
 
   @@index([requestId])
+  @@index([fulfillmentVendorId])
   @@map("iravya_service_request_items")
+}
+
+model IravyaServiceItemOffer {
+  id               String                   @id @default(uuid(7))
+  requestItemId    String                   @map("request_item_id")
+  tier             IravyaOfferTier
+  price            Decimal                  @db.Decimal(15, 2)
+  currency         String                   @default("INR")
+  sourceSourcingId String?                  @map("source_sourcing_id")
+  showVendorName   Boolean                  @default(false) @map("show_vendor_name")
+  vendorId         String?                  @map("vendor_id")
+  financialModel   IravyaOfferFinancialModel @default(LEGACY_SEPARATE_COST) @map("financial_model")
+  /// Legacy tax snapshot fields are retained for historic offer records only.
+  gstInclusive     Boolean?                 @map("gst_inclusive")
+  taxRuleId        String?                  @map("tax_rule_id")
+  receivedAt       DateTime                 @default(now()) @map("received_at") @db.Timestamptz(6)
+  requestItem      IravyaServiceRequestItem @relation(fields: [requestItemId], references: [id], onDelete: Cascade)
+  sourceSourcing   IravyaVendorSourcing?    @relation(fields: [sourceSourcingId], references: [id], onDelete: SetNull, map: "iravya_service_item_offers_sourceSourcingId_fkey")
+  vendor           Vendor?                  @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  taxRule          IravyaProcurementTaxRule? @relation(fields: [taxRuleId], references: [id], onDelete: Restrict)
+
+  @@unique([requestItemId, tier])
+  @@index([requestItemId])
+  @@index([vendorId], map: "iravya_service_item_offers_vendor_id_idx")
+  @@index([taxRuleId], map: "iravya_service_item_offers_tax_rule_id_idx")
+  @@index([sourceSourcingId], map: "iravya_service_item_offers_sourceSourcingId_idx")
+  @@map("iravya_service_item_offers")
+}
+
+/// Archived Procurement tax-rule records retained for historical references.
+/// No current API or offer workflow creates or approves these records.
+model IravyaProcurementTaxRule {
+  id                String                         @id @default(uuid(7))
+  code              String                         @unique
+  classification    String
+  label             String
+  gstPercent        Decimal                        @map("gst_percent") @db.Decimal(5, 2)
+  isExempt          Boolean                        @default(false) @map("is_exempt")
+  status            IravyaProcurementTaxRuleStatus @default(DRAFT)
+  approvalReference String?                        @map("approval_reference")
+  effectiveFrom     DateTime?                      @map("effective_from") @db.Timestamptz(6)
+  effectiveUntil    DateTime?                      @map("effective_until") @db.Timestamptz(6)
+  createdByUserId   String                         @map("created_by_user_id")
+  approvedByUserId  String?                        @map("approved_by_user_id")
+  approvedAt        DateTime?                      @map("approved_at") @db.Timestamptz(6)
+  createdAt         DateTime                       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime                       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy         User                           @relation("IravyaTaxRuleCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict, map: "iravya_procurement_tax_rules_created_by_fkey")
+  approvedBy        User?                          @relation("IravyaTaxRuleApprovedBy", fields: [approvedByUserId], references: [id], onDelete: Restrict, map: "iravya_procurement_tax_rules_approved_by_fkey")
+  offers            IravyaServiceItemOffer[]
+
+  @@index([status, effectiveFrom, effectiveUntil], map: "iravya_procurement_tax_rules_status_effective_from_effective_un")
+  @@map("iravya_procurement_tax_rules")
+}
+
+model IravyaVendorSourcing {
+  id               String                     @id @default(uuid(7))
+  requestItemId    String                     @map("request_item_id")
+  vendorId         String                     @map("vendor_id")
+  invitedByUserId  String?                    @map("invited_by_user_id")
+  status           IravyaVendorSourcingStatus @default(INVITED)
+  unitPrice        Decimal?                   @map("unit_price") @db.Decimal(15, 2)
+  quantityOffered  Decimal                    @default(0) @map("quantity_offered") @db.Decimal(12, 3)
+  discountAmount   Decimal                    @default(0) @map("discount_amount") @db.Decimal(15, 2)
+  shippingAmount   Decimal                    @default(0) @map("shipping_amount") @db.Decimal(15, 2)
+  gstPercent       Decimal                    @default(18) @map("gst_percent") @db.Decimal(5, 2)
+  currency         String                     @default("INR")
+  productDetails   String?                    @map("product_details") @db.Text
+  leadTimeDays     Int?                       @map("lead_time_days")
+  deliveryDate     DateTime?                  @map("delivery_date") @db.Timestamptz(6)
+  validUntil       DateTime?                  @map("valid_until") @db.Timestamptz(6)
+  revisionNumber   Int                        @default(0) @map("revision_number")
+  vendorNote       String?                    @map("vendor_note") @db.Text
+  attachments      Json                       @default("[]")
+  invitedAt        DateTime                   @default(now()) @map("invited_at") @db.Timestamptz(6)
+  submittedAt      DateTime?                  @map("submitted_at") @db.Timestamptz(6)
+  createdAt        DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  requestItem      IravyaServiceRequestItem   @relation(fields: [requestItemId], references: [id], onDelete: Cascade)
+  vendor           Vendor                     @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  invitedBy        User?                      @relation(fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  usedByItemOffers IravyaServiceItemOffer[]
+  quoteRevisions   IravyaVendorQuoteRevision[]
+
+  @@unique([requestItemId, vendorId])
+  @@index([vendorId, status, invitedAt])
+  @@map("iravya_vendor_sourcing")
+}
+
+model IravyaVendorQuoteRevision {
+  id              String               @id @default(uuid(7))
+  sourcingId      String               @map("sourcing_id")
+  revisionNumber  Int                  @map("revision_number")
+  unitPrice       Decimal              @map("unit_price") @db.Decimal(15, 2)
+  quantityOffered Decimal              @map("quantity_offered") @db.Decimal(12, 3)
+  discountAmount  Decimal              @default(0) @map("discount_amount") @db.Decimal(15, 2)
+  shippingAmount  Decimal              @default(0) @map("shipping_amount") @db.Decimal(15, 2)
+  gstPercent      Decimal              @map("gst_percent") @db.Decimal(5, 2)
+  currency        String
+  productDetails  String               @map("product_details") @db.Text
+  leadTimeDays    Int?                 @map("lead_time_days")
+  deliveryDate    DateTime?            @map("delivery_date") @db.Timestamptz(6)
+  validUntil      DateTime?            @map("valid_until") @db.Timestamptz(6)
+  vendorNote      String?              @map("vendor_note") @db.Text
+  attachments     Json                 @default("[]")
+  submittedAt     DateTime             @map("submitted_at") @db.Timestamptz(6)
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  sourcing        IravyaVendorSourcing @relation(fields: [sourcingId], references: [id], onDelete: Cascade)
+
+  @@unique([sourcingId, revisionNumber])
+  @@index([sourcingId, submittedAt])
+  @@map("iravya_vendor_quote_revisions")
 }
 
 model IravyaServiceRequestAttachment {
@@ -466,6 +747,8 @@ model IravyaServiceOffer {
   validUntil      DateTime?
   proposalUrl     String?
   publicName      String?              @map("public_name")
+  showToCustomer  Boolean              @default(true) @map("show_to_customer")
+  privateNote     String?              @map("private_note") @db.Text
   receivedAt      DateTime             @default(now())
   request         IravyaServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
@@ -552,6 +835,9 @@ model User {
   priceRevisionsRequested        PriceRevision[]         @relation("PriceRevisionRequestedBy")
   iravyaRequestsCreated          IravyaServiceRequest[]  @relation("IravyaRequestRequester")
   iravyaRequestsApproved         IravyaServiceRequest[]  @relation("IravyaRequestApprover")
+  iravyaVendorInvitations        IravyaVendorSourcing[]
+  iravyaTaxRulesCreated          IravyaProcurementTaxRule[] @relation("IravyaTaxRuleCreatedBy")
+  iravyaTaxRulesApproved         IravyaProcurementTaxRule[] @relation("IravyaTaxRuleApprovedBy")
 
   @@unique([organizationId, email])
   @@index([role])
@@ -559,6 +845,27 @@ model User {
   @@index([organizationId])
   @@index([email])
   @@map("users")
+}
+
+/// Short-lived, email-verified customer signup. Passwords and verification
+/// tokens are stored only as hashes; organization creation consumes it once.
+model CustomerRegistration {
+  id               String    @id @default(uuid(7))
+  email            String    @unique
+  name             String
+  passwordHash     String
+  organizationName String
+  organizationSlug String    @unique
+  companyType      String?
+  tokenHash        String    @unique
+  expiresAt        DateTime
+  verifiedAt       DateTime?
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([expiresAt, consumedAt])
+  @@map("customer_registrations")
 }
 
 model UserSession {
@@ -637,24 +944,29 @@ model Vendor {
   cumulativePoValue Decimal  @default(0) @db.Decimal(15, 2)
   totalPoCount      Int      @default(0)
 
-  status          VendorStatus @default(PENDING)
-  establishedYear Int?
-  employeeCount   Int?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  status                  VendorStatus @default(PENDING)
+  isIravyaProcurementOnly Boolean      @default(false)
+  establishedYear         Int?
+  employeeCount           Int?
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
 
-  members        VendorMember[]
-  documents      VendorDocument[]
-  addresses      VendorAddress[]
-  contacts       VendorContact[]
-  rfqInvitations RfqVendor[]
-  quotations     Quotation[]
-  negotiations   Negotiation[]
-  priceRevisions PriceRevision[]
-  awardedRfqs    Rfq[]            @relation("RfqAwardedToVendor")
-  bidRankings    BidRanking[]
-  purchaseOrders PurchaseOrder[]
-  auditLogs      AuditLog[]       @relation("AuditVendorRef")
+  members                 VendorMember[]
+  documents               VendorDocument[]
+  addresses               VendorAddress[]
+  contacts                VendorContact[]
+  rfqInvitations          RfqVendor[]
+  quotations              Quotation[]
+  negotiations            Negotiation[]
+  priceRevisions          PriceRevision[]
+  awardedRfqs             Rfq[]                      @relation("RfqAwardedToVendor")
+  bidRankings             BidRanking[]
+  purchaseOrders          PurchaseOrder[]
+  iravyaServiceItemOffers  IravyaServiceItemOffer[]
+  iravyaSourcing          IravyaVendorSourcing[]
+  iravyaFulfillmentItems  IravyaServiceRequestItem[]
+  iravyaCatalogCategories IravyaVendorCategory[]
+  auditLogs               AuditLog[]                 @relation("AuditVendorRef")
 
   @@unique([organizationId, vendorCode])
   @@unique([organizationId, primaryEmail])
@@ -664,6 +976,70 @@ model Vendor {
   @@index([organizationId, status])
   @@index([organizationId, verificationStatus])
   @@map("vendors")
+}
+
+/// Platform-owned industry-specific catalog for Iravya Procurement.
+model IravyaIndustryCatalog {
+  id        String   @id @default(uuid(7))
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categories IravyaProcurementCategory[]
+
+  @@index([isActive, sortOrder, name])
+  @@map("iravya_industry_catalogs")
+}
+
+model IravyaProcurementCategory {
+  id        String   @id @default(uuid(7))
+  catalogId String
+  name      String
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  catalog IravyaIndustryCatalog   @relation(fields: [catalogId], references: [id], onDelete: Restrict)
+  items   IravyaProcurementItem[]
+  vendors IravyaVendorCategory[]
+
+  @@unique([catalogId, name])
+  @@index([catalogId, isActive, sortOrder, name], map: "iravya_procurement_categories_catalogId_isActive_sortOrder_name")
+  @@map("iravya_procurement_categories")
+}
+
+model IravyaProcurementItem {
+  id         String   @id @default(uuid(7))
+  categoryId String
+  name       String
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  category IravyaProcurementCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([categoryId, name])
+  @@index([categoryId, isActive, sortOrder, name])
+  @@map("iravya_procurement_items")
+}
+
+/// A vendor's eligible supply category is always tied to its industry catalog.
+model IravyaVendorCategory {
+  id         String   @id @default(uuid(7))
+  vendorId   String
+  categoryId String
+  createdAt  DateTime @default(now())
+
+  vendor   Vendor                    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  category IravyaProcurementCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([vendorId, categoryId])
+  @@index([categoryId, vendorId])
+  @@map("iravya_vendor_categories")
 }
 
 model VendorMember {
@@ -1157,13 +1533,17 @@ model BiddingTimer {
 // ─────────────────────────────────────────────────────────────────────────────
 
 model PurchaseOrder {
-  id             String              @id @default(uuid(7))
-  poCode         String
-  rfqId          String?
-  vendorId       String
-  organizationId String
-  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
-  origin         PurchaseOrderOrigin @default(LIVE)
+  id                 String              @id @default(uuid(7))
+  poCode             String
+  rfqId              String?
+  vendorId           String
+  vendorNameSnapshot String?             @map("vendor_name_snapshot")
+  organizationId     String
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  origin             PurchaseOrderOrigin @default(LIVE)
+  iravyaRequestId    String?
+  iravyaSelectedTier IravyaOfferTier?
+  currency           String              @default("INR")
 
   subtotalAmount   Decimal @db.Decimal(15, 2)
   totalGstAmount   Decimal @db.Decimal(15, 2)
@@ -1216,10 +1596,11 @@ model PurchaseOrder {
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
-  rfq        Rfq?            @relation(fields: [rfqId], references: [id], onDelete: SetNull)
-  vendor     Vendor          @relation(fields: [vendorId], references: [id])
-  parentPo   PurchaseOrder?  @relation("PoAmendments", fields: [parentPoId], references: [id], onDelete: SetNull)
-  amendments PurchaseOrder[] @relation("PoAmendments")
+  rfq           Rfq?                  @relation(fields: [rfqId], references: [id], onDelete: SetNull)
+  iravyaRequest IravyaServiceRequest? @relation(fields: [iravyaRequestId], references: [id], onDelete: SetNull)
+  vendor        Vendor                @relation(fields: [vendorId], references: [id])
+  parentPo      PurchaseOrder?        @relation("PoAmendments", fields: [parentPoId], references: [id], onDelete: SetNull)
+  amendments    PurchaseOrder[]       @relation("PoAmendments")
 
   lineItems          PurchaseOrderLine[]
   documents          PurchaseOrderDocument[]
@@ -1228,6 +1609,7 @@ model PurchaseOrder {
 
   @@unique([organizationId, poCode])
   @@index([rfqId])
+  @@index([iravyaRequestId])
   @@index([vendorId])
   @@index([status])
   @@index([origin])
@@ -1254,6 +1636,10 @@ model PurchaseOrderLine {
   discountPercent Decimal @default(0) @db.Decimal(5, 2)
   lineTotal       Decimal @db.Decimal(15, 2)
   warrantyMonths  Int?
+  gstInclusive      Boolean? @map("gst_inclusive")
+  taxClassification String?  @map("tax_classification")
+  taxRuleCode       String?  @map("tax_rule_code")
+  isTaxExempt       Boolean? @map("is_tax_exempt")
 
   purchaseOrder PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
   rfqLineItem   RfqLineItem?  @relation(fields: [rfqLineItemId], references: [id], onDelete: SetNull)
@@ -1355,6 +1741,7 @@ model Notification {
   isRead         Boolean       @default(false)
   readAt         DateTime?
   createdAt      DateTime      @default(now())
+  dedupeKey      String?       @unique
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1364,6 +1751,54 @@ model Notification {
   @@index([userId, createdAt])
   @@index([userId, isRead, createdAt])
   @@map("notifications")
+}
+
+enum EmailOutboxStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model EmailOutbox {
+  id             String            @id @default(uuid(7))
+  organizationId String?
+  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipient      String
+  template       String
+  payload        Json
+  idempotencyKey String            @unique
+  status         EmailOutboxStatus @default(PENDING)
+  attempts       Int               @default(0)
+  availableAt    DateTime          @default(now())
+  lockedAt       DateTime?
+  claimToken     String?
+  sentAt         DateTime?
+  lastError      String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([status, availableAt, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("email_outbox")
+}
+
+/// Pre-contract Enterprise sales inquiry. This record never grants tenant access.
+model EnterpriseInquiry {
+  id             String                  @id @default(uuid(7))
+  idempotencyKey String                  @unique
+  organization   String
+  contactName    String
+  email          String
+  phone          String?
+  message        String                  @db.Text
+  status         EnterpriseInquiryStatus @default(NEW)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email, createdAt])
+  @@map("enterprise_inquiries")
 }
 
 /// Atomic per-org, per-entity-type, per-year counters for concurrency-safe code generation.
@@ -1450,10 +1885,357 @@ model BudgetTransaction {
   @@map("budget_transactions")
 }
 
-model IravyaProcurementWebhookEvent {
-  idempotencyKey String   @id @map("idempotency_key")
-  createdAt      DateTime @default(now()) @map("created_at")
+// Core BID MI billing. These models remain separate from the Iravya
+// Procurement add-on subscription. No prices or subscriptions are seeded.
+model BillingCustomer {
+  id                 String   @id @default(uuid(7))
+  organizationId     String   @unique
+  razorpayCustomerId String?  @unique
+  contactEmail       String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
-  @@index([createdAt])
-  @@map("iravya_procurement_webhook_events")
+  organization  Organization               @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscriptions OrganizationSubscription[]
+
+  @@unique([id, organizationId])
+  @@map("billing_customers")
+}
+
+/// Immutable price versions. A price is non-chargeable until amountMinor is
+/// populated and isApproved is explicitly approved by the commercial owner.
+model PlanPrice {
+  id             String          @id @default(uuid(7))
+  planId         String
+  version        Int             @default(1)
+  interval       BillingInterval
+  currency       String          @default("INR")
+  amountMinor    Int?
+  isApproved     Boolean         @default(false)
+  razorpayPlanId String?         @unique
+  taxPolicy      Json?
+  effectiveFrom  DateTime?
+  effectiveUntil DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  plan               Plan                            @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscriptions      OrganizationSubscription[]
+  changeRequestsFrom SubscriptionPlanChangeRequest[] @relation("PlanChangeFromPrice")
+  changeRequestsTo   SubscriptionPlanChangeRequest[] @relation("PlanChangeToPrice")
+
+  @@unique([planId, interval, version])
+  @@index([isApproved, effectiveFrom, effectiveUntil])
+  @@map("plan_prices")
+}
+
+model OrganizationSubscription {
+  id                     String                    @id @default(uuid(7))
+  organizationId         String
+  billingCustomerId      String
+  planPriceId            String?
+  trialCatalogEntryId    String?
+  status                 BillingSubscriptionStatus @default(PENDING_AUTHORIZATION)
+  idempotencyKey         String
+  razorpaySubscriptionId String?                   @unique
+  providerStatus         String?
+  providerStatusEventAt DateTime? @db.Timestamptz(6)
+  currentPeriodStart     DateTime?                 @db.Timestamptz(3)
+  currentPeriodEnd       DateTime?                 @db.Timestamptz(3)
+  trialEndsAt            DateTime?                 @db.Timestamptz(3)
+  cancelAtPeriodEnd      Boolean                   @default(false)
+  version                Int                       @default(1)
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
+
+  organization       Organization                    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  billingCustomer    BillingCustomer                 @relation(fields: [billingCustomerId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "organization_subscriptions_customer_org_fkey")
+  planPrice          PlanPrice?                      @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
+  trialCatalogEntry  TrialCatalogEntry?              @relation(fields: [trialCatalogEntryId], references: [id], onDelete: Restrict)
+  history            SubscriptionHistory[]
+  payments           PaymentTransaction[]
+  invoices           BillingInvoice[]
+  planChangeRequests SubscriptionPlanChangeRequest[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@unique([id, organizationId])
+  @@unique([organizationId], where: raw("status IN ('TRIALING', 'PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')"), map: "organization_subscriptions_one_current_per_org")
+  @@index([organizationId, status])
+  @@index([status, currentPeriodEnd])
+  @@map("organization_subscriptions")
+}
+
+/// Versioned, non-chargeable trial policy catalog. Deliberately has no price,
+/// currency, provider plan, or payment fields.
+model TrialCatalogEntry {
+  id                     String   @id @default(uuid(7))
+  code                   String
+  version                Int
+  planId                 String
+  durationDays           Int
+  perOrganizationLimit   Int      @default(1)
+  paymentMethodRequired  Boolean  @default(false)
+  postExpiryBehavior     String   @default("SUSPEND")
+  policyVersion          String
+  trialDecisionRef       String
+  entitlementDecisionRef String
+  catalogDecisionRef     String
+  decouplingDecisionRef  String
+  effectiveFrom          DateTime @db.Timestamptz(3)
+  effectiveUntil         DateTime? @db.Timestamptz(3)
+  enabled                Boolean  @default(false)
+  createdAt              DateTime @default(now())
+
+  plan          Plan                       @relation(fields: [planId], references: [id], onDelete: Restrict)
+  subscriptions OrganizationSubscription[]
+
+  @@unique([code, version])
+  @@index([enabled, effectiveFrom, effectiveUntil])
+  @@map("trial_catalog_entries")
+}
+
+/// Customer requests remain non-chargeable until an approved provider-update workflow is available.
+model SubscriptionPlanChangeRequest {
+  id                String   @id
+  organizationId    String
+  subscriptionId    String
+  fromPlanPriceId   String
+  toPlanPriceId     String
+  requestedByUserId String
+  idempotencyKey    String
+  status            String   @default("REQUESTED")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "subscription_plan_change_requests_subscription_org_fkey")
+  fromPrice    PlanPrice                @relation("PlanChangeFromPrice", fields: [fromPlanPriceId], references: [id], onDelete: Restrict)
+  toPrice      PlanPrice                @relation("PlanChangeToPrice", fields: [toPlanPriceId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey], map: "subscription_plan_change_requests_organizationId_idempotencyKey")
+  @@index([organizationId, status, createdAt], map: "subscription_plan_change_requests_organizationId_status_created")
+  @@map("subscription_plan_change_requests")
+}
+
+model SubscriptionHistory {
+  id             String                     @id @default(uuid(7))
+  subscriptionId String
+  idempotencyKey String
+  fromStatus     BillingSubscriptionStatus?
+  toStatus       BillingSubscriptionStatus
+  source         String
+  reason         String?
+  metadata       Json?
+  occurredAt     DateTime                   @default(now())
+
+  subscription OrganizationSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+
+  @@unique([subscriptionId, idempotencyKey])
+  @@index([subscriptionId, occurredAt])
+  @@map("subscription_history")
+}
+
+model PaymentTransaction {
+  id                String               @id @default(uuid(7))
+  organizationId    String
+  subscriptionId    String
+  idempotencyKey    String
+  razorpayPaymentId String?              @unique
+  amountMinor       Int
+  currency          String               @default("INR")
+  status            BillingPaymentStatus @default(PENDING)
+  providerCreatedAt DateTime? @db.Timestamptz(6)
+  providerPayload   Json?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  invoice      BillingInvoice?
+  invoiceReconciliationJob BillingInvoiceReconciliationJob?
+
+  @@unique([organizationId, idempotencyKey])
+  @@unique([id, organizationId])
+  @@index([organizationId, createdAt])
+  @@index([subscriptionId, status])
+  @@map("payment_transactions")
+}
+
+model BillingInvoice {
+  id              String               @id @default(uuid(7))
+  organizationId  String
+  subscriptionId  String
+  paymentId       String?              @unique
+  invoiceNumber   String?
+  status          BillingInvoiceStatus @default(DRAFT)
+  currency        String               @default("INR")
+  subtotalMinor   Int
+  taxMinor        Int?
+  totalMinor      Int
+  taxBreakdown    Json?
+  billingSnapshot Json
+  issuedAt        DateTime?
+  createdAt       DateTime             @default(now())
+  documentStorageKey String?
+  documentSha256     String?
+  issuanceLeaseToken String?
+  issuanceLeaseExpiresAt DateTime?
+  issuanceAttemptCount Int                  @default(0)
+  issuanceErrorCode    String?
+
+  organization Organization             @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  payment      PaymentTransaction?      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, invoiceNumber])
+  @@index([organizationId, createdAt])
+  @@index([status, issuanceLeaseExpiresAt])
+  @@map("billing_invoices")
+}
+
+model BillingInvoiceReconciliationJob {
+  id             String   @id
+  organizationId String
+  paymentId      String   @unique
+  application    String   @default("BIDMI_CORE")
+  status         String   @default("PENDING")
+  attemptCount   Int      @default(0)
+  leaseToken     String?
+  leaseExpiresAt DateTime?
+  nextAttemptAt  DateTime?
+  lastErrorCode  String?
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Restrict, map: "billing_invoice_reconciliation_jobs_org_fkey")
+  payment      PaymentTransaction @relation(fields: [paymentId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_invoice_reconciliation_jobs_payment_org_fkey")
+
+  @@unique([paymentId, organizationId], map: "billing_invoice_reconciliation_jobs_paymentId_organizationId_ke")
+
+  @@index([status, nextAttemptAt, leaseExpiresAt, createdAt], map: "billing_invoice_reconciliation_jobs_retry_idx")
+  @@map("billing_invoice_reconciliation_jobs")
+}
+
+model BillingInvoiceNumberSeries {
+  id             String   @id
+  approvalRef    String   @unique
+  prefix         String
+  numberFormat   String
+  nextValue      BigInt   @default(1)
+  isApproved     Boolean  @default(false)
+  effectiveFrom  DateTime?
+  effectiveUntil DateTime?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  @@map("billing_invoice_number_series")
+}
+
+model BillingTaxJurisdictionPolicy {
+  id                 String   @id
+  organizationId     String
+  approvalRef        String
+  classification     String
+  placeOfSupplyCode  String
+  treatment          String
+  isApproved         Boolean  @default(false)
+  effectiveFrom      DateTime?
+  effectiveUntil     DateTime?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now()) @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, map: "billing_tax_jurisdiction_policies_org_fkey")
+
+  @@index([organizationId, isApproved, effectiveFrom, effectiveUntil], map: "billing_tax_jurisdiction_policies_org_active_idx")
+  @@map("billing_tax_jurisdiction_policies")
+}
+
+/// Persist only signature-verified provider payloads needed for processing.
+/// Apply a documented retention policy before production webhook activation.
+model WebhookEvent {
+  id                String               @id @default(uuid(7))
+  providerEventId   String               @unique
+  eventType         String
+  rawBodySha256     String
+  payload           Json
+  status            BillingWebhookStatus @default(RECEIVED)
+  attemptCount      Int                  @default(0)
+  lastErrorCode     String?
+  diagnosticsCode   String?
+  leaseToken        String?
+  leaseExpiresAt    DateTime?
+  nextAttemptAt     DateTime?
+  lastAttemptAt     DateTime?
+  providerCreatedAt DateTime?
+  receivedAt        DateTime             @default(now())
+  processedAt       DateTime?
+  updatedAt         DateTime             @updatedAt
+
+  @@index([status, receivedAt])
+  @@index([status, nextAttemptAt, leaseExpiresAt, receivedAt], map: "billing_webhook_events_retry_idx")
+  @@map("billing_webhook_events")
+}
+
+/// Durable ledger for provider writes. Ambiguous writes are reconciled before
+/// any further attempt; operation rows are never automatically reissued.
+model BillingProviderOperation {
+  id                     String                        @id @default(uuid(7))
+  organizationId         String
+  product                BillingProduct                @default(BIDMI_CORE)
+  operationType          BillingProviderOperationType
+  idempotencyKey         String
+  providerMode           BillingProviderMode
+  providerObjectId       String?
+  targetProviderObjectId String?
+  requestFingerprint     String
+  state                  BillingProviderOperationState @default(PENDING)
+  attemptCount           Int                           @default(0)
+  lastAttemptAt          DateTime?
+  nextAttemptAt          DateTime?
+  lastErrorCategory      String?
+  reconciliationStatus   String                        @default("NOT_REQUIRED")
+  reconciliationNote     String?
+  createdAt              DateTime                      @default(now())
+  updatedAt              DateTime                      @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, product, operationType, idempotencyKey], map: "billing_provider_operations_org_product_type_idempotency_key")
+  @@unique([providerMode, providerObjectId], map: "billing_provider_operations_provider_object_key")
+  // Mirrors the SQL-owned partial lookup index added by the Core lifecycle migration.
+  @@index([providerMode, targetProviderObjectId], where: raw("targetProviderObjectId IS NOT NULL"), map: "billing_provider_operations_target_object_idx")
+  @@index([state, nextAttemptAt, updatedAt])
+  @@index([reconciliationStatus, updatedAt])
+  @@map("billing_provider_operations")
+}
+
+model BillingAuditLog {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  actorUserId    String?
+  action         String
+  entityType     String
+  entityId       String
+  details        Json?
+  occurredAt     DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, occurredAt])
+  @@index([entityType, entityId])
+  @@map("billing_audit_logs")
+}
+
+model ReconciliationRun {
+  id            String                      @id @default(uuid(7))
+  status        BillingReconciliationStatus @default(RUNNING)
+  scannedCount  Int                         @default(0)
+  mismatchCount Int                         @default(0)
+  failureCode   String?
+  startedAt     DateTime                    @default(now())
+  completedAt   DateTime?
+
+  @@index([status, startedAt])
+  @@map("reconciliation_runs")
 }

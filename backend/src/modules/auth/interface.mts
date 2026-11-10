@@ -39,6 +39,9 @@ export interface JWTPayload {
   organizationId: string | null;
   planCode: string | null;
   features: PlanFeatures | null;
+  billingEnforced?: boolean;
+  hasBillingAccess?: boolean;
+  organizationStatus?: string | null;
 }
 
 export interface RefreshTokenPayload {

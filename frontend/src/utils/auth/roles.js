@@ -149,7 +149,7 @@ export function filterBuyerNavItems(items = [], user) {
   return items.filter((item) => {
     if (hidden.has(item.key)) return false;
     const featureKey = item.featureKey ?? BUYER_NAV_FEATURE_KEYS[item.key];
-    if (featureKey && !hasPlanFeature(user, featureKey)) return false;
+    if (featureKey && !hasPlanFeature(user, featureKey) && !(item.key === "purchase-orders" && user?.hasIravyaProcurementAccess)) return false;
     return true;
   });
 }

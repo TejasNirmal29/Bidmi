@@ -6,6 +6,7 @@ import { prismaUnscoped } from "@/lib/prisma.mts";
 import {
   resolvePortalOrigin,
   vendorLoginUrl,
+  vendorPortalEntryUrl,
 } from "@/lib/portalUrl.mts";
 
 function hashToken(raw: string): string {
@@ -82,6 +83,7 @@ export async function issueVendorInviteEmail(input: {
   organizationSlug: string;
   vendorTradingName: string;
   vendorCode: string;
+  isIravyaProcurementOnly?: boolean;
   invitedByName?: string;
 }) {
   const tokenVersion =
@@ -103,7 +105,10 @@ export async function issueVendorInviteEmail(input: {
     `&org=${orgSlug}` +
     `&invite=1`;
   const loginUrl = vendorLoginUrl(input.organizationSlug);
-  const portalHomeUrl = `${frontendUrl}/vendor/home`;
+  const portalHomeUrl = vendorPortalEntryUrl(
+    input.isIravyaProcurementOnly,
+    input.organizationSlug,
+  );
 
   await MailService.sendVendorInviteEmail({
     to: input.user.email,

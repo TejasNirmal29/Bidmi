@@ -1,5 +1,5 @@
 import React from "react";
-import { Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import routes from "./routes";
 import NoMatch from "@views/NoMatch";
@@ -7,6 +7,7 @@ import { getHomePathForRole, getLoginPathForRole } from "@utils/auth/roles";
 
 function Navigation() {
   const { accessToken, user } = useSelector((state) => state.auth);
+  const location = useLocation();
 
   return (
     <Routes>
@@ -19,7 +20,9 @@ function Navigation() {
               element={
                 <ProtectedRoute
                   token={accessToken}
+                  location={location}
                   userRole={user?.role}
+                  user={user}
                   requiredRole={Page.role}
                   loginPath={Page.loginPath ?? "/auth/buyer-login"}
                 >
@@ -40,14 +43,28 @@ function Navigation() {
 
 export default Navigation;
 
-const ProtectedRoute = ({ children, token, userRole, requiredRole, loginPath }) => {
+const ProtectedRoute = ({ children, token, userRole, user, requiredRole, loginPath, location }) => {
   if (!token) {
+    if (location?.pathname?.startsWith("/buyer/")) {
+      const returnTo = `${location.pathname}${location.search}`;
+      const query = new URLSearchParams({ returnTo });
+      return <Navigate to={`${loginPath}${loginPath.includes("?") ? "&" : "?"}${query}`} replace />;
+    }
     return <Navigate to={loginPath} replace />;
   }
 
   if (requiredRole && userRole?.toUpperCase?.() !== requiredRole) {
     // Authenticated but wrong portal — send to their own home, not the other login.
     return <Navigate to={getHomePathForRole(userRole) || getLoginPathForRole(userRole)} replace />;
+  }
+
+  if (
+    requiredRole === "BUYER" &&
+    user?.billingEnforced &&
+    !user?.hasBillingAccess &&
+    location?.pathname !== "/buyer/billing"
+  ) {
+    return <Navigate to="/buyer/billing" replace />;
   }
 
   return children;

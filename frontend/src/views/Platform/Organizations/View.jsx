@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Button,
   Card,
+  Checkbox,
   Col,
   Descriptions,
   Flex,
@@ -35,21 +36,13 @@ import {
   useUpdateOrganizationMutation,
   useGetIravyaSubscriptionQuery,
   useConfigureIravyaSubscriptionMutation,
+  useListPlatformProcurementCatalogsQuery,
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
 
 const { Text, Title } = Typography;
 const PRIMARY = "#701a40";
-const IRAVYA_INDUSTRIES = [
-  "Real Estate",
-  "SMBs and LEs",
-  "Government",
-  "Medical",
-  "Banking",
-  "Education",
-  "IT-ITS Companies",
-];
 const IRAVYA_REQUEST_LIMITS = { TRIAL: 5, SILVER: 15, GOLD: 25, PLATINUM: 50 };
 
 const STATUS_COLORS = {
@@ -91,11 +84,13 @@ export default function OrganizationView() {
   const [editOpen, setEditOpen] = useState(false);
   const [iravyaOpen, setIravyaOpen] = useState(false);
   const [iravyaForm] = Form.useForm();
+  const selectedIravyaTier = Form.useWatch("tier", iravyaForm);
 
   const { data, isLoading, isError } = useGetOrganizationQuery(id, {
     skip: !id,
   });
   const { data: plansRes } = useListPlansQuery();
+  const { data: procurementCatalogs = [], isLoading: catalogsLoading } = useListPlatformProcurementCatalogsQuery({ includeArchived: false });
   const { data: iravyaSubscription } = useGetIravyaSubscriptionQuery(id, {
     skip: !id,
   });
@@ -204,6 +199,7 @@ export default function OrganizationView() {
     iravyaForm.setFieldsValue({
       status: iravyaSubscription?.status ?? "SUSPENDED",
       tier,
+      allowVendorNameVisibility: iravyaSubscription?.allowVendorNameVisibility ?? false,
       monthlyRequestLimit:
         iravyaSubscription?.monthlyRequestLimit ?? IRAVYA_REQUEST_LIMITS[tier],
       industryCatalog,
@@ -220,20 +216,7 @@ export default function OrganizationView() {
         catalogIndustries: [industryCatalog],
         defaultIndustry: industryCatalog,
       }).unwrap();
-      if (updated?.riplSync?.failed) {
-        notify("warning", {
-          message: "Plan updated; RIPL sync needs attention",
-          description: `${updated.riplSync.failed} open request(s) could not be updated yet. Automatic retry is queued; you do not need to save the plan again.`,
-        });
-      } else {
-        notify("success", {
-          message: updated?.riplSync?.attempted
-            ? updated?.riplSync?.queued
-              ? "Iravya Procurement plan updated; RIPL sync is queued"
-              : "Iravya Procurement plan updated and synced with RIPL"
-            : "Iravya Procurement subscription updated",
-        });
-      }
+      notify("success", { message: "Iravya Procurement subscription updated" });
       setIravyaOpen(false);
     } catch (err) {
       if (!err?.errorFields)
@@ -377,10 +360,10 @@ export default function OrganizationView() {
             </Card>
 
             <Card
-              title="Iravya Procurement add-on"
+              title="Iravya Procurement legacy access"
               extra={
                 <Button icon={<EditOutlined />} onClick={openIravya}>
-                  Manage add-on
+                  Manage legacy access
                 </Button>
               }
               style={{ borderRadius: 12 }}
@@ -408,11 +391,13 @@ export default function OrganizationView() {
                     {iravyaSubscription.catalogIndustries?.join(", ") ||
                       "None enabled"}
                   </Descriptions.Item>
+                  <Descriptions.Item label="Customer vendor names">
+                    {iravyaSubscription.allowVendorNameVisibility ? "Included" : "Not included"}
+                  </Descriptions.Item>
                 </Descriptions>
               ) : (
                 <Text type="secondary">
-                  Not subscribed. Configure the separately sold add-on to enable
-                  it for this company.
+                  No legacy Procurement access is configured. Plan-based entitlement activation remains disabled.
                 </Text>
               )}
             </Card>
@@ -473,13 +458,13 @@ export default function OrganizationView() {
         onCancel={() => setIravyaOpen(false)}
         onOk={saveIravya}
         confirmLoading={savingIravya}
-        okText="Save add-on"
+        okText="Save legacy access"
         width={560}
       >
         <Form form={iravyaForm} layout="vertical">
           <Form.Item
             name="status"
-            label="Add-on status"
+            label="Legacy access status"
             rules={[{ required: true }]}
           >
             <Select
@@ -492,15 +477,15 @@ export default function OrganizationView() {
           </Form.Item>
           <Form.Item
             name="tier"
-            label="Purchased Iravya tier"
+            label="Assigned legacy tier"
             rules={[{ required: true }]}
           >
             <Select
               onChange={(tier) =>
-                iravyaForm.setFieldValue(
-                  "monthlyRequestLimit",
-                  IRAVYA_REQUEST_LIMITS[tier],
-                )
+                {
+                  iravyaForm.setFieldValue("monthlyRequestLimit", IRAVYA_REQUEST_LIMITS[tier]);
+                  if (tier === "TRIAL") iravyaForm.setFieldValue("allowVendorNameVisibility", false);
+                }
               }
               options={[
                 { value: "TRIAL", label: "Trial · L1" },
@@ -528,13 +513,19 @@ export default function OrganizationView() {
             rules={[{ required: true, message: "Choose one industry catalog" }]}
           >
             <Select
-              options={IRAVYA_INDUSTRIES.map((value) => ({
-                value,
-                label: value,
-              }))}
+              loading={catalogsLoading}
+              options={procurementCatalogs.map(({ name }) => ({ value: name, label: name }))}
               placeholder="Select one industry"
             />
           </Form.Item>
+          <Form.Item name="allowVendorNameVisibility" valuePropName="checked">
+            <Checkbox disabled={selectedIravyaTier === "TRIAL"}>
+              Allow this subscription to show selected vendor names to the customer
+            </Checkbox>
+          </Form.Item>
+          <Text type="secondary" style={{ display: "block", marginTop: -16, marginBottom: 8 }}>
+            Vendor prices and private notes remain hidden. Available on paid subscriptions only; RIPL must also enable visibility for each item and tier.
+          </Text>
         </Form>
       </Modal>
     </AppLayout>

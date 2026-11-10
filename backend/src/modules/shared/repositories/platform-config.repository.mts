@@ -156,6 +156,7 @@ export const platformConfigRepository = {
       name: true,
       slug: true,
       companyName: true,
+      companyType: true,
       companyWebsite: true,
       companyAddress: true,
       companyCity: true,
@@ -164,6 +165,7 @@ export const platformConfigRepository = {
       companyPhone: true,
       companyGstNumber: true,
       companyContactName: true,
+      billingEmail: true,
       companyLogoUrl: true,
       poLetterheadUrl: true,
       poFooterImageUrl: true,
@@ -185,6 +187,7 @@ export const platformConfigRepository = {
           ? row.name ?? row.companyName
           : (row?.companyName ?? row?.name ?? "My Company"),
       companyWebsite: row?.companyWebsite ?? null,
+      companyType: row?.companyType ?? null,
       companyAddress: row?.companyAddress ?? null,
       companyCity: row?.companyCity ?? null,
       companyState: row?.companyState ?? null,
@@ -192,6 +195,7 @@ export const platformConfigRepository = {
       companyPhone: row?.companyPhone ?? null,
       companyGstNumber: row?.companyGstNumber ?? null,
       companyContactName: row?.companyContactName ?? null,
+      billingEmail: row?.billingEmail ?? null,
       companyLogoUrl: row?.companyLogoUrl ?? null,
       poLetterheadUrl: row?.poLetterheadUrl ?? null,
       poFooterImageUrl: row?.poFooterImageUrl ?? null,
@@ -207,6 +211,7 @@ export const platformConfigRepository = {
   ) {
     const sel = {
       companyName: true,
+      companyType: true,
       companyWebsite: true,
       companyAddress: true,
       companyCity: true,
@@ -215,6 +220,7 @@ export const platformConfigRepository = {
       companyPhone: true,
       companyGstNumber: true,
       companyContactName: true,
+      billingEmail: true,
       companyLogoUrl: true,
       poLetterheadUrl: true,
       poFooterImageUrl: true,

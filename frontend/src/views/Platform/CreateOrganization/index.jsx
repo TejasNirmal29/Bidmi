@@ -1,4 +1,4 @@
-import { Form, Input, Button, Card, Row, Col, Typography, Select } from "antd";
+import { Alert, Form, Input, Button, Card, Row, Col, Typography, Select } from "antd";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -29,7 +29,7 @@ export default function CreateOrganization() {
   const notify = useNotifier();
   const [form] = Form.useForm();
 
-  const { data: plansRes, isLoading: plansLoading } = useListPlansQuery();
+  const { data: plansRes, isLoading: plansLoading, isError: plansError } = useListPlansQuery();
   const [createOrganization, { isLoading }] = useCreateOrganizationMutation();
 
   const plans = (
@@ -73,6 +73,7 @@ export default function CreateOrganization() {
         subtitle="Provision a tenant and its org admin account"
         backPath={Constants.Paths.PLATFORM_COMPANIES}
       >
+        {plansError && <Alert type="error" showIcon message="Plans could not be loaded" description="Try again before creating an organization." style={{ marginBottom: 16 }} />}
         <Card style={{ borderRadius: 12 }}>
           <Form
             form={form}
@@ -96,11 +97,12 @@ export default function CreateOrganization() {
                   name="name"
                   label="Organization name"
                   rules={[
-                    { required: true, message: "Name is required" },
-                    { min: 2, max: 120 },
+                    { required: true, whitespace: true, message: "Name is required" },
+                    { min: 2, max: 120, whitespace: true, message: "Enter between 2 and 120 characters" },
                   ]}
                 >
                   <Input
+                    maxLength={120}
                     placeholder="Acme Procurement"
                     onBlur={(e) => {
                       const nextSlug = normalizeSlugInput(e.target.value);
@@ -119,6 +121,7 @@ export default function CreateOrganization() {
                   extra={SLUG_HINT}
                   rules={[
                     { required: true, message: "Slug is required" },
+                    { min: 2, max: 60, message: "Use 2 to 60 lowercase letters, numbers, or hyphen-separated words" },
                     {
                       pattern: SLUG_PATTERN,
                       message: SLUG_HINT,
@@ -127,6 +130,7 @@ export default function CreateOrganization() {
                   getValueFromEvent={(e) => normalizeSlugInput(e.target.value)}
                 >
                   <Input
+                    maxLength={60}
                     placeholder="acme-procurement"
                     spellCheck={false}
                     autoCapitalize="off"
@@ -144,6 +148,7 @@ export default function CreateOrganization() {
                     placeholder="Select plan"
                     options={planOptions}
                     loading={plansLoading}
+                    disabled={plansError || plansLoading || planOptions.length === 0}
                   />
                 </Form.Item>
               </Col>
@@ -164,9 +169,9 @@ export default function CreateOrganization() {
                 <Form.Item
                   name="adminName"
                   label="Admin name"
-                  rules={[{ required: true, message: "Admin name is required" }]}
+                  rules={[{ required: true, whitespace: true, message: "Admin name is required" }, { min: 2, max: 100, message: "Enter between 2 and 100 characters" }]}
                 >
-                  <Input placeholder="Jane Doe" />
+                  <Input maxLength={100} placeholder="Jane Doe" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -178,7 +183,7 @@ export default function CreateOrganization() {
                     { type: "email" },
                   ]}
                 >
-                  <Input placeholder="admin@acme.com" />
+                  <Input maxLength={254} placeholder="admin@acme.com" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>
@@ -202,7 +207,11 @@ export default function CreateOrganization() {
                   label="Admin password"
                   rules={[
                     { required: true, message: "Password is required" },
-                    { min: 8, message: "At least 8 characters" },
+                    { min: 8, max: 72, message: "Use 8 to 72 characters" },
+                    { pattern: /[A-Z]/, message: "Add at least one uppercase letter" },
+                    { pattern: /[a-z]/, message: "Add at least one lowercase letter" },
+                    { pattern: /[0-9]/, message: "Add at least one number" },
+                    { pattern: /[^A-Za-z0-9]/, message: "Add at least one special character" },
                   ]}
                 >
                   <Input.Password placeholder="Minimum 8 characters" />
@@ -215,6 +224,7 @@ export default function CreateOrganization() {
                 type="primary"
                 htmlType="submit"
                 loading={isLoading}
+                disabled={plansError || plansLoading || planOptions.length === 0}
                 style={{ background: PRIMARY, minWidth: 160 }}
               >
                 Create Organization

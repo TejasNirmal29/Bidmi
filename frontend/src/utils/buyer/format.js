@@ -172,6 +172,14 @@ export function buildUpdateRfqPayload(
   return {
     ...payload,
     attachments: documentsToAttachments(documents) ?? [],
+    // PATCH must distinguish an intentional clear from an omitted field.
+    projectReference: form.projectReference?.trim() || null,
+    deliveryLocation: form.deliveryLocation?.trim() || null,
+    description: form.description?.trim() || null,
+    termsAndConditions: form.termsAndConditions || null,
+    expectedDelivery: form.expectedDelivery
+      ? dayjs(form.expectedDelivery).endOf("day").toISOString()
+      : null,
   };
 }
 

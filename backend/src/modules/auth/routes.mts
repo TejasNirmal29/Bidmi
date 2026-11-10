@@ -6,6 +6,8 @@ import {
   authRateLimit,
   forgotPasswordRateLimit,
   strictRateLimit,
+  customerRegistrationRateLimit,
+  customerVerificationRateLimit,
 } from "@/middlewares/rate-limit.middleware.mts";
 import {
   validateBuyerLogin,
@@ -25,11 +27,32 @@ import {
   validateMfaDisable,
   validateMfaRegenerateBackupCodes,
   validateMfaPolicyUpdate,
+  validateStartCustomerRegistration,
+  validateVerifyCustomerRegistration,
+  validateResendCustomerRegistration,
 } from "./validation.mts";
 
 const router = Router();
 
 // ── Public Routes ─────────────────────────────────────────────────────────────
+router.post(
+  "/customer-registration",
+  customerRegistrationRateLimit,
+  validateStartCustomerRegistration,
+  authController.startCustomerRegistration,
+);
+router.post(
+  "/customer-registration/resend",
+  customerRegistrationRateLimit,
+  validateResendCustomerRegistration,
+  authController.resendCustomerRegistration,
+);
+router.post(
+  "/customer-registration/verify",
+  customerVerificationRateLimit,
+  validateVerifyCustomerRegistration,
+  authController.verifyCustomerRegistration,
+);
 router.post(
   "/buyer/login",
   authRateLimit,

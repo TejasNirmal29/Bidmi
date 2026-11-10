@@ -1,4 +1,5 @@
 import nodemailer, { type Transporter } from "nodemailer";
+import { assertMailAddressHeaders } from "./mail-address-guard.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 
 /**
@@ -27,6 +28,18 @@ interface PasswordResetMailOptions {
   expiresInMinutes: number;
   portalLabel?: string;
   loginUrl?: string;
+}
+
+interface RegistrationVerificationMailOptions {
+  to: string;
+  name: string;
+  verificationUrl: string;
+  expiresInHours: number;
+}
+
+interface BillingLifecycleMailOptions {
+  to: string;
+  template: "TRIAL_EXPIRED" | "SUBSCRIPTION_ACTIVATED" | "RENEWAL_SUCCEEDED" | "PAYMENT_FAILED" | "SUBSCRIPTION_CANCELED" | "SUBSCRIPTION_EXPIRED";
 }
 
 interface VendorInviteMailOptions {
@@ -77,7 +90,8 @@ interface PurchaseOrderIssuedMailOptions {
   rfqCode: string;
   rfqTitle: string;
   amountLabel: string;
-  portalUrl: string;
+  portalUrl?: string;
+  origin?: "IRAVYA" | "LIVE" | "LEGACY";
   attachments?: Array<{
     filename: string;
     content: Buffer;
@@ -280,6 +294,7 @@ async function sendMailSafe(
   options: Parameters<Transporter["sendMail"]>[0],
 ): Promise<void> {
   try {
+    assertMailAddressHeaders(options);
     await transporter.sendMail(options);
   } catch (err) {
     rethrowMailError(err);
@@ -310,6 +325,15 @@ class MailService {
     }
   }
 
+  /** Strict check for the opt-in outbox worker. Never includes SMTP response text. */
+  static async verifyConnectionOrThrow(): Promise<void> {
+    try {
+      await MailService.transporter.verify();
+    } catch {
+      throw new Error("SMTP connection verification failed");
+    }
+  }
+
   static async sendPasswordResetEmail(
     opts: PasswordResetMailOptions,
   ): Promise<void> {
@@ -336,6 +360,64 @@ class MailService {
       html,
       text,
     });
+  }
+
+  static async sendRegistrationVerificationEmail(
+    opts: RegistrationVerificationMailOptions,
+  ): Promise<void> {
+    const { html, text } = renderEmail({
+      preheader: "Verify your email to finish setting up your Bidmi organization.",
+      eyebrow: "Bidmi Account Security",
+      title: "Verify your email address",
+      greeting: opts.name,
+      introHtml: "<p style=\"margin:0;\">Use the secure link below to verify your email and complete organization setup. No product access or trial is activated by email verification.</p>",
+      cta: { label: "Verify email", url: opts.verificationUrl },
+      footerNote: `This one-time link expires in <strong>${opts.expiresInHours} hours</strong>. If you did not request a Bidmi account, you can ignore this email.`,
+    });
+    await sendMailSafe(MailService.transporter, {
+      from: mailFromHeader(),
+      to: opts.to,
+      subject: "Verify your Bidmi email address",
+      html,
+      text,
+    });
+  }
+
+  static async sendBillingLifecycleEmail(opts: BillingLifecycleMailOptions): Promise<void> {
+    const content = {
+      TRIAL_EXPIRED: {
+        subject: "Your Bidmi trial has ended", title: "Your trial has ended",
+        body: "The trial period for your Bidmi organization has ended. Review Billing Settings for the current subscription status and available options.",
+      },
+      SUBSCRIPTION_ACTIVATED: {
+        subject: "Your Bidmi subscription is active", title: "Subscription active",
+        body: "Your subscription authorization has been verified. Review Billing Settings for the current plan and billing period.",
+      },
+      RENEWAL_SUCCEEDED: {
+        subject: "Your Bidmi subscription renewal was recorded", title: "Renewal recorded",
+        body: "A verified subscription renewal was recorded. Review Billing Settings for the payment history and current billing period.",
+      },
+      PAYMENT_FAILED: {
+        subject: "Action may be needed for your Bidmi subscription", title: "Payment was not completed",
+        body: "The payment provider reported a failed payment. Review Billing Settings for the current status and contact support if you need assistance.",
+      },
+      SUBSCRIPTION_CANCELED: {
+        subject: "Your Bidmi subscription status changed", title: "Cancellation confirmed",
+        body: "A provider-confirmed cancellation update was recorded. Review Billing Settings for the effective date and current access status.",
+      },
+      SUBSCRIPTION_EXPIRED: {
+        subject: "Your Bidmi subscription has ended", title: "Subscription ended",
+        body: "Your subscription has ended. Review Billing Settings or contact support for available options.",
+      },
+    }[opts.template];
+    const { html, text } = renderEmail({
+      eyebrow: "Bidmi Billing",
+      title: content.title,
+      greeting: "there",
+      introHtml: `<p style="margin:0;color:#444;">${escapeHtml(content.body)}</p>`,
+      footerNote: "Subscription access and payment status are determined by verified billing records. This message does not itself change your subscription.",
+    });
+    await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: content.subject, html, text });
   }
 
   static async sendVendorInviteEmail(
@@ -422,9 +504,10 @@ class MailService {
       greeting: opts.vendorName,
       introHtml: `<p style="margin:0;">A purchase order has been issued to your company. Review the details below${opts.attachments?.length ? " and the attached PDF" : ""}.</p>`,
       details,
-      cta: { label: "View purchase order", url: opts.portalUrl },
-      footerNote:
-        "Open the portal to acknowledge the PO. Contact the buyer if any commercial details look incorrect.",
+      ...(opts.origin === "IRAVYA" ? {} : opts.portalUrl ? { cta: { label: "View purchase order", url: opts.portalUrl } } : {}),
+      footerNote: opts.origin === "IRAVYA"
+        ? "This email includes the issued purchase order. No Vendor portal login or acknowledgement is required. Contact the procurement team if any details look incorrect."
+        : "Open the portal to acknowledge the PO. Contact the buyer if any commercial details look incorrect.",
     });
 
     await sendMailSafe(MailService.transporter, {

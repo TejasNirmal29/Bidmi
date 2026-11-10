@@ -1,10 +1,12 @@
-import { prisma } from "@/lib/prisma.mts";
+import { prisma, prismaUnscoped } from "@/lib/prisma.mts";
 import type { Prisma } from "@prisma/client";
 import { getRequestOrganizationId } from "@/lib/orgAls.mts";
 import { requireOrganizationId } from "@/lib/orgGuard.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { DOCUMENT_FILE_SELECT } from "@/modules/shared/prisma/selects.mts";
 import { VENDOR_SUMMARY_SELECT } from "@/modules/shared/prisma/selects.mts";
+import { enqueueEmail } from "@/modules/notification/email-outbox.mts";
+import { resolvePortalOrigin } from "@/lib/portalUrl.mts";
 import type {
   AddPoDocumentDtoType,
   ListPurchaseOrdersQueryDtoType,
@@ -51,6 +53,10 @@ const PO_DETAIL_SELECT = {
   poCode: true,
   rfqId: true,
   vendorId: true,
+  vendorNameSnapshot: true,
+  iravyaRequestId: true,
+  iravyaSelectedTier: true,
+  currency: true,
   subtotalAmount: true,
   totalGstAmount: true,
   netPayableAmount: true,
@@ -92,6 +98,7 @@ const PO_DETAIL_SELECT = {
       status: true,
     },
   },
+  iravyaRequest: { select: { requestCode: true, title: true } },
   lineItems: {
     select: {
       id: true,
@@ -103,6 +110,10 @@ const PO_DETAIL_SELECT = {
       uom: true,
       unitPrice: true,
       gstPercent: true,
+      gstInclusive: true,
+      taxClassification: true,
+      taxRuleCode: true,
+      isTaxExempt: true,
       discountPercent: true,
       lineTotal: true,
       warrantyMonths: true,
@@ -124,6 +135,10 @@ const PO_LIST_SELECT = {
   poCode: true,
   rfqId: true,
   vendorId: true,
+  vendorNameSnapshot: true,
+  iravyaRequestId: true,
+  iravyaSelectedTier: true,
+  currency: true,
   subtotalAmount: true,
   totalGstAmount: true,
   netPayableAmount: true,
@@ -137,6 +152,7 @@ const PO_LIST_SELECT = {
   createdAt: true,
   vendor: { select: VENDOR_SUMMARY_SELECT },
   rfq: { select: { rfqCode: true, title: true, currency: true } },
+  iravyaRequest: { select: { requestCode: true, title: true } },
 } as const;
 
 export type PurchaseOrderDetail = Prisma.PurchaseOrderGetPayload<{
@@ -147,6 +163,17 @@ export const purchaseOrderRepository = {
   async findById(id: string) {
     return prisma.purchaseOrder.findUnique({
       where: { id },
+      select: PO_DETAIL_SELECT,
+    });
+  },
+
+  async findByIdForVendor(id: string, vendorId: string) {
+    return prismaUnscoped.purchaseOrder.findFirst({
+      where: {
+        id,
+        vendorId,
+        status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
+      },
       select: PO_DETAIL_SELECT,
     });
   },
@@ -176,10 +203,13 @@ export const purchaseOrderRepository = {
     });
   },
 
-  async findAllForBuyer(params: ListPurchaseOrdersQueryDtoType) {
-    const { page, limit, origin, status } = params;
+  async findAllForBuyer(params: ListPurchaseOrdersQueryDtoType & { organizationId: string }) {
+    const { page, limit, origin, status, organizationId } = params;
     const where: Prisma.PurchaseOrderWhereInput = {
-      ...(origin ? { origin } : {}),
+      organizationId,
+      origin: origin === "LIVE"
+        ? { in: ["LIVE", "IRAVYA"] }
+        : origin ?? { in: ["LIVE", "LEGACY", "IRAVYA"] },
       ...(status ? { status } : {}),
     };
 
@@ -201,14 +231,15 @@ export const purchaseOrderRepository = {
     vendorId: string,
     params: ListVendorPurchaseOrdersQueryDtoType,
   ) {
-    const { page, limit } = params;
+    const { page, limit, origin } = params;
     const where: Prisma.PurchaseOrderWhereInput = {
       vendorId,
       status: { in: ["ISSUED", "ACKNOWLEDGED", "DELIVERED"] },
+      ...(origin ? { origin } : {}),
     };
 
     const [data, total] = await Promise.all([
-      prisma.purchaseOrder.findMany({
+      prismaUnscoped.purchaseOrder.findMany({
         where,
         select: {
           ...PO_LIST_SELECT,
@@ -220,7 +251,7 @@ export const purchaseOrderRepository = {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.purchaseOrder.count({ where }),
+      prismaUnscoped.purchaseOrder.count({ where }),
     ]);
 
     return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
@@ -329,48 +360,99 @@ export const purchaseOrderRepository = {
     vendorId: string,
     amount: number,
     parentPoId?: string | null,
+    organizationId?: string,
+    origin?: string | null,
+    iravyaPdf?: { filename: string; content: Buffer; contentType: string },
+    vendorNameSnapshot?: string | null,
   ) {
-    return prisma.$transaction(async (tx) => {
+    if (!organizationId) throw new AppError("Organization context required", 403);
+    if (origin === "IRAVYA" && !iravyaPdf) throw new AppError("A final Iravya PO PDF is required before queuing vendor email", 500);
+    return prismaUnscoped.$transaction(async (tx) => {
       const moved = await tx.purchaseOrder.updateMany({
-        where: { id, status: "APPROVED" },
-        data: { status: "ISSUED", issuedAt: new Date() },
+        where: { id, organizationId, vendorId, status: "APPROVED" },
+        data: {
+          status: "ISSUED",
+          issuedAt: new Date(),
+          ...(origin === "IRAVYA" ? { vendorNameSnapshot: vendorNameSnapshot ?? null } : {}),
+        },
       });
       if (moved.count === 0) return null;
-      await tx.vendor.update({
-        where: { id: vendorId },
+      const vendorUpdated = await tx.vendor.updateMany({
+        where: origin === "IRAVYA"
+          ? {
+              id: vendorId,
+              status: "ACTIVE",
+              isIravyaProcurementOnly: true,
+              organization: { is: { isIravyaVendorTenant: true, deletedAt: null } },
+            }
+          : { id: vendorId, organizationId },
         data: {
           totalPoCount: { increment: 1 },
           cumulativePoValue: { increment: amount },
         },
       });
+      if (vendorUpdated.count !== 1) throw new AppError("Purchase order vendor is no longer available", 409);
       if (parentPoId) {
         await tx.purchaseOrder.updateMany({
           where: {
             id: parentPoId,
+            organizationId,
             status: { in: ["ISSUED", "ACKNOWLEDGED"] },
           },
           data: { status: "SUPERSEDED" },
         });
       }
-      return tx.purchaseOrder.findUnique({
-        where: { id },
+      const issued = await tx.purchaseOrder.findFirst({
+        where: { id, organizationId },
         select: PO_DETAIL_SELECT,
       });
+      if (!issued) throw new AppError("Purchase order disappeared while issuing", 409);
+      if (issued.vendor.primaryEmail) {
+        const issuer = await tx.organization.findUnique({ where: { id: organizationId }, select: { name: true } });
+        await enqueueEmail(tx, {
+          recipient: issued.vendor.primaryEmail,
+          template: "PURCHASE_ORDER_ISSUED",
+          idempotencyKey: `purchase-order-issued:${issued.id}`,
+          organizationId,
+          payload: {
+            poId: issued.id,
+            poCode: issued.poCode,
+            vendorName: issued.vendorNameSnapshot ?? issued.vendor.tradingName ?? "Vendor",
+            ...(issuer?.name ? { organizationName: issuer.name } : {}),
+            rfqCode: issued.rfq?.rfqCode ?? issued.iravyaRequest?.requestCode ?? "",
+            rfqTitle: issued.rfq?.title ?? issued.iravyaRequest?.title ?? "Iravya Procurement",
+            amountLabel: new Intl.NumberFormat("en-IN", { style: "currency", currency: issued.currency ?? issued.rfq?.currency ?? "INR", maximumFractionDigits: 2 }).format(Number(issued.netPayableAmount)),
+            ...(origin === "IRAVYA"
+              ? { origin: "IRAVYA", attachment: { filename: iravyaPdf!.filename, contentType: iravyaPdf!.contentType, contentBase64: iravyaPdf!.content.toString("base64") } }
+              : { origin: origin ?? "LIVE", portalUrl: `${resolvePortalOrigin()}/vendor/purchase-orders/${issued.id}` }),
+          },
+        });
+      }
+      return issued;
     });
   },
 
-  async acknowledgeIfIssued(id: string) {
-    const moved = await prisma.purchaseOrder.updateMany({
-      where: { id, status: "ISSUED" },
+  async acknowledgeIfIssued(id: string, vendorId: string) {
+    const moved = await prismaUnscoped.purchaseOrder.updateMany({
+      where: { id, vendorId, status: "ISSUED" },
       data: { status: "ACKNOWLEDGED", acknowledgedAt: new Date() },
     });
     if (moved.count === 0) return null;
-    return this.findById(id);
+    return this.findByIdForVendor(id, vendorId);
   },
 
   async deliverIfAcknowledged(id: string) {
     const moved = await prisma.purchaseOrder.updateMany({
       where: { id, status: "ACKNOWLEDGED" },
+      data: { status: "DELIVERED", deliveredAt: new Date() },
+    });
+    if (moved.count === 0) return null;
+    return this.findById(id);
+  },
+
+  async deliverIravyaIfIssued(id: string) {
+    const moved = await prisma.purchaseOrder.updateMany({
+      where: { id, origin: "IRAVYA", status: "ISSUED" },
       data: { status: "DELIVERED", deliveredAt: new Date() },
     });
     if (moved.count === 0) return null;

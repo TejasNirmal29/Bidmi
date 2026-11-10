@@ -5,8 +5,13 @@ import {
   requireBuyerOrVendor,
   requireVendor,
   requirePermission,
-  requirePlanFeature,
+  type AuthRequest,
 } from "@/middlewares/authMiddleware.mts";
+import type { Request, Response, NextFunction } from "express";
+import { AppError } from "@/middlewares/error.middleware.mts";
+import { hasFeature } from "@/lib/planLimits.mts";
+import { prismaUnscoped } from "@/lib/prisma.mts";
+import { effectiveSubscriptionStatus } from "@/modules/iravya-procurement/subscriptionSyncPolicy.mts";
 import {
   optionalUploadMiddleware,
   mergeUploadedDocumentUrl,
@@ -32,7 +37,64 @@ import {
 } from "./validation.mts";
 
 const router = Router();
-const requirePoFeature = requirePlanFeature("purchaseOrders");
+const requirePoFeature = async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
+  const user = (req as AuthRequest).user;
+  if (!user) return next(new AppError("Unauthorized", 401));
+  try {
+    const purchaseOrderId = typeof req.params.id === "string" ? req.params.id : undefined;
+    if (user.actorType === "VENDOR" && user.vendorId) {
+      const vendor = await prismaUnscoped.vendor.findFirst({
+        where: { id: user.vendorId, status: "ACTIVE", isIravyaProcurementOnly: true, organization: { deletedAt: null, isIravyaVendorTenant: true } },
+        select: { id: true },
+      });
+      if (vendor) {
+        if (req.path === "/vendor/purchase-orders" && req.method === "GET") {
+          req.query.origin = "IRAVYA";
+          return next();
+        }
+        if (purchaseOrderId) {
+          const purchaseOrder = await prismaUnscoped.purchaseOrder.findFirst({
+            where: { id: purchaseOrderId, vendorId: user.vendorId, origin: "IRAVYA" },
+            select: { id: true },
+          });
+          if (purchaseOrder) return next();
+        }
+        throw new AppError("Purchase order not found", 404);
+      }
+      if (user.organizationId && await hasFeature(user.organizationId, "purchaseOrders")) return next();
+      throw new AppError("Purchase Orders are not included in this plan", 403);
+    }
+
+    if (user.actorType === "BUYER" && user.organizationId) {
+      if (await hasFeature(user.organizationId, "purchaseOrders")) return next();
+      const subscription = await prismaUnscoped.iravyaProcurementSubscription.findUnique({
+        where: { organizationId: user.organizationId },
+        select: { status: true, startsAt: true, endsAt: true },
+      });
+      if (!subscription || effectiveSubscriptionStatus(subscription, new Date()) !== "ACTIVE") {
+        throw new AppError("Purchase Orders are not included in this plan", 403);
+      }
+      if (req.method === "GET" && req.path === "/purchase-orders") {
+        if (req.query.origin !== "IRAVYA") throw new AppError("Use the Iravya Procurement purchase orders view", 403);
+        return next();
+      }
+      if (purchaseOrderId) {
+        const purchaseOrder = await prismaUnscoped.purchaseOrder.findFirst({
+          where: { id: purchaseOrderId, organizationId: user.organizationId, origin: "IRAVYA" },
+          select: { id: true },
+        });
+        if (purchaseOrder) return next();
+      }
+      throw new AppError("Purchase Orders are not included in this plan", 403);
+    }
+
+    if (user.organizationId && await hasFeature(user.organizationId, "purchaseOrders")) return next();
+
+    throw new AppError("Purchase Orders are not included in this plan", 403);
+  } catch (error) {
+    next(error);
+  }
+};
 
 router.post(
   "/rfqs/:rfqId/purchase-orders",

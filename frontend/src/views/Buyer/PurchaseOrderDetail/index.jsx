@@ -174,9 +174,13 @@ export default function BuyerPurchaseOrderDetail() {
   const [deleteDocument] = useDeletePurchaseOrderDocumentMutation();
   const { upload, uploading } = useUpload("po");
 
+  const showProcurementGstRate = po?.origin !== "IRAVYA" || (po?.lineItems ?? []).some((line) => Number(line.gstPercent ?? 0) > 0
+    || line.taxClassification || line.taxRuleCode || line.isTaxExempt != null);
+  const showProcurementGstTreatment = po?.origin === "IRAVYA" && !showProcurementGstRate
+    && (po?.lineItems ?? []).some((line) => line.gstInclusive != null);
   const workflow = po?.workflow ?? {};
   const canEdit = Boolean(workflow.canEdit);
-  const currency = po?.rfq?.currency ?? "INR";
+  const currency = po?.rfq?.currency ?? po?.currency ?? "INR";
   const watchedLines = Form.useWatch("lineItems", form) ?? po?.lineItems ?? [];
   const watchedForm = Form.useWatch([], form);
 
@@ -239,7 +243,7 @@ export default function BuyerPurchaseOrderDetail() {
       quantity: Number(line.quantity),
       uom: line.uom,
       unitPrice: Number(line.unitPrice),
-      gstPercent: Number(line.gstPercent ?? 0),
+      gstPercent: po?.origin === "IRAVYA" && !showProcurementGstRate ? 0 : Number(line.gstPercent ?? 0),
       discountPercent: Number(line.discountPercent ?? 0),
       warrantyMonths: line.warrantyMonths,
     }));
@@ -409,7 +413,9 @@ export default function BuyerPurchaseOrderDetail() {
         message: "Purchase order sent",
         description: result?.emailSent
           ? "The vendor was notified in the portal and by email."
-          : "The vendor can see this PO in the portal. Email could not be sent.",
+          : result?.emailQueued
+            ? "The vendor can see this PO in the portal. Email notification is queued for delivery."
+            : "The vendor can see this PO in the portal. No email notification was queued.",
       });
       refetch();
     } catch (err) {
@@ -653,7 +659,8 @@ export default function BuyerPurchaseOrderDetail() {
       dataIndex: "unitPrice",
       render: (value) => formatCurrency(value, currency),
     },
-    { title: "GST %", dataIndex: "gstPercent" },
+    ...(showProcurementGstRate ? [{ title: "GST %", dataIndex: "gstPercent" }] : []),
+      ...(showProcurementGstTreatment ? [{ title: "GST treatment", render: (_, row) => row.gstInclusive ? "GST Inclusive" : "GST Exclusive · extra where applicable" }] : []),
     {
       title: "Line total",
       dataIndex: "lineTotal",
@@ -791,7 +798,7 @@ export default function BuyerPurchaseOrderDetail() {
           Cancel PO
         </Button>
       ) : null}
-      {canManageLifecycle && po.status === "ACKNOWLEDGED" ? (
+      {canManageLifecycle && (po.status === "ACKNOWLEDGED" || (po.origin === "IRAVYA" && po.status === "ISSUED")) ? (
         <Button
           color="green"
           variant="solid"
@@ -811,7 +818,7 @@ export default function BuyerPurchaseOrderDetail() {
         subtitle={
           po.origin === "LEGACY"
             ? "Filed historical purchase order"
-            : (po.rfq?.title ?? "Purchase order")
+            : (po.rfq?.title ?? (po.iravyaRequest?.title ? `${po.iravyaRequest.title} · ${po.iravyaRequest.requestCode}` : "Purchase order"))
         }
         backPath={BUYER_ROUTES.purchaseOrders}
         extra={extra}
@@ -876,7 +883,7 @@ export default function BuyerPurchaseOrderDetail() {
               style={{ marginTop: 16 }}
             >
               <Descriptions.Item label="Vendor">
-                {po.vendor?.tradingName ?? "—"}
+                {po.vendorNameSnapshot ?? po.vendor?.tradingName ?? "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Vendor GSTIN">
                 {po.vendor?.gstNumber ? (
@@ -893,7 +900,7 @@ export default function BuyerPurchaseOrderDetail() {
                 )}
               </Descriptions.Item>
               <Descriptions.Item label="Type">
-                {po.origin === "LEGACY" ? "Old PO" : "Live PO"}
+                {po.origin === "LEGACY" ? "Old PO" : po.origin === "IRAVYA" ? "Iravya Procurement PO" : "Live PO"}
                 {po.revisionNumber > 1 ? ` · Rev ${po.revisionNumber}` : ""}
               </Descriptions.Item>
               <Descriptions.Item label="RFQ">
@@ -1177,7 +1184,10 @@ export default function BuyerPurchaseOrderDetail() {
                         style={{ width: "100%" }}
                       >
                         {fields.map((field) => {
-                          const row = watchedLines[field.name] ?? {};
+                          const row = {
+                            ...(po.lineItems?.[field.name] ?? {}),
+                            ...(watchedLines[field.name] ?? {}),
+                          };
                           return (
                             <Row gutter={8} key={field.key} align="middle">
                               <Col xs={24} md={7}>
@@ -1231,6 +1241,11 @@ export default function BuyerPurchaseOrderDetail() {
                                   />
                                 </Form.Item>
                               </Col>
+                              {showProcurementGstTreatment && <Col xs={12} md={3}>
+                                <Form.Item label="GST treatment">
+                                  <Text>{row.gstInclusive ? "Included in price" : "Extra where applicable"}</Text>
+                                </Form.Item>
+                              </Col>}
                               <Col xs={12} md={2}>
                                 <Form.Item
                                   {...field}

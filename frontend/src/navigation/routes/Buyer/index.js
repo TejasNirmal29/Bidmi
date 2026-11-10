@@ -9,6 +9,7 @@ import buyerHelpRoutes from "./help";
 import buyerSettingsRoutes from "./settings";
 import buyerAuditRoutes from "./audit";
 import iravyaProcurementRoutes from "./iravyaProcurement";
+import buyerBillingRoutes from "./billing";
 
 const buyerRoutes = [
   ...buyerHomeRoutes,
@@ -22,6 +23,7 @@ const buyerRoutes = [
   ...buyerSettingsRoutes,
   ...buyerAuditRoutes,
   ...iravyaProcurementRoutes,
+  ...buyerBillingRoutes,
 ];
 
 export default buyerRoutes;

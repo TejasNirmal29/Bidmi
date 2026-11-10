@@ -1,0 +1,24 @@
+[Unit]
+Description=BID MI encrypted database and uploads backup
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/bidmi/bidmi-backup.env
+Environment=DB_HOST=127.0.0.1
+Environment=DB_PORT=5432
+Environment=BACKUP_DIR=/mnt/racca-data/bidmi/backups
+Environment=UPLOADS_DIR=/mnt/racca-data/bidmi/uploads
+Environment=BACKUP_PROTECT_MODE=immutable
+ExecStart=/bin/sh /opt/bidmi/current/infra/scripts/run-backup.sh
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/mnt/racca-data/bidmi/uploads
+ReadWritePaths=/mnt/racca-data/bidmi/backups

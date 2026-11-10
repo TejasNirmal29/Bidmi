@@ -1,0 +1,8 @@
+# The frontend Dockerfile uses the repository root as build context and only
+# needs frontend/ and shared/. Never send local uploads, backend env files or
+# unrelated project data into the frontend build context.
+**
+!frontend
+!frontend/**
+!shared
+!shared/**

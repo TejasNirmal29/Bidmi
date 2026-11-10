@@ -1,7 +1,8 @@
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import type { Plan, Organization } from "@prisma/client.ts";
-import { planToFeatures } from "@/lib/orgContext.mts";
+import { planToFeatures } from "@/lib/plan-features.mts";
+import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
 import { mergeActiveOrgWhere } from "@/lib/orgGuard.mts";
 import type { PlanFeatures } from "@/modules/auth/interface.mts";
 
@@ -51,6 +52,17 @@ export async function loadOrgWithPlan(
   if (!org) throw new AppError("Organization not found", 404);
   if (org.status === "SUSPENDED") {
     throw new AppError("Organization is suspended", 403);
+  }
+  if (org.billingEnforced) {
+    const billing = await resolveOrgPlanContext(organizationId);
+    if (!billing.hasBillingAccess || !billing.planCode) {
+      throw new AppError("An active subscription or approved trial is required to access this feature.", 402);
+    }
+    if (billing.planCode !== org.plan.code) {
+      const effectivePlan = await prisma.plan.findUnique({ where: { code: billing.planCode } });
+      if (!effectivePlan) throw new AppError("The effective subscription plan is unavailable.", 403);
+      return { ...org, plan: effectivePlan };
+    }
   }
   return org;
 }

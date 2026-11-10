@@ -5,6 +5,7 @@ import { isAllowedFileUrl } from "@/utils/fileUrl.mts";
 export const VendorSearchQueryDto = z.object({
   search: z.string().trim().optional(),
   category: z.string().trim().optional(),
+  page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 export type VendorSearchQueryDtoType = z.infer<typeof VendorSearchQueryDto>;
@@ -35,6 +36,7 @@ const brandingUrl = z
   });
 
 const optStr = z.string().max(200).trim().nullable().optional();
+const optionalEmail = z.string().email().max(200).trim().nullable().optional();
 
 export const UpdatePoBrandingDto = z.object({
   companyLogoUrl: brandingUrl,
@@ -44,6 +46,7 @@ export const UpdatePoBrandingDto = z.object({
   poApprovalThreshold: z.coerce.number().nonnegative().optional(),
   poDefaultTerms: z.string().max(12000).trim().nullable().optional(),
   companyName: optStr,
+  companyType: optStr,
   companyWebsite: z
     .string()
     .max(500)
@@ -65,5 +68,6 @@ export const UpdatePoBrandingDto = z.object({
   companyPhone: optStr,
   companyGstNumber: optStr,
   companyContactName: optStr,
+  billingEmail: optionalEmail,
 });
 export type UpdatePoBrandingDtoType = z.infer<typeof UpdatePoBrandingDto>;

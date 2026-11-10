@@ -44,6 +44,23 @@ export const strictRateLimit = rateLimit({
   handler: rateLimitHandler,
 });
 
+/** Public signup endpoints have independent bounded quotas; never skip by environment. */
+export const customerRegistrationRateLimit = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler,
+});
+
+export const customerVerificationRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler,
+});
+
 export const globalRateLimiter = rateLimit({
   windowMs: GLOBAL_WINDOW_MS,
   max: GLOBAL_MAX,

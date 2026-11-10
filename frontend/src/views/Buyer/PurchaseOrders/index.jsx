@@ -33,7 +33,7 @@ export default function BuyerPurchaseOrders() {
   const [limit, setLimit] = useState(10);
   const [status, setStatus] = useState();
   const [downloadingId, setDownloadingId] = useState(null);
-  const origin = tab === "old" ? "LEGACY" : "LIVE";
+  const origin = tab === "old" ? "LEGACY" : tab === "iravya" ? "IRAVYA" : "LIVE";
   const { data, isLoading, isFetching } = useListBuyerPurchaseOrdersQuery(
     { origin, page, limit, status },
     { skip: skipQuery },
@@ -63,22 +63,22 @@ export default function BuyerPurchaseOrders() {
   const columns = useMemo(
     () => [
       { title: "PO", dataIndex: "poCode", key: "poCode" },
-      tab === "live"
+      tab !== "old"
         ? {
-            title: "RFQ",
+            title: "RFQ / Request",
             key: "rfq",
-            render: (_, record) => record.rfq?.rfqCode ?? "—",
+            render: (_, record) => record.rfq?.rfqCode ?? record.iravyaRequest?.requestCode ?? "—",
           }
         : {
             title: "Vendor",
             key: "vendor",
-            render: (_, record) => record.vendor?.tradingName ?? "—",
+            render: (_, record) => record.vendorNameSnapshot ?? record.vendor?.tradingName ?? "—",
           },
-      tab === "live"
+      tab !== "old"
         ? {
             title: "Vendor",
             key: "vendor",
-            render: (_, record) => record.vendor?.tradingName ?? "—",
+            render: (_, record) => record.vendorNameSnapshot ?? record.vendor?.tradingName ?? "—",
           }
         : null,
       {
@@ -86,7 +86,7 @@ export default function BuyerPurchaseOrders() {
         dataIndex: "netPayableAmount",
         key: "amount",
         render: (value, record) =>
-          formatCurrency(value, record.rfq?.currency ?? "INR"),
+          formatCurrency(value, record.rfq?.currency ?? record.currency ?? "INR"),
       },
       {
         title: "Issued",
@@ -197,7 +197,7 @@ export default function BuyerPurchaseOrders() {
     <AppLayout>
       <PageShell
         title="Purchase orders"
-        subtitle="Live POs from awarded bids, and old POs filed from your records"
+        subtitle="Purchase orders for awarded bids, Iravya Procurement and filed records"
         backPath={BUYER_ROUTES.home}
         extra={
           <Space wrap>
@@ -233,6 +233,7 @@ export default function BuyerPurchaseOrders() {
           }}
           items={[
             { key: "live", label: "Live POs", children: renderTable() },
+            { key: "iravya", label: "Iravya Procurement POs", children: renderTable() },
             { key: "old", label: "Old POs", children: renderTable() },
           ]}
         />

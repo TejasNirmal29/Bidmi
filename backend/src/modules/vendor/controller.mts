@@ -39,6 +39,34 @@ export const vendorDashboardController = {
 };
 
 export const vendorDirectoryController = {
+  listPlatformIravyaVendors: asyncHandler(async (req, res) => {
+    const { iravyaProcurementService } = await import("@/modules/iravya-procurement/service.mts");
+    const data = await iravyaProcurementService.listPlatformSourcingVendors((req.parsedQuery ?? req.query) as never);
+    HttpResponse.ok(res, data, "Iravya Vendors fetched successfully");
+  }),
+  getPlatformIravyaVendor: asyncHandler(async (req, res) => {
+    const { iravyaProcurementService } = await import("@/modules/iravya-procurement/service.mts");
+    HttpResponse.ok(res, await iravyaProcurementService.getPlatformSourcingVendor(req.params.vendorId as string), "Iravya Vendor fetched successfully");
+  }),
+  createPlatformIravyaVendor: asyncHandler(async (req, res) => {
+    const { vendor, catalogCategoryIds } = req.body;
+    const data = await vendorService.createForPlatform(vendor, catalogCategoryIds, actor(req), req.ip);
+    HttpResponse.created(res, data, "Iravya Vendor created successfully");
+  }),
+  updatePlatformIravyaVendor: asyncHandler(async (req, res) => {
+    const { vendor, catalogCategoryIds } = req.body;
+    await vendorService.updateForPlatform(req.params.vendorId as string, vendor, catalogCategoryIds, actor(req), req.ip);
+    const { iravyaProcurementService } = await import("@/modules/iravya-procurement/service.mts");
+    HttpResponse.ok(res, await iravyaProcurementService.getPlatformSourcingVendor(req.params.vendorId as string), "Iravya Vendor updated successfully");
+  }),
+  setPlatformIravyaVendorStatus: asyncHandler(async (req, res) => {
+    const data = await vendorService.setPlatformIravyaVendorStatus(req.params.vendorId as string, req.body.status, actor(req), req.ip);
+    HttpResponse.ok(res, data, `Iravya Vendor ${req.body.status === "ACTIVE" ? "activated" : "deactivated"} successfully`);
+  }),
+  createPlatformProcurementVendor: asyncHandler(async (req, res) => {
+    const data = await vendorService.createForPlatformProcurementItem(req.body, req.params.id as string, req.params.itemId as string, actor(req), req.ip);
+    HttpResponse.created(res, data, "Vendor master record created");
+  }),
   list: asyncHandler(async (req, res) => {
     const data = await vendorService.list(
       (req.parsedQuery ?? req.query) as never,

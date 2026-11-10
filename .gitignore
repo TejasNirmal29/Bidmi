@@ -1,0 +1,14 @@
+# Local disposable PostgreSQL, logs, and synthetic authentication credentials
+.phase14-local/
+/.phase*-pg-*/
+/.phase*-pg.*.log
+/data/uploads/
+/.trace-inspect-temp/
+/backend/.phase*.log
+/frontend/debug.log
+/frontend/test-results*/
+/frontend/test-results*.log
+/frontend/playwright-report/
+/backend/prisma/generated/prisma/
+/infra/scripts/.render-env-smoke.*
+/docs/billing/PHASE13_MIGRATION_REHEARSAL_EVIDENCE_*.json

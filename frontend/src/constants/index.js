@@ -16,6 +16,7 @@ class Constants {
   static Paths = {
     PLATFORM_HOME: "/platform/home",
     PLATFORM_DASHBOARD: "/platform/dashboard",
+    PLATFORM_BILLING: "/platform/billing",
     PLATFORM_PLANS: "/platform/plans",
     PLATFORM_COMPANIES: "/platform/companies",
     PLATFORM_ORG_NEW: "/platform/companies/new",
@@ -23,6 +24,8 @@ class Constants {
     PLATFORM_ADMINS: "/platform/admins",
     PLATFORM_AUDIT: "/platform/audit-trail",
     PLATFORM_SETTINGS: "/platform/settings",
+    PLATFORM_IRAVYA_PROCUREMENT: "/platform/iravya-procurement",
+    PLATFORM_PROCUREMENT_CATALOGS: "/platform/procurement-catalogs",
   };
   static LOGO_MAIN = "/logo.png";
 }

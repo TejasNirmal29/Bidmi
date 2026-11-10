@@ -1,5 +1,6 @@
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { isBiddingTimerExpired } from "@/modules/shared/lib/bidding-timer.mts";
+import { vendorCanAccessRfq } from "@/modules/shared/lib/rfq-visibility.mts";
 import type { SubmitQuotationDtoType } from "./dto.mts";
 
 type RfqForQuotationGuard = {
@@ -20,6 +21,35 @@ export const PRICE_REVISION_RFQ_STATUSES = ["OPEN"] as const;
 
 export function isPriceRevisionRfqStatus(status: string): boolean {
   return (PRICE_REVISION_RFQ_STATUSES as readonly string[]).includes(status);
+}
+
+export function assertVendorMayAccessQuotationRfq(
+  rfq: {
+    id?: string;
+    organizationId: string | null;
+    status: string;
+    rfqType?: string | null;
+    vendorSelectionMode?: string | null;
+    invitedVendors?: Array<{ vendorId: string }>;
+  },
+  vendorId: string,
+  vendorOrganizationId?: string | null,
+): void {
+  if (!vendorCanAccessRfq(rfq, vendorId, vendorOrganizationId)) {
+    throw new AppError("Forbidden: you are not invited to this RFQ", 403);
+  }
+}
+
+export function assertPriceRevisionMustBeFinal(
+  submissionAccess: "open" | "price_revision",
+  asDraft: boolean,
+): void {
+  if (submissionAccess === "price_revision" && asDraft) {
+    throw new AppError(
+      "Submit revised pricing in one step; draft saves are unavailable while responding to a buyer price revision",
+      400,
+    );
+  }
 }
 
 export function assertRfqAcceptingQuotations(rfq: RfqForQuotationGuard): void {

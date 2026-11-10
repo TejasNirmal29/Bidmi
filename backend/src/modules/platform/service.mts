@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import PasswordService from "@/lib/brcypt.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
@@ -21,9 +22,96 @@ import type {
   ListOrganizationsQueryDtoType,
   SoftDeleteOrganizationDtoType,
 } from "./dto.mts";
-import { activeOrganizationWhere, mergeActiveOrgWhere } from "@/lib/orgGuard.mts";
+import { mergeActiveOrgWhere } from "@/lib/orgGuard.mts";
 
 const BYTES_PER_MB = 1024n * 1024n;
+
+const PROCUREMENT_PLAN_DEFAULTS: Record<string, {
+  tier: "SILVER" | "GOLD" | "DIAMOND";
+  monthlyRequestLimit: number;
+  offerTiers: string[];
+}> = {
+  BASIC: { tier: "SILVER", monthlyRequestLimit: 15, offerTiers: ["L1"] },
+  BUSINESS: { tier: "GOLD", monthlyRequestLimit: 25, offerTiers: ["L1", "L2"] },
+  ENTERPRISE: { tier: "DIAMOND", monthlyRequestLimit: 50, offerTiers: ["L1", "L2", "L3"] },
+};
+
+async function listPlansWithBillingAndProcurement() {
+  const plans = await prisma.plan.findMany({
+    where: { isInternal: false },
+    orderBy: [{ sortOrder: "asc" }, { isActive: "desc" }, { code: "asc" }],
+  });
+  if (!plans.length) return plans;
+  const ids = plans.map((plan) => plan.id);
+    const [entitlements, prices] = await Promise.all([
+    prisma.$queryRaw<Array<{ planId: string; enabled: boolean; tier: string; monthlyRequestLimit: number | null; catalogIndustries: string[]; allowVendorNameVisibility: boolean; offerTiers: string[] }>>`
+      SELECT "planId", enabled, tier::text AS tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "offerTiers"
+      FROM plan_procurement_entitlements WHERE "planId" = ANY(${ids}::text[])
+    `,
+    prisma.planPrice.findMany({
+      where: { planId: { in: ids } },
+      select: { id: true, planId: true, version: true, interval: true, currency: true, amountMinor: true, isApproved: true, razorpayPlanId: true, effectiveFrom: true, effectiveUntil: true },
+      orderBy: [{ planId: "asc" }, { interval: "asc" }, { version: "desc" }],
+    }),
+  ]);
+  const entitlementByPlan = new Map(entitlements.map((item) => [item.planId, item]));
+  const pricesByPlan = new Map<string, typeof prices>();
+  for (const price of prices) pricesByPlan.set(price.planId, [...(pricesByPlan.get(price.planId) ?? []), price]);
+  return plans.map((plan) => ({
+    ...plan,
+    procurement: entitlementByPlan.get(plan.id) ?? {
+      enabled: false,
+      tier: PROCUREMENT_PLAN_DEFAULTS[plan.code]?.tier ?? "TRIAL",
+      monthlyRequestLimit: null,
+      catalogIndustries: [],
+      allowVendorNameVisibility: false,
+      offerTiers: [],
+    },
+    procurementOfferTiers: entitlementByPlan.get(plan.id)?.offerTiers ?? PROCUREMENT_PLAN_DEFAULTS[plan.code]?.offerTiers ?? [],
+    prices: pricesByPlan.get(plan.id) ?? [],
+  }));
+}
+
+async function savePlanProcurementSettings(
+  tx: Prisma.TransactionClient,
+  planId: string,
+  code: string,
+  settings: CreatePlanDtoType["procurement"] | UpdatePlanDtoType["procurement"],
+) {
+  const defaults = PROCUREMENT_PLAN_DEFAULTS[code];
+  if (settings?.catalogIndustries?.length) {
+    const activeCatalogs = await tx.iravyaIndustryCatalog.findMany({
+      where: { name: { in: settings.catalogIndustries }, isActive: true },
+      select: { name: true },
+    });
+    if (activeCatalogs.length !== settings.catalogIndustries.length) {
+      throw new AppError("Procurement plan settings include an unknown or inactive industry catalog", 400);
+    }
+  }
+  if (settings?.enabled === false && settings.allowVendorNameVisibility) {
+    throw new AppError("Vendor-name visibility requires Iravya Procurement to be included in the plan", 400);
+  }
+  const existing = await tx.$queryRaw<Array<{ enabled: boolean; tier: string; monthlyRequestLimit: number | null; catalogIndustries: string[]; allowVendorNameVisibility: boolean; offerTiers: string[] }>>`
+    SELECT enabled, tier::text AS tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "offerTiers"
+    FROM plan_procurement_entitlements WHERE "planId"=${planId} FOR UPDATE
+  `;
+  const values = {
+    enabled: settings?.enabled ?? existing[0]?.enabled ?? Boolean(defaults),
+    tier: settings?.tier ?? existing[0]?.tier ?? defaults?.tier ?? "TRIAL",
+    monthlyRequestLimit: settings?.monthlyRequestLimit !== undefined ? settings.monthlyRequestLimit : existing[0]?.monthlyRequestLimit ?? defaults?.monthlyRequestLimit ?? null,
+    catalogIndustries: settings?.catalogIndustries ?? existing[0]?.catalogIndustries ?? [],
+    allowVendorNameVisibility: settings?.allowVendorNameVisibility ?? existing[0]?.allowVendorNameVisibility ?? false,
+    offerTiers: settings?.offerTiers ?? existing[0]?.offerTiers ?? defaults?.offerTiers ?? [],
+  };
+  await tx.$executeRaw`
+    INSERT INTO plan_procurement_entitlements (id, "planId", enabled, tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "offerTiers", "createdAt", "updatedAt")
+    VALUES (${randomUUID()}, ${planId}, ${values.enabled}, ${values.tier}::"IravyaProcurementTier", ${values.monthlyRequestLimit}, ${values.catalogIndustries}::text[], ${values.allowVendorNameVisibility}, ${values.offerTiers}::text[], now(), now())
+    ON CONFLICT ("planId") DO UPDATE SET enabled=EXCLUDED.enabled, tier=EXCLUDED.tier,
+      "monthlyRequestLimit"=EXCLUDED."monthlyRequestLimit", "catalogIndustries"=EXCLUDED."catalogIndustries",
+      "allowVendorNameVisibility"=EXCLUDED."allowVendorNameVisibility", "offerTiers"=EXCLUDED."offerTiers", "updatedAt"=now()
+  `;
+  return values;
+}
 
 const OPERATOR_SELECT = {
   id: true,
@@ -100,9 +188,7 @@ function mapPlatformAuditRow(row: PlatformAuditRow) {
 
 class PlatformService {
   async listPlans() {
-    return prisma.plan.findMany({
-      orderBy: [{ sortOrder: "asc" }, { isActive: "desc" }, { code: "asc" }],
-    });
+    return listPlansWithBillingAndProcurement();
   }
 
   async createPlan(dto: CreatePlanDtoType, actor: JWTPayload, ip?: string) {
@@ -110,10 +196,14 @@ class PlatformService {
     const exists = await prisma.plan.findUnique({ where: { code } });
     if (exists) throw new AppError("Plan code already exists", 409);
 
-    const plan = await prisma.plan.create({
-      data: {
+    const plan = await prisma.$transaction(async (tx) => {
+      if (dto.isDefault && dto.publicationStatus !== "PUBLIC") {
+        throw new AppError("A default plan must be published", 400);
+      }
+      const created = await tx.plan.create({
+        data: {
         code,
-        name: dto.name,
+        name: dto.name.trim(),
         description: dto.description ?? null,
         supportTier: dto.supportTier ?? null,
         sortOrder: dto.sortOrder ?? 0,
@@ -135,8 +225,15 @@ class PlatformService {
         featureRbac: dto.featureRbac ?? true,
         featureMfa: dto.featureMfa ?? true,
         featureWhiteLabel: dto.featureWhiteLabel ?? false,
-        isActive: dto.isActive ?? true,
+        publicationStatus: dto.publicationStatus,
+        isDefault: dto.isDefault,
+        trialDurationDays: dto.trialDurationDays ?? null,
+        salesAssisted: dto.salesAssisted,
+        isActive: dto.publicationStatus === "PUBLIC",
       },
+      });
+      const procurement = await savePlanProcurementSettings(tx, created.id, code, dto.procurement);
+      return { ...created, procurement, procurementOfferTiers: procurement.offerTiers, prices: [] };
     });
 
     void AuditService.log({
@@ -159,14 +256,24 @@ class PlatformService {
     actor: JWTPayload,
     ip?: string,
   ) {
+    const normalizedCode = code.toUpperCase();
     const existing = await prisma.plan.findUnique({
-      where: { code: code.toUpperCase() },
+      where: { code: normalizedCode },
     });
     if (!existing) throw new AppError("Plan not found", 404);
+    if (existing.isInternal) throw new AppError("Internal system plans cannot be changed", 403);
 
-    const plan = await prisma.plan.update({
-      where: { code: existing.code },
-      data: dto,
+    const { procurement: procurementSettings, ...planChanges } = dto;
+    const plan = await prisma.$transaction(async (tx) => {
+      const publicationStatus = planChanges.publicationStatus ?? existing.publicationStatus;
+      const isDefault = planChanges.isDefault ?? existing.isDefault;
+      if (isDefault && publicationStatus !== "PUBLIC") throw new AppError("A default plan must be published", 400);
+      const updated = await tx.plan.update({
+        where: { code: existing.code },
+        data: { ...planChanges, publicationStatus, isDefault, isActive: publicationStatus === "PUBLIC" },
+      });
+      const procurement = await savePlanProcurementSettings(tx, updated.id, normalizedCode, procurementSettings);
+      return { ...updated, procurement, procurementOfferTiers: procurement.offerTiers };
     });
 
     void AuditService.log({
@@ -184,28 +291,28 @@ class PlatformService {
   }
 
   async getDashboard() {
-    const liveWhere = activeOrganizationWhere;
+    const customerOrganizations = mergeActiveOrgWhere({ isIravyaVendorTenant: false });
     const [orgTotal, activeOrgs, suspendedOrgs, trialOrgs, userTotal, plans] =
       await Promise.all([
         // activeOrganizationWhere — dashboard excludes soft-deleted
-        prisma.organization.count({ where: liveWhere }),
+        prisma.organization.count({ where: customerOrganizations }),
         prisma.organization.count({
-          where: mergeActiveOrgWhere({ status: OrganizationStatus.ACTIVE }),
+          where: mergeActiveOrgWhere({ status: OrganizationStatus.ACTIVE, isIravyaVendorTenant: false }),
         }),
         prisma.organization.count({
-          where: mergeActiveOrgWhere({ status: OrganizationStatus.SUSPENDED }),
+          where: mergeActiveOrgWhere({ status: OrganizationStatus.SUSPENDED, isIravyaVendorTenant: false }),
         }),
         prisma.organization.count({
-          where: mergeActiveOrgWhere({ status: OrganizationStatus.TRIAL }),
+          where: mergeActiveOrgWhere({ status: OrganizationStatus.TRIAL, isIravyaVendorTenant: false }),
         }),
         prisma.user.count({
-          where: { organizationId: { not: null } },
+          where: { organizationId: { not: null }, organization: { isIravyaVendorTenant: false } },
         }),
-        prisma.plan.findMany({ orderBy: { code: "asc" } }),
+        prisma.plan.findMany({ where: { isInternal: false }, orderBy: { code: "asc" } }),
       ]);
 
     const recentOrgs = await prisma.organization.findMany({
-      where: liveWhere,
+      where: customerOrganizations,
       take: 5,
       orderBy: { createdAt: "desc" },
       include: {
@@ -248,7 +355,18 @@ class PlatformService {
     const limit = Math.min(query.limit ?? 20, 100);
     const skip = (page - 1) * limit;
     // activeOrganizationWhere unless includeDeletedOrganization list
-    const where = query.includeDeleted ? {} : activeOrganizationWhere;
+    const baseWhere = query.includeDeleted
+      ? { isIravyaVendorTenant: false }
+      : mergeActiveOrgWhere({ isIravyaVendorTenant: false });
+    const where = query.search
+      ? {
+          ...baseWhere,
+          OR: [
+            { name: { contains: query.search, mode: "insensitive" as const } },
+            { slug: { contains: query.search, mode: "insensitive" as const } },
+          ],
+        }
+      : baseWhere;
 
     const [orgs, total] = await Promise.all([
       prisma.organization.findMany({
@@ -333,8 +451,8 @@ class PlatformService {
 
   async getOrganization(id: string) {
     // includeDeletedOrganization — platform SA may inspect soft-deleted orgs for restore
-    const org = await prisma.organization.findUnique({
-      where: { id },
+    const org = await prisma.organization.findFirst({
+      where: { id, isIravyaVendorTenant: false },
       include: {
         plan: true,
         users: {
@@ -405,7 +523,7 @@ class PlatformService {
     ip?: string,
   ) {
     const plan = await prisma.plan.findUnique({ where: { code: dto.planCode } });
-    if (!plan || !plan.isActive) throw new AppError("Plan not found", 404);
+    if (!plan || !plan.isActive || plan.isInternal) throw new AppError("Plan not found", 404);
 
     const slugTaken = await prisma.organization.findUnique({
       where: { slug: dto.slug },
@@ -501,7 +619,7 @@ class PlatformService {
       const plan = await prisma.plan.findUnique({
         where: { code: dto.planCode },
       });
-      if (!plan || !plan.isActive) throw new AppError("Plan not found", 404);
+      if (!plan || !plan.isActive || plan.isInternal) throw new AppError("Plan not found", 404);
       planId = plan.id;
     }
 

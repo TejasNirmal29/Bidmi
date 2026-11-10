@@ -223,7 +223,7 @@ export const UpdateRfqDto = z
     description: z.string().max(2000).trim().nullable().optional(),
     termsAndConditions: z.string().max(20000).nullable().optional(),
     submissionDeadline: isoDate("Submission deadline").optional(),
-    expectedDelivery: isoDate("Expected delivery date").optional(),
+    expectedDelivery: isoDate("Expected delivery date").nullable().optional(),
     allowQuotationRevisions: z.boolean().optional(),
     isBlindBidding: z.boolean().optional(),
     allowNegotiations: z.boolean().optional(),

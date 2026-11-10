@@ -20,6 +20,14 @@ export function vendorLoginUrl(organizationSlug?: string | null): string {
   return `${base}/auth/vendor-login`;
 }
 
+export function vendorPortalEntryUrl(
+  isIravyaProcurementOnly = false,
+  organizationSlug?: string | null,
+): string {
+  if (isIravyaProcurementOnly) return vendorLoginUrl(organizationSlug);
+  return `${resolvePortalOrigin()}/vendor/home`;
+}
+
 export function vendorBidUrl(rfqId: string): string {
   return `${resolvePortalOrigin()}/vendor/bids/${rfqId}`;
 }

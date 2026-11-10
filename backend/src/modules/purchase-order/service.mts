@@ -26,7 +26,6 @@ import { assertRfqTransition } from "@/modules/shared/lib/rfq-transitions.mts";
 import { quotationRepository } from "@/modules/quotation/repository.mts";
 import { computeLineTotals } from "@/modules/shared/lib/quotation-math.mts";
 import { pickBestSubmittedQuotationForVendor } from "@/modules/shared/lib/rfq-visibility.mts";
-import MailService from "@/utils/mailer.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import type { Decimalish } from "@/modules/shared/lib/decimalish.mts";
 import { purchaseOrderRepository } from "./repository.mts";
@@ -38,6 +37,7 @@ import {
   poPdfFilename,
   readUploadFile,
   ORIGINAL_PO_DOC_TYPE,
+  GENERATED_PO_DOC_TYPE,
 } from "./pdf.mts";
 import type {
   GeneratePurchaseOrderDtoType,
@@ -74,21 +74,15 @@ import {
 } from "@/modules/budget/ledger-actions.mts";
 import { resolveBudgetLineForPo } from "@/modules/budget/ledger.mts";
 
-import { resolvePortalOrigin } from "@/lib/portalUrl.mts";
-
-function portalOrigin(): string {
-  return resolvePortalOrigin();
+function assertBuyerVisiblePurchaseOrder(po: { origin: string; organizationId: string }, actor: JWTPayload) {
+  if (po.origin === "IRAVYA" && (actor.actorType !== "BUYER" || !actor.organizationId || po.organizationId !== actor.organizationId)) {
+    throw new AppError("Purchase order not found", 404);
+  }
 }
 
-function formatAmount(amount: number, currency = "INR"): string {
-  try {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 2,
-    }).format(amount);
-  } catch {
-    return `${currency} ${amount}`;
+function assertPurchaseOrderOrganization(po: PurchaseOrderDetail, actor: JWTPayload) {
+  if (actor.actorType === "BUYER" && po.organizationId !== actor.organizationId) {
+    throw new AppError("Purchase order not found", 404);
   }
 }
 
@@ -188,7 +182,10 @@ function decoratePo(
     workflow: {
       canEdit: isEditablePoStatus(status) && isAdmin,
       canSubmit: status === "DRAFT" && isAdmin,
-      canApprove: status === "PENDING_APPROVAL" && isAdmin,
+      canApprove:
+        status === "PENDING_APPROVAL" &&
+        isAdmin &&
+        withAddresses.submittedByUserId !== actor.sub,
       canReject:
         isAdmin && (status === "PENDING_APPROVAL" || status === "APPROVED"),
       canSend:
@@ -220,7 +217,7 @@ async function loadBudgetImpact(
           id: po.rfq.id,
           requestingDept: po.rfq.requestingDept,
           category: po.rfq.category,
-          currency: po.rfq.currency,
+          currency: po.currency ?? po.rfq?.currency ?? "INR",
         }
       : null,
   });
@@ -465,11 +462,14 @@ class PurchaseOrderService {
     query: ListPurchaseOrdersQueryDtoType,
   ) {
     assertBuyer(actor);
-    return purchaseOrderRepository.findAllForBuyer(query);
+    if (!actor.organizationId) throw new AppError("Organization context required", 403);
+    return purchaseOrderRepository.findAllForBuyer({ ...query, organizationId: actor.organizationId });
   }
 
   async getPurchaseOrder(id: string, actor: JWTPayload) {
-    const po = await purchaseOrderRepository.findById(id);
+    const po = actor.actorType === "VENDOR" && actor.vendorId
+      ? await purchaseOrderRepository.findByIdForVendor(id, actor.vendorId)
+      : await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
     if (actor.actorType === "VENDOR") {
       if (po.vendorId !== actor.vendorId || !isVendorVisiblePoStatus(po.status)) {
@@ -479,6 +479,7 @@ class PurchaseOrderService {
       return decoratePo(po, actor, config);
     }
     assertBuyer(actor);
+    assertPurchaseOrderOrganization(po, actor);
     const config = await platformConfigRepository.get();
     return decoratePoWithBudget(po, actor, config);
   }
@@ -498,11 +499,14 @@ class PurchaseOrderService {
     assertBuyer(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertPurchaseOrderOrganization(po, actor);
     return previewPoBudgetImpact(po, query);
   }
 
   async exportPdf(id: string, actor: JWTPayload) {
-    const po = await purchaseOrderRepository.findById(id);
+    const po = actor.actorType === "VENDOR" && actor.vendorId
+      ? await purchaseOrderRepository.findByIdForVendor(id, actor.vendorId)
+      : await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
     if (actor.actorType === "VENDOR") {
       if (po.vendorId !== actor.vendorId || !isVendorVisiblePoStatus(po.status)) {
@@ -510,12 +514,15 @@ class PurchaseOrderService {
       }
     } else {
       assertBuyer(actor);
+      assertPurchaseOrderOrganization(po, actor);
     }
 
-    if (po.origin === "LEGACY") {
+    const iravyaIssuancePersisted = po.origin === "IRAVYA" && Boolean(po.issuedAt || po.vendorNameSnapshot);
+    if (po.origin === "LEGACY" || iravyaIssuancePersisted) {
+      const documentType = po.origin === "IRAVYA" ? GENERATED_PO_DOC_TYPE : ORIGINAL_PO_DOC_TYPE;
       const original =
-        po.documents.find((doc) => doc.documentType === ORIGINAL_PO_DOC_TYPE) ??
-        po.documents[0];
+        po.documents.find((doc) => doc.documentType === documentType) ??
+        (po.origin === "LEGACY" ? po.documents[0] : undefined);
       const uploaded = readUploadFile(original?.fileUrl);
       if (uploaded) {
         return {
@@ -523,6 +530,9 @@ class PurchaseOrderService {
           filename: original?.displayName || uploaded.filename,
           mimeType: original?.mimeType || "application/octet-stream",
         };
+      }
+      if (po.origin === "IRAVYA") {
+        throw new AppError("Issued purchase order document is unavailable", 404);
       }
     }
 
@@ -556,6 +566,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (!isEditablePoStatus(po.status)) {
       throw new AppError(
         po.status === "PENDING_APPROVAL"
@@ -630,6 +641,10 @@ class PurchaseOrderService {
           uom: current.uom,
           unitPrice: Number(current.unitPrice),
           gstPercent: line.gstPercent,
+          gstInclusive: current.gstInclusive,
+          taxClassification: current.taxClassification,
+          taxRuleCode: current.taxRuleCode,
+          isTaxExempt: current.isTaxExempt,
           discountPercent: line.discountPercent ?? 0,
           warrantyMonths: line.warrantyMonths ?? current.warrantyMonths ?? undefined,
         };
@@ -698,6 +713,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status !== "DRAFT") {
       throw new AppError("Only DRAFT purchase orders can be submitted for approval", 400);
     }
@@ -760,6 +776,7 @@ class PurchaseOrderService {
     assertAdmin(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status !== "PENDING_APPROVAL") {
       throw new AppError("Only POs pending approval can be approved", 400);
     }
@@ -822,6 +839,7 @@ class PurchaseOrderService {
     assertAdmin(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status !== "PENDING_APPROVAL" && po.status !== "APPROVED") {
       throw new AppError(
         "Only unsent purchase orders in review or ready can be rejected",
@@ -871,6 +889,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status !== "APPROVED") {
       // Budget-commit retry path:
       // If the PO is already sent/acknowledged/delivered but the budget COMMIT is missing,
@@ -944,12 +963,38 @@ class PurchaseOrderService {
       }
     }
 
+    let iravyaPdfAttachment: { filename: string; content: Buffer; contentType: string } | undefined;
+    if (po.origin === "IRAVYA") {
+      try {
+        const resolvedAddresses = resolvePoAddresses(ready as unknown as PoAddressInput, {
+          companyName: config?.companyName,
+          companyAddress: config?.companyAddress,
+          companyCity: config?.companyCity,
+          companyState: config?.companyState,
+          companyPincode: config?.companyPincode,
+          companyPhone: config?.companyPhone,
+          companyGstNumber: config?.companyGstNumber,
+          companyContactName: config?.companyContactName,
+          deliveryLocation: ready.rfq?.deliveryLocation ?? null,
+        });
+        const buffer = await generatePurchaseOrderPdf({ ...ready, status: "ISSUED", issuedAt: new Date(), ...resolvedAddresses });
+        iravyaPdfAttachment = { filename: poPdfFilename(po.poCode), content: buffer, contentType: "application/pdf" };
+      } catch (error) {
+        console.error("[po] Failed to create Iravya PDF before issue", error instanceof Error ? error.name : "UnknownError");
+        throw new AppError("Could not prepare the final PO PDF; the purchase order was not issued", 500);
+      }
+    }
+
     const amount = Number(ready.netPayableAmount);
     const updated = await purchaseOrderRepository.issueApprovedWithVendorStats(
       id,
       po.vendorId,
       amount,
       po.parentPoId,
+      actor.organizationId ?? undefined,
+      po.origin,
+      iravyaPdfAttachment,
+      ready.vendor?.tradingName ?? po.vendor?.tradingName ?? null,
     );
     if (!updated) {
       // Idempotency / race handling:
@@ -986,7 +1031,10 @@ class PurchaseOrderService {
       | { filename: string; content: Buffer; contentType: string }
       | undefined;
     try {
-      if (po.origin === "LEGACY") {
+      if (po.origin === "IRAVYA" && iravyaPdfAttachment) {
+        await persistGeneratedPoPdf({ purchaseOrderId: id, poCode: po.poCode, buffer: iravyaPdfAttachment.content, uploadedByUserId: actor.sub });
+        pdfAttachment = iravyaPdfAttachment;
+      } else if (po.origin === "LEGACY") {
         const original =
           po.documents.find((doc) => doc.documentType === ORIGINAL_PO_DOC_TYPE) ??
           po.documents[0];
@@ -1053,39 +1101,9 @@ class PurchaseOrderService {
       actionUrl: `/vendor/purchase-orders/${id}`,
     });
 
-    let emailSent = false;
-    const to = po.vendor?.primaryEmail;
-    if (to) {
-      try {
-        const cc = po.vendor.secondaryEmail
-          ? [po.vendor.secondaryEmail]
-          : undefined;
-        let organizationName: string | undefined;
-        if (po.organizationId) {
-          const { prismaUnscoped } = await import("@/lib/prisma.mts");
-          const org = await prismaUnscoped.organization.findUnique({
-            where: { id: po.organizationId },
-            select: { name: true },
-          });
-          organizationName = org?.name;
-        }
-        await MailService.sendPurchaseOrderIssuedEmail({
-          to,
-          cc,
-          vendorName: po.vendor.tradingName ?? "Vendor",
-          organizationName,
-          poCode: po.poCode,
-          rfqCode: po.rfq?.rfqCode ?? "",
-          rfqTitle: po.rfq?.title ?? "",
-          amountLabel: formatAmount(amount, po.rfq?.currency ?? "INR"),
-          portalUrl: `${portalOrigin()}/vendor/purchase-orders/${id}`,
-          attachments: pdfAttachment ? [pdfAttachment] : undefined,
-        });
-        emailSent = true;
-      } catch (err) {
-        console.error("[mail] Failed to send purchase order email", err);
-      }
-    }
+    const emailQueued = Boolean(po.vendor?.primaryEmail && await prisma.emailOutbox.findUnique({
+      where: { idempotencyKey: `purchase-order-issued:${id}` }, select: { id: true },
+    }));
 
     const issued = await purchaseOrderRepository.findById(id);
     if (po.rfqId) {
@@ -1109,7 +1127,8 @@ class PurchaseOrderService {
     const refreshed = await purchaseOrderRepository.findById(id);
     return {
       ...(await decoratePoWithBudget(refreshed, actor, config)),
-      emailSent,
+      emailSent: false,
+      emailQueued,
     };
   }
 
@@ -1122,6 +1141,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (!["ISSUED", "ACKNOWLEDGED"].includes(po.status)) {
       throw new AppError(
         "Revisions can only be created from a sent purchase order",
@@ -1149,7 +1169,7 @@ class PurchaseOrderService {
       poCode: nextCode,
       rfqId: po.rfqId ?? undefined,
       vendorId: po.vendorId,
-      origin: po.origin === "LEGACY" ? "LEGACY" : "LIVE",
+      origin: po.origin,
       status: "DRAFT",
       parentPoId: id,
       revisionNumber,
@@ -1217,6 +1237,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (!["DRAFT", "PENDING_APPROVAL", "APPROVED", "ISSUED", "ACKNOWLEDGED"].includes(po.status)) {
       throw new AppError(
         "Only draft, pending, approved, sent, or acknowledged purchase orders can be cancelled",
@@ -1266,9 +1287,12 @@ class PurchaseOrderService {
     ip?: string,
   ) {
     assertVendor(actor);
-    const po = await purchaseOrderRepository.findById(id);
+    const po = await purchaseOrderRepository.findByIdForVendor(id, actor.vendorId!);
     if (!po) throw new AppError("Purchase order not found", 404);
     if (po.vendorId !== actor.vendorId) throw new AppError("Forbidden", 403);
+    if (po.origin === "IRAVYA") {
+      throw new AppError("Iravya Procurement POs do not require Vendor portal acknowledgement", 409);
+    }
     if (po.status !== "ISSUED") {
       throw new AppError(
         "Only ISSUED purchase orders can be acknowledged",
@@ -1276,7 +1300,7 @@ class PurchaseOrderService {
       );
     }
 
-    const updated = await purchaseOrderRepository.acknowledgeIfIssued(id);
+    const updated = await purchaseOrderRepository.acknowledgeIfIssued(id, actor.vendorId!);
     if (!updated) {
       throw new AppError("This purchase order was already acknowledged", 409);
     }
@@ -1313,9 +1337,13 @@ class PurchaseOrderService {
     assertBuyerCanWrite(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
-    if (po.status !== "ACKNOWLEDGED" && po.status !== "DELIVERED") {
+    if (po.origin === "IRAVYA" && po.status === "ISSUED") {
+      const updated = await purchaseOrderRepository.deliverIravyaIfIssued(id);
+      if (!updated) throw new AppError("This Iravya PO can no longer be marked delivered", 409);
+      auditFire({ entityType: "PurchaseOrder", entityId: id, action: "PurchaseOrder.Delivered", performedByUserId: actor.sub, rfqId: po.rfqId ?? undefined, vendorId: po.vendorId, description: dto.note, ipAddress: ip });
+    } else if (po.status !== "ACKNOWLEDGED" && po.status !== "DELIVERED") {
       throw new AppError(
-        "Only ACKNOWLEDGED purchase orders can be marked as delivered",
+        "Only acknowledged regular POs or issued Iravya POs can be marked as delivered",
         400,
       );
     }
@@ -1362,6 +1390,7 @@ class PurchaseOrderService {
   async addDocument(id: string, dto: AddPoDocumentDtoType, actor: JWTPayload) {
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    if (actor.actorType !== "VENDOR") assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status === "CANCELLED" || po.status === "SUPERSEDED") {
       throw new AppError("Cannot attach documents to this purchase order", 400);
     }
@@ -1402,6 +1431,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status === "CANCELLED" || po.status === "SUPERSEDED") {
       throw new AppError("Cannot update documents on this purchase order", 400);
     }
@@ -1425,6 +1455,7 @@ class PurchaseOrderService {
     assertBuyerCanAward(actor);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertBuyerVisiblePurchaseOrder(po, actor);
     const doc = (po.documents ?? []).find((item) => item.id === documentId);
     if (!doc) throw new AppError("Document not found", 404);
     if (isOfficialPoDocument(doc.documentType)) {

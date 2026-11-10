@@ -5,6 +5,7 @@ import {
   Divider,
   Drawer,
   Empty,
+  Alert,
   Flex,
   List,
   Popover,
@@ -25,6 +26,7 @@ import { resolveNotificationActionUrl } from "@utils/navigation";
 import { getSocketInstance } from "@services/socket/socketClient";
 import { SOCKET_EVENTS } from "@contracts/socket";
 import useSocket from "@contexts/SocketProvider";
+import { useNotifier } from "@components/NotificationProvider";
 
 const { Text } = Typography;
 
@@ -32,11 +34,12 @@ const BRAND = "#701a40";
 
 export default function NotificationBell({ enabled = true, iconColor = BRAND }) {
   const navigate = useNavigate();
+  const notify = useNotifier();
   const { isConnected } = useSocket();
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [liveItems, setLiveItems] = useState([]);
-  const [fetchNotifications, { data: listData, isFetching, isUninitialized }] =
+  const [fetchNotifications, { data: listData, isFetching, isUninitialized, isError }] =
     useLazyListNotificationsQuery();
   const [markRead] = useMarkNotificationReadMutation();
   const [markAllRead, { isLoading: markingAll }] = useMarkAllNotificationsReadMutation();
@@ -85,7 +88,6 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
     const onNew = (payload) => {
       setLiveItems((prev) => [payload, ...prev.filter((i) => i.id !== payload.id)].slice(0, 15));
       if (open) refresh();
-      else if (!payload.isRead) setUnreadCount((c) => c + 1);
     };
 
     const onUpdated = (payload) => {
@@ -122,7 +124,6 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
       if (!item.isRead) {
         try {
           await markRead(item.id).unwrap();
-          setUnreadCount((c) => Math.max(0, c - 1));
         } catch {
           // Navigation still proceeds if mark-read fails.
         }
@@ -138,10 +139,15 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
       .unwrap()
       .then(() => {
         setUnreadCount(0);
+        setLiveItems((items) => items.map((item) => ({ ...item, isRead: true })));
         return fetchNotifications({ limit: 15 });
       })
       .then((result) => {
         if (result.data) syncFromApi(result.data);
+        else if (result.error) throw result.error;
+      })
+      .catch((error) => {
+        notify("error", { message: "Could not mark notifications as read", description: error?.data?.message || error?.error || "Check your connection and try again." });
       });
   };
 
@@ -152,6 +158,10 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
           <Spin size="small" />
         </Flex>
       );
+    }
+
+    if (isError) {
+      return <Alert type="error" showIcon message="Notifications could not be loaded" description="Close this panel and open it again to retry." style={{ margin: 12 }} />;
     }
 
     if (!notifications.length) {
@@ -197,7 +207,7 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
         )}
       />
     );
-  }, [notifications, isFetching, isUninitialized, open, handleClick]);
+  }, [notifications, isFetching, isUninitialized, isError, open, handleClick]);
 
   const header = (
     <Flex align="center" justify="space-between" style={{ padding: "10px 16px" }}>
@@ -220,11 +230,14 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
 
   if (!enabled) return null;
 
+  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
+
   const bellButton = (
     <Button
       type="text"
       aria-label="Notifications"
       title={isConnected ? "Notifications (live)" : "Notifications (offline)"}
+      onClick={isMobile ? () => handleOpen(true) : undefined}
       style={{ color: iconColor }}
       icon={
         <Badge count={unreadCount} size="small" offset={[-2, 2]}>
@@ -235,12 +248,10 @@ export default function NotificationBell({ enabled = true, iconColor = BRAND }) 
   );
 
   // Mobile: Drawer. Desktop: Popover.
-  const isMobile = typeof window !== "undefined" && window.innerWidth < 768;
-
   if (isMobile) {
     return (
       <>
-        <span onClick={() => handleOpen(true)}>{bellButton}</span>
+        {bellButton}
         <Drawer
           title={header}
           placement="bottom"

@@ -1,0 +1,1 @@
+ALTER TABLE "iravya_vendor_sourcing" ADD COLUMN "gst_percent" DECIMAL(5,2) NOT NULL DEFAULT 18;

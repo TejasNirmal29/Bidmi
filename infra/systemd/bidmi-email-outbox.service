@@ -1,0 +1,32 @@
+[Unit]
+Description=BID MI Email Outbox Worker
+After=network-online.target bidmi-api.service
+Wants=network-online.target
+Requires=bidmi-api.service
+
+[Service]
+Type=simple
+User=bidmi
+Group=bidmi
+WorkingDirectory=/opt/bidmi/current/backend
+EnvironmentFile=/etc/bidmi/bidmi.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node /opt/bidmi/current/backend/dist/email-outbox-worker.mjs
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+KillSignal=SIGTERM
+UMask=0027
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

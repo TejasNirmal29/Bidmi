@@ -143,6 +143,9 @@ function withPlanClaimsFromToken(user, accessToken) {
     organizationId: claims.organizationId ?? user?.organizationId ?? null,
     planCode: claims.planCode ?? user?.planCode ?? null,
     features: claims.features ?? user?.features ?? null,
+    billingEnforced: claims.billingEnforced ?? user?.billingEnforced ?? false,
+    hasBillingAccess: claims.hasBillingAccess ?? user?.hasBillingAccess ?? true,
+    organizationStatus: claims.organizationStatus ?? user?.organizationStatus ?? null,
   };
 }
 

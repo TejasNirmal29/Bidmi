@@ -92,13 +92,14 @@ export const vendorRepository = {
     });
   },
 
-  async create(data: CreateVendorDtoType, organizationId: string) {
+  async create(data: CreateVendorDtoType, organizationId: string, isIravyaProcurementOnly = false) {
     const vendorCode = await generateEntityCode("VEN", "VEN", organizationId);
     const bankName = data.bankName?.trim() || data.bank?.trim() || null;
     return prisma.vendor.create({
       data: {
         organizationId,
         vendorCode,
+        isIravyaProcurementOnly,
         tradingName: data.name,
         legalName: data.legalName,
         gstNumber: data.gst,
@@ -112,6 +113,16 @@ export const vendorRepository = {
           ? data.secondaryEmail.toLowerCase().trim()
           : null,
         primaryPhone: data.phone,
+        ...(data.secondaryContactName
+          ? { contacts: { create: {
+              role: "OPERATIONS",
+              name: data.secondaryContactName,
+              designation: "Secondary Contact",
+              email: data.secondaryEmail ?? null,
+              phone: data.secondaryPhone ?? null,
+              isPrimary: false,
+            } } }
+          : {}),
         bankName,
         bankAccountHolder: data.bankAccountHolder?.trim() || null,
         bankAccountNumber: normalizeBankAccountNumber(data.bankAccountNumber),
@@ -352,9 +363,10 @@ export const vendorRepository = {
   async findPickerList(params: {
     search?: string;
     category?: string;
+    page: number;
     limit: number;
   }) {
-    const { search, category, limit } = params;
+    const { search, category, page, limit } = params;
 
     const where = {
       status: "ACTIVE" as const,
@@ -384,12 +396,17 @@ export const vendorRepository = {
       ],
     };
 
-    return prisma.vendor.findMany({
-      where,
-      select: VENDOR_PICKER_SELECT,
-      orderBy: [{ tradingName: "asc" }],
-      take: limit,
-    });
+    const [data, total] = await Promise.all([
+      prisma.vendor.findMany({
+        where,
+        select: VENDOR_PICKER_SELECT,
+        orderBy: [{ tradingName: "asc" }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.vendor.count({ where }),
+    ]);
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   },
 
   async findMemberVendorId(userId: string): Promise<string | null> {

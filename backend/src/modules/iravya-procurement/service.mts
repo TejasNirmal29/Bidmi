@@ -1,52 +1,32 @@
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import catalog from "../../../../data/iravya-procurement-catalog.json" with { type: "json" };
-import { IravyaOfferTier, IravyaProcurementTier, IravyaRequestStatus } from "@prisma/client.ts";
-import { Prisma } from "@prisma/client.ts";
-import { prisma } from "@/lib/prisma.mts";
+import { IravyaOfferFinancialModel, IravyaOfferTier, IravyaProcurementTier, IravyaRequestStatus, Prisma, VendorStatus } from "@prisma/client.ts";
+import { prisma, prismaUnscoped } from "@/lib/prisma.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
 import { generateEntityCode } from "@/utils/entityCode.mts";
+import { generatePoCode } from "@/modules/shared/lib/code-generators.mts";
 import { assertSafeContent, scanForVirus, UPLOAD_BASE_DIR, VIRUS_SCAN_ENABLED } from "@/middlewares/upload.mts";
 import AuditService from "@/utils/audit.service.mts";
 import { AUDIT, type AuditAction } from "@/constants/main.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
-import type { ConfigureSubscriptionDtoType, CreateRequestDtoType, ReceiveOffersDtoType, UpdateRequestDtoType } from "./validation.mts";
+import type { ConfigureSubscriptionDtoType, CreateRequestDtoType, PlatformSaveOffersDtoType, UpdateRequestDtoType, VendorSubmitSourcingQuoteDtoType } from "./validation.mts";
 import { effectiveSubscriptionStatus, offerTiersForSubscription } from "./subscriptionSyncPolicy.mts";
-import { appendSubscriptionSyncFailure, subscriptionSyncFailurePlan } from "./subscriptionSyncOutboxPolicy.mts";
+import { evaluateItemVendorQuotes as calculateVendorQuoteRanks } from "./vendor-quote-evaluation.mts";
+import { hasSelectableBuyerOfferTier } from "./offer-selection-readiness.mts";
 
-type CatalogRow = { category: string; item: string };
-type CatalogData = Record<string, CatalogRow[]>;
-const catalogData = catalog as CatalogData;
-const PUBLIC_RIPL_DELIVERY_ERROR = "RIPL delivery failed. Contact your Bidmi administrator.";
 const isProduction = process.env.NODE_ENV === "production";
 const isSecureRuntime = isProduction || process.env.NODE_ENV === "staging";
-
-async function recordRiplDelivery(tx: Prisma.TransactionClient, req: import("express").Request) {
-  const idempotencyKey = req.get("idempotency-key");
-  if (!idempotencyKey) throw new AppError("Webhook delivery ID is missing", 401);
-  await tx.$executeRaw`DELETE FROM "iravya_procurement_webhook_events" WHERE "created_at" < NOW() - INTERVAL '10 minutes'`;
-  const inserted = await tx.$queryRaw<Array<{ idempotency_key: string }>>`
-    INSERT INTO "iravya_procurement_webhook_events" ("idempotency_key")
-    VALUES (${idempotencyKey})
-    ON CONFLICT ("idempotency_key") DO NOTHING
-    RETURNING "idempotency_key"
-  `;
-  if (inserted.length === 0) throw new AppError("This signed delivery was already processed", 409);
-}
-
-function publicRiplDeliveryError(detail: string, requestId: string) {
-  console.error("[iravya-procurement] RIPL delivery failed", { requestId, detail });
-  // Infrastructure diagnostics belong in server logs, not customer API payloads.
-  return PUBLIC_RIPL_DELIVERY_ERROR;
-}
-
-function redactStoredDeliveryError<T extends { lastDeliveryError: string | null }>(request: T): T {
-  return request.lastDeliveryError
-    ? { ...request, lastDeliveryError: PUBLIC_RIPL_DELIVERY_ERROR }
-    : request;
-}
+const platformVisibleRequestStatuses: IravyaRequestStatus[] = [
+  IravyaRequestStatus.APPROVED,
+  IravyaRequestStatus.DELIVERY_FAILED,
+  IravyaRequestStatus.SENT_TO_RIPL,
+  IravyaRequestStatus.RESPONSE_RECEIVED,
+  IravyaRequestStatus.OFFER_SELECTED,
+  IravyaRequestStatus.IN_PROGRESS,
+  IravyaRequestStatus.COMPLETED,
+];
 
 function recordRequestEvent(
   action: AuditAction,
@@ -77,24 +57,27 @@ function isHttpsEndpoint(value: string | undefined) {
 const requestInclude = {
   requester: { select: { id: true, name: true, email: true } },
   approver: { select: { id: true, name: true, email: true } },
-  items: { orderBy: { sortPosition: "asc" as const } },
+  items: {
+    orderBy: { sortPosition: "asc" as const },
+    include: {
+      fulfillmentVendor: { select: { id: true, tradingName: true, status: true } },
+      tierOffers: {
+        orderBy: { tier: "asc" as const },
+        include: {
+          sourceSourcing: { select: { vendor: { select: { tradingName: true } } } },
+          vendor: { select: { id: true, tradingName: true, status: true } },
+        },
+      },
+    },
+  },
   attachments: true,
   offers: { orderBy: { tier: "asc" as const } },
 };
 
 async function activeSubscription(organizationId: string) {
-  const subscription = await prisma.iravyaProcurementSubscription.upsert({
-    where: { organizationId },
-    create: {
-      organizationId,
-      status: "ACTIVE",
-      tier: "TRIAL",
-      monthlyRequestLimit: 5,
-      // A platform admin must assign one company catalog before requests can be created.
-      catalogIndustries: [],
-    },
-    update: {},
-  });
+  // Subscription rows are provisioned only through the protected platform
+  // management path. Buyer feature access must never create an implicit trial.
+  const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
   const now = new Date();
   if (!subscription || effectiveSubscriptionStatus(subscription, now) !== "ACTIVE") {
     throw new AppError("Iravya Procurement is not active for this organization", 403);
@@ -102,16 +85,31 @@ async function activeSubscription(organizationId: string) {
   return subscription;
 }
 
-function assertCatalogSelection(industry: string, items: Array<{ category: string; itemName: string }>, industries: string[]) {
-  if (!industries.includes(industry) || !catalogData[industry]) {
+async function assertCatalogSelection(industry: string, items: Array<{ category: string; itemName: string }>, industries: string[], allowArchived = false) {
+  if (!industries.includes(industry)) {
     throw new AppError("This industry catalog is not enabled for your subscription", 400);
   }
-  for (const item of items) {
-    const found = catalogData[industry].some(
-      (row) => row.category === item.category && row.item === item.itemName,
-    );
-    if (!found) throw new AppError(`Item is not in the ${industry} catalog: ${item.itemName}`, 400);
-  }
+  const catalog = await prismaUnscoped.iravyaIndustryCatalog.findFirst({ where: { name: industry, isActive: true }, select: { id: true } });
+  if (!catalog) throw new AppError("This industry catalog is not active", 400);
+  const [itemNames, categoryNames] = [
+    [...new Set(items.map(({ itemName }) => itemName))],
+    [...new Set(items.map(({ category }) => category))],
+  ];
+  const catalogItems = await prismaUnscoped.iravyaProcurementItem.findMany({
+    where: {
+      name: { in: itemNames },
+      ...(allowArchived ? {} : { isActive: true }),
+      category: {
+        name: { in: categoryNames },
+        catalogId: catalog.id,
+        ...(allowArchived ? {} : { isActive: true }),
+      },
+    },
+    select: { name: true, category: { select: { name: true } } },
+  });
+  const available = new Set(catalogItems.map(({ name, category }) => `${category.name}\u0000${name}`));
+  const missing = items.find((item) => !available.has(`${item.category}\u0000${item.itemName}`));
+  if (missing) throw new AppError(`Item is not in the ${industry} catalog category ${missing.category}: ${missing.itemName}`, 400);
 }
 
 function assertAttachmentsOwned(attachments: Array<{ fileUrl: string }>, actor: JWTPayload, existingUrls: string[] = []) {
@@ -124,16 +122,68 @@ function assertAttachmentsOwned(attachments: Array<{ fileUrl: string }>, actor: 
 async function toRequest(id: string, organizationId: string) {
   const [row, subscription] = await Promise.all([
     prisma.iravyaServiceRequest.findFirst({ where: { id, organizationId }, include: requestInclude }),
-    prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId }, select: { tier: true } }),
+    prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId }, select: { tier: true, allowVendorNameVisibility: true } }),
   ]);
   if (!row) throw new AppError("Service request not found", 404);
   const eligibleTiers = new Set(offerTiersForSubscription(subscription?.tier ?? IravyaProcurementTier.TRIAL));
   const files = await prisma.iravyaServiceOfferAttachment.findMany({ where: { requestId: id, publishedAt: { not: null } } });
+  return withCustomerPricing(row, eligibleTiers, files, subscription?.allowVendorNameVisibility === true);
+}
+
+function withCustomerPricing<T extends {
+  items: Array<{ quantity: Prisma.Decimal; supplierDescription: string | null; fulfillmentVendorId?: string | null; vendorPurchaseUnitPrice?: Prisma.Decimal | null; vendorPurchaseGstPercent?: Prisma.Decimal | null; vendorPurchaseCurrency?: string | null; fulfillmentVendor?: { tradingName: string } | null; tierOffers: Array<{
+    tier: IravyaOfferTier;
+    price: Prisma.Decimal;
+    sourceSourcingId?: string | null;
+    financialModel?: IravyaOfferFinancialModel;
+    vendorId?: string | null;
+    vendor?: { id: string; tradingName: string; status: VendorStatus } | null;
+    gstInclusive?: boolean | null;
+    taxRuleId?: string | null;
+    showVendorName: boolean;
+    sourceSourcing?: { vendor?: { tradingName: string } } | null;
+  }> }>;
+  offers: Array<{ tier: IravyaOfferTier; showToCustomer: boolean; privateNote: string | null; serviceDetails: string; followUpDetails: string }>;
+}>(
+  row: T,
+  eligibleTiers: Set<IravyaOfferTier>,
+  files: Array<{ id: string; tier: IravyaOfferTier; displayName: string; mimeType: string; fileSizeBytes: number; publishedAt: Date | null }>,
+  allowVendorNameVisibility: boolean,
+) {
+  const hasItemPricing = row.items.some((item) => item.tierOffers.length > 0);
+  const visibleTierOffers = row.items.map((item) => item.tierOffers.filter((offer) => eligibleTiers.has(offer.tier)
+    && offer.financialModel === IravyaOfferFinancialModel.SHARED_UNIT_PRICE
+    && Boolean(offer.vendorId)));
+  const quoteTiers = [...eligibleTiers].filter((tier) => row.items.length > 0 && visibleTierOffers.every((offers) => offers.some((offer) => offer.tier === tier)));
+  const publicItems = row.items.map((item, index) => {
+    const tierOffers = visibleTierOffers[index] ?? [];
+    const publicOffers = tierOffers.map(({ sourceSourcingId: _privateSource, sourceSourcing, showVendorName: _showVendorName, vendorId: _vendorId, vendor, taxRuleId: _taxRuleId, ...offer }) => ({
+      ...offer,
+      lineTotal: new Prisma.Decimal(offer.price.toString()).mul(item.quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP),
+      ...(allowVendorNameVisibility && (vendor?.tradingName || item.fulfillmentVendor?.tradingName || sourceSourcing?.vendor?.tradingName)
+        ? { vendorName: vendor?.tradingName ?? item.fulfillmentVendor?.tradingName ?? sourceSourcing?.vendor?.tradingName }
+        : {}),
+    }));
+    const { fulfillmentVendorId: _privateVendorId, vendorPurchaseUnitPrice: _privatePurchasePrice, vendorPurchaseGstPercent: _privatePurchaseGst, vendorPurchaseCurrency: _privatePurchaseCurrency, fulfillmentVendor: _privateVendor, ...publicItem } = item;
+    return { ...publicItem, supplierDescription: publicOffers.length ? item.supplierDescription : null, tierOffers: publicOffers };
+  });
+  const tierTotals = Object.fromEntries(quoteTiers.map((tier) => {
+    const total = row.items.reduce((sum, item, index) => {
+      const offer = visibleTierOffers[index]?.find((candidate) => candidate.tier === tier);
+      if (!offer) return sum;
+      return sum.plus(new Prisma.Decimal(offer.price.toString()).mul(item.quantity));
+    }, new Prisma.Decimal(0));
+    return [tier, total.toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP)];
+  }));
   return {
     ...row,
-    availableOfferTiers: [...eligibleTiers],
-    lastDeliveryError: row.lastDeliveryError ? PUBLIC_RIPL_DELIVERY_ERROR : null,
-    offers: row.offers.filter((offer) => eligibleTiers.has(offer.tier)).map((offer) => ({
+    availableOfferTiers: quoteTiers,
+    itemPricing: hasItemPricing,
+    quoteTiers,
+    tierTotals,
+    quoteAttachments: files.filter((file) => quoteTiers.includes(file.tier)).map(({ id, tier, displayName, mimeType, fileSizeBytes }) => ({ id, tier, displayName, mimeType, fileSizeBytes })),
+    items: publicItems,
+    offers: hasItemPricing ? [] : row.offers.filter((offer) => eligibleTiers.has(offer.tier) && offer.showToCustomer).map(({ privateNote: _privateNote, showToCustomer: _showToCustomer, ...offer }) => ({
       ...offer,
       description: [offer.serviceDetails, offer.followUpDetails].filter(Boolean).join("\n\n"),
       attachments: files.filter((file) => file.tier === offer.tier).map(({ id: attachmentId, displayName, mimeType, fileSizeBytes }) => ({ id: attachmentId, displayName, mimeType, fileSizeBytes })),
@@ -151,7 +201,7 @@ async function submitRequestWithQuota(id: string, actor: JWTPayload) {
     throw new AppError("This request cannot be submitted in its current status", 409);
   }
   const subscription = await activeSubscription(organizationId);
-  assertCatalogSelection(request.industry, request.items, subscription.catalogIndustries);
+  await assertCatalogSelection(request.industry, request.items, subscription.catalogIndustries, true);
   const periodStart = new Date();
   periodStart.setDate(1);
   periodStart.setHours(0, 0, 0, 0);
@@ -174,318 +224,7 @@ async function submitRequestWithQuota(id: string, actor: JWTPayload) {
   return submitted;
 }
 
-async function sendToRipl(requestId: string, actor?: JWTPayload) {
-  const request = await prisma.iravyaServiceRequest.findUnique({
-    where: { id: requestId },
-    include: {
-      organization: { select: { name: true, companyName: true } },
-      requester: { select: { name: true, email: true, phone: true } },
-      items: { orderBy: { sortPosition: "asc" } },
-      attachments: true,
-    },
-  });
-  if (!request) throw new AppError("Service request not found", 404);
-  const subscription = await prisma.iravyaProcurementSubscription.findUnique({
-    where: { organizationId: request.organizationId },
-    select: { tier: true, status: true, startsAt: true, endsAt: true, syncVersion: true },
-  });
-  const availableOfferTiers = offerTiersForSubscription(subscription?.tier ?? IravyaProcurementTier.TRIAL);
-  await prisma.iravyaServiceRequest.update({ where: { id: requestId }, data: { availableOfferTiers } });
-
-  const url = process.env.RIPL_PROCUREMENT_WEBHOOK_URL?.trim();
-  const secret = process.env.RIPL_PROCUREMENT_WEBHOOK_SECRET;
-  const publicApi = process.env.BIDMI_PUBLIC_API_URL?.trim().replace(/\/$/, "");
-  const insecureEndpoint = isProduction && (!isHttpsEndpoint(url) || (publicApi !== undefined && !isHttpsEndpoint(publicApi)));
-  if (!url || !secret || secret.trim().length < 32 || insecureEndpoint || (request.attachments.length > 0 && !publicApi)) {
-    const deliveryError = !url || !secret || secret.trim().length < 32
-      ? "RIPL endpoint or a 32-character shared secret is not configured"
-      : insecureEndpoint
-        ? "RIPL and Bidmi public API endpoints must use HTTPS in production"
-        : "BIDMI_PUBLIC_API_URL is required to share request attachments securely";
-    const visibleDeliveryError = publicRiplDeliveryError(deliveryError, requestId);
-    const failed = await prisma.iravyaServiceRequest.update({
-      where: { id: requestId },
-      data: {
-        status: IravyaRequestStatus.DELIVERY_FAILED,
-        deliveryAttempts: { increment: 1 },
-        lastDeliveryError: visibleDeliveryError,
-      },
-    });
-    recordRequestEvent(AUDIT.IRAVYA_REQUEST_DELIVERY_FAILED, request, actor, { error: visibleDeliveryError });
-    return failed;
-  }
-
-  const body = JSON.stringify({
-    schemaVersion: 1,
-    source: "BIDMI",
-    requestId: request.id,
-    requestCode: request.requestCode,
-    customer: { organizationName: request.organization.companyName || request.organization.name },
-    requester: request.requester,
-    request: {
-      title: request.title,
-      industry: request.industry,
-      subscriptionTier: subscription?.tier ?? IravyaProcurementTier.TRIAL,
-      subscriptionStatus: subscription ? effectiveSubscriptionStatus(subscription, new Date()) : "EXPIRED",
-      subscriptionVersion: subscription?.syncVersion ?? 0,
-      description: request.description,
-      deliveryLocation: request.deliveryLocation,
-      requiredBy: request.requiredBy?.toISOString() ?? null,
-      urgency: request.urgency,
-      availableOfferTiers,
-      items: request.items.map((item) => ({
-        category: item.category,
-        item: item.itemName,
-        quantity: Number(item.quantity),
-        unit: item.unit,
-        specification: item.specification,
-      })),
-      attachments: request.attachments.map(({ id, displayName, mimeType, fileSizeBytes }) => ({
-        displayName,
-        downloadUrl: `${publicApi}/api/v1/bid/iravya-procurement/ripl/${request.id}/attachments/${id}`,
-        mimeType,
-        fileSizeBytes,
-      })),
-      approvedAt: request.approvedAt?.toISOString() ?? null,
-    },
-  });
-  const timestamp = String(Math.floor(Date.now() / 1000));
-  const deliveryId = randomUUID();
-
-  try {
-    const target = new URL(url);
-    const signature = createHmac("sha256", secret).update(`${timestamp}.${deliveryId}.POST.${target.pathname}${target.search}.${body}`).digest("hex");
-    const response = await fetch(target, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-iravya-timestamp": timestamp,
-        "x-iravya-signature": signature,
-        "idempotency-key": deliveryId,
-      },
-      body,
-      signal: AbortSignal.timeout(12000),
-    });
-    if (!response.ok) throw new Error(`RIPL returned HTTP ${response.status}`);
-    const ack = (await response.json().catch(() => ({}))) as { requestId?: string };
-    const sent = await prisma.iravyaServiceRequest.update({
-      where: { id: requestId },
-      data: {
-        status: IravyaRequestStatus.SENT_TO_RIPL,
-        riplRequestId: ack.requestId ?? request.requestCode,
-        sentToRiplAt: new Date(),
-        deliveryAttempts: { increment: 1 },
-        lastDeliveryError: null,
-      },
-    });
-    recordRequestEvent(AUDIT.IRAVYA_REQUEST_SENT, request, actor, { riplRequestId: sent.riplRequestId });
-    return sent;
-  } catch (error) {
-    const detail = error instanceof Error ? error.message.slice(0, 1000) : "Delivery failed";
-    const visibleDeliveryError = publicRiplDeliveryError(detail, requestId);
-    const failed = await prisma.iravyaServiceRequest.update({
-      where: { id: requestId },
-      data: {
-        status: IravyaRequestStatus.DELIVERY_FAILED,
-        deliveryAttempts: { increment: 1 },
-        lastDeliveryError: visibleDeliveryError,
-      },
-    });
-    recordRequestEvent(AUDIT.IRAVYA_REQUEST_DELIVERY_FAILED, request, actor, { error: visibleDeliveryError });
-    return failed;
-  }
-}
-
-type SubscriptionSyncEntry = {
-  requestId: string;
-  subscriptionVersion: number;
-  subscriptionTier: IravyaProcurementTier;
-  subscriptionStatus: "ACTIVE" | "SUSPENDED" | "EXPIRED";
-  availableOfferTiers: IravyaOfferTier[];
-};
-
-async function syncSubscriptionToRipl(entries: SubscriptionSyncEntry[]) {
-  const summary = { attempted: entries.length, synced: 0, skipped: 0, failed: 0, missingRequestIds: [] as string[] };
-  if (!entries.length) return summary;
-
-  const endpoint = process.env.RIPL_PROCUREMENT_WEBHOOK_URL?.trim().replace(/\/$/, "");
-  const secret = process.env.RIPL_PROCUREMENT_WEBHOOK_SECRET;
-  if (!endpoint || !secret || secret.trim().length < 32 || (isProduction && !isHttpsEndpoint(endpoint))) {
-    console.error("[iravya-procurement] Subscription sync is not configured", { requestCount: entries.length });
-    summary.failed = entries.length;
-    return summary;
-  }
-
-  const chunks: SubscriptionSyncEntry[][] = [];
-  for (let index = 0; index < entries.length; index += 100) chunks.push(entries.slice(index, index + 100));
-  for (const chunk of chunks) {
-    let synced = false;
-    for (let attempt = 0; attempt < 3 && !synced; attempt += 1) {
-      const body = JSON.stringify({ updates: chunk });
-      const timestamp = String(Math.floor(Date.now() / 1000));
-      const deliveryId = randomUUID();
-      try {
-        const target = new URL(endpoint);
-        target.pathname = `${target.pathname.replace(/\/$/, "")}/subscription-sync`;
-        const signature = createHmac("sha256", secret).update(`${timestamp}.${deliveryId}.POST.${target.pathname}${target.search}.${body}`).digest("hex");
-        const response = await fetch(target, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-iravya-timestamp": timestamp,
-            "x-iravya-signature": signature,
-            "idempotency-key": deliveryId,
-          },
-          body,
-          signal: AbortSignal.timeout(12000),
-        });
-        if (!response.ok) {
-          if (attempt < 2 && (response.status === 429 || response.status >= 500)) {
-            await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
-            continue;
-          }
-          throw new Error(`RIPL returned HTTP ${response.status}`);
-        }
-        const acknowledgement = await response.json() as { data?: { updated?: number; missing?: number; skipped?: number; missingRequestIds?: string[] } };
-        const counts = acknowledgement.data;
-        if (!counts || typeof counts.updated !== "number" || typeof counts.missing !== "number" || typeof counts.skipped !== "number" || !Number.isInteger(counts.updated) || !Number.isInteger(counts.missing) || !Number.isInteger(counts.skipped) || counts.updated < 0 || counts.missing < 0 || counts.skipped < 0 || counts.updated + counts.missing + counts.skipped !== chunk.length) {
-          throw new Error("RIPL returned an invalid subscription sync acknowledgement");
-        }
-        const missingRequestIds = counts.missingRequestIds ?? [];
-        if (!Array.isArray(missingRequestIds) || missingRequestIds.length !== counts.missing || new Set(missingRequestIds).size !== missingRequestIds.length || missingRequestIds.some((id) => !chunk.some((entry) => entry.requestId === id))) {
-          throw new Error("RIPL returned missing request counts without matching request IDs");
-        }
-        summary.synced += counts.updated;
-        summary.skipped += counts.skipped;
-        summary.failed += counts.missing;
-        summary.missingRequestIds.push(...missingRequestIds);
-        synced = true;
-      } catch (error) {
-        if (attempt < 2 && !(error instanceof Error && error.message.startsWith("RIPL returned HTTP 4"))) {
-          await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
-          continue;
-        }
-        console.error("[iravya-procurement] Subscription sync batch failed", {
-          batchSize: chunk.length,
-          attempt: attempt + 1,
-          detail: error instanceof Error ? error.message : "Unknown sync failure",
-        });
-      }
-    }
-    if (!synced) summary.failed += chunk.length;
-  }
-  return summary;
-}
-
-type SubscriptionSyncOutboxRow = { id: string; payload: unknown; attempts: number; lastError: string | null };
-
-/** Atomically claim one durable batch; SKIP LOCKED supports multiple app replicas. */
-async function claimSubscriptionSyncOutbox(filter?: { organizationId: string; subscriptionVersion: number }): Promise<SubscriptionSyncOutboxRow | null> {
-  return prisma.$transaction(async (tx) => {
-    const rows = await tx.$queryRaw<SubscriptionSyncOutboxRow[]>`
-      WITH candidate AS (
-        SELECT "id" FROM "iravya_procurement_sync_outbox"
-        WHERE (("status" = 'PENDING' AND "next_attempt_at" <= NOW())
-           OR ("status" = 'PROCESSING' AND "locked_at" < NOW() - INTERVAL '5 minutes'))
-        AND (${filter?.organizationId ?? null}::text IS NULL OR "organization_id" = ${filter?.organizationId ?? null})
-        AND (${filter?.subscriptionVersion ?? null}::integer IS NULL OR "subscription_version" = ${filter?.subscriptionVersion ?? null})
-        ORDER BY "created_at", "id"
-        LIMIT 1
-        FOR UPDATE SKIP LOCKED
-      )
-      UPDATE "iravya_procurement_sync_outbox" AS outbox
-      SET "status" = 'PROCESSING', "locked_at" = NOW(),
-          "attempts" = outbox."attempts" + 1, "updated_at" = NOW()
-      FROM candidate WHERE outbox."id" = candidate."id"
-      RETURNING outbox."id", outbox."payload", outbox."attempts", outbox."last_error" AS "lastError"
-    `;
-    return rows[0] ?? null;
-  });
-}
-
-export async function processSubscriptionSyncOutbox(maxBatches = 20, filter?: { organizationId: string; subscriptionVersion: number }) {
-  const summary = { attempted: 0, synced: 0, skipped: 0, failed: 0, queued: 0, delivered: 0 };
-  for (let index = 0; index < maxBatches; index += 1) {
-    const row = await claimSubscriptionSyncOutbox(filter);
-    if (!row) break;
-    const updates = (row.payload as { updates?: SubscriptionSyncEntry[] })?.updates;
-    if (!Array.isArray(updates) || !updates.length || updates.length > 100) {
-      await prisma.iravyaProcurementSyncOutbox.update({
-        where: { id: row.id },
-        data: { status: "DEAD", lockedAt: null, lastError: "Stored subscription sync batch is invalid" },
-      });
-      summary.failed += 1;
-      continue;
-    }
-    const result = await syncSubscriptionToRipl(updates);
-    summary.attempted += result.attempted;
-    summary.synced += result.synced;
-    summary.skipped += result.skipped;
-    summary.failed += result.failed;
-    if (result.failed === 0) {
-      await prisma.iravyaProcurementSyncOutbox.update({
-        where: { id: row.id },
-        data: { status: "DELIVERED", lockedAt: null, lastError: row.lastError },
-      });
-      summary.delivered += 1;
-      continue;
-    }
-    const retryPlan = subscriptionSyncFailurePlan(row.attempts);
-    const unresolvedIds = result.missingRequestIds.length
-      ? result.missingRequestIds
-      : updates.map(({ requestId }) => requestId);
-    const failureDetail = `attempt=${row.attempts}; unresolved request IDs=${unresolvedIds.join(",")}; ${result.missingRequestIds.length ? "Racca did not find these request IDs" : "delivery failed; request IDs retained for reconciliation"}`;
-    await prisma.iravyaProcurementSyncOutbox.update({
-      where: { id: row.id },
-      data: {
-        status: retryPlan.status,
-        lockedAt: null,
-        ...(retryPlan.retryDelayMinutes !== null ? { nextAttemptAt: new Date(Date.now() + retryPlan.retryDelayMinutes * 60_000) } : {}),
-        lastError: appendSubscriptionSyncFailure(row.lastError, failureDetail),
-      },
-    });
-    if (retryPlan.status === "PENDING") summary.queued += updates.length;
-  }
-  return summary;
-}
-
 export const iravyaProcurementService = {
-  async listSubscriptionSyncOutbox(organizationId: string) {
-    const rows = await prisma.iravyaProcurementSyncOutbox.findMany({
-      where: { organizationId, status: { in: ["PENDING", "DEAD"] }, lastError: { not: null } },
-      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
-      take: 100,
-      select: { id: true, subscriptionVersion: true, batchNumber: true, status: true, attempts: true, nextAttemptAt: true, lastError: true, payload: true, createdAt: true, updatedAt: true },
-    });
-    return rows.map(({ payload, ...row }) => {
-      const updates = (payload as { updates?: Array<{ requestId?: unknown }> } | null)?.updates;
-      const requestIds = Array.isArray(updates)
-        ? updates.flatMap((update) => typeof update?.requestId === "string" ? [update.requestId] : [])
-        : [];
-      return { ...row, requestIds };
-    });
-  },
-
-  async retrySubscriptionSyncOutbox(id: string, organizationId: string, actorId: string) {
-    const current = await prisma.iravyaProcurementSyncOutbox.findFirst({
-      where: { id, organizationId, status: "DEAD" },
-      select: { attempts: true, lastError: true },
-    });
-    if (!current) throw new AppError("Dead-letter subscription sync batch not found", 404);
-    const result = await prisma.iravyaProcurementSyncOutbox.updateMany({
-      where: { id, organizationId, status: "DEAD" },
-      data: {
-        status: "PENDING",
-        attempts: 0,
-        nextAttemptAt: new Date(),
-        lockedAt: null,
-        lastError: appendSubscriptionSyncFailure(current.lastError, `manual requeue by ${actorId}; previous attempts=${current.attempts}; at=${new Date().toISOString()}`),
-      },
-    });
-    if (!result.count) throw new AppError("Subscription sync batch changed; refresh and try again", 409);
-    return { id, status: "PENDING" as const };
-  },
-
   async getSubscription(organizationId: string) {
     return prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
   },
@@ -528,8 +267,30 @@ export const iravyaProcurementService = {
   },
 
   async getConfig(organizationId: string) {
-    const subscription = await activeSubscription(organizationId);
-    const enabled = subscription.catalogIndustries.filter((name) => Boolean(catalogData[name]));
+    // This is a read endpoint: a missing/inactive subscription must not create
+    // or renew a trial as a side effect of loading the Buyer portal.
+    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
+    if (!subscription) {
+      const periodStart = new Date();
+      periodStart.setDate(1);
+      periodStart.setHours(0, 0, 0, 0);
+      const requestsUsedThisMonth = await prisma.iravyaServiceRequest.count({
+        where: { organizationId, submittedAt: { gte: periodStart }, status: { not: IravyaRequestStatus.DRAFT } },
+      });
+      return {
+        tier: null,
+        monthlyRequestLimit: null,
+        requestsUsedThisMonth,
+        requestsRemaining: null,
+        defaultIndustry: null,
+        catalogIndustries: [],
+      };
+    }
+    const enabled = await prismaUnscoped.iravyaIndustryCatalog.findMany({
+      where: { name: { in: subscription.catalogIndustries }, isActive: true },
+      select: { name: true, sortOrder: true, categories: { where: { isActive: true }, select: { name: true, sortOrder: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
     const periodStart = new Date();
     periodStart.setDate(1);
     periodStart.setHours(0, 0, 0, 0);
@@ -542,22 +303,25 @@ export const iravyaProcurementService = {
       requestsUsedThisMonth,
       requestsRemaining: subscription.monthlyRequestLimit == null ? null : Math.max(0, subscription.monthlyRequestLimit - requestsUsedThisMonth),
       defaultIndustry: subscription.defaultIndustry,
-      catalogIndustries: enabled.map((name) => ({
-        name,
-        categories: [...new Set(catalogData[name].map((row) => row.category))],
-      })),
+      catalogIndustries: enabled.map(({ name, categories }) => ({ name, categories: categories.map((category) => category.name) })),
     };
   },
 
   async getCatalog(organizationId: string, industry?: string, category?: string) {
     const subscription = await activeSubscription(organizationId);
-    const enabled = subscription.catalogIndustries.filter((name) => Boolean(catalogData[name]));
-    if (industry && !enabled.includes(industry)) throw new AppError("Industry catalog is not enabled", 403);
-    const selected = industry ? [industry] : enabled;
-    return selected.flatMap((name) => {
-      const rows = catalogData[name].filter((row) => !category || row.category === category);
-      return rows.map((row) => ({ industry: name, category: row.category, item: row.item }));
+    const enabled = await prismaUnscoped.iravyaIndustryCatalog.findMany({
+      where: { name: { in: subscription.catalogIndustries }, isActive: true },
+      select: { id: true, name: true, sortOrder: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
+    if (industry && !enabled.some((catalog) => catalog.name === industry)) throw new AppError("Industry catalog is not enabled", 403);
+    const selected = enabled.filter((catalog) => !industry || catalog.name === industry);
+    const rows = await prismaUnscoped.iravyaProcurementItem.findMany({
+      where: { isActive: true, category: { isActive: true, ...(category ? { name: category } : {}), catalogId: { in: selected.map((catalog) => catalog.id) } } },
+      select: { name: true, sortOrder: true, category: { select: { name: true, sortOrder: true, catalog: { select: { name: true } } } } },
+      orderBy: [{ category: { sortOrder: "asc" } }, { category: { name: "asc" } }, { sortOrder: "asc" }, { name: "asc" }],
+    });
+    return rows.map((row) => ({ industry: row.category.catalog.name, category: row.category.name, item: row.name }));
   },
 
   async list(organizationId: string, status?: IravyaRequestStatus) {
@@ -569,11 +333,7 @@ export const iravyaProcurementService = {
       orderBy: { updatedAt: "desc" },
       take: 200,
     });
-    return requests.map((request) => redactStoredDeliveryError({
-      ...request,
-      availableOfferTiers: [...eligibleTiers],
-      offers: request.offers.filter((offer) => eligibleTiers.has(offer.tier)),
-    }));
+    return requests.map((request) => withCustomerPricing(request, eligibleTiers, [], subscription.allowVendorNameVisibility));
   },
 
   async get(id: string, organizationId: string) {
@@ -581,25 +341,10 @@ export const iravyaProcurementService = {
     return toRequest(id, organizationId);
   },
 
-  async getAttachmentPath(requestId: string, attachmentId: string) {
-    const attachment = await prisma.iravyaServiceRequestAttachment.findFirst({
-      where: { id: attachmentId, requestId },
-      select: { fileUrl: true },
-    });
-    if (!attachment || !attachment.fileUrl.startsWith("/uploads/procurement/")) {
-      throw new AppError("Request attachment not found", 404);
-    }
-    const root = path.resolve(UPLOAD_BASE_DIR);
-    const relative = attachment.fileUrl.replace(/^\/uploads\//, "");
-    const absolute = path.resolve(root, relative);
-    if (!absolute.startsWith(`${root}${path.sep}`)) throw new AppError("Invalid attachment path", 400);
-    return absolute;
-  },
-
   async create(dto: CreateRequestDtoType, actor: JWTPayload) {
     const organizationId = actor.organizationId!;
     const subscription = await activeSubscription(organizationId);
-    assertCatalogSelection(dto.industry, dto.items, subscription.catalogIndustries);
+    await assertCatalogSelection(dto.industry, dto.items, subscription.catalogIndustries);
     assertAttachmentsOwned(dto.attachments, actor);
     const requestCode = await generateEntityCode("IRV", "IRV", organizationId);
     const row = await prisma.iravyaServiceRequest.create({
@@ -634,7 +379,7 @@ export const iravyaProcurementService = {
       throw new AppError("Only drafts or returned requests can be edited", 409);
     }
     const subscription = await activeSubscription(organizationId);
-    if (dto.industry || dto.items) assertCatalogSelection(dto.industry ?? current.industry, dto.items ?? current.items, subscription.catalogIndustries);
+    if (dto.industry || dto.items) await assertCatalogSelection(dto.industry ?? current.industry, dto.items ?? current.items, subscription.catalogIndustries, true);
     if (dto.attachments) assertAttachmentsOwned(dto.attachments, actor, current.attachments.map((attachment) => attachment.fileUrl));
     await prisma.$transaction(async (tx) => {
       if (dto.items) await tx.iravyaServiceRequestItem.deleteMany({ where: { requestId: id } });
@@ -679,126 +424,613 @@ export const iravyaProcurementService = {
       data: { status: IravyaRequestStatus.APPROVED, approvedById: actor.sub, approvedAt: new Date(), reviewNote: note ?? null },
     });
     recordRequestEvent(AUDIT.IRAVYA_REQUEST_APPROVED, request, actor, { note: note ?? null });
-    await sendToRipl(id, actor);
     return toRequest(id, actor.organizationId!);
   },
 
-  async retryDelivery(id: string, actor: JWTPayload) {
-    const request = await toRequest(id, actor.organizationId!);
-    if (request.status !== IravyaRequestStatus.DELIVERY_FAILED && request.status !== IravyaRequestStatus.APPROVED) throw new AppError("Only approved requests with failed delivery can be retried", 409);
-    await sendToRipl(id, actor);
-    return toRequest(id, actor.organizationId!);
+  async listPlatformRequests(params: { status?: IravyaRequestStatus; page: number; limit: number; search?: string }) {
+    const page = params.page ?? 1;
+    const limit = Math.min(params.limit ?? 20, 100);
+    const search = params.search?.trim();
+    const where = {
+      status: params.status
+        ? { equals: params.status, in: platformVisibleRequestStatuses }
+        : { in: platformVisibleRequestStatuses },
+      ...(search ? { OR: [
+        { requestCode: { contains: search, mode: "insensitive" as const } },
+        { title: { contains: search, mode: "insensitive" as const } },
+        { industry: { contains: search, mode: "insensitive" as const } },
+        { organization: { is: { name: { contains: search, mode: "insensitive" as const } } } },
+      ] } : {}),
+    };
+    const [data, total] = await Promise.all([
+      prisma.iravyaServiceRequest.findMany({
+        where,
+        include: {
+          ...requestInclude,
+          purchaseOrders: {
+            select: { id: true, poCode: true, status: true, netPayableAmount: true, iravyaSelectedTier: true, currency: true, createdAt: true },
+            orderBy: { createdAt: "asc" },
+          },
+          organization: { select: { id: true, name: true, slug: true } },
+        },
+        orderBy: { updatedAt: "desc" },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.iravyaServiceRequest.count({ where }),
+    ]);
+    return { data, page, limit, total };
   },
 
-  async receiveOffers(requestId: string, payload: ReceiveOffersDtoType, req: import("express").Request) {
-    const request = await prisma.iravyaServiceRequest.findUnique({ where: { id: requestId } });
-    if (!request) throw new AppError("Service request not found", 404);
-    if (request.status !== IravyaRequestStatus.SENT_TO_RIPL && request.status !== IravyaRequestStatus.RESPONSE_RECEIVED) throw new AppError("Offers can only be added to a request sent to RIPL", 409);
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId } });
-    if (!subscription || effectiveSubscriptionStatus(subscription, new Date()) !== "ACTIVE") throw new AppError("Subscription is inactive", 403);
-    const eligible = new Set(offerTiersForSubscription(subscription.tier));
-    if (payload.offers.some((offer) => !eligible.has(offer.tier as IravyaOfferTier))) throw new AppError("Offer tier is not included in the customer's subscription", 403);
-    const attachmentIds = payload.offers.flatMap((offer) => offer.attachmentIds ?? []);
-    if (new Set(attachmentIds).size !== attachmentIds.length) throw new AppError("An offer attachment cannot be reused across tiers", 400);
-    const attachments = attachmentIds.length ? await prisma.iravyaServiceOfferAttachment.findMany({ where: { id: { in: attachmentIds }, requestId } }) : [];
-    if (attachments.length !== attachmentIds.length) throw new AppError("One or more offer files do not belong to this request", 400);
-    const existingAttachments = await prisma.iravyaServiceOfferAttachment.findMany({
-      where: { requestId },
-      select: { id: true, storedPath: true },
+  async listPlatformSourcingVendors(params: { page: number; limit: number; search?: string; status: "ALL" | "ACTIVE" | "PENDING" | "INACTIVE" | "BLACKLISTED"; categoryId?: string; category?: string; industry?: string }) {
+    const term = params.search?.trim();
+    const where = {
+      isIravyaProcurementOnly: true,
+      status: params.status === "ALL" ? { in: [VendorStatus.ACTIVE, VendorStatus.PENDING, VendorStatus.INACTIVE, VendorStatus.BLACKLISTED] } : params.status as VendorStatus,
+      organization: { deletedAt: null, isIravyaVendorTenant: true },
+      ...((params.categoryId || params.category || params.industry) ? { iravyaCatalogCategories: { some: { category: {
+        ...(params.categoryId ? { id: params.categoryId } : {}),
+        ...(params.category ? { name: params.category } : {}),
+        isActive: true,
+        catalog: { ...(params.industry ? { name: params.industry } : {}), isActive: true },
+      } } } } : {}),
+      ...(term ? { OR: [
+        { vendorCode: { startsWith: term, mode: "insensitive" as const } },
+        { tradingName: { startsWith: term, mode: "insensitive" as const } },
+        { legalName: { startsWith: term, mode: "insensitive" as const } },
+        { primaryEmail: { startsWith: term, mode: "insensitive" as const } },
+      ] } : {}),
+    };
+    const [data, total] = await Promise.all([
+      prismaUnscoped.vendor.findMany({
+        where,
+        select: {
+          id: true, vendorCode: true, tradingName: true, legalName: true, primaryEmail: true, status: true,
+          supplyCategories: true, productCategories: true, servicesOffered: true,
+          iravyaCatalogCategories: { select: { category: { select: { id: true, name: true, catalog: { select: { id: true, name: true } } } } } },
+        },
+        orderBy: [{ tradingName: "asc" }, { vendorCode: "asc" }],
+        skip: (params.page - 1) * params.limit,
+        take: params.limit,
+      }),
+      prismaUnscoped.vendor.count({ where }),
+    ]);
+    return { data, total, page: params.page, pageSize: params.limit, totalPages: Math.ceil(total / params.limit) };
+  },
+
+  async getPlatformSourcingVendor(vendorId: string) {
+    const vendor = await prismaUnscoped.vendor.findFirst({
+      where: {
+        id: vendorId,
+        isIravyaProcurementOnly: true,
+        organization: { deletedAt: null, isIravyaVendorTenant: true },
+      },
+      select: {
+        id: true, vendorCode: true, tradingName: true, legalName: true, gstNumber: true, panNumber: true,
+        primaryEmail: true, secondaryEmail: true, primaryPhone: true, primaryContactName: true, website: true,
+        supplyCategories: true, productCategories: true, servicesOffered: true,
+        city: true, addressLine1: true, addressLine2: true, status: true, createdAt: true,
+        contacts: { where: { isPrimary: false }, orderBy: { createdAt: "asc" }, select: { name: true, designation: true, email: true, phone: true } },
+        iravyaCatalogCategories: { select: { category: { select: { id: true, name: true, isActive: true, catalog: { select: { id: true, name: true, isActive: true } } } } } },
+      },
     });
-    const retainedAttachmentIds = new Set(attachmentIds);
-    const removedAttachments = existingAttachments.filter((attachment) => !retainedAttachmentIds.has(attachment.id));
-    for (const offer of payload.offers) {
-      const tierAttachments = attachments.filter((attachment) => (offer.attachmentIds ?? []).includes(attachment.id));
-      if (tierAttachments.some((attachment) => attachment.tier !== offer.tier)) throw new AppError("Offer file is linked to a different service tier", 400);
+    if (!vendor) throw new AppError("Iravya Vendor not found", 404);
+    // Keep the platform UI response stable while selecting fields that exist
+    // on the current Vendor Prisma model.
+    const { primaryContactName, addressLine1, addressLine2, ...profile } = vendor;
+    return {
+      ...profile,
+      contactPerson: primaryContactName,
+      address: [addressLine1, addressLine2].filter(Boolean).join(", ") || null,
+    };
+  },
+
+  async updatePlatformVendorCatalogCoverage(vendorId: string, categoryIds: string[]) {
+    const uniqueIds = [...new Set(categoryIds)];
+    if (!uniqueIds.length || uniqueIds.length !== categoryIds.length) throw new AppError("Choose one or more distinct catalog categories", 400);
+    const categories = await prismaUnscoped.iravyaProcurementCategory.findMany({
+      where: { id: { in: uniqueIds }, isActive: true, catalog: { isActive: true } },
+      select: { id: true, name: true },
+    });
+    if (categories.length !== uniqueIds.length) throw new AppError("One or more selected catalog categories are no longer active", 409);
+    const vendor = await prismaUnscoped.vendor.findFirst({ where: { id: vendorId, isIravyaProcurementOnly: true, organization: { isIravyaVendorTenant: true, deletedAt: null } }, select: { id: true } });
+    if (!vendor) throw new AppError("Iravya Vendor not found", 404);
+    await prismaUnscoped.$transaction(async (tx) => {
+      await tx.iravyaVendorCategory.deleteMany({ where: { vendorId } });
+      await tx.iravyaVendorCategory.createMany({ data: uniqueIds.map((categoryId) => ({ vendorId, categoryId })) });
+      await tx.vendor.update({ where: { id: vendorId }, data: { supplyCategories: [...new Set(categories.map((category) => category.name))] } });
+    });
+    return this.getPlatformSourcingVendor(vendorId);
+  },
+
+  async listPlatformVendorCategories() {
+    return prismaUnscoped.iravyaIndustryCatalog.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, categories: { where: { isActive: true }, select: { id: true, name: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
+  },
+
+  async listPlatformProcurementCatalogs(includeArchived = true) {
+    return prismaUnscoped.iravyaIndustryCatalog.findMany({
+      where: includeArchived ? {} : { isActive: true },
+      include: {
+        categories: { where: { isActive: true }, select: { id: true, name: true, isActive: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] },
+        _count: { select: { categories: true } },
+      },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    });
+  },
+
+  async getPlatformProcurementCatalog(catalogId: string) {
+    const catalog = await prismaUnscoped.iravyaIndustryCatalog.findUnique({
+      where: { id: catalogId },
+      include: { categories: { include: { _count: { select: { items: true } } }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
+    });
+    if (!catalog) throw new AppError("Industry catalog not found", 404);
+    return catalog;
+  },
+
+  async createPlatformProcurementCatalog(name: string) {
+    try {
+      return await prismaUnscoped.iravyaIndustryCatalog.create({ data: { name } });
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2002") throw new AppError("An industry catalog with this name already exists", 409);
+      throw error;
     }
-    await prisma.$transaction(async (tx) => {
-      await recordRiplDelivery(tx, req);
-      for (const offer of payload.offers) {
-        await tx.iravyaServiceOffer.upsert({
-          where: { requestId_tier: { requestId, tier: offer.tier as IravyaOfferTier } },
-          create: { requestId, tier: offer.tier as IravyaOfferTier, publicName: offer.publicName ?? offer.tier, price: offer.price, currency: offer.currency ?? "INR", serviceDetails: offer.description ?? offer.serviceDetails ?? "", followUpDetails: offer.description ? "" : offer.followUpDetails ?? "", responseTarget: null, exclusions: null, validUntil: offer.validUntil ? new Date(offer.validUntil) : null, proposalUrl: offer.proposalUrl },
-          update: { publicName: offer.publicName ?? offer.tier, price: offer.price, currency: offer.currency ?? "INR", serviceDetails: offer.description ?? offer.serviceDetails ?? "", followUpDetails: offer.description ? "" : offer.followUpDetails ?? "", responseTarget: null, exclusions: null, validUntil: offer.validUntil ? new Date(offer.validUntil) : null, proposalUrl: offer.proposalUrl, receivedAt: new Date() },
-        });
-        await tx.iravyaServiceOfferAttachment.deleteMany({
-          where: { requestId, tier: offer.tier as IravyaOfferTier, id: { notIn: offer.attachmentIds ?? [] } },
-        });
-      }
-      if (attachmentIds.length) {
-        await tx.iravyaServiceOfferAttachment.updateMany({
-          where: { requestId, id: { in: attachmentIds } },
-          data: { publishedAt: new Date() },
-        });
-      }
-      await tx.iravyaServiceOfferAttachment.deleteMany({ where: { requestId, tier: { notIn: payload.offers.map(({ tier }) => tier as IravyaOfferTier) } } });
-      await tx.iravyaServiceOffer.deleteMany({ where: { requestId, tier: { notIn: payload.offers.map(({ tier }) => tier as IravyaOfferTier) } } });
-      await tx.iravyaServiceRequest.update({ where: { id: requestId }, data: { status: payload.offers.length ? IravyaRequestStatus.RESPONSE_RECEIVED : IravyaRequestStatus.SENT_TO_RIPL, responseReceivedAt: payload.offers.length ? new Date() : null } });
-    });
-    const attachmentRoot = path.resolve(UPLOAD_BASE_DIR, "procurement", "offers");
-    const cleanupResults = await Promise.allSettled(removedAttachments.map(async (attachment) => {
-      const filePath = path.resolve(UPLOAD_BASE_DIR, attachment.storedPath);
-      if (filePath.startsWith(`${attachmentRoot}${path.sep}`)) await fs.rm(filePath, { force: true });
-    }));
-    cleanupResults.forEach((result, index) => {
-      if (result.status === "rejected") {
-        console.error("[iravya-procurement] Removed offer file could not be deleted", {
-          requestId,
-          attachmentId: removedAttachments[index]?.id,
-        });
-      }
-    });
-    recordRequestEvent(AUDIT.IRAVYA_OFFERS_RECEIVED, request, undefined, { tiers: payload.offers.map((offer) => offer.tier) });
-    return toRequest(requestId, request.organizationId);
   },
 
-  async updateStatusFromRipl(requestId: string, status: "IN_PROGRESS" | "COMPLETED", req: import("express").Request) {
-    const request = await prisma.$transaction(async (tx) => {
-      await recordRiplDelivery(tx, req);
-      const current = await tx.iravyaServiceRequest.findUnique({ where: { id: requestId } });
-      if (!current) throw new AppError("Service request not found", 404);
-      if (current.status === status) return current;
-      if (status === "IN_PROGRESS" && current.status !== IravyaRequestStatus.OFFER_SELECTED) throw new AppError("RIPL can start only after an offer is selected", 409);
-      if (status === "COMPLETED" && current.status !== IravyaRequestStatus.IN_PROGRESS) throw new AppError("RIPL can complete only an in-progress request", 409);
-      return tx.iravyaServiceRequest.update({ where: { id: requestId }, data: { status } });
+  async setPlatformProcurementCatalogStatus(catalogId: string, isActive: boolean) {
+    const catalog = await prismaUnscoped.iravyaIndustryCatalog.findUnique({ where: { id: catalogId } });
+    if (!catalog) throw new AppError("Industry catalog not found", 404);
+    if (!isActive) {
+      const assigned = await prismaUnscoped.iravyaProcurementSubscription.count({ where: { catalogIndustries: { has: catalog.name }, status: "ACTIVE" } });
+      if (assigned) throw new AppError("This catalog is assigned to an active company. Reassign its subscription before archiving it.", 409);
+    }
+    return prismaUnscoped.iravyaIndustryCatalog.update({ where: { id: catalogId }, data: { isActive } });
+  },
+
+  async createPlatformProcurementCategory(catalogId: string, name: string) {
+    const catalog = await prismaUnscoped.iravyaIndustryCatalog.findFirst({ where: { id: catalogId, isActive: true } });
+    if (!catalog) throw new AppError("Active industry catalog not found", 404);
+    try {
+      return await prismaUnscoped.iravyaProcurementCategory.create({ data: { catalogId, name } });
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2002") throw new AppError("This category already exists in the industry catalog", 409);
+      throw error;
+    }
+  },
+
+  async setPlatformProcurementCategoryStatus(categoryId: string, isActive: boolean) {
+    const category = await prismaUnscoped.iravyaProcurementCategory.findUnique({ where: { id: categoryId } });
+    if (!category) throw new AppError("Procurement category not found", 404);
+    return prismaUnscoped.iravyaProcurementCategory.update({ where: { id: categoryId }, data: { isActive } });
+  },
+
+  async getPlatformProcurementCategory(categoryId: string, params: { page: number; limit: number; search?: string; includeArchived: boolean }) {
+    const category = await prismaUnscoped.iravyaProcurementCategory.findUnique({ where: { id: categoryId }, include: { catalog: { select: { id: true, name: true, isActive: true } } } });
+    if (!category) throw new AppError("Procurement category not found", 404);
+    const where = { categoryId, ...(params.includeArchived ? {} : { isActive: true }), ...(params.search ? { name: { startsWith: params.search, mode: "insensitive" as const } } : {}) };
+    const [items, total] = await Promise.all([
+      prismaUnscoped.iravyaProcurementItem.findMany({ where, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], skip: (params.page - 1) * params.limit, take: params.limit }),
+      prismaUnscoped.iravyaProcurementItem.count({ where }),
+    ]);
+    return { category, items, total, page: params.page, pageSize: params.limit, totalPages: Math.ceil(total / params.limit) };
+  },
+
+  async createPlatformProcurementItem(categoryId: string, name: string) {
+    const category = await prismaUnscoped.iravyaProcurementCategory.findFirst({ where: { id: categoryId, isActive: true, catalog: { isActive: true } } });
+    if (!category) throw new AppError("Active category not found", 404);
+    try {
+      return await prismaUnscoped.iravyaProcurementItem.create({ data: { categoryId, name } });
+    } catch (error) {
+      if ((error as { code?: string })?.code === "P2002") throw new AppError("This item already exists in the category", 409);
+      throw error;
+    }
+  },
+
+  async setPlatformProcurementItemStatus(itemId: string, isActive: boolean) {
+    const item = await prismaUnscoped.iravyaProcurementItem.findUnique({ where: { id: itemId } });
+    if (!item) throw new AppError("Procurement item not found", 404);
+    return prismaUnscoped.iravyaProcurementItem.update({ where: { id: itemId }, data: { isActive } });
+  },
+
+  async listVendorSourcing(vendorId: string) {
+    const vendor = await prismaUnscoped.vendor.findFirst({
+      where: {
+        id: vendorId,
+        isIravyaProcurementOnly: true,
+        status: VendorStatus.ACTIVE,
+        organization: { isIravyaVendorTenant: true, deletedAt: null },
+      },
+      select: { id: true },
     });
-    if (request.status === status) recordRequestEvent(AUDIT.IRAVYA_REQUEST_STATUS_UPDATED, request, undefined, { status });
-    return toRequest(requestId, request.organizationId);
+    if (!vendor) throw new AppError("This procurement workspace is available to authorized Iravya Vendors only", 403);
+    return prisma.iravyaVendorSourcing.findMany({
+      where: {
+        vendorId,
+        vendor: { isIravyaProcurementOnly: true, status: VendorStatus.ACTIVE, organization: { isIravyaVendorTenant: true, deletedAt: null } },
+        status: { in: ["INVITED", "SUBMITTED", "DECLINED", "AWARDED", "NOT_SELECTED"] },
+      },
+      include: {
+        quoteRevisions: { orderBy: { revisionNumber: "desc" } },
+        requestItem: {
+          select: {
+            id: true, category: true, itemName: true, quantity: true, unit: true, specification: true,
+            request: { select: { id: true, requestCode: true, title: true, industry: true, deliveryLocation: true, requiredBy: true, urgency: true, status: true, organization: { select: { name: true } } } },
+          },
+        },
+      },
+      orderBy: { invitedAt: "desc" },
+    });
+  },
+
+  async getVendorQuoteAttachmentPath(sourcingId: string, revisionId: string, attachmentIndex: number, vendorId?: string) {
+    const revision = await prisma.iravyaVendorQuoteRevision.findFirst({
+      where: {
+        id: revisionId,
+        sourcingId,
+        sourcing: {
+          ...(vendorId ? { vendorId, vendor: { isIravyaProcurementOnly: true, status: VendorStatus.ACTIVE, organization: { isIravyaVendorTenant: true, deletedAt: null } } } : {}),
+          requestItem: { request: { status: { in: platformVisibleRequestStatuses } } },
+        },
+      },
+      select: { attachments: true },
+    });
+    const attachments = Array.isArray(revision?.attachments) ? revision.attachments : [];
+    const attachment = attachments[attachmentIndex];
+    if (!attachment || typeof attachment !== "object" || Array.isArray(attachment)) throw new AppError("Quote attachment not found", 404);
+    const metadata = attachment as { fileUrl?: unknown; displayName?: unknown; mimeType?: unknown };
+    if (typeof metadata.fileUrl !== "string" || !metadata.fileUrl.startsWith("/uploads/quotation/")) throw new AppError("Quote attachment not found", 404);
+    const root = path.resolve(UPLOAD_BASE_DIR);
+    const filePath = path.resolve(root, metadata.fileUrl.replace(/^\/uploads\//, ""));
+    if (!filePath.startsWith(`${root}${path.sep}`)) throw new AppError("Invalid attachment path", 400);
+    try { await fs.access(filePath); } catch { throw new AppError("Quote attachment not found", 404); }
+    return {
+      filePath,
+      displayName: typeof metadata.displayName === "string" ? metadata.displayName : "quote-attachment",
+      mimeType: typeof metadata.mimeType === "string" ? metadata.mimeType : "application/octet-stream",
+    };
+  },
+
+  async submitVendorSourcingQuote(id: string, actor: JWTPayload, dto: VendorSubmitSourcingQuoteDtoType) {
+    const vendorId = actor.vendorId;
+    if (!vendorId) throw new AppError("Vendor account is required", 403);
+    assertAttachmentsOwned(dto.attachments, actor);
+    if (dto.validUntil && dto.validUntil <= new Date()) throw new AppError("Quote validity must end in the future", 400);
+    const assignment = await prisma.iravyaVendorSourcing.findFirst({
+      where: { id, vendorId, vendor: { isIravyaProcurementOnly: true, status: VendorStatus.ACTIVE, organization: { isIravyaVendorTenant: true, deletedAt: null } } },
+      include: { requestItem: { include: { request: { select: { id: true, requestCode: true, organizationId: true, status: true } }, tierOffers: { select: { id: true } } } } },
+    });
+    if (!assignment) throw new AppError("Sourcing invitation not found", 404);
+    if (!["INVITED", "SUBMITTED"].includes(assignment.status)) throw new AppError("This quotation is no longer open for revisions", 409);
+    const sourceableStatuses: IravyaRequestStatus[] = [IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED];
+    if (!sourceableStatuses.includes(assignment.requestItem.request.status)) {
+      throw new AppError("This request is no longer accepting vendor quotes", 409);
+    }
+    if (assignment.requestItem.tierOffers.length > 0) {
+      throw new AppError("This quote is already used in a customer offer and is locked. Ask Iravya Procurement to remove it from the offer before you submit a revision", 409);
+    }
+    const submittedAt = new Date();
+    const revisionNumber = assignment.revisionNumber + 1;
+    await prisma.$transaction(async (tx) => {
+      const changed = await tx.iravyaVendorSourcing.updateMany({
+        where: { id, vendorId, revisionNumber: assignment.revisionNumber, status: { in: ["INVITED", "SUBMITTED"] }, requestItem: { request: { status: { in: sourceableStatuses } } } },
+        data: { ...dto, gstPercent: 0, attachments: dto.attachments as Prisma.InputJsonValue, status: "SUBMITTED", submittedAt, revisionNumber },
+      });
+      if (changed.count !== 1) throw new AppError("The invitation changed while your quotation was being saved. Reload and submit the latest version.", 409);
+      await tx.iravyaVendorQuoteRevision.create({ data: {
+        sourcingId: id, revisionNumber, unitPrice: dto.unitPrice, quantityOffered: dto.quantityOffered,
+        discountAmount: dto.discountAmount, shippingAmount: dto.shippingAmount, gstPercent: 0,
+        currency: dto.currency, productDetails: dto.productDetails, leadTimeDays: dto.leadTimeDays ?? null,
+        deliveryDate: dto.deliveryDate ?? null, validUntil: dto.validUntil ?? null, vendorNote: dto.vendorNote ?? null,
+        attachments: dto.attachments as Prisma.InputJsonValue,
+        submittedAt,
+      } });
+    });
+    const saved = await prisma.iravyaVendorSourcing.findUniqueOrThrow({
+      where: { id },
+      select: { id: true, status: true, revisionNumber: true, unitPrice: true, quantityOffered: true, discountAmount: true, shippingAmount: true, gstPercent: true, currency: true, productDetails: true, leadTimeDays: true, deliveryDate: true, validUntil: true, vendorNote: true, submittedAt: true },
+    });
+    recordRequestEvent(AUDIT.IRAVYA_REQUEST_UPDATED, assignment.requestItem.request, actor, { action: "VENDOR_QUOTE_SUBMITTED", sourcingId: id, vendorId, revisionNumber, unitPrice: dto.unitPrice, quantityOffered: dto.quantityOffered, discountAmount: dto.discountAmount, shippingAmount: dto.shippingAmount, currency: dto.currency });
+    return saved;
+  },
+
+  async declineVendorSourcing(id: string, actor: JWTPayload, declineReason?: string) {
+    const vendorId = actor.vendorId;
+    if (!vendorId) throw new AppError("Vendor account is required", 403);
+    const assignment = await prisma.iravyaVendorSourcing.findFirst({ where: { id, vendorId, vendor: { isIravyaProcurementOnly: true, status: VendorStatus.ACTIVE, organization: { isIravyaVendorTenant: true, deletedAt: null } } }, select: { id: true, status: true, requestItem: { select: { request: { select: { id: true, requestCode: true, organizationId: true, status: true } } } } } });
+    if (!assignment) throw new AppError("Sourcing invitation not found", 404);
+    if (assignment.status !== "INVITED") throw new AppError("Only a new sourcing invitation can be declined", 409);
+    const sourceableStatuses: IravyaRequestStatus[] = [IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED];
+    if (!sourceableStatuses.includes(assignment.requestItem.request.status)) {
+      throw new AppError("This request is no longer accepting vendor quotes", 409);
+    }
+    const reason = declineReason?.trim().slice(0, 1000) ?? "";
+    const declined = await prisma.iravyaVendorSourcing.update({ where: { id }, data: { status: "DECLINED", ...(reason ? { vendorNote: reason } : {}) }, select: { id: true, status: true } });
+    recordRequestEvent(AUDIT.IRAVYA_REQUEST_UPDATED, assignment.requestItem.request, actor, { action: "VENDOR_QUOTE_DECLINED", sourcingId: id, vendorId, reason: reason || undefined });
+    return declined;
+  },
+
+  async getPlatformRequest(id: string) {
+    const request = await prisma.iravyaServiceRequest.findUnique({
+      where: { id, status: { in: platformVisibleRequestStatuses } },
+      include: {
+        ...requestInclude,
+        organization: { select: { id: true, name: true, slug: true } },
+        messages: { orderBy: { createdAt: "asc" } },
+      },
+    });
+    if (!request) throw new AppError("Service request not found", 404);
+    const sourcingByItem = await Promise.all(request.items.map((item) => prisma.iravyaVendorSourcing.findMany({
+      where: { requestItemId: item.id },
+      include: { vendor: { select: { id: true, vendorCode: true, tradingName: true, primaryEmail: true, status: true } }, quoteRevisions: { orderBy: { revisionNumber: "desc" } } },
+      orderBy: { invitedAt: "asc" },
+    })));
+    const subscription = await prisma.iravyaProcurementSubscription.findUnique({
+      where: { organizationId: request.organizationId },
+      select: { tier: true, allowVendorNameVisibility: true },
+    });
+    const files = await prisma.iravyaServiceOfferAttachment.findMany({ where: { requestId: id } });
+    const quoteTiers = ["L1", "L2", "L3"].filter((tier) => request.items.length > 0 && request.items.every((item) => item.tierOffers.some((offer) => offer.tier === tier)));
+    return {
+      ...request,
+      items: request.items.map((item, index) => {
+        const vendorSourcing = sourcingByItem[index] ?? [];
+        const tierOffers = item.tierOffers.map(({ taxRuleId: _taxRuleId, ...offer }) => offer);
+        return {
+          ...item,
+          tierOffers,
+          vendorSourcing,
+          evaluatedVendorQuotes: calculateVendorQuoteRanks(item.quantity, vendorSourcing.map((quote) => ({
+            id: quote.id,
+            vendorId: quote.vendor.id,
+            vendorName: quote.vendor.tradingName,
+            status: quote.status,
+            unitPrice: quote.unitPrice,
+            quantityOffered: quote.quantityOffered,
+            discountAmount: quote.discountAmount,
+            shippingAmount: quote.shippingAmount,
+            currency: quote.currency,
+            validUntil: quote.validUntil,
+          }))),
+        };
+      }),
+      availableOfferTiers: offerTiersForSubscription(subscription?.tier ?? IravyaProcurementTier.TRIAL),
+      allowVendorNameVisibility: subscription?.allowVendorNameVisibility === true,
+      quoteTiers,
+      quoteAttachments: files.map(({ id: attachmentId, tier, displayName, mimeType, fileSizeBytes, publishedAt }) => ({ id: attachmentId, tier, displayName, mimeType, fileSizeBytes, publishedAt })),
+      offers: request.offers.map((offer) => ({
+        ...offer,
+        description: [offer.serviceDetails, offer.followUpDetails].filter(Boolean).join("\n\n"),
+        attachments: files.filter((file) => file.tier === offer.tier).map(({ id: attachmentId, displayName, mimeType, fileSizeBytes, publishedAt }) => ({ id: attachmentId, displayName, mimeType, fileSizeBytes, publishedAt })),
+      })),
+    };
+  },
+
+  async getPlatformRequestAttachmentPath(requestId: string, attachmentId: string) {
+    const attachment = await prisma.iravyaServiceRequestAttachment.findFirst({
+      where: { id: attachmentId, requestId, request: { is: { status: { in: platformVisibleRequestStatuses } } } },
+      select: { fileUrl: true, displayName: true, mimeType: true },
+    });
+    if (!attachment || !attachment.fileUrl.startsWith("/uploads/procurement/")) throw new AppError("Request attachment not found", 404);
+    const root = path.resolve(UPLOAD_BASE_DIR);
+    const relative = attachment.fileUrl.replace(/^\/uploads\//, "");
+    const filePath = path.resolve(root, relative);
+    if (!filePath.startsWith(`${root}${path.sep}`)) throw new AppError("Invalid attachment path", 400);
+    return { filePath, displayName: attachment.displayName, mimeType: attachment.mimeType ?? "application/octet-stream" };
+  },
+
+  async savePlatformOffers(id: string, payload: PlatformSaveOffersDtoType, actor: JWTPayload) {
+    const request = await prisma.iravyaServiceRequest.findUnique({ where: { id }, include: { items: { orderBy: { sortPosition: "asc" } } } });
+    if (!request) throw new AppError("Service request not found", 404);
+    const offerPreparationStatuses = new Set<IravyaRequestStatus>([IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED]);
+    if (!offerPreparationStatuses.has(request.status)) {
+      throw new AppError("Offers can only be prepared after company approval", 409);
+    }
+    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId } });
+    if (!subscription || effectiveSubscriptionStatus(subscription, new Date()) !== "ACTIVE") throw new AppError("Customer subscription is inactive", 403);
+    const eligible = new Set<IravyaOfferTier>(offerTiersForSubscription(subscription.tier));
+    if (payload.items.some((item) => item.offers.some((offer) => !eligible.has(offer.tier as IravyaOfferTier)))) throw new AppError("One or more service tiers are not included in this customer's subscription", 403);
+    if (payload.items.some((entry) => !request.items.some((item) => entry.itemId === item.id))) throw new AppError("The offer includes an item outside this request", 400);
+    for (const item of payload.items) {
+      const requestItem = request.items.find(({ id: itemId }) => itemId === item.itemId)!;
+      for (const offer of item.offers) {
+        const vendorId = offer.vendorId ?? item.fulfillmentVendorId;
+        if (!offer.sourceSourcingId && !vendorId) throw new AppError(`Choose a Vendor for ${offer.tier} on ${requestItem.itemName}`, 400);
+        if (vendorId) {
+        const vendor = await prismaUnscoped.vendor.findFirst({
+          where: {
+            id: vendorId,
+            status: VendorStatus.ACTIVE,
+            isIravyaProcurementOnly: true,
+            organization: { deletedAt: null, isIravyaVendorTenant: true },
+            iravyaCatalogCategories: { some: { category: { name: requestItem.category, isActive: true, catalog: { name: request.industry, isActive: true } } } },
+          },
+          select: { id: true },
+        });
+          if (!vendor) throw new AppError(`Choose an active Iravya Vendor mapped to ${requestItem.category} in ${request.industry}`, 400);
+        }
+      }
+    }
+    const sourcePairs = payload.items.flatMap((item) => item.offers
+      .filter((offer) => offer.sourceSourcingId)
+      .map((offer) => ({ itemId: item.itemId, sourceSourcingId: offer.sourceSourcingId! })));
+    const uniqueSourcePairs = [...new Map(sourcePairs.map((pair) => [`${pair.itemId}:${pair.sourceSourcingId}`, pair])).values()];
+    if (sourcePairs.length) {
+      const validSources = await prisma.iravyaVendorSourcing.findMany({
+        where: { OR: uniqueSourcePairs.map((pair) => ({ id: pair.sourceSourcingId, requestItemId: pair.itemId, status: "SUBMITTED", OR: [{ validUntil: null }, { validUntil: { gte: new Date() } }] })) },
+        select: {
+          id: true,
+          requestItemId: true,
+          vendorId: true,
+          quantityOffered: true,
+          unitPrice: true,
+          currency: true,
+          requestItem: { select: { quantity: true, category: true } },
+          vendor: {
+            select: {
+              status: true,
+              isIravyaProcurementOnly: true,
+              organization: { select: { deletedAt: true, isIravyaVendorTenant: true } },
+              iravyaCatalogCategories: {
+                where: { category: { name: { in: [...new Set(request.items.map((entry) => entry.category))] }, isActive: true, catalog: { name: request.industry, isActive: true } } },
+                select: { category: { select: { name: true } } },
+              },
+            },
+          },
+        },
+      });
+      if (validSources.length !== uniqueSourcePairs.length || validSources.some((source) => !source.unitPrice || source.quantityOffered.lt(source.requestItem.quantity) || source.vendor.status !== VendorStatus.ACTIVE || !source.vendor.isIravyaProcurementOnly || source.vendor.organization.deletedAt || !source.vendor.organization.isIravyaVendorTenant || !source.vendor.iravyaCatalogCategories.some(({ category }) => category.name === source.requestItem.category))) {
+        throw new AppError("Select an active, eligible submitted quote with sufficient quantity for the same item", 400);
+      }
+      const sourcesById = new Map(validSources.map((source) => [source.id, source]));
+      if (payload.items.some((item) => item.offers.some((offer) => offer.sourceSourcingId && sourcesById.get(offer.sourceSourcingId)?.currency !== payload.currency))) {
+        throw new AppError("The linked vendor quote currency must match the customer offer currency", 400);
+      }
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${request.organizationId}:iravya-subscription-sync`}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`iravya-offer-request:${id}`}))`;
+      const latestSubscription = await tx.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId } });
+      if (!latestSubscription || effectiveSubscriptionStatus(latestSubscription, new Date()) !== "ACTIVE") {
+        throw new AppError("Customer subscription is inactive", 403);
+      }
+      const latestEligible = new Set<IravyaOfferTier>(offerTiersForSubscription(latestSubscription.tier));
+      if (payload.items.some((item) => item.offers.some((offer) => !latestEligible.has(offer.tier)))) {
+        throw new AppError("One or more service tiers are no longer included in this customer's subscription. Reload the request and update the offer.", 403);
+      }
+      const currentRequest = await tx.iravyaServiceRequest.findUnique({ where: { id }, select: { status: true, updatedAt: true } });
+      if (!currentRequest || !offerPreparationStatuses.has(currentRequest.status)) {
+        throw new AppError("Offers can only be prepared while the request is awaiting a customer decision", 409);
+      }
+      if (currentRequest.updatedAt.getTime() !== payload.expectedUpdatedAt.getTime()) {
+        throw new AppError("Offers changed in another Platform Admin session. Reload the latest offer settings before saving again.", 409);
+      }
+      for (const item of payload.items) {
+        await tx.iravyaServiceRequestItem.update({ where: { id: item.itemId }, data: {
+          supplierDescription: item.productDetails,
+        } });
+        for (const offer of item.offers) {
+          const vendorId = offer.vendorId ?? item.fulfillmentVendorId;
+          const financialModel = vendorId && !offer.sourceSourcingId
+            ? IravyaOfferFinancialModel.SHARED_UNIT_PRICE
+            : IravyaOfferFinancialModel.LEGACY_SEPARATE_COST;
+          await tx.iravyaServiceItemOffer.upsert({
+            where: { requestItemId_tier: { requestItemId: item.itemId, tier: offer.tier } },
+            create: {
+              requestItemId: item.itemId, tier: offer.tier, price: new Prisma.Decimal(offer.unitPrice), currency: payload.currency,
+              sourceSourcingId: offer.sourceSourcingId ?? null, vendorId: vendorId ?? null, financialModel,
+              gstInclusive: offer.gstInclusive ?? false, showVendorName: true,
+            },
+            update: {
+              price: new Prisma.Decimal(offer.unitPrice), currency: payload.currency, sourceSourcingId: offer.sourceSourcingId ?? null,
+              vendorId: vendorId ?? null, financialModel, gstInclusive: offer.gstInclusive ?? false, taxRuleId: null,
+              showVendorName: true, receivedAt: new Date(),
+            },
+          });
+        }
+      }
+      const allOffers = await tx.iravyaServiceItemOffer.findMany({
+        where: { requestItemId: { in: request.items.map((item) => item.id) } },
+        select: {
+          requestItemId: true, tier: true, vendorId: true, financialModel: true,
+        },
+      });
+      const completeTiers = [...latestEligible].filter((tier) => request.items.every((item) => allOffers.some((offer) => offer.requestItemId === item.id && offer.tier === tier && offer.financialModel === IravyaOfferFinancialModel.SHARED_UNIT_PRICE && offer.vendorId)));
+      // A new per-item quote replaces the legacy request-wide offer while preserving tier attachments.
+      await tx.iravyaServiceOffer.deleteMany({ where: { requestId: id } });
+      await tx.iravyaServiceOfferAttachment.updateMany({
+        where: { requestId: id, tier: { in: completeTiers } },
+        data: { publishedAt: new Date() },
+      });
+      await tx.iravyaServiceOfferAttachment.updateMany({
+        where: { requestId: id, tier: { notIn: completeTiers } },
+        data: { publishedAt: null },
+      });
+      const nextStatus = completeTiers.length ? IravyaRequestStatus.RESPONSE_RECEIVED : currentRequest!.status;
+      const changed = await tx.iravyaServiceRequest.updateMany({
+        where: { id, status: { in: [...offerPreparationStatuses] } },
+        data: { status: nextStatus, responseReceivedAt: completeTiers.length ? new Date() : request.responseReceivedAt, availableOfferTiers: completeTiers },
+      });
+      if (changed.count !== 1) throw new AppError("This request changed while the offers were being saved. Reload and review the latest status.", 409);
+      return { request: await tx.iravyaServiceRequest.findUniqueOrThrow({ where: { id } }), completeTiers };
+    });
+    recordRequestEvent(AUDIT.IRAVYA_OFFERS_RECEIVED, updated.request, actor, { tiers: updated.completeTiers, itemCount: payload.items.length, itemIds: payload.items.map((item) => item.itemId) });
+    return this.getPlatformRequest(updated.request.id);
+  },
+
+  async listPlatformMessages(id: string) {
+    const request = await prisma.iravyaServiceRequest.findUnique({ where: { id }, select: { id: true } });
+    if (!request) throw new AppError("Service request not found", 404);
+    return prisma.iravyaServiceMessage.findMany({ where: { requestId: id }, orderBy: { createdAt: "asc" } });
+  },
+
+  async sendPlatformMessage(id: string, message: string, senderName: string, actor: JWTPayload) {
+    const request = await prisma.iravyaServiceRequest.findUnique({ where: { id, status: { in: [IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED, IravyaRequestStatus.OFFER_SELECTED, IravyaRequestStatus.IN_PROGRESS] } }, select: { id: true, status: true, requestCode: true, organizationId: true } });
+    if (!request) throw new AppError("Service request not found", 404);
+    const allowedStatuses: IravyaRequestStatus[] = [IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED, IravyaRequestStatus.OFFER_SELECTED, IravyaRequestStatus.IN_PROGRESS];
+    if (!allowedStatuses.includes(request.status)) throw new AppError("Messages are available after company approval", 409);
+    const saved = await prisma.iravyaServiceMessage.create({ data: { requestId: id, senderRole: "RIPL", senderName: senderName.slice(0, 160), message } });
+    recordRequestEvent(AUDIT.IRAVYA_MESSAGE_SENT, request, actor, { senderRole: "RIPL" });
+    return saved;
+  },
+
+  async updatePlatformStatus(id: string, status: "IN_PROGRESS" | "COMPLETED", actor: JWTPayload) {
+    const updated = await prismaUnscoped.$transaction(async (tx) => {
+      const current = await tx.iravyaServiceRequest.findUnique({ where: { id } });
+      if (!current) throw new AppError("Service request not found", 404);
+      if (status === "IN_PROGRESS" && current.status !== IravyaRequestStatus.OFFER_SELECTED) throw new AppError("A company must select an offer before work starts", 409);
+      if (status === "IN_PROGRESS") {
+        const linkedOrders = await tx.purchaseOrder.findMany({ where: { iravyaRequestId: id, origin: "IRAVYA" }, select: { status: true } });
+        if (linkedOrders.length && linkedOrders.some((order) => !["ISSUED", "ACKNOWLEDGED", "DELIVERED"].includes(order.status))) {
+          throw new AppError("Complete buyer approval and issue every linked vendor purchase order before marking this request in progress", 409);
+        }
+      }
+      if (status === "COMPLETED") {
+        if (current.status !== IravyaRequestStatus.IN_PROGRESS) throw new AppError("Only an in-progress request can be completed", 409);
+        await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM purchase_orders WHERE "iravyaRequestId"=${id} AND origin='IRAVYA' FOR UPDATE`;
+        const linkedOrders = await tx.purchaseOrder.findMany({ where: { iravyaRequestId: id, origin: "IRAVYA" }, select: { status: true } });
+        if (linkedOrders.length === 0 || linkedOrders.some((order) => order.status !== "DELIVERED")) {
+          throw new AppError("Every linked vendor purchase order must be delivered before this request can be completed", 409);
+        }
+      }
+      const changed = await tx.iravyaServiceRequest.updateMany({ where: { id, status: current.status }, data: { status } });
+      if (changed.count !== 1) throw new AppError("This request changed before its status could be updated", 409);
+      return tx.iravyaServiceRequest.findUniqueOrThrow({ where: { id } });
+    });
+    recordRequestEvent(AUDIT.IRAVYA_REQUEST_STATUS_UPDATED, updated, actor, { status });
+    return this.getPlatformRequest(id);
   },
 
   async listMessages(requestId: string, organizationId?: string) {
     const request = organizationId
       ? await toRequest(requestId, organizationId)
-      : await prisma.iravyaServiceRequest.findUnique({ where: { id: requestId }, select: { id: true, status: true } });
+      : await prisma.iravyaServiceRequest.findFirst({ where: { id: requestId, status: { in: platformVisibleRequestStatuses } }, select: { id: true, status: true } });
     if (!request) throw new AppError("Service request not found", 404);
     return prisma.iravyaServiceMessage.findMany({ where: { requestId }, orderBy: { createdAt: "asc" } });
   },
 
-  async sendMessage(requestId: string, message: string, senderRole: "BUYER" | "RIPL", senderName: string, organizationId?: string, deliveryRequest?: import("express").Request) {
+  async sendMessage(requestId: string, message: string, senderRole: "BUYER" | "RIPL", senderName: string, organizationId?: string) {
     const request = organizationId
       ? await toRequest(requestId, organizationId)
       : await prisma.iravyaServiceRequest.findUnique({ where: { id: requestId }, select: { id: true, status: true } });
     if (!request) throw new AppError("Service request not found", 404);
-    const messageStatuses: string[] = [IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED, IravyaRequestStatus.OFFER_SELECTED, IravyaRequestStatus.IN_PROGRESS];
-    if (!messageStatuses.includes(request.status)) {
-      throw new AppError("Messages are available after the request reaches RIPL", 409);
-    }
-    if (!deliveryRequest) return prisma.iravyaServiceMessage.create({ data: { requestId, senderRole, senderName: senderName.slice(0, 160), message } });
-    return prisma.$transaction(async (tx) => {
-      await recordRiplDelivery(tx, deliveryRequest);
-      return tx.iravyaServiceMessage.create({ data: { requestId, senderRole, senderName: senderName.slice(0, 160), message } });
-    });
+    const messageStatuses: IravyaRequestStatus[] = [IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED, IravyaRequestStatus.OFFER_SELECTED, IravyaRequestStatus.IN_PROGRESS];
+    if (!messageStatuses.includes(request.status)) throw new AppError("Messages are available after company approval", 409);
+    return prisma.iravyaServiceMessage.create({ data: { requestId, senderRole, senderName: senderName.slice(0, 160), message } });
   },
 
-  async saveRiplOfferAttachment(requestId: string, tier: IravyaOfferTier, file: Express.Multer.File, req: import("express").Request) {
+  async savePlatformOfferAttachment(requestId: string, tier: IravyaOfferTier, file: Express.Multer.File) {
     const request = await prisma.iravyaServiceRequest.findUnique({ where: { id: requestId }, select: { id: true, organizationId: true, status: true, availableOfferTiers: true } });
     if (!request) throw new AppError("Service request not found", 404);
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId }, select: { tier: true, status: true } });
-    if (!subscription || subscription.status !== "ACTIVE" || subscription.tier === IravyaProcurementTier.TRIAL) {
+    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId }, select: { tier: true, status: true, startsAt: true, endsAt: true } });
+    if (!subscription || effectiveSubscriptionStatus(subscription, new Date()) !== "ACTIVE" || subscription.tier === IravyaProcurementTier.TRIAL) {
       throw new AppError("Customer-ready files are available on active paid Iravya Procurement plans only", 403);
     }
     const eligible = offerTiersForSubscription(subscription.tier);
     if (!eligible.includes(tier)) throw new AppError("This service tier is not included in the customer's subscription", 403);
-    const offerStatuses: string[] = [IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED];
+    const offerStatuses: string[] = [IravyaRequestStatus.APPROVED, IravyaRequestStatus.SENT_TO_RIPL, IravyaRequestStatus.RESPONSE_RECEIVED];
     if (!offerStatuses.includes(request.status)) throw new AppError("Offer files cannot be changed after a tier is selected", 409);
     const ext = path.extname(file.originalname).toLowerCase();
     const allowedTypes: Record<string, string> = {
@@ -837,9 +1069,17 @@ export const iravyaProcurementService = {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`iravya-offer-attachments:${requestId}:${tier}`}))`;
         const currentFileCount = await tx.iravyaServiceOfferAttachment.count({ where: { requestId, tier } });
         if (currentFileCount >= 5) throw new AppError("A service offer can include up to 5 files", 400);
-        await recordRiplDelivery(tx, req);
+        const itemCount = await tx.iravyaServiceRequestItem.count({ where: { requestId } });
+        const pricedOffers = await tx.iravyaServiceItemOffer.findMany({
+          where: { tier, requestItem: { requestId } },
+          select: { requestItemId: true, financialModel: true, vendorId: true },
+        });
+        const pricedItemCount = pricedOffers.filter((offer) => offer.financialModel === IravyaOfferFinancialModel.SHARED_UNIT_PRICE && offer.vendorId).length;
+        const legacyOffer = await tx.iravyaServiceOffer.findUnique({ where: { requestId_tier: { requestId, tier } }, select: { showToCustomer: true } });
+        const hasCompleteItemQuote = itemCount > 0 && pricedItemCount === itemCount;
+        if (!hasCompleteItemQuote && !legacyOffer) throw new AppError("Customer files remain private until every item in this tier has a Vendor and Unit Price", 409);
         return tx.iravyaServiceOfferAttachment.create({
-          data: { requestId, tier, displayName: path.basename(file.originalname).slice(0, 200), storedPath: relativePath, mimeType: file.mimetype, fileSizeBytes: file.size },
+          data: { requestId, tier, displayName: path.basename(file.originalname).slice(0, 200), storedPath: relativePath, mimeType: file.mimetype, fileSizeBytes: file.size, publishedAt: hasCompleteItemQuote || legacyOffer?.showToCustomer ? new Date() : null },
         });
       });
     } catch (error) {
@@ -848,8 +1088,10 @@ export const iravyaProcurementService = {
     }
   },
 
-  async getRiplOfferAttachmentPath(requestId: string, attachmentId: string) {
-    const attachment = await prisma.iravyaServiceOfferAttachment.findFirst({ where: { id: attachmentId, requestId } });
+  async getPlatformOfferAttachmentPath(requestId: string, attachmentId: string) {
+    const attachment = await prisma.iravyaServiceOfferAttachment.findFirst({
+      where: { id: attachmentId, requestId, request: { is: { status: { in: platformVisibleRequestStatuses } } } },
+    });
     if (!attachment) throw new AppError("Offer attachment not found", 404);
     const root = path.resolve(UPLOAD_BASE_DIR, "procurement", "offers");
     const absolute = path.resolve(UPLOAD_BASE_DIR, attachment.storedPath);
@@ -859,8 +1101,17 @@ export const iravyaProcurementService = {
 
   async getBuyerOfferAttachment(requestId: string, tier: IravyaOfferTier, attachmentId: string, organizationId: string) {
     const request = await toRequest(requestId, organizationId);
+    const subscription = await activeSubscription(organizationId);
+    if (!offerTiersForSubscription(subscription.tier).includes(tier)) throw new AppError("Offer attachment not found", 404);
     const attachment = await prisma.iravyaServiceOfferAttachment.findFirst({ where: { id: attachmentId, requestId, tier, publishedAt: { not: null } } });
-    if (!attachment || !request.offers.some((offer) => offer.tier === tier)) throw new AppError("Offer attachment not found", 404);
+    const itemCount = await prisma.iravyaServiceRequestItem.count({ where: { requestId } });
+    const pricedOffers = await prisma.iravyaServiceItemOffer.findMany({
+      where: { tier, requestItem: { requestId } },
+      select: { financialModel: true, vendorId: true },
+    });
+    const pricedItemCount = pricedOffers.filter((offer) => offer.financialModel === IravyaOfferFinancialModel.SHARED_UNIT_PRICE && offer.vendorId).length;
+    const hasCompleteItemQuote = itemCount > 0 && pricedItemCount === itemCount && request.quoteTiers.includes(tier);
+    if (!attachment || (!hasCompleteItemQuote && !request.offers.some((offer) => offer.tier === tier && offer.showToCustomer))) throw new AppError("Offer attachment not found", 404);
     const root = path.resolve(UPLOAD_BASE_DIR, "procurement", "offers");
     const filePath = path.resolve(UPLOAD_BASE_DIR, attachment.storedPath);
     if (!filePath.startsWith(`${root}${path.sep}`)) throw new AppError("Invalid offer attachment path", 400);
@@ -871,6 +1122,7 @@ export const iravyaProcurementService = {
     const organizationId = actor.organizationId!;
     const selection = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:iravya-subscription-sync`}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`iravya-offer-request:${id}`}))`;
       const subscription = await tx.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
       const now = new Date();
       if (!subscription || subscription.status !== "ACTIVE" || subscription.startsAt > now || (subscription.endsAt && subscription.endsAt < now)) {
@@ -884,55 +1136,136 @@ export const iravyaProcurementService = {
       if (request.requesterId !== actor.sub && actor.buyerPermission !== "PROCUREMENT_ADMIN") throw new AppError("Only the requester or a procurement admin can select an offer", 403);
       const retrying = request.status === IravyaRequestStatus.OFFER_SELECTED && request.selectedTier === tier;
       if (request.status !== IravyaRequestStatus.RESPONSE_RECEIVED && !retrying) throw new AppError("No offer is ready to select", 409);
-      if (!request.offers.some((offer) => offer.tier === tier)) throw new AppError("Selected offer not found", 404);
-      if (retrying) return { request, newlySelected: false };
+      const hasAnyItemOffer = request.items.some((item) => item.tierOffers.length > 0);
+      const hasCompleteItemTier = hasSelectableBuyerOfferTier(request.items, tier);
+      if (hasAnyItemOffer ? !hasCompleteItemTier : !request.offers.some((offer) => offer.tier === tier && offer.showToCustomer)) throw new AppError("Selected offer not found", 404);
+      const tierOffers = hasAnyItemOffer
+        ? request.items.map((item) => item.tierOffers.find((offer) => offer.tier === tier)!)
+        : [];
+      const selectedSourceIds = tierOffers.flatMap((offer) => offer.sourceSourcingId ? [offer.sourceSourcingId] : []);
+      const selectedSources = selectedSourceIds.length ? await tx.iravyaVendorSourcing.findMany({
+        where: { id: { in: selectedSourceIds }, status: "SUBMITTED", OR: [{ validUntil: null }, { validUntil: { gte: now } }] },
+        select: { id: true, requestItemId: true, vendorId: true, unitPrice: true, quantityOffered: true, discountAmount: true, shippingAmount: true, currency: true, productDetails: true, leadTimeDays: true, requestItem: { select: { quantity: true } } },
+      }) : [];
+      const selectedSourceById = new Map(selectedSources.map((source) => [source.id, source]));
+      const invalidSelectedSource = tierOffers.some((offer, index) => {
+        if (!offer.sourceSourcingId) return false;
+        const source = selectedSourceById.get(offer.sourceSourcingId);
+        return !source || !source.unitPrice || source.requestItemId !== request.items[index]?.id || source.quantityOffered.lt(request.items[index]!.quantity) || source.currency !== offer.currency;
+      });
+      if (selectedSources.length !== new Set(selectedSourceIds).size || invalidSelectedSource) {
+        throw new AppError("A linked vendor quote is no longer submitted or has expired. Refresh the offers before selection.", 409);
+      }
+      if (retrying) return { request, newlySelected: false, createdPurchaseOrders: [] as Array<{ id: string; poCode: string }> };
+      const hasCompleteFulfillmentMapping = hasAnyItemOffer && request.items.every((item, index) => Boolean(tierOffers[index]?.sourceSourcingId || tierOffers[index]?.vendorId || item.fulfillmentVendorId));
+      if (hasAnyItemOffer && !hasCompleteFulfillmentMapping) {
+        throw new AppError("Assign an active fulfilment vendor or link an eligible vendor quote for every selected item", 409);
+      }
       const changed = await tx.iravyaServiceRequest.updateMany({
         where: { id, organizationId, status: IravyaRequestStatus.RESPONSE_RECEIVED },
         data: { status: IravyaRequestStatus.OFFER_SELECTED, selectedTier: tier, selectedAt: now },
       });
       if (changed.count !== 1) throw new AppError("This request changed before the offer could be selected", 409);
-      return { request: await tx.iravyaServiceRequest.findUniqueOrThrow({ where: { id }, include: requestInclude }), newlySelected: true };
+      const selectedRequest = await tx.iravyaServiceRequest.findUniqueOrThrow({ where: { id }, include: requestInclude });
+      const createdPurchaseOrders: Array<{ id: string; poCode: string }> = [];
+      if (hasCompleteFulfillmentMapping) {
+        const fulfillmentItems = selectedRequest.items;
+        const groups = new Map<string, { vendorId: string; currency: string; items: typeof fulfillmentItems }>();
+        for (const item of fulfillmentItems) {
+          const selectedOffer = item.tierOffers.find((candidate) => candidate.tier === tier);
+          if (!selectedOffer) throw new AppError(`The selected offer for ${item.itemName} is missing`, 409);
+          const source = selectedOffer.sourceSourcingId ? selectedSourceById.get(selectedOffer.sourceSourcingId) : undefined;
+          const vendorId = source?.vendorId ?? selectedOffer.vendorId ?? item.fulfillmentVendorId;
+          if (!vendorId) throw new AppError("A vendor is missing for one or more items", 409);
+          const vendor = await prismaUnscoped.vendor.findFirst({
+            where: {
+              id: vendorId,
+              status: VendorStatus.ACTIVE,
+              isIravyaProcurementOnly: true,
+              organization: { deletedAt: null, isIravyaVendorTenant: true },
+              iravyaCatalogCategories: { some: { category: { name: item.category, isActive: true, catalog: { name: selectedRequest.industry, isActive: true } } } },
+            },
+            select: { id: true },
+          });
+          if (!vendor) throw new AppError(`The fulfillment vendor for ${item.itemName} is no longer active or eligible`, 409);
+          const key = `${vendorId}:${source?.currency ?? selectedOffer.currency}`;
+          const group = groups.get(key) ?? { vendorId, currency: source?.currency ?? selectedOffer.currency, items: [] };
+          group.items.push(item);
+          groups.set(key, group);
+        }
+        for (const { vendorId, currency, items } of groups.values()) {
+          const lines = items.map((item) => {
+            const selectedOffer = item.tierOffers.find((candidate) => candidate.tier === tier);
+            if (!selectedOffer) throw new AppError(`The selected offer for ${item.itemName} is missing`, 409);
+            const quantity = new Prisma.Decimal(item.quantity.toString());
+            const source = selectedOffer.sourceSourcingId ? selectedSourceById.get(selectedOffer.sourceSourcingId) : undefined;
+            const gstInclusive = selectedOffer.gstInclusive ?? false;
+            if (source?.unitPrice) {
+              const offeredQuantity = new Prisma.Decimal(source.quantityOffered.toString());
+              const goodsSubtotal = new Prisma.Decimal(source.unitPrice.toString()).mul(offeredQuantity);
+              const preTaxTotal = goodsSubtotal.sub(source.discountAmount).add(source.shippingAmount);
+              if (preTaxTotal.isNegative() || offeredQuantity.lte(0)) throw new AppError("The linked vendor quote has invalid net terms", 409);
+              const taxableAmount = preTaxTotal.mul(quantity).div(offeredQuantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+              const unitPrice = taxableAmount.div(quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+              return { itemName: item.itemName, itemDescription: [item.specification, source.productDetails].filter(Boolean).join("\n\n") || null, quantity, uom: item.unit, unitPrice, gstPercent: new Prisma.Decimal(0), gstInclusive, discountPercent: 0, lineTotal: taxableAmount, taxableAmount };
+            }
+            const unitPrice = new Prisma.Decimal(selectedOffer.price.toString());
+            const lineTotal = unitPrice.mul(quantity).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+            return {
+              itemName: item.itemName,
+              itemDescription: [item.specification, item.supplierDescription].filter(Boolean).join("\n\n") || null,
+              quantity,
+              uom: item.unit,
+              unitPrice,
+              gstPercent: new Prisma.Decimal(0),
+              gstInclusive,
+              discountPercent: 0,
+              lineTotal,
+              taxableAmount: lineTotal,
+            };
+          });
+          const subtotalAmount = lines.reduce((sum, line) => sum.plus(line.taxableAmount), new Prisma.Decimal(0)).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+          const netPayableAmount = lines.reduce((sum, line) => sum.plus(line.lineTotal), new Prisma.Decimal(0)).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+          const totalGstAmount = netPayableAmount.minus(subtotalAmount).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+          const poCode = await generatePoCode();
+          const createdPo = await tx.purchaseOrder.create({
+            data: {
+              poCode, organizationId, vendorId, origin: "IRAVYA", iravyaRequestId: id, iravyaSelectedTier: tier,
+              subtotalAmount, totalGstAmount, netPayableAmount, currency,
+              status: "DRAFT", expectedDeliveryDate: selectedRequest.requiredBy ?? undefined,
+              shippingSameAsBilling: false, shippingAddress: selectedRequest.deliveryLocation,
+              internalNotes: `Created from ${selectedRequest.requestCode} after customer acceptance of ${tier}. Vendor PO cost is private procurement data.`,
+              lineItems: { create: lines.map(({ taxableAmount: _taxableAmount, ...line }) => line) },
+            },
+            select: { id: true, poCode: true },
+          });
+          createdPurchaseOrders.push(createdPo);
+        }
+        const awardedSourceIds = tierOffers.flatMap((offer) => offer.sourceSourcingId ? [offer.sourceSourcingId] : []);
+        if (awardedSourceIds.length) {
+          await tx.iravyaVendorSourcing.updateMany({ where: { id: { in: awardedSourceIds } }, data: { status: "AWARDED" } });
+          await tx.iravyaVendorSourcing.updateMany({ where: { requestItem: { requestId: id }, id: { notIn: awardedSourceIds }, status: "SUBMITTED" }, data: { status: "NOT_SELECTED" } });
+        }
+      }
+      return { request: await tx.iravyaServiceRequest.findUniqueOrThrow({ where: { id }, include: requestInclude }), newlySelected: true, createdPurchaseOrders };
     });
     const request = selection.request;
-    if (selection.newlySelected) recordRequestEvent(AUDIT.IRAVYA_OFFER_SELECTED, request, actor, { tier });
-    const endpoint = process.env.RIPL_PROCUREMENT_WEBHOOK_URL?.trim().replace(/\/$/, "");
-    const secret = process.env.RIPL_PROCUREMENT_WEBHOOK_SECRET;
-    if (!endpoint || !secret || secret.trim().length < 32 || !request.riplRequestId || (process.env.NODE_ENV === "production" && !isHttpsEndpoint(endpoint))) {
-      const detail = "Offer selection is saved in Bidmi, but the RIPL selection callback is not configured";
-      const visibleDeliveryError = publicRiplDeliveryError(detail, id);
-      await prisma.iravyaServiceRequest.update({ where: { id }, data: { lastDeliveryError: visibleDeliveryError } });
-      return toRequest(id, actor.organizationId!);
-    }
-    const body = JSON.stringify({ requestId: id, requestCode: request.requestCode, selectedTier: tier, selectedAt: request.selectedAt?.toISOString() ?? new Date().toISOString() });
-    const timestamp = String(Math.floor(Date.now() / 1000));
-    const deliveryId = randomUUID();
-    try {
-      const target = new URL(`${endpoint}/${encodeURIComponent(request.riplRequestId)}/selection`);
-      const signature = createHmac("sha256", secret).update(`${timestamp}.${deliveryId}.POST.${target.pathname}${target.search}.${body}`).digest("hex");
-      const response = await fetch(target, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-iravya-timestamp": timestamp, "x-iravya-signature": signature, "idempotency-key": deliveryId },
-        body,
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!response.ok) throw new Error(`RIPL returned HTTP ${response.status}`);
-      await prisma.iravyaServiceRequest.update({ where: { id }, data: { lastDeliveryError: null } });
-    } catch (error) {
-      const detail = error instanceof Error ? `Offer selected in Bidmi; RIPL update failed: ${error.message}`.slice(0, 1000) : "Offer selected in Bidmi; RIPL update failed";
-      const visibleDeliveryError = publicRiplDeliveryError(detail, id);
-      await prisma.iravyaServiceRequest.update({ where: { id }, data: { lastDeliveryError: visibleDeliveryError } });
-    }
-    return toRequest(id, actor.organizationId!);
+    if (selection.newlySelected) recordRequestEvent(AUDIT.IRAVYA_OFFER_SELECTED, request, actor, {
+      tier,
+      draftPurchaseOrders: selection.createdPurchaseOrders.map(({ poCode }) => poCode),
+    });
+    return { ...await toRequest(id, actor.organizationId!), createdPurchaseOrders: selection.createdPurchaseOrders };
   },
 
   async configureSubscription(organizationId: string, dto: ConfigureSubscriptionDtoType) {
-    if (dto.catalogIndustries.some((industry) => !catalogData[industry])) {
+    const activeCatalogs = await prismaUnscoped.iravyaIndustryCatalog.findMany({ where: { name: { in: dto.catalogIndustries }, isActive: true }, select: { name: true } });
+    if (activeCatalogs.length !== new Set(dto.catalogIndustries).size) {
       throw new AppError("One or more industry catalogs are not recognized", 400);
     }
     if (dto.defaultIndustry !== dto.catalogIndustries[0]) {
       throw new AppError("The company's default industry must match its single enabled catalog", 400);
     }
-    const tierDefaultRequestLimit = { TRIAL: 5, SILVER: 15, GOLD: 25, PLATINUM: 50 } as const;
+    const tierDefaultRequestLimit = { TRIAL: 5, SILVER: 15, GOLD: 25, PLATINUM: 50, DIAMOND: 50 } as const;
     const monthlyRequestLimit = dto.monthlyRequestLimit === undefined
       ? tierDefaultRequestLimit[dto.tier]
       : dto.monthlyRequestLimit;
@@ -945,95 +1278,35 @@ export const iravyaProcurementService = {
       IravyaRequestStatus.SENT_TO_RIPL,
       IravyaRequestStatus.RESPONSE_RECEIVED,
     ];
-    const queued = await prisma.$transaction(async (tx) => {
+    return prisma.$transaction(async (tx) => {
       // Selection uses the same lock, so a downgrade and an offer award cannot pass
       // each other's subscription check concurrently.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:iravya-subscription-sync`}))`;
+      const existingSubscription = await tx.iravyaProcurementSubscription.findUnique({
+        where: { organizationId },
+        select: { allowVendorNameVisibility: true },
+      });
+      const allowVendorNameVisibility = dto.allowVendorNameVisibility ?? existingSubscription?.allowVendorNameVisibility ?? false;
+      if (dto.tier === IravyaProcurementTier.TRIAL && allowVendorNameVisibility) {
+        throw new AppError("Vendor name visibility is available on paid subscriptions only", 400);
+      }
       const subscription = await tx.iravyaProcurementSubscription.upsert({
         where: { organizationId },
-        create: { organizationId, ...dto, monthlyRequestLimit, syncVersion: 1 },
-        update: { ...dto, monthlyRequestLimit, syncVersion: { increment: 1 } },
+        create: { organizationId, ...dto, monthlyRequestLimit, allowVendorNameVisibility },
+        update: { ...dto, monthlyRequestLimit, allowVendorNameVisibility },
       });
+      if (!subscription.allowVendorNameVisibility) {
+        await tx.iravyaServiceItemOffer.updateMany({
+          where: { requestItem: { request: { organizationId } } },
+          data: { showVendorName: false },
+        });
+      }
       const availableOfferTiers = offerTiersForSubscription(subscription.tier);
       await tx.iravyaServiceRequest.updateMany({
         where: { organizationId, status: { in: refreshableStatuses } },
         data: { availableOfferTiers },
       });
-      const requestsToRefresh = await tx.iravyaServiceRequest.findMany({
-        where: {
-          organizationId,
-          // Include approved/in-flight delivery failures as well: their first
-          // webhook may still be in flight. A not-found sync is retried durably.
-          status: {
-            in: [
-              IravyaRequestStatus.APPROVED,
-              IravyaRequestStatus.DELIVERY_FAILED,
-              IravyaRequestStatus.SENT_TO_RIPL,
-              IravyaRequestStatus.RESPONSE_RECEIVED,
-            ],
-          },
-        },
-        select: { id: true },
-        orderBy: { id: "asc" },
-      });
-      const status = effectiveSubscriptionStatus(subscription, new Date());
-      const entries: SubscriptionSyncEntry[] = requestsToRefresh.map(({ id }) => ({
-        requestId: id,
-        subscriptionVersion: subscription.syncVersion,
-        subscriptionTier: subscription.tier,
-        subscriptionStatus: status,
-        availableOfferTiers,
-      }));
-      const batches: SubscriptionSyncEntry[][] = [];
-      for (let index = 0; index < entries.length; index += 100) batches.push(entries.slice(index, index + 100));
-      if (batches.length) {
-        await tx.iravyaProcurementSyncOutbox.createMany({
-          data: batches.map((updates, batchNumber) => ({
-            organizationId,
-            subscriptionVersion: subscription.syncVersion,
-            batchNumber,
-            payload: { updates } as Prisma.InputJsonValue,
-          })),
-        });
-      }
-      return { subscription, batchCount: batches.length, requestCount: entries.length };
+      return subscription;
     });
-    const riplSync = queued.batchCount
-      ? await processSubscriptionSyncOutbox(queued.batchCount, { organizationId, subscriptionVersion: queued.subscription.syncVersion })
-      : { attempted: 0, synced: 0, skipped: 0, failed: 0, queued: 0, delivered: 0 };
-    riplSync.queued = Math.max(riplSync.queued, queued.batchCount - riplSync.delivered);
-    const subscription = queued.subscription;
-    return {
-      ...subscription,
-      riplSync,
-    };
   },
 };
-
-export function verifyRiplSignature(req: import("express").Request): boolean {
-  const secret = process.env.RIPL_PROCUREMENT_WEBHOOK_SECRET;
-  const signedReq = req as import("express").Request & { rawBody?: Buffer };
-  const timestamp = req.get("x-iravya-timestamp") ?? "";
-  const signature = req.get("x-iravya-signature") ?? "";
-  const suppliedKey = req.get("idempotency-key") ?? "";
-  const timestampNumber = Number(timestamp);
-  const rawBody = signedReq.rawBody ?? (req.method === "GET" ? Buffer.alloc(0) : undefined);
-  if (!secret || secret.trim().length < 32 || !rawBody || !Number.isSafeInteger(timestampNumber) || Math.abs(Date.now() / 1000 - timestampNumber) > 300) return false;
-  if (!suppliedKey || suppliedKey.length > 200 || !/^[a-f0-9]{64}$/i.test(signature)) return false;
-  const expected = createHmac("sha256", secret).update(`${timestamp}.${suppliedKey}.${req.method.toUpperCase()}.${req.originalUrl}.${rawBody.toString("utf8")}`).digest();
-  const received = Buffer.from(signature, "hex");
-  return received.length === expected.length && timingSafeEqual(received, expected);
-}
-
-export function verifyRiplUploadSignature(req: import("express").Request, file: Express.Multer.File | undefined): boolean {
-  const secret = process.env.RIPL_PROCUREMENT_WEBHOOK_SECRET;
-  const timestamp = req.get("x-iravya-timestamp") ?? "";
-  const signature = req.get("x-iravya-signature") ?? "";
-  const idempotencyKey = req.get("idempotency-key") ?? "";
-  const timestampNumber = Number(timestamp);
-  if (!secret || secret.trim().length < 32 || !file || !idempotencyKey || idempotencyKey.length > 200 || !Number.isSafeInteger(timestampNumber) || Math.abs(Date.now() / 1000 - timestampNumber) > 300 || !/^[a-f0-9]{64}$/i.test(signature)) return false;
-  const digest = createHash("sha256").update(file.buffer).digest("hex");
-  const expected = createHmac("sha256", secret).update(`${timestamp}.${idempotencyKey}.${req.method.toUpperCase()}.${req.originalUrl}.${digest}`).digest();
-  const received = Buffer.from(signature, "hex");
-  return received.length === expected.length && timingSafeEqual(received, expected);
-}

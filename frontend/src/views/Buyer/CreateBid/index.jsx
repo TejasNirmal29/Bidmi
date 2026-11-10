@@ -220,7 +220,12 @@ export default function CreateBid() {
   const [selectedVendorIds, setSelectedVendorIds] = useState([]);
   const [lineItems, setLineItems] = useState([defaultLineItem()]);
   const [vendorList, setVendorList] = useState([]);
+  const [vendorPagination, setVendorPagination] = useState(null);
   const [vendorsLoading, setVendorsLoading] = useState(false);
+  const [vendorLoadError, setVendorLoadError] = useState(false);
+  const [vendorReload, setVendorReload] = useState(0);
+  const [optionsLoadError, setOptionsLoadError] = useState(false);
+  const [optionsReload, setOptionsReload] = useState(0);
   const [selectionModes, setSelectionModes] = useState([]);
   const [vendorInviteCategory, setVendorInviteCategory] = useState("");
   const [bidForm] = Form.useForm();
@@ -249,6 +254,7 @@ export default function CreateBid() {
 
   useEffect(() => {
     let active = true;
+    setOptionsLoadError(false);
     (async () => {
       const [
         departments,
@@ -286,34 +292,30 @@ export default function CreateBid() {
         defaultVendorRequired,
       });
       setSelectionModes(modes);
-      setForm((prev) => {
-        const department =
-          prev.requestingDept || departments[0]?.value || prev.requestingDept;
-        const deptCategories = categoriesForDepartment(
-          departmentCategories,
-          department,
-        );
-        const category = deptCategories.includes(prev.category)
-          ? prev.category
-          : deptCategories[0] || prev.category;
-        const next = {
-          ...prev,
-          requestingDept: department,
-          category,
-          currency: prev.currency || currencies[0]?.value || prev.currency,
-        };
-        bidForm.setFieldsValue({
-          requestingDept: next.requestingDept,
-          category: next.category,
-          currency: next.currency,
-        });
-        return next;
-      });
-    })();
+      const currentForm = bidForm.getFieldsValue(true);
+      const department =
+        currentForm.requestingDept || departments[0]?.value || currentForm.requestingDept;
+      const deptCategories = categoriesForDepartment(
+        departmentCategories,
+        department,
+      );
+      const category = deptCategories.includes(currentForm.category)
+        ? currentForm.category
+        : deptCategories[0] || currentForm.category;
+      const currency = currentForm.currency || currencies[0]?.value || currentForm.currency;
+      const optionDefaults = { requestingDept: department, category, currency };
+      // Keep Ant Design's form update outside the React state updater. Calling
+      // setFieldsValue from inside setForm's updater runs during render in
+      // concurrent mode and produced React render-phase update warnings.
+      bidForm.setFieldsValue(optionDefaults);
+      setForm((prev) => ({ ...prev, ...optionDefaults }));
+    })().catch(() => {
+      if (active) setOptionsLoadError(true);
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [optionsReload]);
 
   useEffect(() => {
     if (!isEdit || !existingRfq || hydratedRef.current) return;
@@ -505,11 +507,13 @@ export default function CreateBid() {
         setField("vendorSelectionMode", modes[0]?.value ?? VendorSelectionMode.SPECIFIC);
         setSelectedVendorIds([]);
       }
-    })();
+    })().catch(() => {
+      if (active) setOptionsLoadError(true);
+    });
     return () => {
       active = false;
     };
-  }, [form.rfqType]);
+  }, [form.rfqType, optionsReload]);
 
   useEffect(() => {
     const mode = form.vendorSelectionMode;
@@ -521,48 +525,98 @@ export default function CreateBid() {
     }
     let active = true;
     setVendorsLoading(true);
+    setVendorLoadError(false);
+    setVendorPagination(null);
     vendorOptionsAPI
       .getAllVendors(debouncedVendorSearch)
-      .then((rows) => {
-        if (active) setVendorList(rows);
+      .then((result) => {
+        if (active) {
+          setVendorList(result.vendors);
+          setVendorPagination(result.pagination);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setVendorList([]);
+          setVendorLoadError(true);
+        }
       })
       .finally(() => {
         if (active) setVendorsLoading(false);
       });
     return () => {
       active = false;
+      setVendorsLoading(false);
     };
-  }, [form.vendorSelectionMode, debouncedVendorSearch]);
+  }, [form.vendorSelectionMode, debouncedVendorSearch, vendorReload]);
 
   useEffect(() => {
     if (form.vendorSelectionMode !== VendorSelectionMode.CATEGORY) return;
     if (!vendorInviteCategory) {
       setVendorList([]);
+      setVendorPagination(null);
+      setVendorsLoading(false);
       return;
     }
     let active = true;
     setVendorsLoading(true);
+    setVendorLoadError(false);
+    setVendorPagination(null);
     vendorOptionsAPI
       .getVendorsByCategory(vendorInviteCategory)
-      .then((rows) => {
+      .then((result) => {
         if (!active) return;
-        setVendorList(rows);
+        setVendorList(result.vendors);
+        setVendorPagination(result.pagination);
         if (skipCategoryAutoSelectRef.current) {
           skipCategoryAutoSelectRef.current = false;
           setSelectedVendorIds((prev) =>
-            prev.filter((id) => rows.some((vendor) => vendor.id === id)),
+            prev.filter((id) => result.vendors.some((vendor) => vendor.id === id)),
           );
           return;
         }
-        setSelectedVendorIds(rows.map((vendor) => vendor.id));
+        setSelectedVendorIds(result.vendors.map((vendor) => vendor.id));
+      })
+      .catch(() => {
+        if (active) {
+          setVendorList([]);
+          setVendorLoadError(true);
+        }
       })
       .finally(() => {
         if (active) setVendorsLoading(false);
       });
     return () => {
       active = false;
+      setVendorsLoading(false);
     };
-  }, [form.vendorSelectionMode, vendorInviteCategory]);
+  }, [form.vendorSelectionMode, vendorInviteCategory, vendorReload]);
+
+  const loadMoreVendors = async () => {
+    if (!vendorPagination || vendorPagination.page >= vendorPagination.totalPages) return;
+    const nextPage = vendorPagination.page + 1;
+    setVendorsLoading(true);
+    setVendorLoadError(false);
+    try {
+      const result = form.vendorSelectionMode === VendorSelectionMode.CATEGORY
+        ? await vendorOptionsAPI.getVendorsByCategory(vendorInviteCategory, nextPage)
+        : await vendorOptionsAPI.getAllVendors(debouncedVendorSearch, nextPage);
+      setVendorList((current) => {
+        const existingIds = new Set(current.map((vendor) => vendor.id));
+        return [...current, ...result.vendors.filter((vendor) => !existingIds.has(vendor.id))];
+      });
+      if (form.vendorSelectionMode === VendorSelectionMode.CATEGORY) {
+        setSelectedVendorIds((current) => [
+          ...new Set([...current, ...result.vendors.map((vendor) => vendor.id)]),
+        ]);
+      }
+      setVendorPagination(result.pagination);
+    } catch {
+      setVendorLoadError(true);
+    } finally {
+      setVendorsLoading(false);
+    }
+  };
 
   useEffect(() => {
     if (form.vendorSelectionMode === VendorSelectionMode.SEALED) {
@@ -918,12 +972,14 @@ export default function CreateBid() {
             <Input
               placeholder="e.g. Server Hardware Procurement Q3 2026"
               size="large"
+              maxLength={300}
+              showCount
             />
           </Form.Item>
         </Col>
         <Col span={24}>
           <Form.Item label="Description" name="description">
-            <TextArea rows={3} placeholder="Detailed requirements..." />
+            <TextArea rows={3} maxLength={2000} showCount placeholder="Detailed requirements..." />
           </Form.Item>
         </Col>
         <Col span={24}>
@@ -942,6 +998,7 @@ export default function CreateBid() {
             rules={[{ required: true, message: "Select a department" }]}
           >
             <SearchableSelect
+              data-testid="rfq-requesting-department"
               options={rfqOptions.departments}
               placeholder="Search department"
               onChange={(department) => {
@@ -991,17 +1048,17 @@ export default function CreateBid() {
             name="budgetAmount"
             rules={[{ required: true, message: "Enter the RFQ budget" }]}
           >
-            <InputNumber min={0} style={{ width: "100%" }} placeholder="Enter budget" />
+            <InputNumber min={0} max={1_000_000_000_000} style={{ width: "100%" }} placeholder="Enter budget" />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
           <Form.Item label="Project Reference" name="projectReference">
-            <Input />
+            <Input maxLength={200} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
           <Form.Item label="Delivery Location" name="deliveryLocation">
-            <Input />
+            <Input maxLength={200} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
@@ -1088,6 +1145,19 @@ export default function CreateBid() {
         )
       }
     >
+      {vendorLoadError && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          title="Could not load vendors"
+          description={
+            <Button type="link" onClick={() => setVendorReload((value) => value + 1)}>
+              Try again
+            </Button>
+          }
+        />
+      )}
       <Form.Item
         label="Selection mode"
         name="vendorSelectionMode"
@@ -1222,8 +1292,8 @@ export default function CreateBid() {
               type="info"
               showIcon
               style={{ marginBottom: 16 }}
-              title={`${selectedVendorIds.length} vendor(s) matched "${vendorInviteCategory}". Uncheck any you do not want to invite.`}
-              description="On publish, invitation emails go only to the checked vendors. They also get a closing-soon reminder before the deadline if they have not quoted yet."
+              title={`${vendorPagination?.total ?? vendors.length} active vendor(s) match "${vendorInviteCategory}"; ${selectedVendorIds.length} selected.`}
+              description="Review the matching vendors and uncheck anyone you do not want. Load more to include the next group. On publish, only selected vendors receive an invitation."
             />
             <Space orientation="vertical" style={{ width: "100%" }} size={8}>
               {vendors.map((vendor) => (
@@ -1247,7 +1317,29 @@ export default function CreateBid() {
                 </Card>
               ))}
             </Space>
+            {vendorPagination && vendorPagination.page < vendorPagination.totalPages && (
+              <Flex justify="space-between" align="center" style={{ marginTop: 12 }}>
+                <Text type="secondary">
+                  Showing {vendorList.length} of {vendorPagination.total} matching vendors
+                </Text>
+                <Button onClick={loadMoreVendors} loading={vendorsLoading}>
+                  Load more and select next 50
+                </Button>
+              </Flex>
+            )}
           </>
+        )}
+      {(form.vendorSelectionMode === VendorSelectionMode.SPECIFIC ||
+        form.vendorSelectionMode === VendorSelectionMode.SEALED) &&
+        vendorPagination && vendorPagination.page < vendorPagination.totalPages && (
+          <Flex justify="space-between" align="center" style={{ marginTop: 12 }}>
+            <Text type="secondary">
+              Showing {vendorList.length} of {vendorPagination.total} matching vendors
+            </Text>
+            <Button onClick={loadMoreVendors} loading={vendorsLoading}>
+              Load more vendors
+            </Button>
+          </Flex>
         )}
     </Card>
   );
@@ -1283,6 +1375,7 @@ export default function CreateBid() {
                 <Form.Item label="Code" style={{ marginBottom: 0 }}>
                   <Input
                     placeholder="Code"
+                    maxLength={20}
                     value={item.lineCode}
                     onChange={(e) =>
                       setLineItems((prev) =>
@@ -1316,6 +1409,7 @@ export default function CreateBid() {
                 >
                   <Input
                     placeholder="Item name"
+                    maxLength={200}
                     value={item.name}
                     onChange={(e) =>
                       setLineItems((prev) =>
@@ -1340,6 +1434,7 @@ export default function CreateBid() {
                 >
                   <InputNumber
                     min={0.01}
+                    aria-label="Quantity"
                     style={{ width: "100%" }}
                     value={item.quantity}
                     onChange={(v) =>
@@ -1373,6 +1468,7 @@ export default function CreateBid() {
                 <Form.Item label="Description" style={{ marginBottom: 0 }}>
                   <Input
                     placeholder="Description"
+                    maxLength={500}
                     value={item.description}
                     onChange={(e) =>
                       setLineItems((prev) =>
@@ -2001,6 +2097,19 @@ export default function CreateBid() {
           isEdit ? BUYER_ROUTES.bidDetail(editId) : BUYER_ROUTES.allBids
         }
       >
+        {optionsLoadError && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginBottom: 16 }}
+            title="Some RFQ options could not be loaded"
+            description={
+              <Button type="link" onClick={() => setOptionsReload((value) => value + 1)}>
+                Try again
+              </Button>
+            }
+          />
+        )}
         {isEdit && existingRfq?.status === "CANCELLED" ? (
           <Alert
             type="info"

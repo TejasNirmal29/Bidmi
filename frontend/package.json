@@ -11,7 +11,10 @@
     "build": "vite build",
     "build:staging": "vite build --mode staging",
     "build:prod": "vite build --mode production",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "lint": "eslint src/views/Auth/BuyerLogin/index.jsx src/views/Auth/BuyerRegister/index.jsx src/views/Auth/VerifyEmail/index.jsx src/views/Auth/BuyerMfa/index.jsx src/views/Auth/VendorLogin/index.jsx src/views/Public/Pricing/index.jsx src/views/Buyer/Billing/index.jsx src/views/Buyer/Settings/index.jsx src/views/Platform/Billing/index.jsx src/views/Platform/Billing/EnterpriseInquiries.jsx src/views/Platform/Billing/DraftPricingPanel.jsx src/views/Platform/Billing/TestModeControls.jsx src/views/Platform/Plans/index.jsx src/views/Buyer/IravyaProcurement/index.jsx src/views/Buyer/IravyaProcurement/CreateRequest.jsx src/views/Buyer/IravyaProcurement/EditRequest.jsx src/views/Buyer/IravyaProcurement/ViewRequest.jsx src/views/Buyer/IravyaProcurement/RequestFormFields.jsx src/views/Platform/Organizations/View.jsx src/views/Platform/IravyaProcurement/Detail/index.jsx src/views/Vendor/IravyaProcurementQuotes/index.jsx src/views/shared/PortalHome/index.jsx src/layouts/HomePageShell/index.jsx src/components/PlanUsageCard/index.jsx src/navigation/index.jsx src/navigation/routes/auth.js src/navigation/routes/Buyer/billing.js src/utils/auth/buyerReturnTo.mjs src/utils/auth/buyerReturnTo.test.mjs src/redux/api/billingApi.js src/redux/api/iravyaProcurementApi.js e2e/customer-registration.spec.js e2e/public-plan-selection.spec.js e2e/plan-management.spec.js e2e/vendor-portal.spec.js e2e/billing-management.spec.js e2e/billing-test-mode-activation.spec.js e2e/iravya-procurement-po-lifecycle.spec.js e2e/authenticated-route-smoke.spec.js e2e/procurement-workflow.spec.js e2e/buyer-rfq-ui-lifecycle.spec.js playwright.config.js",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@ant-design/icons": "^6.2.5",
@@ -34,6 +37,7 @@
     "web-vitals": "^6.2.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.64.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",

@@ -35,6 +35,7 @@ import { BUYER_ROUTES } from "@constants/buyer";
 import {
   useAwardRfqMutation,
   useCancelRfqMutation,
+  useCloseRfqMutation,
   useDeleteRfqMutation,
   useDeleteRfqAttachmentMutation,
   useGeneratePurchaseOrderMutation,
@@ -47,6 +48,7 @@ import {
   useListRfqAuditLogsQuery,
   useOpenNegotiationMutation,
   useOpenRfqMutation,
+  useEvaluateRfqMutation,
   usePublishRfqMutation,
   useReopenRfqForReevaluationMutation,
   useCompleteRfqMutation,
@@ -241,6 +243,8 @@ export default function BidDetail() {
 
   const [publishRfq, { isLoading: publishing }] = usePublishRfqMutation();
   const [openRfq, { isLoading: opening }] = useOpenRfqMutation();
+  const [closeRfq, { isLoading: closing }] = useCloseRfqMutation();
+  const [evaluateRfq, { isLoading: evaluating }] = useEvaluateRfqMutation();
   const [awardRfq, { isLoading: awarding }] = useAwardRfqMutation();
   const [cancelRfq, { isLoading: cancelling }] = useCancelRfqMutation();
   const [deleteRfq, { isLoading: deleting }] = useDeleteRfqMutation();
@@ -630,6 +634,29 @@ export default function BidDetail() {
           onClick={() => runAction("Open bidding", () => openRfq(id).unwrap())}
         >
           Open Bidding
+        </Button>
+      )}
+      {canAdminRfqActions && rfq?.status === "OPEN" && (
+        <Button
+          loading={closing}
+          onClick={async () => {
+            const ok = await confirmAction({
+              title: "Close bidding?",
+              content: "Vendors will no longer be able to submit quotations for this RFQ.",
+              okText: "Close bidding",
+            });
+            if (ok) runAction("Close bidding", () => closeRfq(id).unwrap());
+          }}
+        >
+          Close bidding
+        </Button>
+      )}
+      {canAdminRfqActions && rfq?.status === "CLOSED" && (
+        <Button
+          loading={evaluating}
+          onClick={() => runAction("Evaluate quotations", () => evaluateRfq(id).unwrap())}
+        >
+          Evaluate quotations
         </Button>
       )}
       {canAwardVendor && (

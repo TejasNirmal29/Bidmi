@@ -21,6 +21,11 @@ test("TENANT_MODELS covers every Prisma model that stores organizationId", () =>
     "DepartmentBudget",
     "EntityCounter",
     "BudgetTransaction",
+    "BillingCustomer",
+    "OrganizationSubscription",
+    "PaymentTransaction",
+    "BillingInvoice",
+    "BillingAuditLog",
   ];
   assert.deepEqual([...TENANT_MODELS].sort(), [...expected].sort());
 });
@@ -62,13 +67,34 @@ test("forceOrgIntoUniqueWhere rewrites nested organizationId on compound keys", 
 
 test("platform MFA is always enforced", () => {
   const policy = { requireMfaBuyers: false, requireMfaVendors: false };
-  assert.equal(mfaEnforcedForActor("PLATFORM", policy), true);
-  assert.equal(mfaEnforcedForActor("BUYER", policy), false);
-  assert.equal(mfaEnforcedForActor("VENDOR", policy), false);
-  assert.equal(
-    mfaEnforcedForActor("BUYER", { ...policy, requireMfaBuyers: true }),
-    true,
-  );
+  const previousRuntime = process.env.NODE_ENV;
+  const previousOverride = process.env.PLATFORM_MFA_REQUIRED;
+  try {
+    process.env.NODE_ENV = "production";
+    delete process.env.PLATFORM_MFA_REQUIRED;
+    assert.equal(mfaEnforcedForActor("PLATFORM", policy), true);
+    assert.equal(mfaEnforcedForActor("BUYER", policy), false);
+    assert.equal(mfaEnforcedForActor("VENDOR", policy), false);
+    assert.equal(
+      mfaEnforcedForActor("BUYER", { ...policy, requireMfaBuyers: true }),
+      true,
+    );
+
+    process.env.NODE_ENV = "development";
+    assert.equal(mfaEnforcedForActor("PLATFORM", policy), false);
+    process.env.PLATFORM_MFA_REQUIRED = "true";
+    assert.equal(mfaEnforcedForActor("PLATFORM", policy), true);
+    delete process.env.PLATFORM_MFA_REQUIRED;
+    delete process.env.NODE_ENV;
+    assert.equal(mfaEnforcedForActor("PLATFORM", policy), true);
+    process.env.NODE_ENV = "test";
+    assert.equal(mfaEnforcedForActor("PLATFORM", policy), true);
+  } finally {
+    if (previousRuntime === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousRuntime;
+    if (previousOverride === undefined) delete process.env.PLATFORM_MFA_REQUIRED;
+    else process.env.PLATFORM_MFA_REQUIRED = previousOverride;
+  }
 });
 
 test("stored timer expiry uses the earlier of duration end and RFQ deadline", () => {

@@ -3,6 +3,7 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import { assertBuyer, assertAdmin } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
+import { organizationProfileForBuyer } from "./organization-profile-visibility.mts";
 import { AUDIT } from "@/constants/main.mts";
 import AuditService from "@/utils/audit.service.mts";
 import {
@@ -39,14 +40,17 @@ class OptionsService {
 
   async searchVendors(params: VendorSearchQueryDtoType, actor: JWTPayload) {
     assertBuyer(actor);
-    const rows = await vendorRepository.findPickerList(params);
-    return rows.map((vendor) => ({
-      id: vendor.id,
-      name: vendor.tradingName,
-      code: vendor.vendorCode,
-      category: vendor.supplyCategories?.[0] ?? "",
-      categories: vendor.supplyCategories ?? [],
-    }));
+    const result = await vendorRepository.findPickerList(params);
+    return {
+      ...result,
+      data: result.data.map((vendor) => ({
+        id: vendor.id,
+        name: vendor.tradingName,
+        code: vendor.vendorCode,
+        category: vendor.supplyCategories?.[0] ?? "",
+        categories: vendor.supplyCategories ?? [],
+      })),
+    };
   }
 
   async getRfqFormOptions(_actor: JWTPayload) {
@@ -150,7 +154,8 @@ class OptionsService {
 
   async getPoBranding(actor: JWTPayload) {
     assertBuyer(actor);
-    return platformConfigRepository.getPoBranding();
+    const profile = await platformConfigRepository.getPoBranding();
+    return organizationProfileForBuyer(profile, actor.buyerPermission);
   }
 
   async updatePoBranding(
@@ -168,7 +173,7 @@ class OptionsService {
       "companyLogoUrl", "poLetterheadUrl", "poFooterImageUrl",
       "poDefaultTerms", "companyName", "companyAddress", "companyCity",
       "companyState", "companyPincode", "companyPhone", "companyGstNumber",
-      "companyContactName",
+      "companyContactName", "companyType", "billingEmail",
     ] as const;
     const patch: Record<string, unknown> = {};
     for (const key of strFields) {
@@ -202,7 +207,12 @@ class OptionsService {
       performedByUserId: actor.sub,
       description: dto.poDefaultTerms !== undefined
         ? "Purchase order Terms of Purchase updated"
-        : "Purchase order PDF header and footer branding updated",
+        : (dto.companyName !== undefined || dto.companyType !== undefined || dto.billingEmail !== undefined ||
+          dto.companyAddress !== undefined || dto.companyCity !== undefined || dto.companyState !== undefined ||
+          dto.companyPincode !== undefined || dto.companyPhone !== undefined || dto.companyGstNumber !== undefined ||
+          dto.companyContactName !== undefined || dto.companyWebsite !== undefined)
+          ? "Organization business and billing profile updated"
+          : "Purchase order PDF header and footer branding updated",
       ipAddress: ip,
     });
 

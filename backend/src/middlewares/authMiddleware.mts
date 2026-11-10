@@ -9,6 +9,7 @@ import { runWithOrganization } from "@/lib/orgAls.mts";
 import { requireOrganizationId } from "@/lib/orgGuard.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { assertFeature, type PlanFeatureKey } from "@/lib/planLimits.mts";
+import { isAvailableWithoutEntitlement } from "@/lib/billing-access-route.mts";
 
 // ─── Augment Express Request ──────────────────────────────────────────────────
 
@@ -47,11 +48,18 @@ export const authenticate = async (
   try {
     const user = await authenticateAccessToken(token);
     const ctx = await resolveOrgPlanContext(user.organizationId ?? null);
+    if (ctx.billingEnforced && !ctx.hasBillingAccess && !isAvailableWithoutEntitlement(req)) {
+      res.status(402).json({ success: false, message: "An active subscription or approved trial is required to access this feature." });
+      return;
+    }
     (req as AuthRequest).user = {
       ...user,
       organizationId: ctx.organizationId,
       planCode: ctx.planCode,
       features: ctx.features,
+      billingEnforced: ctx.billingEnforced,
+      hasBillingAccess: ctx.hasBillingAccess,
+      organizationStatus: ctx.organizationStatus,
     };
     runWithOrganization(ctx.organizationId, () => next());
   } catch (err) {
@@ -81,11 +89,18 @@ export const authenticateFileAccess = async (
   try {
     const user = await authenticateAccessToken(token);
     const ctx = await resolveOrgPlanContext(user.organizationId ?? null);
+    if (ctx.billingEnforced && !ctx.hasBillingAccess && !isAvailableWithoutEntitlement(req)) {
+      res.status(402).json({ success: false, message: "An active subscription or approved trial is required to access this feature." });
+      return;
+    }
     (req as AuthRequest).user = {
       ...user,
       organizationId: ctx.organizationId,
       planCode: ctx.planCode,
       features: ctx.features,
+      billingEnforced: ctx.billingEnforced,
+      hasBillingAccess: ctx.hasBillingAccess,
+      organizationStatus: ctx.organizationStatus,
     };
     runWithOrganization(ctx.organizationId, () => next());
   } catch (err) {

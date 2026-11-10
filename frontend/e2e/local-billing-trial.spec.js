@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+
+async function token(page) {
+  return page.evaluate(() => {
+    const root = JSON.parse(localStorage.getItem("persist:root") || "{}");
+    return JSON.parse(root.auth || "{}").accessToken;
+  });
+}
+
+async function buyerGet(page, pathname, accessToken) {
+  const response = await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1${pathname}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  expect(response.ok(), `${pathname} returned HTTP ${response.status()}`).toBeTruthy();
+  return (await response.json()).data;
+}
+
+test("Buyer enrolls in a persisted 30-day card-free trial and checkout cannot charge during trial", async ({ browser }) => {
+  const statePath = process.env.PLAYWRIGHT_LOCAL_BILLING_TRIAL_STATE;
+  test.skip(!statePath || !process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL, "Requires the isolated local trial fixture");
+  const context = await browser.newContext({ storageState: statePath });
+  const page = await context.newPage();
+  const fakeUrl = process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL;
+  const providerRequests = [];
+  const providerStateBefore = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
+  page.on("request", (request) => { if (/\/v1\/subscriptions/.test(request.url())) providerRequests.push(request.url()); });
+  try {
+    await page.goto("/buyer/billing");
+    await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
+    const accessToken = await token(page);
+    const plans = await buyerGet(page, "/billing/plans", accessToken);
+    expect(plans.trial).toMatchObject({ approved: true, durationDays: 30, paymentMethodRequired: false });
+    const basic = plans.plans.find((plan) => plan.code === "BASIC");
+    expect(basic).toMatchObject({ trialAvailable: true, trialDurationDays: 30 });
+    await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Monthly" }).click();
+    const card = page.locator(".ant-card").filter({ hasText: /^Basic/ }).first();
+    await card.getByRole("button", { name: "Start 30-day free trial" }).click();
+    await expect(page.getByText("TRIALING", { exact: true })).toBeVisible();
+
+    const state = await buyerGet(page, "/billing/subscription?limit=10&offset=0", accessToken);
+    expect(state.subscription).toMatchObject({ status: "TRIALING", paidAccessActive: false, interval: "MONTH", amountMinor: 1_180_000 });
+    expect(state.subscription.trialEndsAt).toBeTruthy();
+    const remaining = new Date(state.subscription.trialEndsAt).getTime() - Date.now();
+    expect(remaining).toBeGreaterThan(29 * 86_400_000);
+    expect(remaining).toBeLessThanOrEqual(30 * 86_400_000 + 10_000);
+    const [payments, invoices] = await Promise.all([
+      buyerGet(page, "/billing/payments?limit=10&offset=0", accessToken),
+      buyerGet(page, "/billing/invoices?limit=10&offset=0", accessToken),
+    ]);
+    expect(payments.total).toBe(0);
+    expect(invoices.total).toBe(0);
+
+    const rejectedCheckout = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/checkout`, {
+      headers: { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": `trial-conversion-${Date.now()}` },
+      data: { planCode: "BASIC", interval: "MONTH" },
+    });
+    expect(rejectedCheckout.status()).toBe(409);
+    const fakeState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
+    expect(fakeState.subscriptions).toHaveLength(providerStateBefore.subscriptions.length);
+    expect(providerRequests).toEqual([]);
+  } finally { await context.close(); }
+});

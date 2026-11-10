@@ -42,6 +42,7 @@ export interface VendorUserRecord {
       status: VendorStatus;
       supplyCategories: string[];
       organizationId: string;
+      isIravyaProcurementOnly: boolean;
     };
   } | null;
 }
@@ -99,6 +100,7 @@ const vendorSelect = {
           status: true,
           supplyCategories: true,
           organizationId: true,
+          isIravyaProcurementOnly: true,
         },
       },
     },

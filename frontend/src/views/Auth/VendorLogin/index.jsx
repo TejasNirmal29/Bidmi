@@ -23,8 +23,11 @@ export default function VendorLogin() {
   const notify = useNotifier();
   const { orgSlug: orgSlugParam } = useParams();
   const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
+  const isIravyaSupplierLogin = urlOrgSlug?.startsWith("iravya-supplier-") ?? false;
+  const orgSlugRequired = import.meta.env.PROD;
 
   const { loading, accessToken, user } = useSelector((state) => state.auth);
+  const vendorHomePath = "/vendor/home";
 
   useEffect(() => {
     if (!accessToken || !user) return;
@@ -35,13 +38,13 @@ export default function VendorLogin() {
         break;
 
       case "VENDOR":
-        navigate("/vendor/home", { replace: true });
+        navigate(vendorHomePath, { replace: true });
         break;
 
       default:
         break;
     }
-  }, [accessToken, user, navigate]);
+  }, [accessToken, user, navigate, vendorHomePath]);
 
   const onFinish = async (values) => {
     const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
@@ -63,7 +66,7 @@ export default function VendorLogin() {
             mfaRequired: data.mfaRequired,
             mfaSetupRequired: data.mfaSetupRequired,
             user: data.user,
-            orgSlug: urlOrgSlug,
+            orgSlug,
           },
         });
         return;
@@ -74,7 +77,10 @@ export default function VendorLogin() {
         description: res?.message || "Welcome back to your Vendor dashboard",
       });
 
-      navigate("/vendor/home", { replace: true });
+      navigate(
+        "/vendor/home",
+        { replace: true },
+      );
     } catch (error) {
       notify("error", {
         message: "Authentication Failed",
@@ -85,15 +91,21 @@ export default function VendorLogin() {
 
   return (
     <AuthPageShell
-      title="Vendor Login"
-      subtitle="Sign in to manage your store and products"
+      title={isIravyaSupplierLogin ? "Iravya Vendor Portal" : "Vendor Login"}
+      subtitle={isIravyaSupplierLogin
+        ? "Sign in to your Iravya Vendor Portal."
+        : "Sign in to manage your vendor account and requests."}
     >
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
         {urlOrgSlug ? null : (
-          <Form.Item name="orgSlug">
+          <Form.Item
+            name="orgSlug"
+            rules={orgSlugRequired ? [{ required: true, whitespace: true, message: "Organization slug is required" }] : []}
+          >
             <Input
               size="large"
-              placeholder="Organization slug (optional)"
+              placeholder={orgSlugRequired ? "Organization slug" : "Organization slug (optional)"}
+              aria-label="Organization slug"
               style={{
                 height: 48,
                 borderRadius: 10,
@@ -192,7 +204,7 @@ export default function VendorLogin() {
           Sign In
         </Button>
 
-        <Flex justify="center" style={{ marginTop: 18 }}>
+        {!isIravyaSupplierLogin && <Flex justify="center" style={{ marginTop: 18 }}>
           <Text style={{ color: "#888" }}>
             Are you a Buyer?{" "}
             <Button
@@ -213,7 +225,7 @@ export default function VendorLogin() {
               Login Here
             </Button>
           </Text>
-        </Flex>
+        </Flex>}
       </Form>
     </AuthPageShell>
   );

@@ -1,11 +1,11 @@
 /* index.css or App.css */
 :root {
-  --background: #ffff;
+  --background: #f5f7fa;
   --foreground: #171717;
   --primary: #701a40;
   --dark: #2d0a1a;
   --gold: #f5b041;
-  --max-width: 1600px;
+  --max-width: 1440px;
   --header-height: 64px;
   --footer-height: 72px;
   --hf-height: var(--header-height);
@@ -19,7 +19,6 @@
   --radius-lg: 20px;
   --text-muted: #666666;
   --border-subtle: #e8edf2;
-  /* One serif face everywhere */
   --font-family: "Times New Roman", Times, serif;
   --font-body-size: 16px;
   --font-body-leading: 1.47;
@@ -128,15 +127,11 @@ a {
   margin: auto !important;
 }
 .app-container {
-  background: radial-gradient(
-    circle at 50% 0%,
-    var(--primary) 0%,
-    var(--dark) 100%
-  );
+  background: var(--background);
   min-height: calc(100dvh - var(--hf-height)) !important;
   width: 100%;
-  max-width: var(--max-width, 1440px);
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 .home-help-btn.ant-btn,
@@ -155,7 +150,7 @@ a {
 }
 
 .full-height {
-  min-height: calc(100dvh);
+  min-height: calc(100dvh - var(--header-height));
   width: 100%;
   max-width: var(--max-width, 1440px);
 }
@@ -165,6 +160,171 @@ a {
 .full-height-with-header {
   min-height: calc(100dvh - var(--header-height));
   overflow-x: hidden;
+}
+
+/* Shared page frame keeps titles, breadcrumbs, actions and content aligned. */
+.page-shell {
+  width: 100%;
+  color: var(--foreground);
+  background: #fff;
+}
+
+.page-shell__header-wrap {
+  width: 100%;
+  background: #fff;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.page-shell__header {
+  width: 100%;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 22px 32px 20px;
+}
+
+.page-shell__breadcrumbs {
+  margin-bottom: 12px;
+  color: #7b8492;
+  font-size: 12px;
+}
+
+.page-shell__heading-row {
+  min-width: 0;
+}
+
+.page-shell__back.ant-btn {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  color: var(--primary);
+  background: #f7f2f5;
+  border: 1px solid #efe3e9;
+}
+
+.page-shell__back.ant-btn:hover {
+  color: var(--primary) !important;
+  background: #f0e4ea !important;
+}
+
+.page-shell__title-block {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.page-shell__role {
+  margin-bottom: 4px;
+}
+
+.page-shell__role > .ant-typography {
+  color: #7b8492;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.page-shell__role-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.page-shell__title.ant-typography {
+  margin: 0;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.page-shell__subtitle {
+  margin-top: 4px;
+  color: #687385;
+  line-height: 1.5;
+}
+
+.page-shell__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.page-shell__actions > * {
+  flex: 0 0 auto;
+}
+
+.page-shell__content {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--max-width);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 24px 32px 32px;
+  overflow-x: hidden;
+}
+
+.page-shell--compact .page-shell__header {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.page-shell--compact .page-shell__content {
+  padding-top: 20px;
+}
+
+.app-typography .ant-btn {
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.app-typography .ant-card {
+  border-color: #e8edf2;
+  border-radius: 12px;
+}
+
+.app-typography .ant-table-wrapper {
+  min-width: 0;
+}
+
+.app-typography .ant-table-thead > tr > th {
+  color: #536071;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  background: #f7f8fa;
+}
+
+.home-page-shell {
+  position: relative;
+  width: 100%;
+  max-width: none;
+  background: radial-gradient(circle at 50% 0%, var(--primary) 0%, var(--dark) 100%);
+}
+
+@media (max-width: 767px) {
+  .page-shell__header {
+    padding: 16px 16px 14px;
+  }
+
+  .page-shell__content {
+    padding: 16px 16px 24px;
+  }
+
+  .page-shell__actions {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .page-shell__heading-row--with-back .page-shell__actions {
+    margin-left: 48px;
+  }
+
+  .page-shell__actions:empty {
+    display: none;
+  }
 }
 
 .vendor-form-section .ant-card-head {

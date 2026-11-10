@@ -63,6 +63,7 @@ export const globalErrorHandler = (
 
   if (isPrismaKnownError(err)) {
     const { status, message } = mapPrismaError(err);
+    if (status === 500) log.error({ code: err.code, meta: err.meta }, "[database operation failed]");
     res.status(status).json({ success: false, message });
     return;
   }

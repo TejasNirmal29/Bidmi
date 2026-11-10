@@ -24,7 +24,7 @@ function getSearchableItemText(item) {
   return [...fields, ...nested].flat(Infinity).filter(Boolean).join(" ");
 }
 
-export function HomePageShell({ items, helpPath, onItemClick }) {
+export function HomePageShell({ items, helpPath, onItemClick, children }) {
   const screens = useBreakpoint();
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
@@ -74,7 +74,7 @@ export function HomePageShell({ items, helpPath, onItemClick }) {
       vertical
       align="center"
       justify="flex-start"
-      className="full-height"
+      className="full-height home-page-shell"
       style={{
         paddingTop: screens.md ? 28 : 20,
         paddingRight: screens.md ? 24 : 16,
@@ -124,6 +124,7 @@ export function HomePageShell({ items, helpPath, onItemClick }) {
           </Text>
         )}
       </div>
+      {children}
 
       <Flex
         align="center"

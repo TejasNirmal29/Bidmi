@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily BID MI backup schedule
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=bidmi-backup.service
+
+[Install]
+WantedBy=timers.target

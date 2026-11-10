@@ -36,6 +36,7 @@ export type PoPdfSource = {
   rfqId?: string | null;
   vendorId?: string | null;
   origin?: string | null;
+  currency?: string | null;
   status: string;
   issuedAt?: Date | string | null;
   createdAt?: Date | string | null;
@@ -91,6 +92,10 @@ export type PoPdfSource = {
     uom?: string | null;
     unitPrice: Decimalish;
     gstPercent?: Decimalish;
+    gstInclusive?: boolean | null;
+    taxClassification?: string | null;
+    taxRuleCode?: string | null;
+    isTaxExempt?: boolean | null;
     discountPercent?: Decimalish;
     lineTotal: Decimalish;
     warrantyMonths?: number | null;
@@ -461,7 +466,7 @@ function formatPercent(value: Decimalish): string {
   return n.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
 }
 
-function buildTableCols(contentW: number): TableCol[] {
+function buildTableCols(contentW: number, gstColumnLabel: string | null): TableCol[] {
   const inner = Math.floor(contentW);
   const fixed: TableCol[] = [
     { label: "#", width: 22, align: "center" },
@@ -469,7 +474,7 @@ function buildTableCols(contentW: number): TableCol[] {
     { label: "Rate", width: 60, align: "right" },
     { label: "UOM", width: 32, align: "center" },
     { label: "Disc %", width: 40, align: "right" },
-    { label: "GST %", width: 40, align: "right" },
+    ...(gstColumnLabel ? [{ label: gstColumnLabel, width: 56, align: "right" as const }] : []),
     { label: "Amount", width: 76, align: "right" },
   ];
   const used = fixed.reduce((sum, col) => sum + col.width, 0);
@@ -586,7 +591,7 @@ function drawItemCell(
 
 export async function generatePurchaseOrderPdf(po: PoPdfSource): Promise<Buffer> {
   const [branding, quote] = await Promise.all([loadBranding(), loadQuoteRef(po)]);
-  const currency = po.rfq?.currency ?? "INR";
+  const currency = po.currency ?? po.rfq?.currency ?? "INR";
   const lines = po.lineItems ?? [];
   const contentW = A4_WIDTH - MARGIN * 2;
 
@@ -724,7 +729,11 @@ export async function generatePurchaseOrderPdf(po: PoPdfSource): Promise<Buffer>
   paintAddressCard(doc, MARGIN, y, contentW, vendorH, "To (Vendor)", toLines);
   y += vendorH + 10;
 
-  const cols = buildTableCols(contentW);
+  const showGstRate = po.origin !== "IRAVYA" || lines.some((line) => Number(line.gstPercent ?? 0) > 0
+    || line.taxClassification || line.taxRuleCode || line.isTaxExempt != null);
+  const showGstTreatment = po.origin === "IRAVYA" && !showGstRate && lines.some((line) => line.gstInclusive != null);
+  const gstColumnLabel = showGstRate ? "GST %" : showGstTreatment ? "GST treatment" : null;
+  const cols = buildTableCols(contentW, gstColumnLabel);
 
   const drawTableHeader = (top: number) => {
     doc.rect(MARGIN, top, contentW, 16).fill(COLORS.headerFill);
@@ -764,7 +773,9 @@ export async function generatePurchaseOrderPdf(po: PoPdfSource): Promise<Buffer>
         formatPlainAmount(line.unitPrice),
         line.uom || "NOS",
         formatPercent(line.discountPercent ?? 0),
-        formatPercent(line.gstPercent ?? 0),
+        ...(gstColumnLabel ? [showGstRate
+          ? `${formatPercent(line.gstPercent ?? 0)}${line.gstInclusive === true ? " incl." : line.gstInclusive === false ? " excl." : ""}`
+          : line.gstInclusive === true ? "Inclusive" : line.gstInclusive === false ? "Exclusive" : "—"] : []),
         formatPlainAmount(line.lineTotal),
       ];
       const descCol = cols[1]!;
@@ -795,6 +806,16 @@ export async function generatePurchaseOrderPdf(po: PoPdfSource): Promise<Buffer>
     });
   }
 
+  if (showGstTreatment) {
+    const treatmentLegend = "Inclusive: Unit Price includes applicable GST. Exclusive: GST extra where applicable; GST amount not calculated.";
+    doc.font("Helvetica").fontSize(8);
+    const legendH = doc.heightOfString(treatmentLegend, { width: contentW - 16, lineGap: 1 }) + 8;
+    ({ y } = ensureSpace(doc, y, legendH, bottom, redrawHeader));
+    doc.font("Helvetica").fontSize(8).fillColor(COLORS.muted);
+    doc.text(treatmentLegend, MARGIN + 4, y + 4, { width: contentW - 8, lineGap: 1 });
+    y += legendH + 4;
+  }
+
   const discountTotal = lines.reduce((sum, line) => {
     const qty = Number(line.quantity ?? 0);
     const price = Number(line.unitPrice ?? 0);
@@ -808,12 +829,12 @@ export async function generatePurchaseOrderPdf(po: PoPdfSource): Promise<Buffer>
   if (discountTotal > 0) {
     summary.push(["Less: Discount", formatPlainAmount(discountTotal), false]);
   }
-  summary.push(["GST", formatPlainAmount(po.totalGstAmount), false]);
-  summary.push(["Grand Total", formatPlainAmount(po.netPayableAmount), true]);
+  if (showGstRate) summary.push(["GST", formatPlainAmount(po.totalGstAmount), false]);
+  summary.push([showGstTreatment ? "Offer amount (GST not calculated)" : "Grand Total", formatPlainAmount(po.netPayableAmount), true]);
 
   const totalsW = 230;
   const totalsH = 18 + summary.length * 16 + 6;
-  const words = `Amount Chargeable (in words)\n${amountInWordsInr(Number(po.netPayableAmount))}`;
+  const words = `${showGstTreatment ? "Offer amount (GST amount not calculated)" : "Amount Chargeable (in words)"}\n${amountInWordsInr(Number(po.netPayableAmount))}`;
   doc.font("Helvetica").fontSize(8);
   const wordsBoxW = contentW - totalsW - 8;
   const wordsH = Math.max(

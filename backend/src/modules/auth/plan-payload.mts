@@ -31,5 +31,8 @@ export async function withPlanClaims(
     organizationId: ctx.organizationId,
     planCode: ctx.planCode,
     features: ctx.features,
+    billingEnforced: ctx.billingEnforced,
+    hasBillingAccess: ctx.hasBillingAccess,
+    organizationStatus: ctx.organizationStatus,
   };
 }

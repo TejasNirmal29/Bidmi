@@ -13,22 +13,29 @@ import {
 
 const router = Router();
 
-router.use(authenticate, requireBuyer, requirePlanFeature("auditLogs"));
-
 router.get(
   "/audit-logs/export",
+  authenticate,
+  requireBuyer,
+  requirePlanFeature("auditLogs"),
   requirePermission("PROCUREMENT_ADMIN"),
   validateAuditLogQuery,
   auditLogController.export,
 );
 router.get(
   "/audit-logs",
+  authenticate,
+  requireBuyer,
+  requirePlanFeature("auditLogs"),
   requirePermission("PROCUREMENT_ADMIN"),
   validateAuditLogQuery,
   auditLogController.list,
 );
 router.get(
   "/rfqs/:rfqId/audit-logs",
+  authenticate,
+  requireBuyer,
+  requirePlanFeature("auditLogs"),
   requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"),
   validateRfqIdParam,
   auditLogController.listForRfq,

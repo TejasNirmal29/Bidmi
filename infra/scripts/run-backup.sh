@@ -9,14 +9,10 @@ BACKUP_OFFSITE_REMOTE="${BACKUP_OFFSITE_REMOTE:-}"
 RCLONE_CONFIG_B64="${RCLONE_CONFIG_B64:-}"
 BACKUP_ENCRYPTION_KEY="${BACKUP_ENCRYPTION_KEY:-}"
 BACKUP_PROTECT_MODE="${BACKUP_PROTECT_MODE:-immutable}"
+DB_HOST="${DB_HOST:-database}"
+DB_PORT="${DB_PORT:-5432}"
 
-KEY_FILE=""
 IMMUTABLE_SUPPORTED="false"
-
-cleanup() {
-  [ -n "${KEY_FILE}" ] && [ -f "${KEY_FILE}" ] && rm -f "${KEY_FILE}" || true
-}
-trap cleanup EXIT INT TERM
 
 check_immutable_support() {
   if [ "${BACKUP_PROTECT_MODE}" != "immutable" ]; then
@@ -63,7 +59,7 @@ unprotect_file() {
 }
 
 MISSING=""
-for bin in openssl tar gzip pg_dump; do
+for bin in openssl tar gzip pg_dump sha256sum; do
   if ! command -v "$bin" >/dev/null 2>&1; then
     MISSING="$MISSING $bin"
   fi
@@ -74,19 +70,17 @@ if [ -n "$MISSING" ]; then
   exit 1
 fi
 
-if [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ] || [ -z "${DB_NAME:-}" ]; then
-  echo "[backup] ERROR: DB_USER, DB_PASSWORD, and DB_NAME are required"
+if [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ] || [ -z "${DB_NAME:-}" ] || [ -z "${DB_HOST}" ]; then
+  echo "[backup] ERROR: DB_HOST, DB_USER, DB_PASSWORD, and DB_NAME are required"
   exit 1
 fi
+case "${DB_PORT}" in ''|*[!0-9]*) echo "[backup] ERROR: DB_PORT must be numeric"; exit 1 ;; esac
+[ "${DB_PORT}" -ge 1 ] && [ "${DB_PORT}" -le 65535 ] || { echo "[backup] ERROR: DB_PORT is outside the valid TCP range"; exit 1; }
 
 if [ -z "${BACKUP_ENCRYPTION_KEY}" ]; then
   echo "[backup] ERROR: BACKUP_ENCRYPTION_KEY is required"
   exit 1
 fi
-
-KEY_FILE="$(mktemp /tmp/bk-key.XXXXXX)"
-chmod 600 "${KEY_FILE}"
-printf '%s' "${BACKUP_ENCRYPTION_KEY}" > "${KEY_FILE}"
 
 mkdir -p "${BACKUP_DIR}/database" "${BACKUP_DIR}/uploads"
 # Parent ${BACKUP_DIR} must be root:root on host (cap_drop ALL) — do not chmod parent here
@@ -109,7 +103,7 @@ encrypt_stream() {
   output_file="$1"
   openssl enc -aes-256-cbc -salt \
     -out "${output_file}" \
-    -pass "file:${KEY_FILE}" \
+    -pass env:BACKUP_ENCRYPTION_KEY \
     -md sha256 -pbkdf2 -iter 1000000
 }
 
@@ -119,7 +113,7 @@ encrypt_inplace() {
   if openssl enc -aes-256-cbc -salt \
     -in "${input_file}" \
     -out "${output_file}" \
-    -pass "file:${KEY_FILE}" \
+    -pass env:BACKUP_ENCRYPTION_KEY \
     -md sha256 -pbkdf2 -iter 1000000; then
     fsize=$(wc -c < "${input_file}" 2>/dev/null || echo 4096)
     dd if=/dev/urandom of="${input_file}" bs=1k count=$(( (fsize / 1024) + 1 )) 2>/dev/null || true
@@ -133,8 +127,8 @@ encrypt_inplace() {
 echo "[backup] Bidmi backup started: ${STAMP}"
 
 if PGPASSWORD="${DB_PASSWORD}" pg_dump \
-  --host="database" \
-  --port="5432" \
+  --host="${DB_HOST}" \
+  --port="${DB_PORT}" \
   --username="${DB_USER}" \
   --dbname="${DB_NAME}" \
   --format=plain \
@@ -150,6 +144,11 @@ else
   exit 1
 fi
 protect_file "${DB_FILE}"
+(
+  cd "$(dirname "${DB_FILE}")"
+  sha256sum "$(basename "${DB_FILE}")" > "$(basename "${DB_FILE}").sha256"
+)
+protect_file "${DB_FILE}.sha256"
 
 if [ ! -d "${UPLOADS_DIR}" ]; then
   echo "[backup] ERROR: uploads mount missing at ${UPLOADS_DIR}"
@@ -168,6 +167,11 @@ else
   exit 1
 fi
 protect_file "${UPLOADS_FILE}"
+(
+  cd "$(dirname "${UPLOADS_FILE}")"
+  sha256sum "$(basename "${UPLOADS_FILE}")" > "$(basename "${UPLOADS_FILE}").sha256"
+)
+protect_file "${UPLOADS_FILE}.sha256"
 
 for old_file in $(find "${BACKUP_DIR}/database" -type f -mtime +"${RETENTION_DAYS}" 2>/dev/null); do
   unprotect_file "${old_file}"

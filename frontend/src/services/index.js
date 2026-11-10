@@ -1,6 +1,18 @@
 import https from "@services/https";
 
 class Services {
+  static startCustomerRegistration(payload) {
+    return https.post("/auth/customer-registration", payload);
+  }
+
+  static resendCustomerRegistration(payload) {
+    return https.post("/auth/customer-registration/resend", payload);
+  }
+
+  static verifyCustomerRegistration(payload) {
+    return https.post("/auth/customer-registration/verify", payload);
+  }
+
   static buyerLogin(payload) {
     return https.post("/auth/buyer/login", payload);
   }

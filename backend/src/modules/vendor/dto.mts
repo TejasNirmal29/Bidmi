@@ -21,6 +21,15 @@ function splitCategoryToken(value: string): string[] {
     .filter(Boolean);
 }
 
+export function normalizeIravyaContactPhone(value: string): string | null {
+  const compact = value.replace(/[\s().-]/g, "");
+  if (/^\+[1-9]\d{7,14}$/.test(compact)) return compact;
+  const indiaMobile = compact.replace(/^0/, "");
+  if (/^[6-9]\d{9}$/.test(indiaMobile)) return `+91${indiaMobile}`;
+  if (/^91[6-9]\d{9}$/.test(compact)) return `+${compact}`;
+  return null;
+}
+
 /** Accept a string, comma-separated string, or string[] and return unique trimmed categories. */
 export function normalizeVendorCategories(value: unknown): string[] {
   const parts: string[] = [];
@@ -86,8 +95,8 @@ export const CreateVendorDto = z
       .trim()
       .min(1, "Legal Name is required")
       .max(200, "Legal Name must be at most 200 characters"),
-    gst: z.string().min(1).max(20).trim(),
-    pan: z.string().min(1).max(15).trim(),
+    gst: z.string().min(1).max(20).trim().toUpperCase(),
+    pan: z.string().min(1).max(15).trim().toUpperCase(),
     category: z.preprocess(
       emptyToUndefined,
       z.union([
@@ -100,11 +109,13 @@ export const CreateVendorDto = z
       z.array(z.string().min(1).max(100).trim()).max(20).optional(),
     ),
     contactPerson: z.string().min(1).max(120).trim(),
-    email: z.string().email().max(200).trim().toLowerCase(),
+    email: z.string().trim().email().max(200).toLowerCase(),
     secondaryEmail: z.preprocess(
       emptyToUndefined,
-      z.string().email().max(200).trim().toLowerCase().optional(),
+      z.string().trim().email().max(200).toLowerCase().optional(),
     ),
+    secondaryContactName: z.preprocess(emptyToUndefined, z.string().trim().min(2).max(120).optional()),
+    secondaryPhone: z.preprocess(emptyToUndefined, z.string().max(30).trim().optional()),
     phone: z.string().min(1).max(30).trim(),
     bank: z.preprocess(
       emptyToUndefined,
@@ -221,12 +232,67 @@ export const CreateVendorDto = z
       ...data,
       category: categories[0] ?? "",
       categories,
+      email: data.email.trim().toLowerCase(),
+      secondaryEmail: data.secondaryEmail?.trim().toLowerCase() || undefined,
+      phone: data.phone.trim(),
+      secondaryPhone: data.secondaryPhone?.trim() || undefined,
       bankAccountNumber:
         normalizeBankAccountNumber(data.bankAccountNumber ?? null) ?? undefined,
       bankIfscCode: data.bankIfscCode?.trim().toUpperCase() || undefined,
       bankSwiftCode: data.bankSwiftCode?.trim().toUpperCase() || undefined,
     };
   });
+
+export const PlatformCreateVendorDto = z.object({
+  vendor: CreateVendorDto,
+  catalogCategoryIds: z.array(z.uuid()).min(1).max(500),
+})
+  .superRefine(({ vendor }, ctx) => {
+    if (!normalizeIravyaContactPhone(vendor.phone)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["vendor", "phone"], message: "Enter a valid phone number with country code, or a 10-digit Indian mobile number" });
+    }
+    if (vendor.secondaryPhone && !normalizeIravyaContactPhone(vendor.secondaryPhone)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["vendor", "secondaryPhone"], message: "Enter a valid phone number with country code, or a 10-digit Indian mobile number" });
+    }
+    if (vendor.contactPerson.trim().length < 2) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["vendor", "contactPerson"], message: "Enter the primary contact's full name" });
+    } else if (!/^[\p{L}][\p{L}\p{M}\s.'’\-]{1,119}$/u.test(vendor.contactPerson.trim())) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["vendor", "contactPerson"], message: "Use letters, spaces, apostrophes, periods, or hyphens for the contact name" });
+    }
+    if (vendor.secondaryContactName && !/^[\p{L}][\p{L}\p{M}\s.'’\-]{1,119}$/u.test(vendor.secondaryContactName.trim())) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["vendor", "secondaryContactName"], message: "Enter a valid secondary contact name" });
+    }
+    if ((vendor.secondaryContactName || vendor.secondaryEmail || vendor.secondaryPhone) && !(vendor.secondaryContactName && vendor.secondaryEmail)) {
+      const missing = !vendor.secondaryContactName ? "secondaryContactName" : "secondaryEmail";
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["vendor", missing], message: "Enter both the secondary contact name and email, or leave all secondary contact fields blank" });
+    }
+  })
+  .transform(({ vendor, catalogCategoryIds }) => ({
+    vendor: {
+      ...vendor,
+      phone: normalizeIravyaContactPhone(vendor.phone) ?? vendor.phone,
+      secondaryPhone: vendor.secondaryPhone ? normalizeIravyaContactPhone(vendor.secondaryPhone) ?? vendor.secondaryPhone : undefined,
+    },
+    catalogCategoryIds,
+  }));
+export type PlatformCreateVendorDtoType = z.infer<typeof PlatformCreateVendorDto>;
+export const PlatformVendorCatalogCoverageDto = z.object({ catalogCategoryIds: z.array(z.uuid()).min(1).max(500) }).superRefine(({ catalogCategoryIds }, ctx) => {
+  if (new Set(catalogCategoryIds).size !== catalogCategoryIds.length) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["catalogCategoryIds"], message: "Remove duplicate category selections" });
+});
+
+export const PlatformIravyaVendorListQueryDto = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  search: z.string().trim().max(200).optional(),
+  status: z.enum(["ALL", "ACTIVE", "PENDING", "INACTIVE", "BLACKLISTED"]).default("ALL"),
+  categoryId: z.uuid().optional(),
+  category: z.string().trim().max(120).optional(),
+  industry: z.string().trim().max(100).optional(),
+});
+export type PlatformIravyaVendorListQueryDtoType = z.infer<typeof PlatformIravyaVendorListQueryDto>;
+export const PlatformIravyaVendorIdDto = z.object({ vendorId: z.uuid() });
+export const PlatformIravyaVendorStatusDto = z.object({ status: z.enum(["ACTIVE", "INACTIVE"]) });
+
 export type CreateVendorDtoType = z.infer<typeof CreateVendorDto>;
 
 const VendorAddressInputDto = z.object({

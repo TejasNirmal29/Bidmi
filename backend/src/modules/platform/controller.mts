@@ -7,6 +7,7 @@ import AuditService from "@/utils/audit.service.mts";
 import { AUDIT } from "@/constants/main.mts";
 import platformService from "./service.mts";
 import type {
+  AssignPlanDtoType,
   CreateOrganizationDtoType,
   UpdateOrganizationDtoType,
   CreatePlanDtoType,
@@ -20,6 +21,60 @@ import type {
 import type { ConfigureSubscriptionDtoType } from "@/modules/iravya-procurement/validation.mts";
 
 class PlatformController {
+  listProcurementCatalogs = asyncHandler(async (req: Request, res: Response) => {
+    const includeArchived = (req.parsedQuery as { includeArchived?: boolean } | undefined)?.includeArchived ?? false;
+    HttpResponse.ok(res, await iravyaProcurementService.listPlatformProcurementCatalogs(includeArchived), "Procurement industry catalogs");
+  });
+
+  getProcurementCatalog = asyncHandler(async (req: Request, res: Response) => {
+    HttpResponse.ok(res, await iravyaProcurementService.getPlatformProcurementCatalog(req.params.catalogId as string), "Industry catalog");
+  });
+
+  createProcurementCatalog = asyncHandler(async (req: Request, res: Response) => {
+    const result = await iravyaProcurementService.createPlatformProcurementCatalog(req.body.name);
+    await this.logCatalogChange(req, "IravyaIndustryCatalog", result.id, `Created industry catalog ${result.name}`);
+    HttpResponse.created(res, result, "Industry catalog created");
+  });
+
+  updateProcurementCatalogStatus = asyncHandler(async (req: Request, res: Response) => {
+    const result = await iravyaProcurementService.setPlatformProcurementCatalogStatus(req.params.catalogId as string, req.body.isActive);
+    await this.logCatalogChange(req, "IravyaIndustryCatalog", result.id, `${result.isActive ? "Activated" : "Archived"} industry catalog ${result.name}`);
+    HttpResponse.ok(res, result, "Industry catalog updated");
+  });
+
+  createProcurementCategory = asyncHandler(async (req: Request, res: Response) => {
+    const result = await iravyaProcurementService.createPlatformProcurementCategory(req.params.catalogId as string, req.body.name);
+    await this.logCatalogChange(req, "IravyaProcurementCategory", result.id, `Added category ${result.name}`);
+    HttpResponse.created(res, result, "Procurement category created");
+  });
+
+  updateProcurementCategoryStatus = asyncHandler(async (req: Request, res: Response) => {
+    const result = await iravyaProcurementService.setPlatformProcurementCategoryStatus(req.params.categoryId as string, req.body.isActive);
+    await this.logCatalogChange(req, "IravyaProcurementCategory", result.id, `${result.isActive ? "Activated" : "Archived"} category ${result.name}`);
+    HttpResponse.ok(res, result, "Procurement category updated");
+  });
+
+  getProcurementCategory = asyncHandler(async (req: Request, res: Response) => {
+    HttpResponse.ok(res, await iravyaProcurementService.getPlatformProcurementCategory(req.params.categoryId as string, (req.parsedQuery ?? req.query) as never), "Procurement category items");
+  });
+
+  createProcurementItem = asyncHandler(async (req: Request, res: Response) => {
+    const result = await iravyaProcurementService.createPlatformProcurementItem(req.params.categoryId as string, req.body.name);
+    await this.logCatalogChange(req, "IravyaProcurementItem", result.id, `Added catalog item ${result.name}`);
+    HttpResponse.created(res, result, "Procurement item created");
+  });
+
+  updateProcurementItemStatus = asyncHandler(async (req: Request, res: Response) => {
+    const result = await iravyaProcurementService.setPlatformProcurementItemStatus(req.params.itemId as string, req.body.isActive);
+    await this.logCatalogChange(req, "IravyaProcurementItem", result.id, `${result.isActive ? "Activated" : "Archived"} catalog item ${result.name}`);
+    HttpResponse.ok(res, result, "Procurement item updated");
+  });
+
+  private async logCatalogChange(req: Request, entityType: string, entityId: string, description: string) {
+    const user = (req as AuthRequest).user;
+    await AuditService.log({ action: AUDIT.PLATFORM_CONFIG_UPDATED, entityType, entityId, performedByUserId: user?.sub, description, ipAddress: req.ip });
+  }
+
   getIravyaSubscription = asyncHandler(async (req: Request, res: Response) => {
     const subscription = await iravyaProcurementService.getSubscription(req.params.id as string);
     HttpResponse.ok(res, subscription, "Iravya Procurement subscription retrieved");
@@ -37,14 +92,14 @@ class PlatformController {
       entityId: req.params.id as string,
       organizationId: req.params.id as string,
       performedByUserId: user.sub,
-      description: "Iravya Procurement add-on configured",
+      description: "Legacy Iravya Procurement access configured",
       changePayload: {
         status: subscription.status,
         tier: subscription.tier,
         monthlyRequestLimit: subscription.monthlyRequestLimit,
         catalogIndustries: subscription.catalogIndustries,
         defaultIndustry: subscription.defaultIndustry,
-        riplSync: subscription.riplSync,
+        allowVendorNameVisibility: subscription.allowVendorNameVisibility,
       },
     });
     HttpResponse.ok(res, subscription, "Iravya Procurement subscription updated");
@@ -152,7 +207,7 @@ class PlatformController {
   });
 
   assignPlan = asyncHandler(async (req: Request, res: Response) => {
-    const planCode = (req.body as { planCode: string }).planCode;
+    const planCode = (req.body as AssignPlanDtoType).planCode;
     const org = await platformService.assignPlan(
       req.params.id as string,
       planCode,

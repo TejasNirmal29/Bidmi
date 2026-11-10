@@ -2,6 +2,16 @@ import { lazy } from "react";
 
 const authRoutes = [
   {
+    path: "/auth/buyer-register",
+    component: lazy(() => import("@views/Auth/BuyerRegister")),
+    protected: false,
+  },
+  {
+    path: "/auth/verify-email",
+    component: lazy(() => import("@views/Auth/VerifyEmail")),
+    protected: false,
+  },
+  {
     path: "/auth/buyer-login",
     component: lazy(() => import("@views/Auth/BuyerLogin")),
     protected: false,

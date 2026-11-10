@@ -150,6 +150,10 @@ class RfqService {
   async createRfq(dto: CreateRfqDtoType, actor: JWTPayload, ip?: string) {
     assertBuyerCanWrite(actor);
 
+    for (const attachment of dto.attachments ?? []) {
+      assertUploaderOwnedFile(attachment.fileUrl, actor.sub);
+    }
+
     if (dto.isMultiRoundNegotiation && dto.negotiationMaxRounds === undefined) {
       throw new AppError(
         "negotiationMaxRounds is required when multi-round negotiation is enabled",
@@ -298,6 +302,19 @@ class RfqService {
     assertBuyerCanWrite(actor);
     const rfq = await rfqRepository.findById(id);
     if (!rfq) throw new AppError("RFQ not found", 404);
+
+    if (dto.attachments !== undefined) {
+      const existingUrls = new Set(
+        (rfq.attachments ?? []).map((attachment: { fileUrl: string }) =>
+          attachment.fileUrl.trim(),
+        ),
+      );
+      for (const attachment of dto.attachments) {
+        if (!existingUrls.has(attachment.fileUrl.trim())) {
+          assertUploaderOwnedFile(attachment.fileUrl, actor.sub);
+        }
+      }
+    }
 
     const evaluationStatuses = [
       "EVALUATION",

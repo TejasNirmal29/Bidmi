@@ -2,15 +2,10 @@ import { z } from "zod";
 import { OrganizationStatus } from "@prisma/client";
 import { StrongPasswordSchema } from "@/modules/auth/dto/reset-password.dto.mts";
 
-const planCodeSchema = z
-  .string()
-  .min(2)
-  .max(40)
-  .regex(
-    /^[A-Z][A-Z0-9_]*$/,
-    "Code must be UPPER_SNAKE (e.g. BASIC, PRO_PLUS)",
-  )
-  .trim();
+export const FIXED_PLAN_CODES = ["BASIC", "BUSINESS", "ENTERPRISE"] as const;
+export type FixedPlanCode = typeof FIXED_PLAN_CODES[number];
+const planCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9_-]{1,39}$/);
+const planPublicationStatusSchema = z.enum(["DRAFT", "PUBLIC", "HIDDEN", "ARCHIVED"]);
 
 const supportTierSchema = z
   .enum(["48h", "24h", "8x5", "custom"])
@@ -39,19 +34,32 @@ const planFeatureFields = {
 };
 
 const planLimitFields = {
-  maxVendors: z.number().int().positive().nullable().optional(),
-  maxSuperAdmins: z.number().int().positive().nullable().optional(),
-  maxEmployees: z.number().int().positive().nullable().optional(),
-  storageMb: z.number().int().positive().nullable().optional(),
-  isActive: z.boolean().optional(),
+  maxVendors: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+  maxSuperAdmins: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+  maxEmployees: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+  storageMb: z.number().int().positive().max(2_147_483_647).nullable().optional(),
   description: z.string().max(500).trim().optional().nullable(),
   supportTier: supportTierSchema,
-  sortOrder: z.number().int().min(0).optional(),
+  sortOrder: z.number().int().min(0).max(2_147_483_647).optional(),
 };
+
+const procurementPlanSettings = z.object({
+  enabled: z.boolean(),
+  tier: z.enum(["TRIAL", "SILVER", "GOLD", "PLATINUM", "DIAMOND"]).optional(),
+  monthlyRequestLimit: z.number().int().positive().max(2_147_483_647).nullable(),
+  catalogIndustries: z.array(z.string().trim().min(1).max(100)).max(100).transform((values) => [...new Set(values)]),
+  allowVendorNameVisibility: z.boolean(),
+  offerTiers: z.array(z.enum(["L1", "L2", "L3"])).max(3).transform((values) => [...new Set(values)]).optional(),
+}).strict();
 
 export const CreatePlanDto = z.object({
   code: planCodeSchema,
-  name: z.string().min(2).max(80).trim(),
+  name: z.string().trim().min(2).max(120),
+  procurement: procurementPlanSettings.optional(),
+  publicationStatus: planPublicationStatusSchema.optional().default("DRAFT"),
+  isDefault: z.boolean().optional().default(false),
+  trialDurationDays: z.number().int().min(1).max(365).nullable().optional(),
+  salesAssisted: z.boolean().optional().default(false),
   ...planLimitFields,
   ...planFeatureFields,
   featureVendorPortal: z.boolean().optional().default(true),
@@ -68,37 +76,48 @@ export const CreatePlanDto = z.object({
   featureRbac: z.boolean().optional().default(true),
   featureMfa: z.boolean().optional().default(true),
   featureWhiteLabel: z.boolean().optional().default(false),
-  isActive: z.boolean().optional().default(true),
-  sortOrder: z.number().int().min(0).optional().default(0),
-});
+  sortOrder: z.number().int().min(0).max(2_147_483_647).optional().default(0),
+}).strict();
 export type CreatePlanDtoType = z.infer<typeof CreatePlanDto>;
 
 export const UpdatePlanDto = z
   .object({
-    name: z.string().min(2).max(80).trim().optional(),
-    ...planLimitFields,
+    procurement: procurementPlanSettings.optional(),
+    name: z.string().trim().min(2).max(120).optional(),
+    publicationStatus: planPublicationStatusSchema.optional(),
+    isDefault: z.boolean().optional(),
+    trialDurationDays: z.number().int().min(1).max(365).nullable().optional(),
+    salesAssisted: z.boolean().optional(),
+    maxVendors: planLimitFields.maxVendors,
+    maxSuperAdmins: planLimitFields.maxSuperAdmins,
+    maxEmployees: planLimitFields.maxEmployees,
+    storageMb: planLimitFields.storageMb,
+    description: planLimitFields.description,
+    supportTier: planLimitFields.supportTier,
+    sortOrder: planLimitFields.sortOrder,
     ...planFeatureFields,
   })
+  .strict()
   .refine((d) => Object.keys(d).length > 0, {
     message: "At least one field required",
   });
 export type UpdatePlanDtoType = z.infer<typeof UpdatePlanDto>;
 
 export const CreateOrganizationDto = z.object({
-  name: z.string().min(2).max(120).trim(),
+  name: z.string().trim().min(2).max(120),
   slug: z
     .string()
+    .trim()
     .min(2)
     .max(60)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case")
-    .trim(),
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
   planCode: planCodeSchema,
   status: z
     .nativeEnum(OrganizationStatus)
     .optional()
     .default(OrganizationStatus.ACTIVE),
-  adminName: z.string().min(2).max(100).trim(),
-  adminEmail: z.email().toLowerCase().trim(),
+  adminName: z.string().trim().min(2).max(100),
+  adminEmail: z.email().trim().toLowerCase().max(254),
   adminPassword: StrongPasswordSchema,
   adminPhone: phoneSchema.optional(),
 });
@@ -106,7 +125,7 @@ export type CreateOrganizationDtoType = z.infer<typeof CreateOrganizationDto>;
 
 export const UpdateOrganizationDto = z
   .object({
-    name: z.string().min(2).max(120).trim().optional(),
+    name: z.string().trim().min(2).max(120).optional(),
     status: z.nativeEnum(OrganizationStatus).optional(),
     planCode: planCodeSchema.optional(),
   })
@@ -118,6 +137,7 @@ export type UpdateOrganizationDtoType = z.infer<typeof UpdateOrganizationDto>;
 export const ListOrganizationsQueryDto = z.object({
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
+  search: z.string().trim().max(200).optional(),
   /** When true, include soft-deleted orgs (platform SA only). */
   includeDeleted: z
     .union([z.boolean(), z.enum(["true", "false"])])
@@ -145,10 +165,11 @@ export const PlanCodeParamDto = z.object({
 export const AssignPlanDto = z.object({
   planCode: planCodeSchema,
 });
+export type AssignPlanDtoType = z.infer<typeof AssignPlanDto>;
 
 export const CreatePlatformOperatorDto = z.object({
-  name: z.string().min(2).max(100).trim(),
-  email: z.email().toLowerCase().trim(),
+  name: z.string().trim().min(2).max(100),
+  email: z.email().trim().toLowerCase().max(254),
   phone: phoneSchema.optional(),
   password: StrongPasswordSchema,
 });
@@ -158,7 +179,7 @@ export type CreatePlatformOperatorDtoType = z.infer<
 
 export const UpdatePlatformOperatorDto = z
   .object({
-    name: z.string().min(2).max(100).trim().optional(),
+    name: z.string().trim().min(2).max(100).optional(),
     phone: phoneSchema.optional().nullable(),
     password: StrongPasswordSchema.optional(),
     isActive: z.boolean().optional(),

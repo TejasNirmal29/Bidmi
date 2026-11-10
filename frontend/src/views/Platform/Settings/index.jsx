@@ -65,6 +65,7 @@ function PasswordTab() {
           rules={[
             { required: true, message: "Enter new password" },
             { min: 8, message: "Minimum 8 characters" },
+            { max: 72, message: "Maximum 72 characters" },
           ]}
         >
           <Input.Password prefix={<LockOutlined />} />
@@ -115,12 +116,10 @@ export default function PlatformSettings() {
             type="info"
             showIcon
             icon={<SafetyCertificateOutlined />}
-            title="MFA is optional for platform operators"
+            title="Platform account security"
             description={
               <Paragraph style={{ marginBottom: 0 }}>
-                Enable two-factor authentication to protect high-privilege access.
-                If MFA is enabled, you will be asked for a code (or backup code) at
-                login. You can disable it again from this page.
+                Two-factor authentication is enforced for platform operators outside development, and may also be enabled in local development. When policy requires MFA, it cannot be disabled. Use the Security / MFA tab to enroll or manage your authenticator and backup codes.
               </Paragraph>
             }
           />

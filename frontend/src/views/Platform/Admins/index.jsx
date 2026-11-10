@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import {
   Button,
+  Alert,
   Card,
   Form,
   Input,
@@ -30,10 +31,10 @@ const PRIMARY = "#701a40";
 export default function PlatformAdmins() {
   const notify = useNotifier();
   const me = useSelector((state) => state.auth.user);
-  const { data, isFetching } = useListPlatformOperatorsQuery();
+  const { data, isFetching, isError } = useListPlatformOperatorsQuery();
   const [createOperator, { isLoading: creating }] =
     useCreatePlatformOperatorMutation();
-  const [toggleOperator] = useTogglePlatformOperatorMutation();
+  const [toggleOperator, { isLoading: toggling }] = useTogglePlatformOperatorMutation();
   const [open, setOpen] = useState(false);
   const [form] = Form.useForm();
 
@@ -46,7 +47,10 @@ export default function PlatformAdmins() {
     try {
       const values = await form.validateFields();
       await createOperator(values).unwrap();
-      notify("success", { message: "Platform admin created" });
+      notify("success", {
+        message: "Platform admin created",
+        description: "MFA enrollment is required at first sign-in in production.",
+      });
       setOpen(false);
       form.resetFields();
     } catch (err) {
@@ -122,12 +126,13 @@ export default function PlatformAdmins() {
           </Button>
         }
       >
-        <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
+          {isError && <Alert type="error" showIcon message="Platform admins could not be loaded" description="Try again later. Existing admin access has not been changed." style={{ marginBottom: 16 }} />}
+          <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
           <DataTable
             rowKey="id"
             columns={columns}
             dataSource={rows}
-            loading={isFetching}
+            loading={isFetching || toggling}
             pagination={false}
           />
         </Card>
@@ -144,14 +149,13 @@ export default function PlatformAdmins() {
           <Form
             form={form}
             layout="vertical"
-            initialValues={{ isSystemAdmin: false }}
           >
             <Form.Item
               name="name"
               label="Name"
-              rules={[{ required: true, message: "Required" }]}
+              rules={[{ required: true, whitespace: true, message: "Name is required" }, { min: 2, max: 100, message: "Enter between 2 and 100 characters" }]}
             >
-              <Input />
+              <Input maxLength={100} />
             </Form.Item>
             <Form.Item
               name="email"
@@ -161,7 +165,7 @@ export default function PlatformAdmins() {
                 { type: "email", message: "Invalid email" },
               ]}
             >
-              <Input />
+              <Input maxLength={254} />
             </Form.Item>
             <Form.Item
               name="phone"
@@ -182,6 +186,7 @@ export default function PlatformAdmins() {
               rules={[
                 { required: true, message: "Required" },
                 { min: 8, message: "Min 8 characters" },
+                { max: 72, message: "Maximum 72 characters" },
                 {
                   pattern: /[A-Z]/,
                   message: "At least one uppercase letter",
@@ -201,13 +206,6 @@ export default function PlatformAdmins() {
               ]}
             >
               <Input.Password />
-            </Form.Item>
-            <Form.Item
-              name="isSystemAdmin"
-              label="System admin"
-              valuePropName="checked"
-            >
-              <Switch />
             </Form.Item>
           </Form>
         </Modal>

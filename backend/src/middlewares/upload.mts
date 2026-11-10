@@ -42,7 +42,7 @@ import rateLimit from "express-rate-limit";
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
-import { reserveStorageBytes } from "@/lib/planLimits.mts";
+import { decrementStorageUsed, reserveStorageBytes } from "@/lib/planLimits.mts";
 
 // ─── Directory setup ──────────────────────────────────────────────────────────
 
@@ -294,7 +294,12 @@ async function processUploadedFile(
     } catch {
       /* use multer size */
     }
-    await reserveStorageBytes(organizationId, storedBytes);
+    try {
+      await reserveStorageBytes(organizationId, storedBytes);
+    } catch (error) {
+      await fs.promises.unlink(outPath).catch(() => undefined);
+      throw error;
+    }
   }
 
   // Return as a URL path that Express static will serve
@@ -334,24 +339,38 @@ export function uploadMiddleware(entity: UploadEntityType) {
       if (files.length === 0)
         return next(new AppError("No files received.", 400));
 
+      const savedUrls: string[] = [];
       try {
         const urls: string[] = [];
         for (const file of files) {
           // Sequential — prevents concurrent Sharp OOM on large payloads
-          urls.push(
-            await processUploadedFile(
-              file,
-              entity,
-              ownerUserId,
-              organizationId,
-            ),
+          const url = await processUploadedFile(
+            file,
+            entity,
+            ownerUserId,
+            organizationId,
           );
+          urls.push(url);
+          savedUrls.push(url);
         }
         res.locals.uploadedUrls = urls;
         res.locals.uploadedUrl = urls[0];
         next();
       } catch (e) {
         _cleanupReqFiles(req);
+        for (const url of savedUrls) {
+          const relativePath = url.replace(/^\/uploads\//, "");
+          const absolutePath = path.resolve(UPLOAD_BASE_DIR, relativePath);
+          if (!absolutePath.startsWith(`${path.resolve(UPLOAD_BASE_DIR)}${path.sep}`)) continue;
+          try {
+            const { size } = await fs.promises.stat(absolutePath);
+            await fs.promises.unlink(absolutePath);
+            if (organizationId) await decrementStorageUsed(organizationId, size);
+          } catch {
+            // Keep the original upload error; a failed cleanup is not a reason
+            // to leak filesystem paths or replace the actionable quota error.
+          }
+        }
         return next(
           e instanceof AppError ? e : new AppError((e as Error).message, 400),
         );

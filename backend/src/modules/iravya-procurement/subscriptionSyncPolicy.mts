@@ -1,4 +1,4 @@
-export type ProcurementTier = "TRIAL" | "SILVER" | "GOLD" | "PLATINUM";
+export type ProcurementTier = "TRIAL" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND";
 export type OfferTier = "L1" | "L2" | "L3";
 export type EffectiveSubscriptionStatus = "ACTIVE" | "SUSPENDED" | "EXPIRED";
 
@@ -7,6 +7,7 @@ const offerTierMap: Record<ProcurementTier, OfferTier[]> = {
   SILVER: ["L1"],
   GOLD: ["L1", "L2"],
   PLATINUM: ["L1", "L2", "L3"],
+  DIAMOND: ["L1", "L2", "L3"],
 };
 
 export function offerTiersForSubscription(tier: ProcurementTier): OfferTier[] {

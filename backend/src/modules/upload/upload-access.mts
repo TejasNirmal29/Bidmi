@@ -15,6 +15,7 @@ import {
   isVendorVisiblePoDocument,
 } from "@/modules/purchase-order/documents.mts";
 import { isVendorVisiblePoStatus } from "@/modules/purchase-order/completeness.mts";
+import { hasFeature, type PlanFeatureKey } from "@/lib/planLimits.mts";
 
 const RFQ_ACCESS_SELECT = {
   id: true,
@@ -48,6 +49,12 @@ function assertSameOrg(
 ): void {
   if (!resourceOrgId || !actorOrgId || resourceOrgId !== actorOrgId) {
     throw new AppError("Forbidden: file access denied", 403);
+  }
+}
+
+async function assertFeatureForOrganization(user: AuthRequest["user"], feature: PlanFeatureKey): Promise<void> {
+  if (!user.organizationId || !(await hasFeature(user.organizationId, feature))) {
+    throw new AppError(`File access requires the ${feature} plan feature.`, 403);
   }
 }
 
@@ -131,9 +138,7 @@ export async function assertUploadFileAccess(
     throw new AppError("Invalid file path", 400);
   }
 
-  if (isUploaderOwnedPath(url, user.sub)) {
-    return;
-  }
+  const uploaderOwnsPath = isUploaderOwnedPath(url, user.sub);
 
   if (user.actorType === "BUYER") {
     const { platformConfigRepository } = await import(
@@ -142,14 +147,15 @@ export async function assertUploadFileAccess(
     const branding = await platformConfigRepository.getPoBranding(
       user.organizationId,
     );
-    const brandingUrls = [
-      branding.companyLogoUrl,
-      branding.poLetterheadUrl,
-      branding.poFooterImageUrl,
-    ]
-      .filter((value): value is string => Boolean(value))
-      .map((value) => normalizeUploadUrl(value));
-    if (brandingUrls.includes(url)) return;
+    if (branding.companyLogoUrl && normalizeUploadUrl(branding.companyLogoUrl) === url) {
+      await assertFeatureForOrganization(user, "whiteLabel");
+      return;
+    }
+    if ([branding.poLetterheadUrl, branding.poFooterImageUrl]
+      .some((value) => value && normalizeUploadUrl(value) === url)) {
+      await assertFeatureForOrganization(user, "purchaseOrders");
+      return;
+    }
   }
 
   const [rfqAttachment, quotationDoc, vendorDoc, poDoc, negotiationMsg, procurementAttachment] =
@@ -199,12 +205,14 @@ export async function assertUploadFileAccess(
         select: { request: { select: { organizationId: true } } },
       }),
     ]);
+  const isLinkedResource = Boolean(rfqAttachment || quotationDoc || vendorDoc || poDoc || negotiationMsg || procurementAttachment);
 
   if (user.actorType === "BUYER") {
     if (rfqAttachment) {
       const rfq = await loadRfqForAccess(rfqAttachment.rfqId);
       if (rfq) {
         assertSameOrg(rfq.organizationId, user.organizationId);
+        await assertFeatureForOrganization(user, "rfq");
         return;
       }
     }
@@ -214,6 +222,7 @@ export async function assertUploadFileAccess(
         quotationDoc.quotation.organizationId,
         user.organizationId,
       );
+      await assertFeatureForOrganization(user, "bidSubmission");
       const rfq = await loadRfqForAccess(quotationDoc.quotation.rfqId);
       assertBuyerMayReadQuotationDoc(rfq, quotationDoc.documentType);
       return;
@@ -221,6 +230,7 @@ export async function assertUploadFileAccess(
 
     if (poDoc?.purchaseOrder) {
       assertSameOrg(poDoc.purchaseOrder.organizationId, user.organizationId);
+      await assertFeatureForOrganization(user, "purchaseOrders");
       if (!poDoc.purchaseOrder.rfqId) return;
       const rfq = await loadRfqForAccess(poDoc.purchaseOrder.rfqId);
       if (rfq) {
@@ -234,6 +244,7 @@ export async function assertUploadFileAccess(
         negotiationMsg.negotiation.organizationId,
         user.organizationId,
       );
+      await assertFeatureForOrganization(user, "negotiations");
       return;
     }
 
@@ -244,6 +255,7 @@ export async function assertUploadFileAccess(
       });
       if (vendor) {
         assertSameOrg(vendor.organizationId, user.organizationId);
+        await assertFeatureForOrganization(user, "vendorPortal");
         return;
       }
     }
@@ -253,11 +265,16 @@ export async function assertUploadFileAccess(
       return;
     }
 
+    if (uploaderOwnsPath && !isLinkedResource) return;
+
     throw new AppError("Forbidden: file access denied", 403);
   }
 
   if (user.actorType === "VENDOR" && user.vendorId) {
-    if (vendorDoc && vendorDoc.vendorId === user.vendorId) return;
+    if (vendorDoc && vendorDoc.vendorId === user.vendorId) {
+      await assertFeatureForOrganization(user, "vendorPortal");
+      return;
+    }
 
     if (rfqAttachment) {
       const rfq = await loadRfqForAccess(rfqAttachment.rfqId);
@@ -265,6 +282,7 @@ export async function assertUploadFileAccess(
         rfq &&
         vendorCanAccessRfq(rfq, user.vendorId, user.organizationId)
       ) {
+        await assertFeatureForOrganization(user, "rfq");
         return;
       }
     }
@@ -274,6 +292,7 @@ export async function assertUploadFileAccess(
       quotationDoc?.quotation?.vendorId === user.vendorId &&
       quotationDoc.quotation.organizationId === user.organizationId
     ) {
+      await assertFeatureForOrganization(user, "bidSubmission");
       return;
     }
     if (
@@ -285,14 +304,18 @@ export async function assertUploadFileAccess(
         sendToVendor: poDoc.sendToVendor,
       })
     ) {
+      await assertFeatureForOrganization(user, "purchaseOrders");
       return;
     }
     if (
       negotiationMsg?.negotiation?.vendorId === user.vendorId &&
       negotiationMsg.negotiation.organizationId === user.organizationId
     ) {
+      await assertFeatureForOrganization(user, "negotiations");
       return;
     }
+
+    if (uploaderOwnsPath && !isLinkedResource) return;
 
     throw new AppError("Forbidden: file access denied", 403);
   }

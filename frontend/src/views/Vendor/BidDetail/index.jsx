@@ -251,7 +251,7 @@ export default function VendorBidDetail() {
         : undefined,
       paymentTerms: ownQuotation?.paymentTerms ?? "Net 30",
       commercialRemarks: ownQuotation?.commercialRemarks ?? undefined,
-      isTechnicallyCompliant: ownQuotation?.isTechnicallyCompliant === true,
+      isTechnicallyCompliant: ownQuotation?.isTechnicallyCompliant ?? undefined,
       technicalComplianceNote:
         ownQuotation?.technicalComplianceNote ?? undefined,
     });
@@ -400,6 +400,13 @@ export default function VendorBidDetail() {
 
   const handleSubmit = async (asDraft = false) => {
     if (asDraft) {
+      if (isPriceRevisionMode) {
+        notify("error", {
+          message: "Submit revised pricing in one step",
+          description: "A buyer's price revision request cannot be saved as a draft.",
+        });
+        return;
+      }
       await saveDraft();
       return;
     }

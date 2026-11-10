@@ -29,92 +29,53 @@ export default function PageShell({
   return (
     <Flex
       vertical
-      className="full-height-with-header"
-      style={{ background: "var(--background)" }}
+      className={`page-shell full-height-with-header${compact ? " page-shell--compact" : ""}`}
     >
-      {/* Page Header Section */}
-      <Flex
-        vertical
-        style={{
-          background: "#ffffff",
-          padding: compact
-            ? screens.md ? "16px 24px" : "12px 16px"
-            : screens.md ? "24px 40px" : "16px 20px",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
-        {breadcrumbItems.length > 0 && (
-          <Breadcrumb items={breadcrumbItems} style={{ marginBottom: 8 }} />
-        )}
-        <Flex align="center" gap={16} wrap="wrap">
-          {/* --- Back Button --- */}
-          {backPath && (
-            <Button
-              type="text"
-              shape="circle"
-              aria-label={backLabel}
-              title={backLabel}
-              icon={backIcon ?? <ArrowLeftOutlined style={{ color: "var(--primary)" }} />}
-              onClick={() => navigate(backPath)}
-              style={{
-                background: "#f5f5f5",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            />
+      <div className="page-shell__header-wrap">
+        <div className="page-shell__header">
+          {breadcrumbItems.length > 0 && (
+            <Breadcrumb items={breadcrumbItems} className="page-shell__breadcrumbs" />
           )}
-
-          <Flex vertical style={{ flex: 1, minWidth: 180 }}>
-            {roleTag && (
-              <Flex align="center" gap={6} style={{ marginBottom: 3 }}>
-                <span style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--gold)", flexShrink: 0 }} />
-                <Text style={{ fontSize: 10, fontWeight: 700, color: "#999", letterSpacing: 1.5, textTransform: "uppercase" }}>
-                  {roleTag}
-                </Text>
-              </Flex>
+          <Flex
+            align="center"
+            gap={12}
+            wrap="wrap"
+            className={`page-shell__heading-row${backPath ? " page-shell__heading-row--with-back" : ""}`}
+          >
+            {backPath && (
+              <Button
+                type="text"
+                shape="circle"
+                className="page-shell__back"
+                aria-label={backLabel}
+                title={backLabel}
+                icon={backIcon ?? <ArrowLeftOutlined style={{ color: "var(--primary)" }} />}
+                onClick={() => navigate(backPath)}
+              />
             )}
 
-            <Title
-              level={screens.md ? 3 : 4}
-              style={{
-                color: "var(--primary)",
-                margin: 0,
-                fontWeight: 700,
-                letterSpacing: "-0.5px",
-              }}
-            >
-              {title}
-            </Title>
+            <Flex vertical className="page-shell__title-block">
+              {roleTag && (
+                <Flex align="center" gap={6} className="page-shell__role">
+                  <span className="page-shell__role-dot" />
+                  <Text>{roleTag}</Text>
+                </Flex>
+              )}
 
-            {subtitle && (
-              <Text
-                style={{
-                  color: "#666",
-                  marginTop: 2,
-                }}
-              >
-                {subtitle}
-              </Text>
-            )}
+              <Title level={screens.md ? 3 : 4} className="page-shell__title">
+                {title}
+              </Title>
+
+              {subtitle && <Text className="page-shell__subtitle">{subtitle}</Text>}
+            </Flex>
+            {extra ? <div className="page-shell__actions">{extra}</div> : null}
           </Flex>
-          {extra ? <div style={{ marginLeft: "auto" }}>{extra}</div> : null}
-        </Flex>
-      </Flex>
+        </div>
+      </div>
 
       <Flex
         vertical
-        style={{
-          flex: 1,
-          padding: compact
-            ? screens.md ? "20px 24px" : "16px"
-            : screens.md ? "32px 40px" : "20px 16px",
-          width: "100%",
-          maxWidth: "var(--max-width)",
-          margin: "0 auto",
-          minWidth: 0,
-          overflowX: "hidden",
-        }}
+        className="page-shell__content"
       >
         {children}
       </Flex>

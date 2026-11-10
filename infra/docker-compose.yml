@@ -199,6 +199,45 @@ services:
     <<: *security-defaults
     command: node dist/index.mjs
 
+  # Opt-in only: enable after rotating the exposed SMTP credential and recording
+  # EMAIL_OUTBOX_SMTP_APPROVAL_REF in the secret manager.
+  email_outbox_worker:
+    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
+    profiles: ["email-outbox"]
+    restart: unless-stopped
+    stop_grace_period: 10s
+    env_file:
+      - .env.production
+    environment:
+      NODE_ENV: production
+      TZ: UTC
+      EMAIL_OUTBOX_HEALTH_PORT: ${EMAIL_OUTBOX_HEALTH_PORT:-8090}
+    command: ["node", "dist/email-outbox-worker.mjs"]
+    networks:
+      - backend_net
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:${EMAIL_OUTBOX_HEALTH_PORT:-8090}/health').then(r => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging: *default-logging
+    user: "1001:1001"
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
+      - /app/logs
+    <<: *security-defaults
+
   frontend:
     image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-frontend:${APP_VERSION:-latest}"
     restart: unless-stopped

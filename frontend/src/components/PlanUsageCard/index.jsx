@@ -2,6 +2,7 @@ import {
   Card,
   Col,
   Descriptions,
+  Button,
   Flex,
   Progress,
   Row,
@@ -234,22 +235,25 @@ export default function PlanUsageCard() {
             ) : null}
           </Space>
         </Flex>
+        <Button type="link" style={{ paddingInline: 0, marginTop: 8 }} onClick={() => navigate("/buyer/billing")}>
+          View plans and billing
+        </Button>
       </Card>
 
       <Card
         loading={isIravyaSubscriptionFetching}
-        title="Iravya Procurement add-on"
+        title="Iravya Procurement access"
         extra={(
           <Tag color={iravyaSubscription?.status === "ACTIVE" ? "green" : iravyaSubscription?.status === "SUSPENDED" || iravyaSubscription?.status === "EXPIRED" ? "red" : "default"}>
-            {isIravyaSubscriptionError ? "Unavailable" : iravyaSubscription?.status === "ACTIVE" ? "Active" : iravyaSubscription?.status === "SUSPENDED" ? "Suspended" : iravyaSubscription?.status === "EXPIRED" ? "Expired" : "Not subscribed"}
+            {isIravyaSubscriptionError ? "Unavailable" : iravyaSubscription?.status === "ACTIVE" ? "Active" : iravyaSubscription?.status === "SUSPENDED" ? "Suspended" : iravyaSubscription?.status === "EXPIRED" ? "Expired" : "Not configured"}
           </Tag>
         )}
         style={{ borderRadius: 14 }}
       >
         {isIravyaSubscriptionError ? (
-          <Text type="secondary">Subscription details are unavailable. Contact your Bidmi administrator if this continues.</Text>
+          <Text type="secondary">Procurement access details are unavailable. Contact your BID MI administrator if this continues.</Text>
         ) : iravyaSubscription?.status === "NOT_CONFIGURED" ? (
-          <Text type="secondary">This separately subscribed add-on has not been configured for your organization.</Text>
+          <Text type="secondary">No legacy Procurement access is configured. Plan-based entitlement activation is not enabled yet.</Text>
         ) : (
           <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
             <Descriptions.Item label="Service tier">{iravyaSubscription?.tier ?? "—"}</Descriptions.Item>

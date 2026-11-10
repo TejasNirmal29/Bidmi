@@ -37,7 +37,9 @@ export function resolveVendorQuotationAccess(
 
   return {
     canSubmit: openFlow || priceRevisionFlow,
-    isPriceRevisionMode: priceRevisionFlow && !openFlow,
+    // Backend gives a pending buyer price revision precedence over ordinary
+    // open-round revisions and requires the response to be finalized at once.
+    isPriceRevisionMode: priceRevisionFlow,
     canSubmitOpen: openFlow,
     revisionBlocked: Boolean(
       pendingPriceRevision &&

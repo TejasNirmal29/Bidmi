@@ -1,0 +1,197 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { ProviderOperationReconciliationRequiredError } from "./provider-operation-store.mts";
+import { RazorpaySubscriptionOperationService } from "./provider-operation-service.mts";
+import { RazorpayProviderError } from "./razorpay-provider.mts";
+
+test("a definite subscription rejection can recover on an idempotent retry without repeating ambiguous writes", async () => {
+  const rows = new Map<string, any>();
+  let nextId = 0;
+  const store = {
+    reserve: async (input: any) => {
+      const key = `${input.organizationId}:${input.operationType}:${input.idempotencyKey}`;
+      let operation = rows.get(key);
+      let created = false;
+      if (!operation) {
+        operation = {
+          id: `op-${++nextId}`, organizationId: input.organizationId, product: input.product,
+          operationType: input.operationType, idempotencyKey: input.idempotencyKey,
+          providerMode: input.providerMode, providerObjectId: null, targetProviderObjectId: null,
+          requestFingerprint: input.requestFingerprint, state: "PENDING", attemptCount: 0,
+          reconciliationStatus: "NOT_REQUIRED",
+        };
+        rows.set(key, operation);
+        created = true;
+      }
+      return { operation, created };
+    },
+    markSubmitted: async (id: string) => {
+      const row = [...rows.values()].find((candidate) => candidate.id === id);
+      row.state = "SUBMITTED";
+      row.attemptCount += 1;
+    },
+    markSucceeded: async (id: string, providerObjectId: string) => {
+      const row = [...rows.values()].find((candidate) => candidate.id === id);
+      row.state = "SUCCEEDED";
+      row.providerObjectId = providerObjectId;
+    },
+    markFailed: async (id: string) => {
+      const row = [...rows.values()].find((candidate) => candidate.id === id);
+      row.state = "FAILED";
+    },
+    markAmbiguous: async (id: string) => {
+      const row = [...rows.values()].find((candidate) => candidate.id === id);
+      row.state = "AMBIGUOUS";
+    },
+  };
+  let providerCalls = 0;
+  const provider = {
+    createSubscription: async () => {
+      providerCalls += 1;
+      if (providerCalls === 1) throw new RazorpayProviderError("Rejected", 400);
+      if (providerCalls === 3) throw new RazorpayProviderError("Timeout", undefined, undefined, true);
+      return { subscriptionId: "sub_created_once", status: "created" };
+    },
+    fetchSubscription: async (subscriptionId: string) => ({ subscriptionId, status: "created" }),
+  };
+  const service = new RazorpaySubscriptionOperationService(store as any, provider as any, "razorpay_test");
+  const input = { organizationId: "org-a", razorpayPlanId: "plan-a", totalCount: 12, idempotencyKey: "checkout-a" };
+
+  await assert.rejects(service.createSubscription(input), RazorpayProviderError);
+  const recovered = await service.createSubscription(input);
+  assert.equal(recovered.subscriptionId, "sub_created_once");
+  assert.equal(recovered.replayed, false);
+  const replay = await service.createSubscription(input);
+  assert.equal(replay.subscriptionId, "sub_created_once");
+  assert.equal(replay.replayed, true);
+  assert.equal(providerCalls, 2);
+
+  const timeoutInput = { ...input, idempotencyKey: "checkout-timeout" };
+  await assert.rejects(service.createSubscription(timeoutInput), RazorpayProviderError);
+  await assert.rejects(service.createSubscription(timeoutInput), ProviderOperationReconciliationRequiredError);
+  assert.equal(providerCalls, 3, "an ambiguous provider timeout is never posted again automatically");
+});
+
+test("a cancellation POST is not marked successful unless provider read-back confirms it", async () => {
+  const operation = {
+    id: "cancel-op", organizationId: "org-a", product: "BIDMI_CORE", operationType: "SUBSCRIPTION_CANCEL",
+    idempotencyKey: "cancel-a", providerMode: "RAZORPAY_TEST", providerObjectId: null,
+    targetProviderObjectId: "sub_a", requestFingerprint: "a".repeat(64), state: "PENDING",
+    attemptCount: 0, reconciliationStatus: "NOT_REQUIRED",
+  };
+  const store = {
+    reserve: async () => ({ operation, created: true }),
+    markSubmitted: async () => { operation.state = "SUBMITTED"; },
+    markSucceeded: async () => { operation.state = "SUCCEEDED"; },
+    markAmbiguous: async (_id: string, category: string) => {
+      operation.state = "AMBIGUOUS";
+      assert.equal(category, "PROVIDER_STATE_NOT_CONFIRMED");
+    },
+    markFailed: async () => { operation.state = "FAILED"; },
+  };
+  let cancelCalls = 0;
+  const provider = {
+    cancelSubscription: async () => { cancelCalls += 1; return { subscriptionId: "sub_a" }; },
+    fetchSubscription: async () => ({
+      subscriptionId: "sub_a", status: "active", planId: "plan_a", currentPeriodStart: null,
+      currentPeriodEnd: new Date("2026-12-10T00:00:00.000Z"), hasScheduledChanges: false, changeScheduledAt: null,
+    }),
+  };
+  const service = new RazorpaySubscriptionOperationService(store as any, provider as any, "razorpay_test");
+  await assert.rejects(service.cancelSubscription({
+    organizationId: "org-a", subscriptionId: "sub_a", atPeriodEnd: true, idempotencyKey: "cancel-a",
+  }), ProviderOperationReconciliationRequiredError);
+  assert.equal(operation.state, "AMBIGUOUS");
+  assert.equal(cancelCalls, 1);
+});
+
+test("period-end cancellation succeeds only after read-back shows the scheduled change", async () => {
+  const operation = {
+    id: "cancel-op", organizationId: "org-a", product: "BIDMI_CORE", operationType: "SUBSCRIPTION_CANCEL",
+    idempotencyKey: "cancel-a", providerMode: "RAZORPAY_TEST", providerObjectId: null,
+    targetProviderObjectId: "sub_a", requestFingerprint: "a".repeat(64), state: "PENDING",
+    attemptCount: 0, reconciliationStatus: "NOT_REQUIRED",
+  };
+  const store = {
+    reserve: async () => ({ operation, created: true }),
+    markSubmitted: async () => { operation.state = "SUBMITTED"; },
+    markSucceeded: async (_id: string, _objectId: null, target: string) => {
+      operation.state = "SUCCEEDED";
+      assert.equal(target, "sub_a");
+    },
+    markAmbiguous: async () => { operation.state = "AMBIGUOUS"; },
+    markFailed: async () => { operation.state = "FAILED"; },
+  };
+  const periodEnd = new Date("2026-12-10T00:00:00.000Z");
+  const provider = {
+    cancelSubscription: async () => ({}),
+    fetchSubscription: async () => ({
+      subscriptionId: "sub_a", status: "active", planId: "plan_a", currentPeriodStart: null,
+      currentPeriodEnd: periodEnd, hasScheduledChanges: true, changeScheduledAt: periodEnd,
+    }),
+  };
+  const service = new RazorpaySubscriptionOperationService(store as any, provider as any, "razorpay_test");
+  const result = await service.cancelSubscription({
+    organizationId: "org-a", subscriptionId: "sub_a", atPeriodEnd: true, idempotencyKey: "cancel-a",
+  });
+  assert.equal(result.snapshot.hasScheduledChanges, true);
+  assert.equal(operation.state, "SUCCEEDED");
+});
+
+test("a repeated period-end cancellation reuses confirmed provider evidence without another POST", async () => {
+  const operation = {
+    id: "cancel-op", organizationId: "org-a", product: "BIDMI_CORE", operationType: "SUBSCRIPTION_CANCEL",
+    idempotencyKey: "cancel-a", providerMode: "RAZORPAY_TEST", providerObjectId: null,
+    targetProviderObjectId: "sub_a", requestFingerprint: "b".repeat(64), state: "PENDING",
+    attemptCount: 0, reconciliationStatus: "NOT_REQUIRED",
+  };
+  let first = true;
+  let cancelCalls = 0;
+  const store = {
+    reserve: async () => { const created = first; first = false; return { operation, created }; },
+    markSubmitted: async () => { operation.state = "SUBMITTED"; operation.attemptCount += 1; },
+    markSucceeded: async () => { operation.state = "SUCCEEDED"; operation.reconciliationStatus = "RECONCILED"; },
+    markAmbiguous: async () => { operation.state = "AMBIGUOUS"; },
+    markFailed: async () => { operation.state = "FAILED"; },
+  };
+  const periodEnd = new Date("2026-12-10T00:00:00.000Z");
+  const provider = {
+    cancelSubscription: async () => { cancelCalls += 1; },
+    fetchSubscription: async () => ({
+      subscriptionId: "sub_a", status: "active", planId: "plan_a", currentPeriodStart: null,
+      currentPeriodEnd: periodEnd, hasScheduledChanges: true, changeScheduledAt: periodEnd,
+    }),
+  };
+  const service = new RazorpaySubscriptionOperationService(store as any, provider as any, "razorpay_test");
+  const input = { organizationId: "org-a", subscriptionId: "sub_a", atPeriodEnd: true, idempotencyKey: "cancel-a" };
+  assert.equal((await service.cancelSubscription(input)).replayed, false);
+  assert.equal((await service.cancelSubscription(input)).replayed, true);
+  assert.equal(cancelCalls, 1);
+});
+
+test("a cancellation timeout remains ambiguous and is not automatically posted again", async () => {
+  const operation = {
+    id: "cancel-op", organizationId: "org-a", product: "BIDMI_CORE", operationType: "SUBSCRIPTION_CANCEL",
+    idempotencyKey: "cancel-a", providerMode: "RAZORPAY_TEST", providerObjectId: null,
+    targetProviderObjectId: "sub_a", requestFingerprint: "c".repeat(64), state: "PENDING",
+    attemptCount: 0, reconciliationStatus: "NOT_REQUIRED",
+  };
+  let cancelCalls = 0;
+  const store = {
+    reserve: async () => ({ operation, created: operation.state === "PENDING" }),
+    markSubmitted: async () => { operation.state = "SUBMITTED"; },
+    markSucceeded: async () => { operation.state = "SUCCEEDED"; },
+    markAmbiguous: async () => { operation.state = "AMBIGUOUS"; },
+    markFailed: async () => { operation.state = "FAILED"; },
+  };
+  const provider = {
+    cancelSubscription: async () => { cancelCalls += 1; throw new RazorpayProviderError("Timeout", undefined, undefined, true); },
+    fetchSubscription: async () => { throw new Error("read-back must not run after timeout"); },
+  };
+  const service = new RazorpaySubscriptionOperationService(store as any, provider as any, "razorpay_test");
+  const input = { organizationId: "org-a", subscriptionId: "sub_a", atPeriodEnd: true, idempotencyKey: "cancel-a" };
+  await assert.rejects(service.cancelSubscription(input), RazorpayProviderError);
+  await assert.rejects(service.cancelSubscription(input), ProviderOperationReconciliationRequiredError);
+  assert.equal(operation.state, "AMBIGUOUS");
+  assert.equal(cancelCalls, 1);
+});

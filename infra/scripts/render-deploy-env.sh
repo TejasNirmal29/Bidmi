@@ -9,7 +9,7 @@ sanitize_one_line() {
   local raw="${1:-}"
   local fallback="${2:-}"
   local compact
-  compact="$(printf '%s' "$raw" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+  compact="$(printf '%s' "$raw" | tr -d '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
   if [ -z "$compact" ]; then
     printf '%s' "$fallback"
   else
@@ -43,11 +43,21 @@ urlencode() {
 
 JWT_EXP="$(sanitize_one_line "${JWT_EXPIRATION:-}" "15m")"
 JWT_REFRESH_EXP="$(sanitize_one_line "${JWT_REFRESH_EXPIRATION:-}" "7d")"
+CUSTOMER_REGISTRATION_ENABLED="$(sanitize_one_line "${CUSTOMER_REGISTRATION_ENABLED:-}" "false")"
+EMAIL_OUTBOX_ENABLED="$(sanitize_one_line "${EMAIL_OUTBOX_ENABLED:-}" "false")"
+EMAIL_OUTBOX_SMTP_ROTATED_APPROVED="$(sanitize_one_line "${EMAIL_OUTBOX_SMTP_ROTATED_APPROVED:-}" "false")"
+EMAIL_OUTBOX_SMTP_APPROVAL_REF="$(sanitize_one_line "${EMAIL_OUTBOX_SMTP_APPROVAL_REF:-}" "")"
+EMAIL_OUTBOX_POLL_INTERVAL_MS="$(sanitize_one_line "${EMAIL_OUTBOX_POLL_INTERVAL_MS:-}" "1000")"
+EMAIL_OUTBOX_BATCH_SIZE="$(sanitize_one_line "${EMAIL_OUTBOX_BATCH_SIZE:-}" "20")"
+EMAIL_OUTBOX_HEALTH_PORT="$(sanitize_one_line "${EMAIL_OUTBOX_HEALTH_PORT:-}" "8090")"
+BILLING_TRIAL_CATALOG_ENABLED="$(sanitize_one_line "${BILLING_TRIAL_CATALOG_ENABLED:-}" "false")"
 
 cat > "$OUT" << ENVEOF
 NODE_ENV=production
 PORT=8000
 APP_VERSION="${APP_VERSION:-latest}"
+BILLING_MODE=disabled
+BILLING_TRIAL_CATALOG_ENABLED=${BILLING_TRIAL_CATALOG_ENABLED}
 
 DB_NAME="${DB_NAME:-bidmi_production}"
 DB_USER="${DB_USER:-bidmi_user}"
@@ -97,6 +107,13 @@ write_env_var "MFA_ENCRYPTION_KEY" "${MFA_ENCRYPTION_KEY:-}"
 write_env_var "RIPL_PROCUREMENT_WEBHOOK_URL" "${RIPL_PROCUREMENT_WEBHOOK_URL:-https://crm.raccainfotech.com/api/v1/iravya-procurement/webhook}"
 write_env_var "RIPL_PROCUREMENT_WEBHOOK_SECRET" "${RIPL_PROCUREMENT_WEBHOOK_SECRET:-}"
 write_env_var "BIDMI_PUBLIC_API_URL" "${BIDMI_PUBLIC_API_URL:-https://bidmi.raccainfotech.com}"
+write_env_var "CUSTOMER_REGISTRATION_ENABLED" "$CUSTOMER_REGISTRATION_ENABLED"
+write_env_var "EMAIL_OUTBOX_ENABLED" "$EMAIL_OUTBOX_ENABLED"
+write_env_var "EMAIL_OUTBOX_SMTP_ROTATED_APPROVED" "$EMAIL_OUTBOX_SMTP_ROTATED_APPROVED"
+write_env_var "EMAIL_OUTBOX_SMTP_APPROVAL_REF" "$EMAIL_OUTBOX_SMTP_APPROVAL_REF"
+write_env_var "EMAIL_OUTBOX_POLL_INTERVAL_MS" "$EMAIL_OUTBOX_POLL_INTERVAL_MS"
+write_env_var "EMAIL_OUTBOX_BATCH_SIZE" "$EMAIL_OUTBOX_BATCH_SIZE"
+write_env_var "EMAIL_OUTBOX_HEALTH_PORT" "$EMAIL_OUTBOX_HEALTH_PORT"
 write_env_var "BACKUP_ENCRYPTION_KEY" "${BACKUP_ENCRYPTION_KEY:-}"
 write_env_var "BACKUP_OFFSITE_REMOTE" "${BACKUP_OFFSITE_REMOTE:-}"
 write_env_var "RCLONE_CONFIG_B64" "${RCLONE_CONFIG_B64:-}"

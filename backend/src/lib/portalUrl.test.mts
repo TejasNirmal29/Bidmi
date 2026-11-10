@@ -5,6 +5,7 @@ import {
   resolvePortalOrigin,
   vendorBidUrl,
   vendorLoginUrl,
+  vendorPortalEntryUrl,
 } from "./portalUrl.mts";
 
 describe("mapPool", () => {
@@ -38,6 +39,14 @@ describe("portalUrl", () => {
       assert.equal(
         vendorLoginUrl("acme"),
         "https://app.example.com/auth/vendor-login/acme",
+      );
+      assert.equal(
+        vendorPortalEntryUrl(),
+        "https://app.example.com/vendor/home",
+      );
+      assert.equal(
+        vendorPortalEntryUrl(true, "iravya-supplier-demo"),
+        "https://app.example.com/auth/vendor-login/iravya-supplier-demo",
       );
     } finally {
       if (prevVendor === undefined) delete process.env.VENDOR_PORTAL_URL;

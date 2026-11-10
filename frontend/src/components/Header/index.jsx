@@ -31,6 +31,7 @@ import {
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import NotificationBell from "@components/common/NotificationBell";
+import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
 const { Header } = Layout;
 const { Text, Title } = Typography;
 const { useBreakpoint } = Grid;
@@ -42,6 +43,9 @@ const AppHeader = () => {
   const { accessToken, user: storeUser } = useSelector((state) => state.auth);
   const { user: buyerUser, skipQuery: skipBuyerQuery } = useBuyerAuth();
   const { skipQuery: skipVendorQuery } = useVendorAuth();
+  const { data: iravyaSummary } = useGetIravyaSubscriptionSummaryQuery(undefined, {
+    skip: getNavRoleFromUser(storeUser) !== "buyer" || !accessToken,
+  });
   const screens = useBreakpoint();
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,7 +54,8 @@ const AppHeader = () => {
   const isMobile = !screens.md;
 
   const navRole = getNavRoleFromUser(storeUser);
-  const user = navRole === "buyer" && !skipBuyerQuery ? buyerUser : storeUser;
+  const sourceUser = navRole === "buyer" && !skipBuyerQuery ? buyerUser : storeUser;
+  const user = navRole === "buyer" ? { ...sourceUser, hasIravyaProcurementAccess: iravyaSummary?.status === "ACTIVE" } : sourceUser;
   const config = NAV_CONFIG[navRole];
   const visibleItems = useMemo(() => {
     if (navRole === "buyer") return filterBuyerNavItems(config?.items ?? [], user);
@@ -63,12 +68,7 @@ const AppHeader = () => {
     ...visibleItems,
   ];
   const selectedKey = getSelectedNavKey(location.pathname, navItems);
-  const displayRole = config?.label ?? "Portal";
   const displayName = user?.name ?? "User";
-  const companyDisplayName =
-    user?.organizationName ||
-    user?.companyName ||
-    null;
   const onPortalRoute =
     location.pathname.startsWith("/buyer") ||
     location.pathname.startsWith("/vendor");
@@ -133,7 +133,7 @@ const AppHeader = () => {
             strong
             style={{
               color: "#000",
-              fontFamily: "Georgia, 'Times New Roman', serif",
+              fontFamily: '"Times New Roman", Times, serif',
               fontSize: isMobile ? 24 : 28,
               fontWeight: 900,
               lineHeight: 1,
@@ -152,15 +152,6 @@ const AppHeader = () => {
           {screens.md && (
             <Flex vertical align="flex-end" style={{ marginRight: 8 }}>
               <Text style={{ color: BRAND, lineHeight: 1.2 }}>{displayName}</Text>
-              {companyDisplayName ? (
-                <Text
-                  type="secondary"
-                  style={{ fontSize: 12, lineHeight: 1.2, maxWidth: 220 }}
-                  ellipsis
-                >
-                  {companyDisplayName}
-                </Text>
-              ) : null}
             </Flex>
           )}
 
@@ -218,9 +209,6 @@ const AppHeader = () => {
           <Title level={5} style={{ margin: 0 }}>
             {displayName}
           </Title>
-          <Text type="secondary">
-            {companyDisplayName || displayRole}
-          </Text>
         </div>
 
         <Menu

@@ -19,6 +19,38 @@ if [ ! -f "$ENV_SRC" ] || [ ! -s "$ENV_SRC" ]; then
   exit 1
 fi
 
+# Validate these switches without sourcing or printing any environment values.
+read_env_value() {
+  local key="$1"
+  sed -n "s/^${key}=\"\(.*\)\"$/\1/p" "$ENV_SRC" | tail -n 1
+}
+REGISTRATION_ENABLED="$(read_env_value CUSTOMER_REGISTRATION_ENABLED)"
+OUTBOX_ENABLED="$(read_env_value EMAIL_OUTBOX_ENABLED)"
+ROTATION_APPROVED="$(read_env_value EMAIL_OUTBOX_SMTP_ROTATED_APPROVED)"
+APPROVAL_REF="$(read_env_value EMAIL_OUTBOX_SMTP_APPROVAL_REF)"
+for setting in "$REGISTRATION_ENABLED" "$OUTBOX_ENABLED" "$ROTATION_APPROVED"; do
+  if [ "$setting" != "true" ] && [ "$setting" != "false" ]; then
+    echo "ERROR: registration/outbox switches must be explicitly rendered as true or false" >&2
+    exit 1
+  fi
+done
+if [ "$REGISTRATION_ENABLED" = "true" ] && [ "$OUTBOX_ENABLED" != "true" ]; then
+  echo "ERROR: CUSTOMER_REGISTRATION_ENABLED requires EMAIL_OUTBOX_ENABLED" >&2
+  exit 1
+fi
+if [ "$OUTBOX_ENABLED" = "true" ]; then
+  if [ "$ROTATION_APPROVED" != "true" ] || [ -z "$APPROVAL_REF" ]; then
+    echo "ERROR: enabled email outbox requires approved SMTP rotation and an approval reference" >&2
+    exit 1
+  fi
+  for key in SMTP_HOST SMTP_USER SMTP_PASS MAIL_FROM_ADDRESS; do
+    if [ -z "$(read_env_value "$key")" ]; then
+      echo "ERROR: enabled email outbox requires ${key}" >&2
+      exit 1
+    fi
+  done
+fi
+
 abs_path() {
   local p="$1"
   if command -v realpath >/dev/null 2>&1; then

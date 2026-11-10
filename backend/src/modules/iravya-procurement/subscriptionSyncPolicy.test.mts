@@ -11,6 +11,7 @@ describe("Iravya subscription synchronization policy", () => {
     assert.deepEqual(offerTiersForSubscription("SILVER"), ["L1"]);
     assert.deepEqual(offerTiersForSubscription("GOLD"), ["L1", "L2"]);
     assert.deepEqual(offerTiersForSubscription("PLATINUM"), ["L1", "L2", "L3"]);
+    assert.deepEqual(offerTiersForSubscription("DIAMOND"), ["L1", "L2", "L3"]);
   });
 
   it("uses the existing inclusive start/end boundary rules", () => {

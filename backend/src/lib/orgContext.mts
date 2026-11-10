@@ -1,44 +1,16 @@
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { PlanFeatures } from "@/modules/auth/interface.mts";
+import { readCommercialPolicy } from "@/modules/billing/domain/commercial-policy-runtime.mts";
+import { PENDING_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.mts";
+import { hasEffectiveBillingEntitlement } from "@/modules/billing/domain/entitlement-access.mts";
+import { planToFeatures } from "@/lib/plan-features.mts";
 import {
   activeOrganizationWhere,
   mergeActiveOrgWhere,
 } from "@/lib/orgGuard.mts";
 
-export function planToFeatures(plan: {
-  featureVendorPortal: boolean;
-  featureRfq: boolean;
-  featureBidSubmission: boolean;
-  featureNegotiations: boolean;
-  featureBudget: boolean;
-  featurePurchaseOrders: boolean;
-  featureApprovalWorkflow: boolean;
-  featureAdvancedAnalytics: boolean;
-  featureEmailNotifications: boolean;
-  featureReminders: boolean;
-  featureAuditLogs: boolean;
-  featureRbac: boolean;
-  featureMfa: boolean;
-  featureWhiteLabel: boolean;
-}): PlanFeatures {
-  return {
-    vendorPortal: plan.featureVendorPortal,
-    rfq: plan.featureRfq,
-    bidSubmission: plan.featureBidSubmission,
-    negotiations: plan.featureNegotiations,
-    budget: plan.featureBudget,
-    purchaseOrders: plan.featurePurchaseOrders,
-    approvalWorkflow: plan.featureApprovalWorkflow,
-    advancedAnalytics: plan.featureAdvancedAnalytics,
-    emailNotifications: plan.featureEmailNotifications,
-    reminders: plan.featureReminders,
-    auditLogs: plan.featureAuditLogs,
-    rbac: plan.featureRbac,
-    mfa: plan.featureMfa,
-    whiteLabel: plan.featureWhiteLabel,
-  };
-}
+export { planToFeatures } from "@/lib/plan-features.mts";
 
 export async function resolveOrgPlanContext(organizationId: string | null): Promise<{
   organizationId: string | null;
@@ -49,6 +21,9 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
   organizationSlug: string | null;
   companyName: string | null;
   companyWebsite: string | null;
+  billingEnforced: boolean;
+  hasBillingAccess: boolean;
+  organizationStatus: string | null;
 }> {
   if (!organizationId) {
     return {
@@ -59,6 +34,9 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
       organizationSlug: null,
       companyName: null,
       companyWebsite: null,
+      billingEnforced: false,
+      hasBillingAccess: false,
+      organizationStatus: null,
     };
   }
 
@@ -72,10 +50,79 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
     throw new AppError("Organization is suspended. Contact support.", 403);
   }
 
+  const subscription = org.billingEnforced ? await prisma.organizationSubscription.findFirst({
+    where: { organizationId: org.id, status: { in: ["TRIALING", "ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"] } },
+    orderBy: { updatedAt: "desc" },
+    include: {
+      planPrice: { include: { plan: true } },
+      trialCatalogEntry: true,
+      payments: { where: { status: "SUCCEEDED" }, select: { amountMinor: true, currency: true, providerCreatedAt: true, razorpayPaymentId: true } },
+    },
+  }) : null;
+  const planForEntitlement = subscription?.planPrice?.plan ?? (subscription?.trialCatalogEntry
+    ? await prisma.plan.findUnique({ where: { id: subscription.trialCatalogEntry.planId } }) : null);
+  let commercialPolicy = PENDING_COMMERCIAL_POLICY;
+  try { commercialPolicy = readCommercialPolicy(process.env); } catch { /* malformed policy denies enforced access */ }
+  const hasBillingAccess = hasEffectiveBillingEntitlement({
+    enforced: org.billingEnforced,
+    organizationStatus: org.status,
+    subscription: subscription && planForEntitlement ? {
+      status: subscription.status,
+      providerSubscriptionId: subscription.razorpaySubscriptionId,
+      currentPeriodStart: subscription.currentPeriodStart,
+      currentPeriodEnd: subscription.currentPeriodEnd,
+      trialEndsAt: subscription.trialEndsAt,
+      createdAt: subscription.createdAt,
+      price: subscription.planPrice ? {
+        planCode: planForEntitlement.code,
+        interval: subscription.planPrice.interval,
+        amountMinor: subscription.planPrice.amountMinor,
+        currency: subscription.planPrice.currency,
+        razorpayPlanId: subscription.planPrice.razorpayPlanId,
+        approved: subscription.planPrice.isApproved,
+        effectiveFrom: subscription.planPrice.effectiveFrom,
+        effectiveUntil: subscription.planPrice.effectiveUntil,
+      } : null,
+      trialCatalog: subscription.trialCatalogEntry ? {
+        enabled: subscription.trialCatalogEntry.enabled,
+        code: subscription.trialCatalogEntry.code,
+        version: subscription.trialCatalogEntry.version,
+        durationDays: subscription.trialCatalogEntry.durationDays,
+        perOrganizationLimit: subscription.trialCatalogEntry.perOrganizationLimit,
+        paymentMethodRequired: subscription.trialCatalogEntry.paymentMethodRequired,
+        postExpiryBehavior: subscription.trialCatalogEntry.postExpiryBehavior,
+        policyVersion: subscription.trialCatalogEntry.policyVersion,
+        trialDecisionRef: subscription.trialCatalogEntry.trialDecisionRef,
+        entitlementDecisionRef: subscription.trialCatalogEntry.entitlementDecisionRef,
+        catalogDecisionRef: subscription.trialCatalogEntry.catalogDecisionRef,
+        decouplingDecisionRef: subscription.trialCatalogEntry.decouplingDecisionRef,
+        effectiveFrom: subscription.trialCatalogEntry.effectiveFrom,
+        effectiveUntil: subscription.trialCatalogEntry.effectiveUntil,
+      } : null,
+      entitlementBridgeEnabled: process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true",
+      trialCatalogRuntimeEnabled: process.env.BILLING_TRIAL_CATALOG_ENABLED === "true",
+      successfulPayments: subscription.payments.map((payment) => ({
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        providerCreatedAt: payment.providerCreatedAt,
+        providerPaymentId: payment.razorpayPaymentId,
+      })),
+    } : null,
+  }, commercialPolicy);
+  const effectivePlan = org.billingEnforced && hasBillingAccess && planForEntitlement ? planForEntitlement : org.plan;
+  const features: PlanFeatures = org.billingEnforced && !hasBillingAccess
+    ? {
+        vendorPortal: false, rfq: false, bidSubmission: false, negotiations: false,
+        budget: false, purchaseOrders: false, approvalWorkflow: false,
+        advancedAnalytics: false, emailNotifications: false, reminders: false,
+        auditLogs: false, rbac: false, mfa: false, whiteLabel: false,
+      }
+    : planToFeatures(effectivePlan);
+
   return {
     organizationId: org.id,
-    planCode: org.plan.code,
-    features: planToFeatures(org.plan),
+    planCode: org.billingEnforced && !hasBillingAccess ? null : effectivePlan.code,
+    features,
     // Always prefer human-readable tenant name for portal chrome — never slug.
     organizationName: org.name,
     organizationSlug: org.slug,
@@ -85,6 +132,9 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
         ? org.companyName
         : org.name,
     companyWebsite: org.companyWebsite?.trim() || null,
+    billingEnforced: org.billingEnforced,
+    hasBillingAccess,
+    organizationStatus: org.status,
   };
 }
 

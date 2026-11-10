@@ -81,6 +81,7 @@ export const BUYER_ROUTES = {
   reports: "/buyer/reports",
   help: "/buyer/help",
   settings: "/buyer/settings",
+  billing: "/buyer/billing",
   auditLogs: "/buyer/audit-logs",
   iravyaProcurement: "/buyer/iravya-procurement",
 };

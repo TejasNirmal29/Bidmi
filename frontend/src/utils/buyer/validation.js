@@ -7,9 +7,13 @@ export function validateLineItem(item) {
 
   if (!name) errors.push("Line item name is required");
   else if (name.length < 2) errors.push("Line item name must be at least 2 characters");
+  else if (name.length > 200) errors.push("Line item name cannot exceed 200 characters");
 
   const qty = Number(item.quantity);
-  if (!qty || qty <= 0) errors.push("Quantity must be greater than 0");
+  if (!Number.isFinite(qty) || qty <= 0) errors.push("Quantity must be greater than 0");
+  if (!item.uom || item.uom.length > 30) errors.push("Select a unit of measure (up to 30 characters)");
+  if ((item.lineCode?.trim().length ?? 0) > 20) errors.push("Item code cannot exceed 20 characters");
+  if ((item.description?.trim().length ?? 0) > 500) errors.push("Item description cannot exceed 500 characters");
 
   return errors;
 }
@@ -25,12 +29,21 @@ export function validateCreateRfqForm(form, lineItems, invitedVendorIds) {
 
   const title = form.title?.trim() ?? "";
   if (title.length < 5) errors.push("RFQ title must be at least 5 characters");
+  if (title.length > 300) errors.push("RFQ title cannot exceed 300 characters");
+  if ((form.description?.trim().length ?? 0) > 2000) errors.push("Description cannot exceed 2,000 characters");
+  if ((form.projectReference?.trim().length ?? 0) > 200) errors.push("Project reference cannot exceed 200 characters");
+  if ((form.deliveryLocation?.trim().length ?? 0) > 200) errors.push("Delivery location cannot exceed 200 characters");
+  if ((form.termsAndConditions?.length ?? 0) > 20000) errors.push("Terms and conditions cannot exceed 20,000 characters");
   if (!form.submissionDeadline) errors.push("Submission deadline is required");
 
   const budget = Number(form.budgetAmount);
   if (form.budgetAmount == null || form.budgetAmount === "" || Number.isNaN(budget) || budget < 0) {
     errors.push("RFQ budget is required");
   }
+  if (!Number.isFinite(budget) || budget > 1_000_000_000_000) errors.push("RFQ budget must not exceed 1,000,000,000,000");
+  if (!form.requestingDept) errors.push("Department is required");
+  if (!form.category) errors.push("Category is required");
+  if (!/^[A-Za-z]{3}$/.test(String(form.currency ?? ""))) errors.push("Select a valid 3-letter currency");
 
   if (form.submissionDeadline && dayjs(form.submissionDeadline).isBefore(dayjs())) {
     errors.push("Submission deadline must be in the future");

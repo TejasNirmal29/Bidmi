@@ -1,0 +1,34 @@
+[Unit]
+Description=BID MI API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=bidmi
+Group=bidmi
+WorkingDirectory=/opt/bidmi/current/backend
+EnvironmentFile=/etc/bidmi/bidmi.env
+Environment=NODE_ENV=production
+ExecStartPre=/bin/sh -c 'test "$BILLING_MODE" = disabled'
+ExecStart=/usr/bin/node /opt/bidmi/current/backend/dist/index.mjs
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=45s
+KillSignal=SIGTERM
+UMask=0027
+LimitNOFILE=65536
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/mnt/racca-data/bidmi/uploads
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

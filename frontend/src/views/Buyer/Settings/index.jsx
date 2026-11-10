@@ -12,6 +12,7 @@ import {
   Space,
   Tabs,
   Typography,
+  Divider,
 } from "antd";
 import {
   CopyOutlined,
@@ -35,7 +36,7 @@ import { canManageMfaPolicy, hasPlanFeature } from "@utils/auth/roles";
 import Services from "@services";
 import Helpers from "@helpers/common";
 import { formatDateTime } from "@utils/buyer/format";
-import { useSearchParams } from "react-router-dom";
+import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import rfqOptionsAPI from "@services/rfqOptionsApi";
 
 const { Text, Title, Link } = Typography;
@@ -50,14 +51,6 @@ function normalizeWebsiteHref(url) {
 
 function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
   const notify = useNotifier();
-  const [form] = Form.useForm();
-  const [savingWebsite, setSavingWebsite] = useState(false);
-
-  useEffect(() => {
-    form.setFieldsValue({
-      companyWebsite: profile?.companyWebsite ?? "",
-    });
-  }, [profile?.companyWebsite, form]);
 
   const portalLoginUrl = useMemo(() => {
     const slug = profile?.organizationSlug?.trim();
@@ -74,27 +67,6 @@ function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
       notify("success", { message: "Portal login link copied" });
     } catch {
       notify("error", { message: "Could not copy link" });
-    }
-  };
-
-  const saveWebsite = async (values) => {
-    setSavingWebsite(true);
-    try {
-      const updated = await rfqOptionsAPI.updatePoBranding({
-        companyWebsite: values.companyWebsite?.trim() || null,
-      });
-      notify("success", { message: "Company website saved" });
-      form.setFieldsValue({
-        companyWebsite: updated?.companyWebsite ?? values.companyWebsite ?? "",
-      });
-      onProfileRefresh?.();
-    } catch (error) {
-      notify("error", {
-        message: "Could not save website",
-        description: Helpers.errorHandler(error),
-      });
-    } finally {
-      setSavingWebsite(false);
     }
   };
 
@@ -188,45 +160,9 @@ function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
             </div>
           ) : null}
 
-          {canEditCompany ? (
-            <Form
-              form={form}
-              layout="vertical"
-              onFinish={saveWebsite}
-              style={{ maxWidth: 520 }}
-            >
-              <Form.Item
-                name="companyWebsite"
-                label="Company website"
-                extra="Public company site (https://…). Shown on your profile."
-                rules={[
-                  {
-                    validator: (_, value) => {
-                      const v = String(value || "").trim();
-                      if (!v) return Promise.resolve();
-                      if (/^https?:\/\/.+/i.test(v) || /^www\./i.test(v)) {
-                        return Promise.resolve();
-                      }
-                      return Promise.reject(
-                        new Error("Enter a valid URL (https://… or www.…)"),
-                      );
-                    },
-                  },
-                ]}
-              >
-                <Input
-                  prefix={<GlobalOutlined style={{ color: "#bfbfbf" }} />}
-                  placeholder="https://www.example.com"
-                  allowClear
-                />
-              </Form.Item>
-              <Button type="primary" htmlType="submit" loading={savingWebsite}>
-                Save website
-              </Button>
-            </Form>
-          ) : !websiteHref ? (
+          {!websiteHref ? (
             <Text type="secondary">
-              Ask a procurement admin to add your company website.
+              {canEditCompany ? "Add the company website in Organization settings." : "Ask an organization admin to add the company website."}
             </Text>
           ) : null}
         </Space>
@@ -243,6 +179,101 @@ function FlexRowCopy({ value, onCopy }) {
         Copy
       </Button>
     </Space.Compact>
+  );
+}
+
+function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
+  const notify = useNotifier();
+  const [form] = Form.useForm();
+  const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const data = await rfqOptionsAPI.getPoBranding();
+      form.setFieldsValue({
+        companyName: data.companyName ?? profile?.companyName ?? profile?.organizationName ?? "",
+        companyType: data.companyType ?? "",
+        companyWebsite: data.companyWebsite ?? "",
+        companyAddress: data.companyAddress ?? "",
+        companyCity: data.companyCity ?? "",
+        companyState: data.companyState ?? "",
+        companyPincode: data.companyPincode ?? "",
+        companyPhone: data.companyPhone ?? "",
+        companyGstNumber: data.companyGstNumber ?? "",
+        companyContactName: data.companyContactName ?? "",
+        billingEmail: data.billingEmail ?? "",
+      });
+    } catch (error) {
+      setLoadError(true);
+      notify("error", { message: "Organization settings unavailable", description: Helpers.errorHandler(error) });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void load(); }, [profile?.organizationId]);
+
+  const save = async (values) => {
+    setSaving(true);
+    try {
+      const data = await rfqOptionsAPI.updatePoBranding({
+        companyName: values.companyName?.trim() || null,
+        companyType: values.companyType?.trim() || null,
+        companyWebsite: values.companyWebsite?.trim() || null,
+        companyAddress: values.companyAddress?.trim() || null,
+        companyCity: values.companyCity?.trim() || null,
+        companyState: values.companyState?.trim() || null,
+        companyPincode: values.companyPincode?.trim() || null,
+        companyPhone: values.companyPhone?.trim() || null,
+        companyGstNumber: values.companyGstNumber?.trim() || null,
+        companyContactName: values.companyContactName?.trim() || null,
+        billingEmail: values.billingEmail?.trim() || null,
+      });
+      form.setFieldsValue(data);
+      notify("success", { message: "Organization profile saved" });
+      onProfileRefresh?.();
+    } catch (error) {
+      notify("error", { message: "Organization profile was not saved", description: Helpers.errorHandler(error) });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Space direction="vertical" size={16} style={{ width: "100%" }}>
+      <Card title="Organization profile" loading={loading} style={{ borderRadius: 12 }}>
+        <Text type="secondary">Manage the company information used by BID MI and purchase-order documents.</Text>
+        {loadError ? <Alert style={{ marginTop: 16 }} type="error" showIcon message="Could not load organization settings" action={<Button onClick={load}>Retry</Button>} /> : null}
+        <Form form={form} layout="vertical" onFinish={save} style={{ marginTop: 20 }} disabled={!canEdit}>
+          <Row gutter={[16, 0]}>
+            <Col xs={24} md={12}><Form.Item name="companyName" label="Legal/business name" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="companyType" label="Company type" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="companyContactName" label="Primary contact" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="companyWebsite" label="Website" rules={[{ type: "url", warningOnly: false, message: "Enter a valid website URL" }]}><Input placeholder="https://example.com" /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="companyPhone" label="Business phone"><Input maxLength={30} /></Form.Item></Col>
+            <Col xs={24}><Form.Item name="companyAddress" label="Business address"><Input.TextArea maxLength={500} rows={2} /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="companyCity" label="City"><Input maxLength={200} /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="companyState" label="State"><Input maxLength={200} /></Form.Item></Col>
+            <Col xs={24} md={8}><Form.Item name="companyPincode" label="Postal code"><Input maxLength={20} /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="companyGstNumber" label="GSTIN"><Input maxLength={30} /></Form.Item></Col>
+            <Col xs={24} md={12}><Form.Item name="billingEmail" label="Billing email" rules={[{ type: "email", message: "Enter a valid billing email" }]}><Input type="email" autoComplete="email" maxLength={200} /></Form.Item></Col>
+          </Row>
+          {canEdit ? <Button type="primary" htmlType="submit" loading={saving}>Save organization</Button> : <Alert type="info" showIcon message="Organization administrators can edit these details." />}
+        </Form>
+      </Card>
+      <Card title="Workspace management" style={{ borderRadius: 12 }}>
+        <Space wrap>
+          {canEdit ? <RouterLink to={BUYER_ROUTES.team}>Manage team members</RouterLink> : <Text type="secondary">Team management is available to organization administrators.</Text>}
+          <RouterLink to={BUYER_ROUTES.billing}>Subscription &amp; billing</RouterLink>
+        </Space>
+        <Divider />
+        <Alert type="info" showIcon message="Billing and trial policies" description="Trial enrollment, paid plan changes, and entitlements follow approved server-side billing policy. Unapproved commercial terms remain unavailable for checkout." />
+      </Card>
+    </Space>
   );
 }
 
@@ -371,6 +402,20 @@ export default function Settings() {
       ),
     },
   ];
+
+  if (canManageMfaPolicy(profile)) {
+    tabItems.splice(1, 0, {
+      key: "organization",
+      label: "Organization",
+      children: <OrganizationSettingsTab canEdit profile={profile} onProfileRefresh={refetch} />,
+    });
+  } else if (profile?.organizationId) {
+    tabItems.splice(1, 0, {
+      key: "organization",
+      label: "Organization",
+      children: <OrganizationSettingsTab canEdit={false} profile={profile} onProfileRefresh={refetch} />,
+    });
+  }
 
   if (canManageMfaPolicy(profile)) {
     tabItems.push({

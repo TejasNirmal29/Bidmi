@@ -66,6 +66,7 @@ export const AUDIT = {
   MFA_VERIFY_FAILED: "User.MfaVerifyFailed",
   MFA_POLICY_UPDATED: "User.MfaPolicyUpdated",
   PLATFORM_OPERATOR_CREATED: "User.PlatformOperatorCreated",
+  FIRST_PLATFORM_SUPER_ADMIN_BOOTSTRAPPED: "Security.FirstPlatformSuperAdminBootstrapped",
 
   // ── RFQ ───────────────────────────────────────────────────────────────────
   RFQ_CREATED: "Rfq.Created",
@@ -139,6 +140,7 @@ export const AUDIT = {
   ORG_ACTIVATED: "Organization.Activated",
   ORG_SOFT_DELETED: "Organization.SoftDeleted",
   ORG_RESTORED: "Organization.Restored",
+  ENTERPRISE_INQUIRY_STATUS_UPDATED: "EnterpriseInquiry.StatusUpdated",
 
   BUDGET_CREATED: "Budget.Created",
   BUDGET_UPDATED: "Budget.Updated",
@@ -159,6 +161,7 @@ export const AUDIT = {
   IRAVYA_OFFERS_RECEIVED: "IravyaServiceRequest.OffersReceived",
   IRAVYA_OFFER_SELECTED: "IravyaServiceRequest.OfferSelected",
   IRAVYA_REQUEST_STATUS_UPDATED: "IravyaServiceRequest.StatusUpdated",
+  IRAVYA_MESSAGE_SENT: "IravyaServiceRequest.MessageSent",
   IRAVYA_SUBSCRIPTION_UPDATED: "IravyaProcurementSubscription.Updated",
 } as const;
 

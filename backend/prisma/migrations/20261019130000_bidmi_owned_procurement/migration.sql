@@ -1,0 +1,3 @@
+-- The Bidmi Platform owns the active service-request inbox. The former Racca
+-- synchronization path is retired in application code; retain its schema and
+-- historical data for audit and restore compatibility.

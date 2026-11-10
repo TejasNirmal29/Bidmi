@@ -7,6 +7,8 @@ backend/build
 backend/.env
 backend/.env.*
 backend/data/uploads
+data/uploads
+data/uploads/**
 frontend
 infra
 coverage

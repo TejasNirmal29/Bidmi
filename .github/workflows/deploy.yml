@@ -155,6 +155,7 @@ jobs:
         env:
           APP_VERSION: ${{ needs.build.outputs.version }}
           OWNER_LOWER: ${{ needs.build.outputs.owner_lower }}
+          BILLING_TRIAL_CATALOG_ENABLED: ${{ vars.BILLING_TRIAL_CATALOG_ENABLED || 'false' }}
           DB_NAME: ${{ vars.DB_NAME || secrets.DB_NAME || 'bidmi_production' }}
           DB_USER: ${{ vars.DB_USER || secrets.DB_USER || 'bidmi_user' }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
@@ -163,6 +164,13 @@ jobs:
           JWT_RESET_SECRET: ${{ secrets.JWT_RESET_SECRET }}
           JWT_MFA_PENDING_SECRET: ${{ secrets.JWT_MFA_PENDING_SECRET }}
           MFA_ENCRYPTION_KEY: ${{ secrets.MFA_ENCRYPTION_KEY }}
+          CUSTOMER_REGISTRATION_ENABLED: ${{ vars.CUSTOMER_REGISTRATION_ENABLED || 'false' }}
+          EMAIL_OUTBOX_ENABLED: ${{ vars.EMAIL_OUTBOX_ENABLED || 'false' }}
+          EMAIL_OUTBOX_SMTP_ROTATED_APPROVED: ${{ vars.EMAIL_OUTBOX_SMTP_ROTATED_APPROVED || 'false' }}
+          EMAIL_OUTBOX_SMTP_APPROVAL_REF: ${{ vars.EMAIL_OUTBOX_SMTP_APPROVAL_REF || '' }}
+          EMAIL_OUTBOX_POLL_INTERVAL_MS: ${{ vars.EMAIL_OUTBOX_POLL_INTERVAL_MS || '1000' }}
+          EMAIL_OUTBOX_BATCH_SIZE: ${{ vars.EMAIL_OUTBOX_BATCH_SIZE || '20' }}
+          EMAIL_OUTBOX_HEALTH_PORT: ${{ vars.EMAIL_OUTBOX_HEALTH_PORT || '8090' }}
           JWT_EXPIRATION: ${{ vars.JWT_EXPIRATION || secrets.JWT_EXPIRATION || '15m' }}
           JWT_REFRESH_EXPIRATION: ${{ vars.JWT_REFRESH_EXPIRATION || secrets.JWT_REFRESH_EXPIRATION || '7d' }}
           CORS_ORIGIN: ${{ vars.CORS_ORIGIN || secrets.CORS_ORIGIN || 'https://bidmi.raccainfotech.com' }}
@@ -405,19 +413,7 @@ jobs:
               fi
             }
 
-            clear_port() {
-              local port="$1"
-              if command -v fuser >/dev/null 2>&1; then
-                fuser -k "${port}/tcp" >/dev/null 2>&1 || true
-                sleep 1
-              else
-                echo "WARN: fuser not installed — skipping forced clear for port ${port}"
-              fi
-            }
-
-            clear_port "${FRONTEND_PORT}"
-            clear_port "${BACKEND_PORT}"
-
+            # Refuse an occupied port below; never kill an arbitrary host process.
             check_port_free() {
               local port="$1"
               local PORT_IN_USE=0
@@ -434,7 +430,7 @@ jobs:
               if [ "${PORT_IN_USE}" -gt 0 ]; then
                 echo "ERROR: Port ${port} is still in use after compose down/clear"
                 show_port_listeners "${port}"
-                echo "Stop the process above or run: sudo fuser -k ${port}/tcp"
+                echo "Resolve the occupied port only after confirming the owning service; deployment remains aborted."
                 return 1
               fi
               return 0
@@ -531,11 +527,22 @@ jobs:
               exit 1
             fi
 
-            if ! ${DOCKER} compose --env-file .env.production up -d --no-build; then
-              echo "ERROR: One or more production services failed to start."
-              ${DOCKER} compose --env-file .env.production ps -a || true
-              ${DOCKER} compose --env-file .env.production logs --tail 120 clamav backend frontend || true
-              exit 1
+            if grep -Fxq 'EMAIL_OUTBOX_ENABLED="true"' .env.production; then
+              if ! ${DOCKER} compose --env-file .env.production --profile email-outbox up -d --no-build; then
+                echo "ERROR: One or more production services failed to start."
+                ${DOCKER} compose --env-file .env.production --profile email-outbox ps -a || true
+                ${DOCKER} compose --env-file .env.production --profile email-outbox logs --tail 120 clamav backend frontend email_outbox_worker || true
+                exit 1
+              fi
+            else
+              # Keep this opt-in worker stopped if a previous deployment enabled it.
+              ${DOCKER} compose --env-file .env.production --profile email-outbox stop email_outbox_worker || true
+              if ! ${DOCKER} compose --env-file .env.production up -d --no-build; then
+                echo "ERROR: One or more production services failed to start."
+                ${DOCKER} compose --env-file .env.production ps -a || true
+                ${DOCKER} compose --env-file .env.production logs --tail 120 clamav backend frontend || true
+                exit 1
+              fi
             fi
             sleep 15
 
@@ -567,11 +574,32 @@ jobs:
               fi
             fi
 
-            if [ "${BACKEND_HEALTHY}" != "true" ] || [ "${FRONTEND_HEALTHY}" != "true" ]; then
+            OUTBOX_HEALTHY=true
+            if grep -Fxq 'EMAIL_OUTBOX_ENABLED="true"' .env.production; then
+              OUTBOX_HEALTHY=false
+              for i in $(seq 1 36); do
+                OUTBOX_CID=$(${DOCKER} compose --env-file .env.production --profile email-outbox ps -q email_outbox_worker 2>/dev/null || true)
+                if [ -n "${OUTBOX_CID}" ]; then
+                  OUTBOX_STATUS=$(${DOCKER} inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "${OUTBOX_CID}" 2>/dev/null || echo "missing")
+                  if [ "${OUTBOX_STATUS}" = "healthy" ]; then
+                    echo "Email outbox worker healthy after $((i * 5))s"
+                    OUTBOX_HEALTHY=true
+                    break
+                  fi
+                  if [ "${OUTBOX_STATUS}" = "exited" ] || [ "${OUTBOX_STATUS}" = "dead" ]; then
+                    echo "ERROR: email outbox worker exited before healthy (status=${OUTBOX_STATUS})"
+                    break
+                  fi
+                fi
+                sleep 5
+              done
+            fi
+
+            if [ "${BACKEND_HEALTHY}" != "true" ] || [ "${FRONTEND_HEALTHY}" != "true" ] || [ "${OUTBOX_HEALTHY}" != "true" ]; then
               echo "ERROR: Health checks failed after a successful migrate."
               echo "Images were NOT rolled back to :rollback — the database schema is already forward."
               echo "Inspect logs, fix the app, and re-deploy. Do not start old images against this database."
-              ${DOCKER} compose --env-file .env.production logs --tail 80 backend frontend || true
+              ${DOCKER} compose --env-file .env.production --profile email-outbox logs --tail 80 backend frontend email_outbox_worker || true
               ${DOCKER} compose --env-file .env.production down --remove-orphans || true
               exit 1
             fi
@@ -602,7 +630,7 @@ jobs:
             echo "  Frontend: http://127.0.0.1:${FRONTEND_PORT}"
             echo "  Public:   https://${APP_DOMAIN:-bidmi.raccainfotech.com}"
 
-            ${DOCKER} image prune -f
+            # Do not prune host-wide dangling images; this server can host other apps.
 
       - name: Notify success
         if: success()

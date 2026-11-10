@@ -406,6 +406,7 @@ export const VENDOR_PICKER_SELECT = {
 export const VENDOR_LIST_SELECT = {
   id: true,
   organizationId: true,
+  isIravyaProcurementOnly: true,
   vendorCode: true,
   tradingName: true,
   legalName: true,

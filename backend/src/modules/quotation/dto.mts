@@ -24,12 +24,12 @@ export type {
 
 const QuotationLineInputDto = z.object({
   rfqLineItemId: uuidField("rfqLineItemId"),
-  quantity: z.number().positive().optional(),
-  unitPrice: z.number().nonnegative(),
+  quantity: z.number().positive().max(999_999_999.999).optional(),
+  unitPrice: z.number().nonnegative().max(9_999_999_999.99),
   gstPercent: z.number().min(0).max(100).optional(),
   discountPercent: z.number().min(0).max(100).optional(),
-  freightAmount: z.number().nonnegative().optional(),
-  warrantyMonths: z.number().int().min(1).optional(),
+  freightAmount: z.number().nonnegative().max(99_999_999.99).optional(),
+  warrantyMonths: z.number().int().min(1).max(2_147_483_647).optional(),
   brandOffered: z.string().max(200).trim().optional(),
   lineRemarks: z.string().max(500).trim().optional(),
 });

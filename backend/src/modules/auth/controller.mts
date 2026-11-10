@@ -9,6 +9,7 @@ import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import asyncHandler from "@/lib/asyncHandler.mts";
 import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
+import { customerRegistrationService } from "./customer-registration.mts";
 
 function getMeta(req: Request) {
   return {
@@ -22,6 +23,21 @@ function getAuthUser(req: Request) {
 }
 
 class AuthController {
+  startCustomerRegistration = asyncHandler(async (req: Request, res: Response) => {
+    const result = await customerRegistrationService.start(req.body);
+    HttpResponse.ok(res, result, result.message);
+  });
+
+  resendCustomerRegistration = asyncHandler(async (req: Request, res: Response) => {
+    const result = await customerRegistrationService.resend(req.body.email);
+    HttpResponse.ok(res, result, result.message);
+  });
+
+  verifyCustomerRegistration = asyncHandler(async (req: Request, res: Response) => {
+    const result = await customerRegistrationService.verify(req.body.token);
+    HttpResponse.ok(res, result, result.message);
+  });
+
   buyerLogin = asyncHandler(async (req: Request, res: Response) => {
     const result = await authService.buyerLogin(req.body, getMeta(req));
     HttpResponse.ok(res, result, "Login successful");
@@ -151,6 +167,7 @@ class AuthController {
           actorType: user.actorType,
           vendorId: user.vendorId,
           vendor: vendorUser.vendorMembership?.vendor ?? null,
+          isIravyaProcurementOnly: vendorUser.vendorMembership?.vendor?.isIravyaProcurementOnly ?? false,
           avatarUrl: vendorUser.avatarUrl,
           jobTitle: vendorUser.jobTitle,
           organizationId: plan.organizationId,
@@ -160,6 +177,9 @@ class AuthController {
           companyWebsite: plan.companyWebsite,
           planCode: plan.planCode,
           features: plan.features,
+          billingEnforced: plan.billingEnforced,
+          hasBillingAccess: plan.hasBillingAccess,
+          organizationStatus: plan.organizationStatus,
           mfaEnabled: vendorUser.mfaEnabled,
           mfaEnforced: mfaStatus.enforced,
           mfaVerifiedAt: mfaStatus.mfaVerifiedAt,
@@ -197,6 +217,9 @@ class AuthController {
         companyWebsite: plan.companyWebsite,
         planCode: plan.planCode,
         features: plan.features,
+        billingEnforced: plan.billingEnforced,
+        hasBillingAccess: plan.hasBillingAccess,
+        organizationStatus: plan.organizationStatus,
         mfaEnabled: buyerUser.mfaEnabled,
         mfaEnforced: mfaStatus.enforced,
         mfaVerifiedAt: mfaStatus.mfaVerifiedAt,

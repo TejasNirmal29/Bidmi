@@ -23,6 +23,11 @@ export const TENANT_MODELS = new Set([
   "DepartmentBudget",
   "EntityCounter",
   "BudgetTransaction",
+  "BillingCustomer",
+  "OrganizationSubscription",
+  "PaymentTransaction",
+  "BillingInvoice",
+  "BillingAuditLog",
 ]);
 
 const LIST_OPS = new Set([

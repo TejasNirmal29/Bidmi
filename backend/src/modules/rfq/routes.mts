@@ -6,7 +6,7 @@ import {
   requirePermission,
   requirePlanFeature,
 } from "@/middlewares/authMiddleware.mts";
-import { uploadMiddleware } from "@/middlewares/upload.mts";
+import { uploadMiddleware, mergeUploadedDocumentUrl } from "@/middlewares/upload.mts";
 import { rfqController } from "./controller.mts";
 import {
   validateCreateRfq,
@@ -65,7 +65,7 @@ router.post("/rfqs/:id/cancel", authenticate, requireBuyer, requireRfqFeature, r
 router.delete("/rfqs/:id", authenticate, requireBuyer, requireRfqFeature, requirePermission("PROCUREMENT_ADMIN"), validateIdParam, rfqController.deleteRfq);
 router.post("/rfqs/:id/invite-vendor", authenticate, requireBuyer, requireRfqFeature, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, validateInviteVendor, rfqController.inviteVendor);
 router.put("/rfqs/:id/line-items", authenticate, requireBuyer, requireRfqFeature, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateIdParam, validateUpsertLineItems, rfqController.upsertLineItems);
-router.post("/rfqs/:id/attachments", authenticate, requireBuyer, requireRfqFeature, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), uploadMiddleware("rfq"), validateIdParam, validateAddRfqAttachment, rfqController.addAttachment);
+router.post("/rfqs/:id/attachments", authenticate, requireBuyer, requireRfqFeature, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), uploadMiddleware("rfq"), mergeUploadedDocumentUrl, validateIdParam, validateAddRfqAttachment, rfqController.addAttachment);
 router.delete("/rfqs/:rfqId/attachments/:id", authenticate, requireBuyer, requireRfqFeature, requirePermission("PROCUREMENT_STAFF", "PROCUREMENT_ADMIN"), validateRfqAndIdParam, rfqController.deleteAttachment);
 
 export default router;

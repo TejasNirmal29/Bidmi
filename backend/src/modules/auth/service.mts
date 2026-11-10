@@ -26,6 +26,7 @@ import type { CreateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
 import type { UpdateBuyerTeamMemberDto } from "./dto/buyer-team.dto.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { MfaService } from "./mfa.service.mts";
+import { mfaEnforcedForActor } from "./mfa-policy.mts";
 import type {
   MfaDisableDto,
   MfaPolicyUpdateDto,
@@ -589,6 +590,7 @@ class AuthService {
           role: user.role,
           vendorId: vendor.id,
           organizationId,
+          isIravyaProcurementOnly: vendor.isIravyaProcurementOnly,
           mfaEnabled: user.mfaEnabled,
         },
       };
@@ -612,6 +614,7 @@ class AuthService {
           role: user.role,
           vendorId: vendor.id,
           organizationId,
+          isIravyaProcurementOnly: vendor.isIravyaProcurementOnly,
           mfaEnabled: false,
         },
       };
@@ -647,6 +650,7 @@ class AuthService {
         role: user.role,
         vendorId: vendor.id,
         organizationId,
+        isIravyaProcurementOnly: vendor.isIravyaProcurementOnly,
         mfaEnabled: user.mfaEnabled,
       },
     };
@@ -686,15 +690,50 @@ class AuthService {
       };
     }
 
+    if (mfaEnforcedForActor("PLATFORM", { requireMfaBuyers: false, requireMfaVendors: false })) {
+      return {
+        mfaSetupRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "PLATFORM",
+          tokenVersion: user.tokenVersion,
+          purpose: "setup",
+        }),
+        user: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          role: user.role,
+          actorType: "PLATFORM",
+          isSystemAdmin: true,
+          organizationId: null,
+          mfaEnabled: false,
+        },
+      };
+    }
+
+    const payload: Omit<JWTPayload, "sessionId"> = {
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      actorType: "PLATFORM",
+      role: user.role,
+      tokenVersion: user.tokenVersion,
+      isSystemAdmin: true,
+      superAdminLevel: "PLATFORM",
+      organizationId: null,
+      planCode: null,
+      features: null,
+    };
+    const { tokens } = await completeAuthenticatedLogin(
+      user.id,
+      payload,
+      meta,
+      `${user.name} logged in (platform)`
+    );
     return {
-      mfaSetupRequired: true,
-      mfaToken: mfaService.buildPendingToken({
-        userId: user.id,
-        email: user.email,
-        actorType: "PLATFORM",
-        tokenVersion: user.tokenVersion,
-        purpose: "setup",
-      }),
+      tokens,
       user: {
         id: user.id,
         email: user.email,

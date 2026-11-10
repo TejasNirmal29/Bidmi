@@ -6,7 +6,7 @@ export interface GeneratePurchaseOrderPayload {
   organizationId?: string;
   rfqId?: string;
   vendorId: string;
-  origin?: "LIVE" | "LEGACY";
+  origin?: "LIVE" | "LEGACY" | "IRAVYA";
   status?: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "ISSUED";
   issuedAt?: Date;
   validUntil?: Date | null;
@@ -53,6 +53,10 @@ export interface PoLineItemPayload {
   uom: string;
   unitPrice: number;
   gstPercent: number;
+  gstInclusive?: boolean | null;
+  taxClassification?: string | null;
+  taxRuleCode?: string | null;
+  isTaxExempt?: boolean | null;
   discountPercent?: number;
   lineTotal: number;
   warrantyMonths?: number;

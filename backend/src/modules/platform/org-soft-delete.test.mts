@@ -48,6 +48,17 @@ mock.module("@/lib/prisma.mts", {
   namedExports: {
     prismaUnscoped: {
       organization: {
+        findFirst: async (args: {
+          where: { id?: string; slug?: string };
+          select?: unknown;
+        }) => {
+          if (args.where.slug !== undefined) {
+            return org.slug === args.where.slug
+              ? { id: org.id, deletedAt: org.deletedAt }
+              : null;
+          }
+          return org;
+        },
         findUnique: async (args: {
           where: { id?: string; slug?: string };
           select?: unknown;

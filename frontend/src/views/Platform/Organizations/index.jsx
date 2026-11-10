@@ -1,5 +1,6 @@
 import { useMemo, useState, useCallback } from "react";
 import {
+  Alert,
   Button,
   Card,
   Dropdown,
@@ -54,9 +55,17 @@ export default function Organizations() {
   const notify = useNotifier();
   const [modal, contextHolder] = Modal.useModal();
   const [editForm] = Form.useForm();
+  const [editingOrg, setEditingOrg] = useState(null);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
 
-  const { data: orgRes, isLoading, isFetching } = useListOrganizationsQuery();
-  const { data: plansRes } = useListPlansQuery();
+  const { data: orgRes, isLoading, isFetching, isError: orgsError } = useListOrganizationsQuery({
+    page,
+    limit: pageSize,
+    ...(search && { search }),
+  });
+  const { data: plansRes, isError: plansError } = useListPlansQuery();
 
   const [suspendOrg, { isLoading: suspending }] =
     useSuspendOrganizationMutation();
@@ -64,15 +73,13 @@ export default function Organizations() {
     useActivateOrganizationMutation();
   const [updateOrg, { isLoading: updating }] = useUpdateOrganizationMutation();
 
-  const [editingOrg, setEditingOrg] = useState(null);
-  const [search, setSearch] = useState("");
-
   const handleDebouncedSearch = useCallback((value) => {
     setSearch(value);
+    setPage(1);
   }, []);
 
   const organizations = useMemo(
-    () => (Array.isArray(orgRes) ? orgRes : orgRes?.data) ?? [],
+    () => (Array.isArray(orgRes?.data) ? orgRes.data : Array.isArray(orgRes) ? orgRes : []),
     [orgRes],
   );
   const plans = useMemo(
@@ -90,16 +97,6 @@ export default function Organizations() {
         })),
     [plans],
   );
-
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return organizations;
-    return organizations.filter(
-      (org) =>
-        org.name?.toLowerCase().includes(term) ||
-        org.slug?.toLowerCase().includes(term),
-    );
-  }, [organizations, search]);
 
   const handleUnlock = useCallback(
     async (org) => {
@@ -300,6 +297,15 @@ export default function Organizations() {
           </Button>
         }
       >
+        {(orgsError || plansError) && (
+          <Alert
+            type="error"
+            showIcon
+            message={orgsError ? "Organizations could not be loaded" : "Subscription plans could not be loaded"}
+            description="Check your connection and try again. No organization changes were made."
+            style={{ marginBottom: 16 }}
+          />
+        )}
         <Card style={{ marginBottom: 16, borderRadius: 12 }}>
           <DebouncedSearch
             placeholder="Search organization or slug"
@@ -312,7 +318,7 @@ export default function Organizations() {
           <DataTable
             rowKey="id"
             columns={columns}
-            dataSource={filtered}
+            dataSource={organizations}
             loading={
               isLoading ||
               (isFetching && !isLoading) ||
@@ -320,7 +326,17 @@ export default function Organizations() {
               suspending ||
               updating
             }
-            pagination={{ pageSize: 10, showSizeChanger: true }}
+            pagination={{
+              current: page,
+              pageSize,
+              total: orgRes?.total ?? organizations.length,
+              pageSizeOptions: [10, 20, 50, 100],
+              showSizeChanger: true,
+            }}
+            onChange={(nextPage, nextPageSize) => {
+              setPage(nextPage);
+              setPageSize(nextPageSize);
+            }}
             scroll={{ x: 800 }}
             onRow={(row) => ({
               onClick: () =>
@@ -346,7 +362,7 @@ export default function Organizations() {
           <Form.Item
             name="name"
             label="Organization name"
-            rules={[{ required: true, message: "Required" }]}
+            rules={[{ required: true, whitespace: true, message: "Organization name is required" }, { min: 2, max: 120, message: "Enter between 2 and 120 characters" }]}
           >
             <Input placeholder="Acme Corp" />
           </Form.Item>

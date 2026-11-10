@@ -15,6 +15,7 @@ import {
   BankOutlined,
   CloudOutlined,
   DashboardOutlined,
+  AppstoreOutlined,
 } from "@ant-design/icons";
 import Constants from "@constants";
 
@@ -27,7 +28,7 @@ export const NAV_CONFIG = {
       {
         key: "iravya-procurement",
         label: "Iravya Procurement",
-        desc: "Service requests and RIPL offers",
+        desc: "Service requests and procurement offers",
         icon: <InboxOutlined />,
         path: "/buyer/iravya-procurement",
         pages: [
@@ -140,6 +141,15 @@ export const NAV_CONFIG = {
     homePath: "/vendor/home",
     items: [
       {
+        key: "iravya-procurement",
+        label: "Iravya Procurement",
+        desc: "Respond to assigned item quote requests",
+        icon: <FileTextOutlined />,
+        path: "/vendor/iravya-procurement/quotes",
+        pages: [{ key: "vendor-iravya-procurement", label: "Iravya Procurement invitations", path: "/vendor/iravya-procurement/quotes", keywords: ["item quotations", "iravya"] }],
+        color: "#0f766e",
+      },
+      {
         key: "all-bids",
         label: "All Bids",
         desc: "View invited RFQs",
@@ -225,6 +235,33 @@ export const NAV_CONFIG = {
         color: "#2563eb",
       },
       {
+        key: "iravya-procurement",
+        label: "Iravya Procurement",
+        desc: "Review requests, offers, and company messages",
+        icon: <InboxOutlined />,
+        path: Constants.Paths.PLATFORM_IRAVYA_PROCUREMENT,
+        pages: [{ key: "platform-iravya-procurement", label: "Service Requests", path: Constants.Paths.PLATFORM_IRAVYA_PROCUREMENT, keywords: ["RIPL", "offers", "messages"] }],
+        color: "#9a3412",
+      },
+      {
+        key: "iravya-vendors",
+        label: "Iravya Vendors",
+        desc: "Manage Vendors available for procurement offers",
+        icon: <UsergroupAddOutlined />,
+        path: `${Constants.Paths.PLATFORM_IRAVYA_PROCUREMENT}/vendors`,
+        pages: [{ key: "platform-iravya-vendors", label: "Iravya Vendor Management", path: `${Constants.Paths.PLATFORM_IRAVYA_PROCUREMENT}/vendors`, keywords: ["supplier master", "vendor management"] }],
+        color: "#0f766e",
+      },
+      {
+        key: "procurement-catalogs",
+        label: "Procurement Catalogs",
+        desc: "Platform-wide industry catalogs, categories, and items",
+        icon: <AppstoreOutlined />,
+        path: Constants.Paths.PLATFORM_PROCUREMENT_CATALOGS,
+        pages: [{ key: "procurement-catalogs", label: "Procurement Catalogs", path: Constants.Paths.PLATFORM_PROCUREMENT_CATALOGS, keywords: ["industry", "categories", "items", "catalog"] }],
+        color: "#7c3aed",
+      },
+      {
         key: "plans",
         label: "Plans",
         desc: "Subscription catalog",
@@ -232,6 +269,15 @@ export const NAV_CONFIG = {
         path: Constants.Paths.PLATFORM_PLANS,
         pages: [{ key: "platform-plans", label: "Subscription Plans", path: Constants.Paths.PLATFORM_PLANS, keywords: ["subscriptions", "tiers"] }],
         color: "#0ea5e9",
+      },
+      {
+        key: "billing-operations",
+        label: "Billing Operations",
+        desc: "Core subscriptions, provider events, and reconciliation",
+        icon: <CloudOutlined />,
+        path: Constants.Paths.PLATFORM_BILLING,
+        pages: [{ key: "platform-billing", label: "Billing Operations", path: Constants.Paths.PLATFORM_BILLING, keywords: ["core billing", "payments", "webhooks", "reconciliation"] }],
+        color: "#701a40",
       },
       {
         key: "admins",

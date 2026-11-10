@@ -31,7 +31,10 @@ if (!databaseUrl) {
 }
 
 const env = process.env.NODE_ENV ?? "development";
-const isRuntimeSecureEnv = env === "staging" || env === "production";
+// Guarded local administration commands must not emit query parameters (which
+// can contain password hashes or identity-bound approval data) to local logs.
+const isRuntimeSecureEnv = ["staging", "production", "phase14-local"].includes(env) ||
+  process.env.BIDMI_LOCAL_TEST_SANDBOX_POLICY === "BIDMI_LOCAL_TEST_SANDBOX_V1_NOT_REAL_MONEY";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Connection pool

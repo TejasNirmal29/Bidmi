@@ -171,7 +171,7 @@ export default function VendorPurchaseOrderDetail() {
             <Button icon={<DownloadOutlined />} loading={downloading} onClick={handleDownloadPdf}>
               Download PO
             </Button>
-            {po.status === "ISSUED" ? (
+            {po.status === "ISSUED" && po.origin !== "IRAVYA" ? (
               <Button
                 type="primary"
                 loading={acknowledging}
@@ -211,9 +211,7 @@ export default function VendorPurchaseOrderDetail() {
               <Descriptions.Item label="Terms of Purchase" span={2}>
                 <TermsClausesDisplay value={po.termsAndConditions} />
               </Descriptions.Item>
-              <Descriptions.Item label="Acknowledged">
-                {formatDate(po.acknowledgedAt)}
-              </Descriptions.Item>
+              {po.origin !== "IRAVYA" ? <Descriptions.Item label="Acknowledged">{formatDate(po.acknowledgedAt)}</Descriptions.Item> : null}
             </Descriptions>
           </Card>
 

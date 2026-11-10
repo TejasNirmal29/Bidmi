@@ -1,0 +1,137 @@
+import { createHash } from "node:crypto";
+import type { RazorpaySubscriptionProvider } from "../../ports/billing-ports.mts";
+import type { BillingProviderMode } from "./config.mts";
+import { PostgresBillingProviderOperationStore, ProviderOperationReconciliationRequiredError, type BillingProviderOperation } from "./provider-operation-store.mts";
+import { RazorpayProviderError } from "./razorpay-provider.mts";
+import type { RazorpaySubscriptionSnapshot } from "../../ports/billing-ports.mts";
+
+function fingerprint(input: unknown): string {
+  return createHash("sha256").update(JSON.stringify(input)).digest("hex");
+}
+
+export class RazorpaySubscriptionOperationService {
+  constructor(
+    private readonly store: PostgresBillingProviderOperationStore,
+    private readonly provider: RazorpaySubscriptionProvider,
+    private readonly providerMode: BillingProviderMode,
+  ) {}
+
+  async createSubscription(input: { organizationId: string; razorpayPlanId: string; totalCount: number; idempotencyKey: string }): Promise<{ operationId: string; subscriptionId: string; status: string; replayed: boolean }> {
+    const requestFingerprint = fingerprint({ planId: input.razorpayPlanId, totalCount: input.totalCount });
+    const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
+    const reservation = {
+      organizationId: input.organizationId,
+      product: "BIDMI_CORE",
+      operationType: "SUBSCRIPTION_CREATE",
+      providerMode: persistedMode,
+      requestFingerprint,
+    } as const;
+    const retryKey = createHash("sha256").update(input.idempotencyKey).digest("hex").slice(0, 40);
+    let reserved = await this.store.reserve({ ...reservation, idempotencyKey: input.idempotencyKey });
+    let retryAttempt = 0;
+    while (!reserved.created) {
+      const op = reserved.operation;
+      if (op.state === "SUCCEEDED" && op.providerObjectId) {
+        const existing = await this.provider.fetchSubscription(op.providerObjectId);
+        return { operationId: op.id, ...existing, replayed: true };
+      }
+      // Only a definite provider rejection may be retried. Network failures,
+      // timeouts, 408 and 5xx responses are ambiguous and remain operator-gated.
+      if (op.state !== "FAILED" || retryAttempt >= 3) throw new ProviderOperationReconciliationRequiredError(op.id);
+      retryAttempt += 1;
+      reserved = await this.store.reserve({
+        ...reservation,
+        idempotencyKey: `retry:${retryKey}:${retryAttempt}`,
+      });
+    }
+
+    const op = reserved.operation;
+    await this.store.markSubmitted(op.id);
+    try {
+      const created = await this.provider.createSubscription({
+        razorpayPlanId: input.razorpayPlanId,
+        totalCount: input.totalCount,
+        idempotencyKey: `${input.organizationId}:${input.idempotencyKey}`,
+      });
+      await this.store.markSucceeded(op.id, created.subscriptionId);
+      return { operationId: op.id, ...created, replayed: false };
+    } catch (error) {
+      if (this.isAmbiguous(error)) await this.store.markAmbiguous(op.id, this.errorCategory(error));
+      else await this.store.markFailed(op.id, this.errorCategory(error));
+      throw error;
+    }
+  }
+
+  async cancelSubscription(input: {
+    organizationId: string;
+    subscriptionId: string;
+    atPeriodEnd: boolean;
+    idempotencyKey: string;
+  }): Promise<{ operationId: string; snapshot: RazorpaySubscriptionSnapshot; replayed: boolean }> {
+    const requestFingerprint = fingerprint({ subscriptionId: input.subscriptionId, atPeriodEnd: input.atPeriodEnd });
+    const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
+    const reserved = await this.store.reserve({
+      organizationId: input.organizationId,
+      product: "BIDMI_CORE",
+      operationType: "SUBSCRIPTION_CANCEL",
+      idempotencyKey: input.idempotencyKey,
+      providerMode: persistedMode,
+      requestFingerprint,
+      targetProviderObjectId: input.subscriptionId,
+      deduplicateFingerprint: true,
+    });
+    const operation = reserved.operation;
+    if (!reserved.created) {
+      if (operation.state !== "SUCCEEDED" || operation.targetProviderObjectId !== input.subscriptionId) {
+        throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
+      if (!this.cancellationConfirmed(snapshot, input.atPeriodEnd)) {
+        await this.store.markSucceededMismatch(operation.id, "Provider read-back did not show the requested cancellation state");
+        throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      return { operationId: operation.id, snapshot, replayed: true };
+    }
+
+    await this.store.markSubmitted(operation.id);
+    try {
+      await this.provider.cancelSubscription(input.subscriptionId, input.atPeriodEnd);
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
+      // A successful HTTP response is not proof that Razorpay applied the
+      // requested state. Keep the operation unresolved if read-back disagrees.
+      if (!this.cancellationConfirmed(snapshot, input.atPeriodEnd)) {
+        await this.store.markAmbiguous(operation.id, "PROVIDER_STATE_NOT_CONFIRMED");
+        throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      await this.store.markSucceeded(operation.id, null, input.subscriptionId);
+      return { operationId: operation.id, snapshot, replayed: false };
+    } catch (error) {
+      if (error instanceof ProviderOperationReconciliationRequiredError) throw error;
+      if (this.isAmbiguous(error)) await this.store.markAmbiguous(operation.id, this.errorCategory(error));
+      else await this.store.markFailed(operation.id, this.errorCategory(error));
+      throw error;
+    }
+  }
+
+  private cancellationConfirmed(snapshot: RazorpaySubscriptionSnapshot, atPeriodEnd: boolean): boolean {
+    const status = snapshot.status.toLowerCase();
+    return atPeriodEnd
+      ? status === "cancelled" || (status === "active" && snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt !== null)
+      : status === "cancelled";
+  }
+
+  private isAmbiguous(error: unknown): boolean {
+    return !(error instanceof RazorpayProviderError) || error.statusCode === undefined || error.statusCode >= 500 || error.statusCode === 408;
+  }
+
+  private errorCategory(error: unknown): string {
+    if (error instanceof RazorpayProviderError) return error.statusCode ? `HTTP_${error.statusCode}` : "NETWORK_OR_TIMEOUT";
+    return "UNEXPECTED_PROVIDER_FAILURE";
+  }
+}
+
+export function isProviderOperation(row: unknown): row is BillingProviderOperation {
+  return typeof row === "object" && row !== null && "id" in row && "state" in row;
+}

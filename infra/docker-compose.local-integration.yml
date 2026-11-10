@@ -1,0 +1,185 @@
+name: bidmi-local-integration
+
+# Isolated local application stack. Never use this file with production env or data.
+# Invoke from the repository root with the dedicated example env file; it contains
+# only synthetic local values and has all provider/invoice gates disabled.
+
+networks:
+  frontend_net:
+    driver: bridge
+  backend_net:
+    driver: bridge
+    internal: true
+
+volumes:
+  database_data:
+  upload_data:
+  invoice_data:
+
+services:
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${BIDMI_LOCAL_DB_NAME:?Set BIDMI_LOCAL_DB_NAME in the local integration env file}
+      POSTGRES_USER: ${BIDMI_LOCAL_DB_USER:?Set BIDMI_LOCAL_DB_USER in the local integration env file}
+      POSTGRES_PASSWORD: ${BIDMI_LOCAL_DB_PASSWORD:?Set BIDMI_LOCAL_DB_PASSWORD in the local integration env file}
+    volumes:
+      - database_data:/var/lib/postgresql/data
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  storage_init:
+    image: alpine:3.20
+    user: "0:0"
+    command: ["sh", "-ec", "mkdir -p /data/uploads /data/invoices && chown 1001:1001 /data/uploads /data/invoices"]
+    volumes:
+      - upload_data:/data/uploads
+      - invoice_data:/data/invoices
+    networks:
+      - backend_net
+    restart: "no"
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file:
+      - ./.env.local-integration.example
+    environment:
+      NODE_ENV: local-integration
+      DATABASE_URL: postgresql://${BIDMI_LOCAL_DB_USER}:${BIDMI_LOCAL_DB_PASSWORD}@database:5432/${BIDMI_LOCAL_DB_NAME}?schema=public
+    command: ["npx", "prisma", "migrate", "deploy"]
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - backend_net
+    restart: "no"
+
+  email_outbox_worker:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file:
+      - ./.env.local-integration.example
+    environment:
+      NODE_ENV: local-integration
+      DATABASE_URL: postgresql://${BIDMI_LOCAL_DB_USER}:${BIDMI_LOCAL_DB_PASSWORD}@database:5432/${BIDMI_LOCAL_DB_NAME}?schema=public
+      EMAIL_OUTBOX_ENABLED: "true"
+      EMAIL_OUTBOX_SMTP_ROTATED_APPROVED: "true"
+      EMAIL_OUTBOX_SMTP_APPROVAL_REF: LOCAL-SYNTHETIC-MAILPIT
+      EMAIL_OUTBOX_HEALTH_PORT: "8090"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      SMTP_USER: local
+      SMTP_PASS: local
+      MAIL_FROM_ADDRESS: noreply@example.invalid
+    command: ["node", "dist/email-outbox-worker.mjs"]
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    env_file:
+      - ./.env.local-integration.example
+    environment:
+      NODE_ENV: local-integration
+      PORT: 8000
+      DATABASE_URL: postgresql://${BIDMI_LOCAL_DB_USER}:${BIDMI_LOCAL_DB_PASSWORD}@database:5432/${BIDMI_LOCAL_DB_NAME}?schema=public
+      FRONTEND_URL: http://127.0.0.1:${BIDMI_LOCAL_FRONTEND_PORT:-5187}
+      CORS_ORIGIN: http://127.0.0.1:${BIDMI_LOCAL_FRONTEND_PORT:-5187}
+      UPLOAD_BASE_DIR: /data/uploads
+      BILLING_INVOICE_STORAGE_DIR: /data/invoices
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_SECURE: "false"
+      EMAIL_OUTBOX_ENABLED: "false"
+      BILLING_PROVIDER_MODE: disabled
+      BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED: "false"
+      BILLING_RAZORPAY_TEST_APPROVED: "false"
+      BILLING_RAZORPAY_WEBHOOK_ENABLED: "false"
+      BILLING_ENTITLEMENT_BRIDGE_ENABLED: "false"
+      BILLING_INVOICE_INTEGRATION_ENABLED: "false"
+    command: ["node", "dist/index.mjs"]
+    volumes:
+      - upload_data:/data/uploads
+      - invoice_data:/data/invoices
+    depends_on:
+      database:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      storage_init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    networks:
+      - backend_net
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/api/v1/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 45s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_BASE_URL: ""
+    ports:
+      - "127.0.0.1:${BIDMI_LOCAL_FRONTEND_PORT:-5187}:80"
+    volumes:
+      - ./nginx/nginx-local-integration.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - frontend_net
+      - backend_net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+

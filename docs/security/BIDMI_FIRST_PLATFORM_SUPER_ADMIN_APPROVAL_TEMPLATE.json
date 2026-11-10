@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "status": "PENDING",
+  "scope": "BIDMI_FIRST_PLATFORM_SUPER_ADMIN_BOOTSTRAP",
+  "authorizationReference": "",
+  "approvedBy": {
+    "name": "",
+    "email": "",
+    "authority": "PROJECT_OWNER"
+  },
+  "approvedIdentity": {
+    "name": "",
+    "email": ""
+  },
+  "environmentScope": "",
+  "database": {
+    "host": "127.0.0.1",
+    "port": 0,
+    "name": "",
+    "role": "",
+    "systemIdentifier": "",
+    "instanceMarker": ""
+  },
+  "expiresAt": ""
+}

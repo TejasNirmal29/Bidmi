@@ -8,6 +8,7 @@ import {
   VendorSelectionMode,
   OrganizationStatus,
 } from "./generated/prisma/client";
+import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
 import PasswordService from "../src/lib/brcypt.mts";
 import {
@@ -48,6 +49,7 @@ const prisma = new PrismaClient({
 const DEFAULT_ORG_SLUG = "default";
 
 /** Stable UUIDs for seeded plan/org rows (must match cuid→uuid migration). */
+const SEED_PLAN_BASIC_ID = "01900000-0000-7000-8000-000000000003";
 const SEED_PLAN_BUSINESS_ID = "01900000-0000-7000-8000-000000000001";
 const SEED_PLAN_ENTERPRISE_ID = "01900000-0000-7000-8000-000000000002";
 const SEED_DEFAULT_ORG_ID = "01900000-0000-7000-8000-000000000010";
@@ -70,6 +72,36 @@ const departmentCategoriesJson = Object.fromEntries(
 
 const PLAN_SEEDS = [
   {
+    id: SEED_PLAN_BASIC_ID,
+    code: "BASIC",
+    name: "Basic",
+    description: "Experience BID MI firsthand with AI-driven procurement features.",
+    supportTier: null,
+    sortOrder: 0,
+    maxVendors: 25,
+    maxSuperAdmins: 1,
+    maxEmployees: 3,
+    storageMb: null,
+    publicationStatus: "PUBLIC",
+    isDefault: true,
+    trialDurationDays: 30,
+    salesAssisted: false,
+    featureVendorPortal: true,
+    featureRfq: true,
+    featureBidSubmission: true,
+    featureNegotiations: false,
+    featureBudget: false,
+    featurePurchaseOrders: false,
+    featureApprovalWorkflow: false,
+    featureAdvancedAnalytics: false,
+    featureEmailNotifications: true,
+    featureReminders: false,
+    featureAuditLogs: false,
+    featureRbac: true,
+    featureMfa: true,
+    featureWhiteLabel: false,
+  },
+  {
     id: SEED_PLAN_BUSINESS_ID,
     code: "BUSINESS",
     name: "Business",
@@ -78,10 +110,10 @@ const PLAN_SEEDS = [
     supportTier: "48h",
     sortOrder: 1,
     maxVendors: 1000,
-    maxSuperAdmins: 2,
+    maxSuperAdmins: 3,
     maxEmployees: 10,
     storageMb: 51200,
-    featurePurchaseOrders: false,
+    featurePurchaseOrders: true,
     featureWhiteLabel: false,
   },
   {
@@ -98,6 +130,7 @@ const PLAN_SEEDS = [
     storageMb: null,
     featurePurchaseOrders: true,
     featureWhiteLabel: true,
+    salesAssisted: true,
   },
 ] as const;
 
@@ -725,21 +758,24 @@ async function seedPlans() {
   const byCode: Record<string, string> = {};
 
   for (const plan of PLAN_SEEDS) {
+    const basicFeatures = plan.code === "BASIC" ? {
+      featureVendorPortal: plan.featureVendorPortal,
+      featureRfq: plan.featureRfq,
+      featureBidSubmission: plan.featureBidSubmission,
+      featureNegotiations: plan.featureNegotiations,
+      featureBudget: plan.featureBudget,
+      featureApprovalWorkflow: plan.featureApprovalWorkflow,
+      featureAdvancedAnalytics: plan.featureAdvancedAnalytics,
+      featureEmailNotifications: plan.featureEmailNotifications,
+      featureReminders: plan.featureReminders,
+      featureAuditLogs: plan.featureAuditLogs,
+      featureRbac: plan.featureRbac,
+      featureMfa: plan.featureMfa,
+    } : {};
     const row = await prisma.plan.upsert({
       where: { code: plan.code },
-      update: {
-        name: plan.name,
-        description: plan.description,
-        supportTier: plan.supportTier,
-        sortOrder: plan.sortOrder,
-        maxVendors: plan.maxVendors,
-        maxSuperAdmins: plan.maxSuperAdmins,
-        maxEmployees: plan.maxEmployees,
-        storageMb: plan.storageMb,
-        featurePurchaseOrders: plan.featurePurchaseOrders,
-        featureWhiteLabel: plan.featureWhiteLabel,
-        isActive: true,
-      },
+      // Existing administrator edits remain authoritative on repeat seed runs.
+      update: {},
       create: {
         id: plan.id,
         code: plan.code,
@@ -753,7 +789,12 @@ async function seedPlans() {
         storageMb: plan.storageMb,
         featurePurchaseOrders: plan.featurePurchaseOrders,
         featureWhiteLabel: plan.featureWhiteLabel,
+        ...basicFeatures,
         isActive: true,
+        publicationStatus: "PUBLIC",
+        isDefault: plan.code === "BASIC",
+        trialDurationDays: plan.code === "BASIC" ? 30 : null,
+        salesAssisted: plan.code === "ENTERPRISE",
       },
     });
     byCode[plan.code] = row.id;
@@ -761,6 +802,77 @@ async function seedPlans() {
   }
 
   return byCode;
+}
+
+async function seedPlanPriceDrafts(plansByCode: Record<string, string>) {
+  const drafts = [
+    { code: "BASIC", interval: "MONTH", amountMinor: 199_900 },
+    { code: "BASIC", interval: "YEAR", amountMinor: 1_999_000 },
+    { code: "BUSINESS", interval: "MONTH", amountMinor: 599_900 },
+    { code: "BUSINESS", interval: "YEAR", amountMinor: 5_999_000 },
+    { code: "ENTERPRISE", interval: "MONTH", amountMinor: 1_499_900 },
+    { code: "ENTERPRISE", interval: "YEAR", amountMinor: 14_999_000 },
+  ] as const;
+
+  for (const draft of drafts) {
+    const planId = plansByCode[draft.code];
+    if (!planId) throw new Error(`${draft.code} plan is required before seeding its draft prices`);
+    const reusable = await prisma.planPrice.findFirst({
+      where: {
+        planId,
+        interval: draft.interval,
+        currency: "INR",
+        amountMinor: draft.amountMinor,
+        isApproved: false,
+        razorpayPlanId: null,
+        effectiveFrom: null,
+      },
+      select: { id: true },
+    });
+    if (reusable) continue;
+
+    const latest = await prisma.planPrice.findFirst({
+      where: { planId, interval: draft.interval },
+      orderBy: { version: "desc" },
+      select: { version: true },
+    });
+    const version = (latest?.version ?? 0) + 1;
+    const id = randomUUID();
+    await prisma.planPrice.create({
+      data: {
+        id,
+        planId,
+        version,
+        interval: draft.interval,
+        currency: "INR",
+        amountMinor: draft.amountMinor,
+        isApproved: false,
+        razorpayPlanId: null,
+        taxPolicy: { pricingTreatment: "GST_EXCLUDED", approvalStatus: "PENDING" },
+        effectiveFrom: null,
+        effectiveUntil: null,
+      },
+    });
+    await prisma.auditLog.create({
+      data: {
+        id: randomUUID(),
+        entityType: "PlanPrice",
+        entityId: id,
+        action: "PLATFORM_BILLING_PRICE_DRAFT_CREATED",
+        description: `Seeded draft INR ${draft.interval.toLowerCase()} price for ${draft.code}; not approved for checkout.`,
+        changePayload: {
+          planCode: draft.code,
+          interval: draft.interval,
+          currency: "INR",
+          amountMinor: draft.amountMinor,
+          version,
+          approved: false,
+          providerPlanLinked: false,
+          source: "development seed proposal",
+        },
+      },
+    });
+  }
 }
 
 async function seedDefaultOrganization(businessPlanId: string) {
@@ -854,6 +966,7 @@ async function main() {
 
   // ── 1. Plans ────────────────────────────────────────────────────────────────
   const plansByCode = await seedPlans();
+  await seedPlanPriceDrafts(plansByCode);
   const businessPlanId = plansByCode.BUSINESS;
   if (!businessPlanId) {
     throw new Error("BUSINESS plan was not seeded");

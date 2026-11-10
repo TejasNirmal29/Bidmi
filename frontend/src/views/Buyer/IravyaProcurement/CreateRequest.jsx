@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef } from "react";
 import { Alert, Button, Card, Flex, Form } from "antd";
 import { ArrowLeftOutlined, SaveOutlined, SendOutlined } from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
@@ -6,7 +6,6 @@ import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import { useNotifier } from "@components/NotificationProvider";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
-import { uploadFiles } from "@utils/uploadFile";
 import {
   useCreateIravyaRequestMutation,
   useGetIravyaCatalogQuery,
@@ -31,8 +30,6 @@ export default function CreateRequest() {
   const { user } = useBuyerAuth();
   const [form] = Form.useForm();
   const submitOnSave = useRef(false);
-  const [attachments, setAttachments] = useState([]);
-  const [uploading, setUploading] = useState(false);
   const [createRequest, createState] = useCreateIravyaRequestMutation();
   const configQuery = useGetIravyaConfigQuery();
   const config = configQuery.data;
@@ -45,25 +42,6 @@ export default function CreateRequest() {
   );
   const canCreate = ["PROCUREMENT_ADMIN", "PROCUREMENT_STAFF"].includes(user?.buyerPermission);
 
-  const uploadAttachment = async (file) => {
-    setUploading(true);
-    try {
-      const uploaded = await uploadFiles([file], "procurement");
-      setAttachments((current) => [...current, {
-        displayName: file.name,
-        fileUrl: uploaded.url,
-        mimeType: file.type || null,
-        fileSizeBytes: file.size,
-      }]);
-      notify("success", { message: "Attachment uploaded", description: file.name });
-    } catch (error) {
-      notify("error", { message: "Attachment upload failed", description: errorMessage(error) });
-    } finally {
-      setUploading(false);
-    }
-    return false;
-  };
-
   const save = async (values) => {
     try {
       const result = await createRequest({
@@ -72,7 +50,6 @@ export default function CreateRequest() {
         requiredBy: values.requiredBy?.toISOString() ?? null,
         description: values.description || null,
         items: values.items.map((item) => ({ ...item, specification: item.specification || null })),
-        attachments,
         submit: submitOnSave.current,
       }).unwrap();
       notify("success", {
@@ -88,11 +65,17 @@ export default function CreateRequest() {
   const pageBody = configQuery.isLoading
     ? <Card loading />
     : configQuery.isError || !config
-      ? <Alert type="info" showIcon message="Procurement is not enabled for this company" description="Ask your Bidmi account manager to activate the Iravya Procurement add-on for your organization." />
+      ? <Alert type="info" showIcon message="Procurement is not enabled for this company" description="Ask your BID MI administrator about your organization's plan entitlements." />
       : !canCreate
         ? <Alert type="warning" showIcon message="You cannot create service requests" description="Ask a procurement administrator to grant request creation access." />
-        : !industry
+      : !industry
           ? <Alert type="warning" showIcon message="Industry catalog is not configured" description="Ask your Bidmi platform administrator to assign an industry catalog before creating requests." />
+          : catalogQuery.isFetching
+            ? <Card loading />
+            : catalogQuery.isError
+              ? <Alert type="error" showIcon message="Industry catalog could not be loaded" description={errorMessage(catalogQuery.error)} />
+              : catalogRows.length === 0
+                ? <Alert type="warning" showIcon message="No active items are available" description="Ask your Bidmi platform administrator to add active categories and items to this company’s industry catalog." />
           : (
             <>
               <Alert
@@ -100,24 +83,21 @@ export default function CreateRequest() {
                 showIcon
                 style={{ marginBottom: 20 }}
                 message="Create a service request"
-                description="Choose catalog items, add delivery details and supporting files, then submit for procurement approval."
+                description="Choose catalog items, add delivery details, then submit for procurement approval."
               />
               <Form form={form} layout="vertical" initialValues={{ ...INITIAL_FORM, industry }} onFinish={save}>
                 <RequestFormFields
                   categories={categories}
                   catalogRows={catalogRows}
                   industry={industry}
-                  attachments={attachments}
-                  setAttachments={setAttachments}
-                  uploadAttachment={uploadAttachment}
-                  uploading={uploading}
                   user={user}
                 />
                 <Flex justify="end" gap={10} wrap style={{ marginTop: 24 }}>
                   <Button icon={<ArrowLeftOutlined />} onClick={() => navigate("/buyer/iravya-procurement")}>Cancel</Button>
                   <Button
                     icon={<SaveOutlined />}
-                    loading={createState.isLoading || uploading}
+                    loading={createState.isLoading}
+                    disabled={catalogRows.length === 0 || catalogQuery.isFetching}
                     onClick={() => { submitOnSave.current = false; form.submit(); }}
                   >
                     Save draft
@@ -125,7 +105,8 @@ export default function CreateRequest() {
                   <Button
                     type="primary"
                     icon={<SendOutlined />}
-                    loading={createState.isLoading || uploading}
+                    loading={createState.isLoading}
+                    disabled={catalogRows.length === 0 || catalogQuery.isFetching}
                     onClick={() => { submitOnSave.current = true; form.submit(); }}
                   >
                     Submit for approval
