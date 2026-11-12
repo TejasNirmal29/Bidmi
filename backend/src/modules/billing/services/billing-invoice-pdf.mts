@@ -45,13 +45,15 @@ export class PdfKitBillingInvoiceRenderer implements BillingInvoiceDocumentRende
       document.text(`Payment reference: ${String(payment.providerPaymentId)}`);
       document.text(`Place of supply: ${String(tax.placeOfSupplyCode)} | Classification: ${String(tax.classification)}`);
       document.moveDown().fontSize(10);
-      document.text(`Taxable value: ${money(tax.taxableBaseMinor, payment.currency)}`);
-      if (tax.treatment === "IGST") document.text(`IGST (${Number(tax.rateBasisPoints) / 100}%): ${money(tax.igstMinor, payment.currency)}`);
+      const ratePct = Number(tax.rateBasisPoints) / 100;
+      document.text(`Taxable value (excl. GST): ${money(tax.taxableBaseMinor, payment.currency)}`);
+      if (tax.treatment === "IGST") document.text(`IGST @ ${ratePct}%: ${money(tax.igstMinor, payment.currency)}`);
       else {
-        document.text(`CGST: ${money(tax.cgstMinor, payment.currency)}`);
-        document.text(`SGST: ${money(tax.sgstMinor, payment.currency)}`);
+        const halfPct = ratePct / 2;
+        document.text(`CGST @ ${halfPct}%: ${money(tax.cgstMinor, payment.currency)}`);
+        document.text(`SGST @ ${halfPct}%: ${money(tax.sgstMinor, payment.currency)}`);
       }
-      document.moveDown(0.4).fontSize(12).text(`Total paid: ${money(tax.totalPaidMinor, payment.currency)}`, { align: "right" });
+      document.moveDown(0.4).fontSize(12).text(`Total paid (incl. ${ratePct}% GST): ${money(tax.totalPaidMinor, payment.currency)}`, { align: "right" });
       document.end();
     });
   }

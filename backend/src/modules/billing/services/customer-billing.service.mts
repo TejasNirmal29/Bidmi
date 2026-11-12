@@ -5,6 +5,7 @@ import { isRazorpayTestMode, readRazorpayConfig } from "../providers/razorpay/co
 import { PrismaCustomerBillingRepository } from "../repositories/customer-billing.repository.mts";
 import { hasEffectiveBillingEntitlement } from "../domain/entitlement-access.mts";
 import { isLocalTestSandbox, localTestSandboxPolicyBlockers } from "../domain/test-sandbox-policy.mts";
+import { PROPOSED_GST_18_BASIS_POINTS } from "../domain/subscription-tax.mts";
 
 type CustomerBillingSummary = NonNullable<Awaited<ReturnType<PrismaCustomerBillingRepository["getSubscription"]>>>;
 type CustomerBillingSummaryWithAccess = Omit<CustomerBillingSummary, "subscription"> & {
@@ -55,6 +56,7 @@ function approvedCommercialTerms(policy: CommercialPolicy) {
     } : null,
     tax: policy.tax.approved && policy.tax.decisionRef ? { pricingMode: policy.tax.pricingMode } : null,
     invoice: policy.invoice.approved && policy.invoice.decisionRef ? {
+      approved: true,
       issuer: policy.invoice.issuer,
       authoritativeDocument: policy.invoice.authoritativeDocument,
     } : null,
@@ -99,11 +101,15 @@ export class CustomerBillingService {
             candidate.planCode === plan.code && candidate.interval === price.interval &&
             candidate.currency === price.currency && candidate.amountMinor === price.amountMinor &&
             candidate.razorpayPlanId === price.razorpayPlanId);
+          const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
+            ? PROPOSED_GST_18_BASIS_POINTS : null;
           return policyPrice ? [{
             interval: price.interval,
             currency: price.currency,
             amountMinor: price.amountMinor,
             checkoutAvailable: checkoutAvailable && !enterpriseContactSalesOnly && (!sandbox || (plan.code === "BASIC" && price.interval === "MONTH")),
+            taxRateBasisPoints,
+            taxInclusive: taxRateBasisPoints != null,
           }] : [];
         });
         return {
@@ -170,7 +176,11 @@ export class CustomerBillingService {
           candidate.planCode === plan.code && candidate.interval === price.interval &&
           candidate.currency === price.currency && candidate.amountMinor === price.amountMinor &&
           candidate.razorpayPlanId === price.razorpayPlanId);
+        const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
+          ? PROPOSED_GST_18_BASIS_POINTS : null;
         return approved ? [{ interval: price.interval, currency: price.currency, amountMinor: price.amountMinor,
+          taxRateBasisPoints,
+          taxInclusive: taxRateBasisPoints != null,
           ...(sandbox ? { checkoutEligible: plan.code === "BASIC" && price.interval === "MONTH" } : {}) }] : [];
       });
       return {
