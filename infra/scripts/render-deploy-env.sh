@@ -51,12 +51,45 @@ EMAIL_OUTBOX_POLL_INTERVAL_MS="$(sanitize_one_line "${EMAIL_OUTBOX_POLL_INTERVAL
 EMAIL_OUTBOX_BATCH_SIZE="$(sanitize_one_line "${EMAIL_OUTBOX_BATCH_SIZE:-}" "20")"
 EMAIL_OUTBOX_HEALTH_PORT="$(sanitize_one_line "${EMAIL_OUTBOX_HEALTH_PORT:-}" "8090")"
 BILLING_TRIAL_CATALOG_ENABLED="$(sanitize_one_line "${BILLING_TRIAL_CATALOG_ENABLED:-}" "false")"
+BILLING_MODE="$(sanitize_one_line "${BILLING_MODE:-}" "disabled")"
+
+# Production deployments may use the Razorpay Test Mode provider only when
+# explicitly selected. Live and mock modes are never rendered by this workflow.
+case "$BILLING_MODE" in
+  disabled) ;;
+  test)
+    if [[ ! "${RAZORPAY_KEY_ID:-}" =~ ^rzp_test_[A-Za-z0-9]+$ ]]; then
+      echo "ERROR: Test Mode requires a valid rzp_test_ Key ID" >&2
+      exit 1
+    fi
+    for key in RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET RAZORPAY_ACCOUNT_ID; do
+      if [ -z "${!key:-}" ]; then
+        echo "ERROR: Test Mode requires ${key}" >&2
+        exit 1
+      fi
+    done
+    if [[ ! "${RAZORPAY_ACCOUNT_ID}" =~ ^acc_[A-Za-z0-9]+$ ]]; then
+      echo "ERROR: Test Mode requires a valid Razorpay account ID" >&2
+      exit 1
+    fi
+    for key in RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET RAZORPAY_ACCOUNT_ID; do
+      if [[ "${!key}" == *$'\n'* || "${!key}" == *$'\r'* ]]; then
+        echo "ERROR: Test Mode ${key} must be a single-line value" >&2
+        exit 1
+      fi
+    done
+    ;;
+  *)
+    echo "ERROR: Deployment BILLING_MODE must be disabled or test; live/mock are not permitted" >&2
+    exit 1
+    ;;
+esac
 
 cat > "$OUT" << ENVEOF
 NODE_ENV=production
 PORT=8000
 APP_VERSION="${APP_VERSION:-latest}"
-BILLING_MODE=disabled
+BILLING_MODE=${BILLING_MODE}
 BILLING_TRIAL_CATALOG_ENABLED=${BILLING_TRIAL_CATALOG_ENABLED}
 
 DB_NAME="${DB_NAME:-bidmi_production}"
@@ -104,6 +137,18 @@ write_env_var "JWT_REFRESH_SECRET" "${JWT_REFRESH_SECRET:-}"
 write_env_var "JWT_RESET_SECRET" "${JWT_RESET_SECRET:-}"
 write_env_var "JWT_MFA_PENDING_SECRET" "${JWT_MFA_PENDING_SECRET:-}"
 write_env_var "MFA_ENCRYPTION_KEY" "${MFA_ENCRYPTION_KEY:-}"
+if [ "$BILLING_MODE" = "test" ]; then
+  write_env_var "RAZORPAY_KEY_ID" "$RAZORPAY_KEY_ID"
+  write_env_var "RAZORPAY_KEY_SECRET" "$RAZORPAY_KEY_SECRET"
+  write_env_var "RAZORPAY_WEBHOOK_SECRET" "$RAZORPAY_WEBHOOK_SECRET"
+  write_env_var "RAZORPAY_ACCOUNT_ID" "$RAZORPAY_ACCOUNT_ID"
+fi
+# Provider configuration never authorizes checkout, webhook ingress, or paid
+# entitlement activation on deployment. Those controls require separate gates.
+write_env_var "BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED" "false"
+write_env_var "BILLING_RAZORPAY_TEST_APPROVED" "false"
+write_env_var "BILLING_RAZORPAY_WEBHOOK_ENABLED" "false"
+write_env_var "BILLING_ENTITLEMENT_BRIDGE_ENABLED" "false"
 write_env_var "RIPL_PROCUREMENT_WEBHOOK_URL" "${RIPL_PROCUREMENT_WEBHOOK_URL:-https://crm.raccainfotech.com/api/v1/iravya-procurement/webhook}"
 write_env_var "RIPL_PROCUREMENT_WEBHOOK_SECRET" "${RIPL_PROCUREMENT_WEBHOOK_SECRET:-}"
 write_env_var "BIDMI_PUBLIC_API_URL" "${BIDMI_PUBLIC_API_URL:-https://bidmi.raccainfotech.com}"

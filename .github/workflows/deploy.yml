@@ -165,6 +165,11 @@ jobs:
         env:
           APP_VERSION: ${{ needs.build.outputs.version }}
           OWNER_LOWER: ${{ needs.build.outputs.owner_lower }}
+          BILLING_MODE: ${{ vars.BILLING_MODE || secrets.BILLING_MODE || 'disabled' }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+          RAZORPAY_ACCOUNT_ID: ${{ secrets.RAZORPAY_ACCOUNT_ID }}
           BILLING_TRIAL_CATALOG_ENABLED: ${{ vars.BILLING_TRIAL_CATALOG_ENABLED || 'false' }}
           DB_NAME: ${{ vars.DB_NAME || secrets.DB_NAME || 'bidmi_production' }}
           DB_USER: ${{ vars.DB_USER || secrets.DB_USER || 'bidmi_user' }}
@@ -210,6 +215,30 @@ jobs:
       - name: Validate required secrets
         run: |
           echo "Validating required secrets..."
+          case "$BILLING_MODE" in
+            disabled) ;;
+            test)
+              if [[ ! "$RAZORPAY_KEY_ID" =~ ^rzp_test_[A-Za-z0-9]+$ ]]; then
+                echo "FAILED: Test Mode requires a valid rzp_test_ Key ID"
+                exit 1
+              fi
+              for secret_env in RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET RAZORPAY_ACCOUNT_ID; do
+                val=$(eval "echo \${${secret_env}:-}" 2>/dev/null || echo "")
+                if [ -z "$val" ]; then
+                  echo "MISSING: ${secret_env} required for Test Mode"
+                  exit 1
+                fi
+              done
+              if [[ ! "$RAZORPAY_ACCOUNT_ID" =~ ^acc_[A-Za-z0-9]+$ ]]; then
+                echo "FAILED: Test Mode requires a valid Razorpay account ID"
+                exit 1
+              fi
+              ;;
+            *)
+              echo "FAILED: Deployment BILLING_MODE must be disabled or test; live/mock are not permitted"
+              exit 1
+              ;;
+          esac
           MISSING=""
           for secret_env in \
             DB_PASSWORD \
@@ -239,6 +268,11 @@ jobs:
           fi
           echo "All required secrets configured"
         env:
+          BILLING_MODE: ${{ vars.BILLING_MODE || secrets.BILLING_MODE || 'disabled' }}
+          RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
+          RAZORPAY_KEY_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}
+          RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
+          RAZORPAY_ACCOUNT_ID: ${{ secrets.RAZORPAY_ACCOUNT_ID }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           JWT_REFRESH_SECRET: ${{ secrets.JWT_REFRESH_SECRET }}

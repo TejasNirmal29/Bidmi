@@ -53,6 +53,37 @@ function formatMoney(amountMinor, currency) {
   }
 }
 
+/** Split an inclusive-GST gross into base + tax using integer arithmetic (rounds half-up). */
+function splitGst(grossMinor, rateBasisPoints) {
+  if (!Number.isSafeInteger(grossMinor) || grossMinor <= 0 || !rateBasisPoints) return null;
+  const denominator = 10000 + rateBasisPoints;
+  const base = Math.round((grossMinor * 10000) / denominator);
+  const tax = grossMinor - base;
+  return { base, tax, gross: grossMinor };
+}
+
+function GstBreakdown({ amountMinor, currency, rateBasisPoints, style }) {
+  const split = splitGst(amountMinor, rateBasisPoints);
+  if (!split) return null;
+  const pct = rateBasisPoints / 100;
+  return (
+    <Space direction="vertical" size={2} style={style}>
+      <Flex justify="space-between" gap={24}>
+        <Text type="secondary" style={{ fontSize: 12 }}>Taxable value (excl. GST)</Text>
+        <Text style={{ fontSize: 12 }}>{formatMoney(split.base, currency)}</Text>
+      </Flex>
+      <Flex justify="space-between" gap={24}>
+        <Text type="secondary" style={{ fontSize: 12 }}>GST ({pct}% — included)</Text>
+        <Text style={{ fontSize: 12 }}>{formatMoney(split.tax, currency)}</Text>
+      </Flex>
+      <Flex justify="space-between" gap={24}>
+        <Text strong style={{ fontSize: 12 }}>Total (incl. {pct}% GST)</Text>
+        <Text strong style={{ fontSize: 12 }}>{formatMoney(split.gross, currency)}</Text>
+      </Flex>
+    </Space>
+  );
+}
+
 function formatDate(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -110,7 +141,13 @@ function PlanCard({ plan, interval, canManageBilling, checkoutAvailable, hasCurr
         {price ? (
           <div>
             <Title level={3} style={{ margin: 0, color: BRAND }}>{formatMoney(price.amountMinor, price.currency)}</Title>
-            <Text type="secondary">{plan.currentPaid && plan.currentInterval !== interval ? `${interval === "MONTH" ? "Monthly" : "Annual"} option` : `per ${interval === "MONTH" ? "month" : "year"}`}</Text>
+            <Flex align="center" gap={6} style={{ marginTop: 2 }}>
+              <Text type="secondary">{plan.currentPaid && plan.currentInterval !== interval ? `${interval === "MONTH" ? "Monthly" : "Annual"} option` : `per ${interval === "MONTH" ? "month" : "year"}`}</Text>
+              {price.taxInclusive && price.taxRateBasisPoints ? <Tag color="blue" style={{ fontSize: 11, margin: 0 }}>Incl. {price.taxRateBasisPoints / 100}% GST</Tag> : null}
+            </Flex>
+            {price.taxInclusive && price.taxRateBasisPoints ? (
+              <GstBreakdown amountMinor={price.amountMinor} currency={price.currency} rateBasisPoints={price.taxRateBasisPoints} style={{ marginTop: 8 }} />
+            ) : null}
             {plan.currentPaid ? <div><Tag color="green">Active subscription</Tag>{plan.currentRenewalDate ? <Text type="secondary">Renews {formatDate(plan.currentRenewalDate)}</Text> : null}</div> : null}
           </div>
         ) : plan.contactSales ? (
@@ -294,11 +331,19 @@ export default function BillingPortal() {
       const intent = await createCheckout({ planCode: plan.code, interval: price.interval, idempotencyKey: idempotencyRef.current.key }).unwrap();
       await subscriptionQuery.refetch();
       const Razorpay = await loadRazorpayCheckout();
+      const gstSplit = price.taxInclusive && price.taxRateBasisPoints ? splitGst(price.amountMinor, price.taxRateBasisPoints) : null;
       const checkout = new Razorpay({
         key: intent.keyId,
         subscription_id: intent.subscriptionId,
         name: "BID MI",
         description: `${intent.sandbox ? "TEST / NOT REAL MONEY · " : ""}${plan.name} subscription authorization`,
+        notes: gstSplit ? {
+          gst_treatment: `GST inclusive (${price.taxRateBasisPoints / 100}%)`,
+          taxable_value: String(Math.round(gstSplit.base / 100)),
+          gst_amount: String(Math.round(gstSplit.tax / 100)),
+          total_incl_gst: String(Math.round(gstSplit.gross / 100)),
+          currency: price.currency,
+        } : undefined,
         modal: {
           ondismiss: () => {
             // Closing the provider modal is not evidence of payment failure.
@@ -355,11 +400,11 @@ export default function BillingPortal() {
     { title: "Provider reference", dataIndex: "providerReference", key: "providerReference", render: (value) => value || "Not supplied" },
   ];
   const invoiceColumns = [
-    { title: "Invoice", dataIndex: "invoiceNumber", key: "invoiceNumber", render: (value) => value || "Not issued" },
+    { title: "Invoice #", dataIndex: "invoiceNumber", key: "invoiceNumber", render: (value) => value || "Not issued" },
     { title: "Date", dataIndex: "issuedAt", key: "issuedAt", render: (value, row) => formatDate(value || row.createdAt) },
-    { title: "Taxable base", dataIndex: "subtotalMinor", key: "subtotalMinor", render: (value, row) => formatMoney(value, row.currency) },
-    { title: "GST", dataIndex: "taxMinor", key: "taxMinor", render: (value, row) => value == null ? "Not recorded" : formatMoney(value, row.currency) },
-    { title: "Total", dataIndex: "totalMinor", key: "totalMinor", render: (_, row) => formatMoney(row.totalMinor, row.currency) },
+    { title: "Taxable base (excl. GST)", dataIndex: "subtotalMinor", key: "subtotalMinor", render: (value, row) => formatMoney(value, row.currency) },
+    { title: "GST (18% incl.)", dataIndex: "taxMinor", key: "taxMinor", render: (value, row) => value == null ? "Not recorded" : formatMoney(value, row.currency) },
+    { title: "Total (incl. GST)", dataIndex: "totalMinor", key: "totalMinor", render: (_, row) => formatMoney(row.totalMinor, row.currency) },
     { title: "Status", dataIndex: "status", key: "status", render: (status) => <Tag color={statusColor(status)}>{status}</Tag> },
     { title: "Document", dataIndex: "documentAvailable", key: "documentAvailable", render: (available, row) => available
       ? <Button size="small" onClick={() => downloadInvoice(row)}>Download PDF</Button>
@@ -547,9 +592,32 @@ export default function BillingPortal() {
           okButtonProps={{ disabled: !checkoutPreviewTarget?.price?.checkoutAvailable || plansQuery.data?.capabilities?.checkout !== true || !canManageBilling || activeSubscriptionExists }}
           destroyOnClose
         >
-          {checkoutPreviewTarget ? <Alert type="info" showIcon
-            message={`${formatMoney(checkoutPreviewTarget.price.amountMinor, checkoutPreviewTarget.price.currency)} per ${checkoutPreviewTarget.price.interval === "MONTH" ? "month" : "year"}`}
-            description="You will review and authorize payment on the secure checkout page." /> : null}
+          {checkoutPreviewTarget ? (
+            <Space direction="vertical" size={12} style={{ width: "100%" }}>
+              <Alert type="info" showIcon
+                message={`${formatMoney(checkoutPreviewTarget.price.amountMinor, checkoutPreviewTarget.price.currency)} per ${checkoutPreviewTarget.price.interval === "MONTH" ? "month" : "year"}`}
+                description="You will review and authorize payment on the secure checkout page." />
+              {checkoutPreviewTarget.price.taxInclusive && checkoutPreviewTarget.price.taxRateBasisPoints ? (
+                <div style={{ background: "#f6f8fa", borderRadius: 8, padding: "12px 16px" }}>
+                  <Text type="secondary" style={{ fontSize: 12, display: "block", marginBottom: 6 }}>GST breakdown (prices inclusive of GST)</Text>
+                  <GstBreakdown
+                    amountMinor={checkoutPreviewTarget.price.amountMinor}
+                    currency={checkoutPreviewTarget.price.currency}
+                    rateBasisPoints={checkoutPreviewTarget.price.taxRateBasisPoints}
+                  />
+                </div>
+              ) : null}
+              {plansQuery.data?.commercialTerms?.invoice?.approved ? (
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  A formal tax invoice will be issued after payment verification, showing the GST breakdown as per Indian GST regulations.
+                </Text>
+              ) : (
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Payment receipt will be available after verification. Formal tax invoices require approved billing configuration.
+                </Text>
+              )}
+            </Space>
+          ) : null}
         </Modal>
       </PageShell>
     </AppLayout>

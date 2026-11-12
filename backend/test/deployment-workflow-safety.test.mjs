@@ -16,6 +16,26 @@ test("deployment refuses occupied ports without killing host processes or prunin
   assert.doesNotMatch(workflow, /docker\s+image\s+prune\b/);
 });
 
+test("deployment carries explicit Razorpay Test Mode credentials but keeps billing gates closed", async () => {
+  const workflow = await readFile(workflowPath, "utf8");
+  const renderer = await readFile(path.resolve(backendTestDir, "../../infra/scripts/render-deploy-env.sh"), "utf8");
+  const validator = await readFile(path.resolve(backendTestDir, "../../infra/scripts/validate-env-production.sh"), "utf8");
+
+  assert.match(workflow, /vars\.BILLING_MODE \|\| secrets\.BILLING_MODE \|\| 'disabled'/);
+  for (const key of ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "RAZORPAY_ACCOUNT_ID"]) {
+    assert.match(workflow, new RegExp(`${key}: \\$\\{\\{ secrets\\.${key} \\}\\}`));
+  }
+  assert.match(renderer, /BILLING_MODE:-\}" "disabled"/);
+  assert.match(renderer, /Deployment BILLING_MODE must be disabled or test/);
+  assert.match(renderer, /RAZORPAY_KEY_ID.*RAZORPAY_KEY_SECRET.*RAZORPAY_WEBHOOK_SECRET.*RAZORPAY_ACCOUNT_ID/s);
+  assert.match(renderer, /BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED.*false/);
+  assert.match(renderer, /BILLING_RAZORPAY_WEBHOOK_ENABLED.*false/);
+  assert.match(renderer, /BILLING_ENTITLEMENT_BRIDGE_ENABLED.*false/);
+  assert.match(validator, /BILLING_MODE must be disabled or test/);
+  assert.match(validator, /BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED/);
+  assert.match(validator, /Test Mode requires valid Razorpay Test Mode key and account identifiers/);
+});
+
 test("registration and email outbox remain opt-in and deploy wiring validates their dependency", async () => {
   const workflow = await readFile(workflowPath, "utf8");
   const renderer = await readFile(path.resolve(backendTestDir, "../../infra/scripts/render-deploy-env.sh"), "utf8");
