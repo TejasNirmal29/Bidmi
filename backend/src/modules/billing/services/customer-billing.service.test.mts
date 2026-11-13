@@ -67,7 +67,7 @@ test("plan catalog exposes only database prices matching approved server policy"
     paymentMethodUpdates: false,
     manualRenewal: false,
   });
-  assert.deepEqual(basic?.prices, [{ interval: "MONTH", currency: "INR", amountMinor: 12_500, checkoutAvailable: true }]);
+  assert.deepEqual(basic?.prices, [{ interval: "MONTH", currency: "INR", amountMinor: 12_500, checkoutAvailable: true, taxRateBasisPoints: null, taxInclusive: false }]);
   assert.equal("razorpayPlanId" in (basic?.prices[0] ?? {}), false);
   assert.equal(result.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSales, true);
   assert.equal(result.trial?.durationDays, 1);
@@ -85,6 +85,33 @@ test("customer catalog advertises only implemented customer billing actions", as
   assert.equal(result.capabilities.paymentRetries, false);
   assert.equal(result.capabilities.paymentMethodUpdates, false);
   assert.equal(result.capabilities.manualRenewal, false);
+});
+
+test("plan catalog attaches approved inclusive GST metadata when tax policy is INCLUSIVE and approved", async () => {
+  const policy = {
+    ...APPROVED_TEST_COMMERCIAL_POLICY,
+    tax: {
+      approved: true,
+      decisionRef: "tax-decision-123",
+      pricingMode: "INCLUSIVE" as const,
+      placeOfSupplyRule: "place-of-supply-rule",
+      taxRateSource: "finance-tax-rule",
+      complianceReference: "gst-compliance-ref",
+    },
+    prices: [{ ...APPROVED_TEST_COMMERCIAL_POLICY.prices[0]!, planCode: "BASIC", amountMinor: price.amountMinor, razorpayPlanId: price.razorpayPlanId }],
+  };
+  const result = await setup({ policy }).listPlans("organization-a");
+  const basic = result.plans.find((plan) => plan.code === "BASIC");
+  assert.deepEqual(basic?.prices, [{
+    interval: "MONTH",
+    currency: "INR",
+    amountMinor: 12_500,
+    checkoutAvailable: true,
+    taxRateBasisPoints: 1800,
+    taxInclusive: true,
+  }]);
+  assert.equal(result.commercialTerms.tax?.pricingMode, "INCLUSIVE");
+  assert.equal(result.commercialTerms.invoice?.approved, true);
 });
 
 test("missing customer mapping or test approval keeps checkout unavailable without fabricating a price", async () => {
@@ -153,7 +180,7 @@ test("public catalog returns only approved prices and never leaks provider price
   };
   const result = await setup({ policy }).listPublicPlans();
   const basic = result.plans.find((plan) => plan.code === "BASIC");
-  assert.deepEqual(basic?.prices, [{ interval: "MONTH", currency: "INR", amountMinor: 12_500 }]);
+  assert.deepEqual(basic?.prices, [{ interval: "MONTH", currency: "INR", amountMinor: 12_500, taxRateBasisPoints: null, taxInclusive: false }]);
   assert.deepEqual(result.availableIntervals, ["MONTH"]);
   assert.equal("currentPlanCode" in result, false);
   assert.equal("razorpayPlanId" in (basic?.prices[0] ?? {}), false);

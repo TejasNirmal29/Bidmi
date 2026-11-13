@@ -22,12 +22,44 @@ fi
 # Validate these switches without sourcing or printing any environment values.
 read_env_value() {
   local key="$1"
-  sed -n "s/^${key}=\"\(.*\)\"$/\1/p" "$ENV_SRC" | tail -n 1
+  sed -n \
+    -e "s/^${key}=\"\(.*\)\"$/\1/p" \
+    -e "s/^${key}=\\([^\"]*\\)$/\\1/p" \
+    "$ENV_SRC" | tail -n 1
 }
+BILLING_MODE="$(read_env_value BILLING_MODE)"
 REGISTRATION_ENABLED="$(read_env_value CUSTOMER_REGISTRATION_ENABLED)"
 OUTBOX_ENABLED="$(read_env_value EMAIL_OUTBOX_ENABLED)"
 ROTATION_APPROVED="$(read_env_value EMAIL_OUTBOX_SMTP_ROTATED_APPROVED)"
 APPROVAL_REF="$(read_env_value EMAIL_OUTBOX_SMTP_APPROVAL_REF)"
+case "$BILLING_MODE" in
+  disabled)
+    ;;
+  test)
+    KEY_ID="$(read_env_value RAZORPAY_KEY_ID)"
+    ACCOUNT_ID="$(read_env_value RAZORPAY_ACCOUNT_ID)"
+    if [[ ! "$KEY_ID" =~ ^rzp_test_[A-Za-z0-9]+$ ]] || [[ ! "$ACCOUNT_ID" =~ ^acc_[A-Za-z0-9]+$ ]]; then
+      echo "ERROR: Test Mode requires valid Razorpay Test Mode key and account identifiers" >&2
+      exit 1
+    fi
+    for key in RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET; do
+      if [ -z "$(read_env_value "$key")" ]; then
+        echo "ERROR: Test Mode requires ${key}" >&2
+        exit 1
+      fi
+    done
+    ;;
+  *)
+    echo "ERROR: BILLING_MODE must be disabled or test; live/mock are not permitted" >&2
+    exit 1
+    ;;
+esac
+for setting in BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED BILLING_RAZORPAY_TEST_APPROVED BILLING_RAZORPAY_WEBHOOK_ENABLED BILLING_ENTITLEMENT_BRIDGE_ENABLED; do
+  if [ "$(read_env_value "$setting")" != "false" ]; then
+    echo "ERROR: ${setting} must remain false in deployment configuration" >&2
+    exit 1
+  fi
+done
 for setting in "$REGISTRATION_ENABLED" "$OUTBOX_ENABLED" "$ROTATION_APPROVED"; do
   if [ "$setting" != "true" ] && [ "$setting" != "false" ]; then
     echo "ERROR: registration/outbox switches must be explicitly rendered as true or false" >&2
