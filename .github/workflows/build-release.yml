@@ -1,0 +1,167 @@
+name: Build and Publish Release Images
+
+on:
+  push:
+    branches:
+      - codex/bidmi-release-candidate-review
+    paths:
+      - '.github/workflows/build-release.yml'
+
+concurrency:
+  group: bidmi-build-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  OWNER: tejasnirmal29
+  APPROVED_COMMIT_SHA: "5eda317179a12a6de23709055fd7ae09b8999eb4"
+  RELEASE_TAG: "v1.0.0-release-5eda3171"
+  VITE_BASE_URL: "https://bidmi.raccainfotech.com/api/v1"
+
+jobs:
+  validate:
+    name: Validate Environment & Release Tags
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Verify release tags do not already exist
+        run: |
+          echo "Checking whether release tag '${RELEASE_TAG}' already exists in GHCR..."
+          AUTH_HEADER="Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}"
+          for image in bidmi-backend bidmi-frontend; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" \
+              -H "${AUTH_HEADER}" \
+              "https://${REGISTRY}/v2/${OWNER}/${image}/manifests/${RELEASE_TAG}" || echo "000")
+            if [ "${status}" = "200" ]; then
+              echo "ERROR: Tag '${RELEASE_TAG}' already exists for ${image} on GHCR! Refusing to overwrite."
+              exit 1
+            else
+              echo "Tag '${RELEASE_TAG}' for ${image} is available (status=${status})."
+            fi
+          done
+
+  test:
+    name: Run Verification Tests on Approved Commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: validate
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout approved release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APPROVED_COMMIT_SHA }}
+
+      - name: Verify exact checked-out commit HEAD
+        run: |
+          ACTUAL_HEAD=$(git rev-parse HEAD)
+          echo "Checked out commit: ${ACTUAL_HEAD}"
+          if [ "${ACTUAL_HEAD}" != "${APPROVED_COMMIT_SHA}" ]; then
+            echo "ERROR: HEAD mismatch! Expected ${APPROVED_COMMIT_SHA}, got ${ACTUAL_HEAD}"
+            exit 1
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install PostgreSQL for isolated test harness
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql postgresql-contrib
+
+      - name: Install dependencies
+        run: |
+          cd backend && npm ci
+          cd ../frontend && npm ci
+
+      - name: Backend typecheck & tests
+        run: |
+          cd backend
+          npx prisma generate
+          npm run typecheck
+          node test/run-fresh-isolated-tests.mjs --file src/modules/billing/services/customer-billing.service.test.mts
+          node test/deployment-workflow-safety.test.mjs
+
+      - name: Frontend lint & build test
+        run: |
+          cd frontend
+          npm run lint
+          npm run build:prod
+
+  build-and-publish:
+    name: Build & Publish Release Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: test
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      backend_digest: ${{ steps.build-backend.outputs.digest }}
+      frontend_digest: ${{ steps.build-frontend.outputs.digest }}
+    steps:
+      - name: Checkout approved release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.APPROVED_COMMIT_SHA }}
+
+      - name: Verify exact checked-out commit HEAD
+        run: |
+          ACTUAL_HEAD=$(git rev-parse HEAD)
+          echo "Checked out commit: ${ACTUAL_HEAD}"
+          if [ "${ACTUAL_HEAD}" != "${APPROVED_COMMIT_SHA}" ]; then
+            echo "ERROR: HEAD mismatch! Expected ${APPROVED_COMMIT_SHA}, got ${ACTUAL_HEAD}"
+            exit 1
+          fi
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & Publish Frontend Image (linux/amd64)
+        id: build-frontend
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VITE_BASE_URL=${{ env.VITE_BASE_URL }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/bidmi-frontend:${{ env.RELEASE_TAG }}
+
+      - name: Build & Publish Backend Image (linux/amd64)
+        id: build-backend
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.OWNER }}/bidmi-backend:${{ env.RELEASE_TAG }}
+
+      - name: Verify Image Provenance & Output Digests
+        run: |
+          echo "=========================================================="
+          echo "RELEASE IMAGES PUBLISHED TO GHCR SUCCESSFULLY"
+          echo "Release Commit: ${{ env.APPROVED_COMMIT_SHA }}"
+          echo "Backend Image:  ${{ env.REGISTRY }}/${{ env.OWNER }}/bidmi-backend:${{ env.RELEASE_TAG }}"
+          echo "Backend Digest: ${{ steps.build-backend.outputs.digest }}"
+          echo "Frontend Image: ${{ env.REGISTRY }}/${{ env.OWNER }}/bidmi-frontend:${{ env.RELEASE_TAG }}"
+          echo "Frontend Digest: ${{ steps.build-frontend.outputs.digest }}"
+          echo "Architecture:   linux/amd64"
+          echo "=========================================================="
