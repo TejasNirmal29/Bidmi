@@ -118,7 +118,6 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}
           tags: |
             type=sha,prefix=,suffix=,format=short
-            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build & push — frontend
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
@@ -128,7 +127,6 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:${{ steps.meta.outputs.version }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:latest
           cache-from: type=gha,scope=bidmi-frontend
           cache-to: type=gha,mode=max,scope=bidmi-frontend
           build-args: |
@@ -143,7 +141,6 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-backend:${{ steps.meta.outputs.version }}
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-backend:latest
           cache-from: type=gha,scope=bidmi-backend
           cache-to: type=gha,mode=max,scope=bidmi-backend
 
