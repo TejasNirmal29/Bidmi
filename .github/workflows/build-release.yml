@@ -70,10 +70,17 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install PostgreSQL for isolated test harness
+      - name: Install PostgreSQL binaries for isolated backend tests
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql postgresql-contrib
+          sudo apt-get update
+          sudo apt-get install --yes postgresql postgresql-contrib
+          PG_BIN="$(find /usr/lib/postgresql -type f -name initdb -printf '%h\n' | sort -V | tail -n 1)"
+          test -n "$PG_BIN"
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+          echo "Configured PostgreSQL binary path: $PG_BIN"
+          "$PG_BIN/initdb" --version
+          "$PG_BIN/pg_ctl" --version
+          "$PG_BIN/psql" --version
 
       - name: Install dependencies
         run: |
