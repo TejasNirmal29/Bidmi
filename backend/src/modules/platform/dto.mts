@@ -162,6 +162,13 @@ export const PlanCodeParamDto = z.object({
   code: planCodeSchema,
 });
 
+export const DuplicatePlanDto = z.object({
+  newCode: planCodeSchema,
+  newName: z.string().trim().min(2).max(120),
+  description: z.string().max(500).trim().optional().nullable(),
+}).strict();
+export type DuplicatePlanDtoType = z.infer<typeof DuplicatePlanDto>;
+
 export const AssignPlanDto = z.object({
   planCode: planCodeSchema,
 });

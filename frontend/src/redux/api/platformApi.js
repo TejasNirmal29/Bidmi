@@ -162,6 +162,16 @@ export const platformApi = baseApi.injectEndpoints({
       ],
     }),
 
+    duplicatePlan: builder.mutation({
+      query: ({ code, ...body }) => ({
+        url: `/platform/plans/${code}/duplicate`,
+        method: "POST",
+        body,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: [{ type: "PlatformPlans", id: "LIST" }],
+    }),
+
     listOrganizations: builder.query({
       query: () => ({
         url: "/platform/organizations",
@@ -453,6 +463,7 @@ export const {
   useListPlansQuery,
   useCreatePlanMutation,
   useUpdatePlanMutation,
+  useDuplicatePlanMutation,
   useListOrganizationsQuery,
   useGetOrganizationQuery,
   useCreateOrganizationMutation,

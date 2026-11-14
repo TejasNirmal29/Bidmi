@@ -13,6 +13,7 @@ import {
   IdParamDto,
   CreatePlanDto,
   UpdatePlanDto,
+  DuplicatePlanDto,
   PlanCodeParamDto,
   AssignPlanDto,
   CreatePlatformOperatorDto,
@@ -66,6 +67,12 @@ router.get("/dashboard", platformController.getDashboard);
 
 router.get("/plans", platformController.listPlans);
 router.post("/plans", validate(CreatePlanDto), platformController.createPlan);
+router.post(
+  "/plans/:code/duplicate",
+  validate(PlanCodeParamDto, "params"),
+  validate(DuplicatePlanDto),
+  platformController.duplicatePlan,
+);
 router.patch(
   "/plans/:code",
   validate(PlanCodeParamDto, "params"),
