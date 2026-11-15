@@ -38,10 +38,11 @@ const LEASE_SECONDS = 60;
 export async function processEmailOutboxBatch(
   transport: EmailTransport,
   limit = 20,
-  db: PrismaClient = prismaUnscoped,
+  client?: PrismaClient,
   options: { idempotencyKeys?: readonly string[] } = {},
 ): Promise<{ claimed: number; sent: number; retried: number; failed: number }> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("limit must be 1..100");
+  const db = client ?? prismaUnscoped;
   const idempotencyKeys = options.idempotencyKeys?.length ? [...options.idempotencyKeys] : null;
   const claimToken = randomUUID();
   const jobs = await db.$transaction(async (tx) => tx.$queryRaw<Array<{ id: string; recipient: string; template: string; payload: Record<string, unknown>; attempts: number }>>`

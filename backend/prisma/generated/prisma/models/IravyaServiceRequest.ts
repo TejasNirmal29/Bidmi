@@ -396,6 +396,7 @@ export type IravyaServiceRequestWhereInput = {
   offers?: Prisma.IravyaServiceOfferListRelationFilter
   messages?: Prisma.IravyaServiceMessageListRelationFilter
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentListRelationFilter
+  purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
 }
 
 export type IravyaServiceRequestOrderByWithRelationInput = {
@@ -434,6 +435,7 @@ export type IravyaServiceRequestOrderByWithRelationInput = {
   offers?: Prisma.IravyaServiceOfferOrderByRelationAggregateInput
   messages?: Prisma.IravyaServiceMessageOrderByRelationAggregateInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentOrderByRelationAggregateInput
+  purchaseOrders?: Prisma.PurchaseOrderOrderByRelationAggregateInput
 }
 
 export type IravyaServiceRequestWhereUniqueInput = Prisma.AtLeast<{
@@ -476,6 +478,7 @@ export type IravyaServiceRequestWhereUniqueInput = Prisma.AtLeast<{
   offers?: Prisma.IravyaServiceOfferListRelationFilter
   messages?: Prisma.IravyaServiceMessageListRelationFilter
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentListRelationFilter
+  purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
 }, "id" | "organizationId_requestCode">
 
 export type IravyaServiceRequestOrderByWithAggregationInput = {
@@ -579,6 +582,7 @@ export type IravyaServiceRequestCreateInput = {
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateInput = {
@@ -614,6 +618,7 @@ export type IravyaServiceRequestUncheckedCreateInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUpdateInput = {
@@ -649,6 +654,7 @@ export type IravyaServiceRequestUpdateInput = {
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateInput = {
@@ -684,6 +690,7 @@ export type IravyaServiceRequestUncheckedUpdateInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateManyInput = {
@@ -895,6 +902,11 @@ export type IravyaServiceRequestSumOrderByAggregateInput = {
 export type IravyaServiceRequestScalarRelationFilter = {
   is?: Prisma.IravyaServiceRequestWhereInput
   isNot?: Prisma.IravyaServiceRequestWhereInput
+}
+
+export type IravyaServiceRequestNullableScalarRelationFilter = {
+  is?: Prisma.IravyaServiceRequestWhereInput | null
+  isNot?: Prisma.IravyaServiceRequestWhereInput | null
 }
 
 export type IravyaServiceRequestCreateNestedManyWithoutOrganizationInput = {
@@ -1110,6 +1122,22 @@ export type IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput = 
   deleteMany?: Prisma.IravyaServiceRequestScalarWhereInput | Prisma.IravyaServiceRequestScalarWhereInput[]
 }
 
+export type IravyaServiceRequestCreateNestedOneWithoutPurchaseOrdersInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestCreateWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUncheckedCreateWithoutPurchaseOrdersInput>
+  connectOrCreate?: Prisma.IravyaServiceRequestCreateOrConnectWithoutPurchaseOrdersInput
+  connect?: Prisma.IravyaServiceRequestWhereUniqueInput
+}
+
+export type IravyaServiceRequestUpdateOneWithoutPurchaseOrdersNestedInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestCreateWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUncheckedCreateWithoutPurchaseOrdersInput>
+  connectOrCreate?: Prisma.IravyaServiceRequestCreateOrConnectWithoutPurchaseOrdersInput
+  upsert?: Prisma.IravyaServiceRequestUpsertWithoutPurchaseOrdersInput
+  disconnect?: Prisma.IravyaServiceRequestWhereInput | boolean
+  delete?: Prisma.IravyaServiceRequestWhereInput | boolean
+  connect?: Prisma.IravyaServiceRequestWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.IravyaServiceRequestUpdateToOneWithWhereWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUpdateWithoutPurchaseOrdersInput>, Prisma.IravyaServiceRequestUncheckedUpdateWithoutPurchaseOrdersInput>
+}
+
 export type IravyaServiceRequestCreateWithoutOrganizationInput = {
   id?: string
   requestCode: string
@@ -1142,6 +1170,7 @@ export type IravyaServiceRequestCreateWithoutOrganizationInput = {
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutOrganizationInput = {
@@ -1176,6 +1205,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutOrganizationInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutOrganizationInput = {
@@ -1269,6 +1299,7 @@ export type IravyaServiceRequestCreateWithoutItemsInput = {
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutItemsInput = {
@@ -1303,6 +1334,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutItemsInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutItemsInput = {
@@ -1353,6 +1385,7 @@ export type IravyaServiceRequestUpdateWithoutItemsInput = {
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutItemsInput = {
@@ -1387,6 +1420,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutItemsInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateWithoutAttachmentsInput = {
@@ -1421,6 +1455,7 @@ export type IravyaServiceRequestCreateWithoutAttachmentsInput = {
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutAttachmentsInput = {
@@ -1455,6 +1490,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutAttachmentsInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutAttachmentsInput = {
@@ -1505,6 +1541,7 @@ export type IravyaServiceRequestUpdateWithoutAttachmentsInput = {
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutAttachmentsInput = {
@@ -1539,6 +1576,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutAttachmentsInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateWithoutOffersInput = {
@@ -1573,6 +1611,7 @@ export type IravyaServiceRequestCreateWithoutOffersInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutOffersInput = {
@@ -1607,6 +1646,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutOffersInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutOffersInput = {
@@ -1657,6 +1697,7 @@ export type IravyaServiceRequestUpdateWithoutOffersInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutOffersInput = {
@@ -1691,6 +1732,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutOffersInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateWithoutMessagesInput = {
@@ -1725,6 +1767,7 @@ export type IravyaServiceRequestCreateWithoutMessagesInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentCreateNestedManyWithoutRequestInput
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutMessagesInput = {
@@ -1759,6 +1802,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutMessagesInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedCreateNestedManyWithoutRequestInput
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutMessagesInput = {
@@ -1809,6 +1853,7 @@ export type IravyaServiceRequestUpdateWithoutMessagesInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUpdateManyWithoutRequestNestedInput
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutMessagesInput = {
@@ -1843,6 +1888,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutMessagesInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedUpdateManyWithoutRequestNestedInput
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateWithoutOfferAttachmentsInput = {
@@ -1877,6 +1923,7 @@ export type IravyaServiceRequestCreateWithoutOfferAttachmentsInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentCreateNestedManyWithoutRequestInput
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutOfferAttachmentsInput = {
@@ -1911,6 +1958,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutOfferAttachmentsInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedCreateNestedManyWithoutRequestInput
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutOfferAttachmentsInput = {
@@ -1961,6 +2009,7 @@ export type IravyaServiceRequestUpdateWithoutOfferAttachmentsInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUpdateManyWithoutRequestNestedInput
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutOfferAttachmentsInput = {
@@ -1995,6 +2044,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutOfferAttachmentsInput = {
   attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedUpdateManyWithoutRequestNestedInput
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateWithoutRequesterInput = {
@@ -2029,6 +2079,7 @@ export type IravyaServiceRequestCreateWithoutRequesterInput = {
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutRequesterInput = {
@@ -2063,6 +2114,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutRequesterInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutRequesterInput = {
@@ -2107,6 +2159,7 @@ export type IravyaServiceRequestCreateWithoutApproverInput = {
   offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestUncheckedCreateWithoutApproverInput = {
@@ -2141,6 +2194,7 @@ export type IravyaServiceRequestUncheckedCreateWithoutApproverInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
   messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutIravyaRequestInput
 }
 
 export type IravyaServiceRequestCreateOrConnectWithoutApproverInput = {
@@ -2183,6 +2237,162 @@ export type IravyaServiceRequestUpdateWithWhereUniqueWithoutApproverInput = {
 export type IravyaServiceRequestUpdateManyWithWhereWithoutApproverInput = {
   where: Prisma.IravyaServiceRequestScalarWhereInput
   data: Prisma.XOR<Prisma.IravyaServiceRequestUpdateManyMutationInput, Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverInput>
+}
+
+export type IravyaServiceRequestCreateWithoutPurchaseOrdersInput = {
+  id?: string
+  requestCode: string
+  title: string
+  industry: string
+  department: string
+  projectReference?: string | null
+  description?: string | null
+  deliveryLocation: string
+  requiredBy?: Date | string | null
+  urgency?: string
+  status?: $Enums.IravyaRequestStatus
+  submittedAt?: Date | string | null
+  approvedAt?: Date | string | null
+  reviewNote?: string | null
+  riplRequestId?: string | null
+  deliveryAttempts?: number
+  lastDeliveryError?: string | null
+  sentToRiplAt?: Date | string | null
+  responseReceivedAt?: Date | string | null
+  selectedTier?: $Enums.IravyaOfferTier | null
+  selectedAt?: Date | string | null
+  availableOfferTiers?: Prisma.IravyaServiceRequestCreateavailableOfferTiersInput | $Enums.IravyaOfferTier[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization: Prisma.OrganizationCreateNestedOneWithoutIravyaRequestsInput
+  requester: Prisma.UserCreateNestedOneWithoutIravyaRequestsCreatedInput
+  approver?: Prisma.UserCreateNestedOneWithoutIravyaRequestsApprovedInput
+  items?: Prisma.IravyaServiceRequestItemCreateNestedManyWithoutRequestInput
+  attachments?: Prisma.IravyaServiceRequestAttachmentCreateNestedManyWithoutRequestInput
+  offers?: Prisma.IravyaServiceOfferCreateNestedManyWithoutRequestInput
+  messages?: Prisma.IravyaServiceMessageCreateNestedManyWithoutRequestInput
+  offerAttachments?: Prisma.IravyaServiceOfferAttachmentCreateNestedManyWithoutRequestInput
+}
+
+export type IravyaServiceRequestUncheckedCreateWithoutPurchaseOrdersInput = {
+  id?: string
+  requestCode: string
+  organizationId: string
+  title: string
+  industry: string
+  department: string
+  projectReference?: string | null
+  description?: string | null
+  deliveryLocation: string
+  requiredBy?: Date | string | null
+  urgency?: string
+  status?: $Enums.IravyaRequestStatus
+  requesterId: string
+  submittedAt?: Date | string | null
+  approvedById?: string | null
+  approvedAt?: Date | string | null
+  reviewNote?: string | null
+  riplRequestId?: string | null
+  deliveryAttempts?: number
+  lastDeliveryError?: string | null
+  sentToRiplAt?: Date | string | null
+  responseReceivedAt?: Date | string | null
+  selectedTier?: $Enums.IravyaOfferTier | null
+  selectedAt?: Date | string | null
+  availableOfferTiers?: Prisma.IravyaServiceRequestCreateavailableOfferTiersInput | $Enums.IravyaOfferTier[]
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  items?: Prisma.IravyaServiceRequestItemUncheckedCreateNestedManyWithoutRequestInput
+  attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedCreateNestedManyWithoutRequestInput
+  offers?: Prisma.IravyaServiceOfferUncheckedCreateNestedManyWithoutRequestInput
+  messages?: Prisma.IravyaServiceMessageUncheckedCreateNestedManyWithoutRequestInput
+  offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedCreateNestedManyWithoutRequestInput
+}
+
+export type IravyaServiceRequestCreateOrConnectWithoutPurchaseOrdersInput = {
+  where: Prisma.IravyaServiceRequestWhereUniqueInput
+  create: Prisma.XOR<Prisma.IravyaServiceRequestCreateWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUncheckedCreateWithoutPurchaseOrdersInput>
+}
+
+export type IravyaServiceRequestUpsertWithoutPurchaseOrdersInput = {
+  update: Prisma.XOR<Prisma.IravyaServiceRequestUpdateWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUncheckedUpdateWithoutPurchaseOrdersInput>
+  create: Prisma.XOR<Prisma.IravyaServiceRequestCreateWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUncheckedCreateWithoutPurchaseOrdersInput>
+  where?: Prisma.IravyaServiceRequestWhereInput
+}
+
+export type IravyaServiceRequestUpdateToOneWithWhereWithoutPurchaseOrdersInput = {
+  where?: Prisma.IravyaServiceRequestWhereInput
+  data: Prisma.XOR<Prisma.IravyaServiceRequestUpdateWithoutPurchaseOrdersInput, Prisma.IravyaServiceRequestUncheckedUpdateWithoutPurchaseOrdersInput>
+}
+
+export type IravyaServiceRequestUpdateWithoutPurchaseOrdersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  requestCode?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  industry?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  requiredBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urgency?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumIravyaRequestStatusFieldUpdateOperationsInput | $Enums.IravyaRequestStatus
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  riplRequestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sentToRiplAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  responseReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  selectedTier?: Prisma.NullableEnumIravyaOfferTierFieldUpdateOperationsInput | $Enums.IravyaOfferTier | null
+  selectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableOfferTiers?: Prisma.IravyaServiceRequestUpdateavailableOfferTiersInput | $Enums.IravyaOfferTier[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneRequiredWithoutIravyaRequestsNestedInput
+  requester?: Prisma.UserUpdateOneRequiredWithoutIravyaRequestsCreatedNestedInput
+  approver?: Prisma.UserUpdateOneWithoutIravyaRequestsApprovedNestedInput
+  items?: Prisma.IravyaServiceRequestItemUpdateManyWithoutRequestNestedInput
+  attachments?: Prisma.IravyaServiceRequestAttachmentUpdateManyWithoutRequestNestedInput
+  offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
+  messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
+  offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+}
+
+export type IravyaServiceRequestUncheckedUpdateWithoutPurchaseOrdersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  requestCode?: Prisma.StringFieldUpdateOperationsInput | string
+  organizationId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  industry?: Prisma.StringFieldUpdateOperationsInput | string
+  department?: Prisma.StringFieldUpdateOperationsInput | string
+  projectReference?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryLocation?: Prisma.StringFieldUpdateOperationsInput | string
+  requiredBy?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  urgency?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumIravyaRequestStatusFieldUpdateOperationsInput | $Enums.IravyaRequestStatus
+  requesterId?: Prisma.StringFieldUpdateOperationsInput | string
+  submittedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  approvedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  approvedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reviewNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  riplRequestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  deliveryAttempts?: Prisma.IntFieldUpdateOperationsInput | number
+  lastDeliveryError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sentToRiplAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  responseReceivedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  selectedTier?: Prisma.NullableEnumIravyaOfferTierFieldUpdateOperationsInput | $Enums.IravyaOfferTier | null
+  selectedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  availableOfferTiers?: Prisma.IravyaServiceRequestUpdateavailableOfferTiersInput | $Enums.IravyaOfferTier[]
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  items?: Prisma.IravyaServiceRequestItemUncheckedUpdateManyWithoutRequestNestedInput
+  attachments?: Prisma.IravyaServiceRequestAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
+  messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
+  offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
 }
 
 export type IravyaServiceRequestCreateManyOrganizationInput = {
@@ -2246,6 +2456,7 @@ export type IravyaServiceRequestUpdateWithoutOrganizationInput = {
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutOrganizationInput = {
@@ -2280,6 +2491,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutOrganizationInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationInput = {
@@ -2401,6 +2613,7 @@ export type IravyaServiceRequestUpdateWithoutRequesterInput = {
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutRequesterInput = {
@@ -2435,6 +2648,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutRequesterInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateManyWithoutRequesterInput = {
@@ -2498,6 +2712,7 @@ export type IravyaServiceRequestUpdateWithoutApproverInput = {
   offers?: Prisma.IravyaServiceOfferUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateWithoutApproverInput = {
@@ -2532,6 +2747,7 @@ export type IravyaServiceRequestUncheckedUpdateWithoutApproverInput = {
   offers?: Prisma.IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput
   messages?: Prisma.IravyaServiceMessageUncheckedUpdateManyWithoutRequestNestedInput
   offerAttachments?: Prisma.IravyaServiceOfferAttachmentUncheckedUpdateManyWithoutRequestNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutIravyaRequestNestedInput
 }
 
 export type IravyaServiceRequestUncheckedUpdateManyWithoutApproverInput = {
@@ -2574,6 +2790,7 @@ export type IravyaServiceRequestCountOutputType = {
   offers: number
   messages: number
   offerAttachments: number
+  purchaseOrders: number
 }
 
 export type IravyaServiceRequestCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2582,6 +2799,7 @@ export type IravyaServiceRequestCountOutputTypeSelect<ExtArgs extends runtime.Ty
   offers?: boolean | IravyaServiceRequestCountOutputTypeCountOffersArgs
   messages?: boolean | IravyaServiceRequestCountOutputTypeCountMessagesArgs
   offerAttachments?: boolean | IravyaServiceRequestCountOutputTypeCountOfferAttachmentsArgs
+  purchaseOrders?: boolean | IravyaServiceRequestCountOutputTypeCountPurchaseOrdersArgs
 }
 
 /**
@@ -2629,6 +2847,13 @@ export type IravyaServiceRequestCountOutputTypeCountOfferAttachmentsArgs<ExtArgs
   where?: Prisma.IravyaServiceOfferAttachmentWhereInput
 }
 
+/**
+ * IravyaServiceRequestCountOutputType without action
+ */
+export type IravyaServiceRequestCountOutputTypeCountPurchaseOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PurchaseOrderWhereInput
+}
+
 
 export type IravyaServiceRequestSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2666,6 +2891,7 @@ export type IravyaServiceRequestSelect<ExtArgs extends runtime.Types.Extensions.
   offers?: boolean | Prisma.IravyaServiceRequest$offersArgs<ExtArgs>
   messages?: boolean | Prisma.IravyaServiceRequest$messagesArgs<ExtArgs>
   offerAttachments?: boolean | Prisma.IravyaServiceRequest$offerAttachmentsArgs<ExtArgs>
+  purchaseOrders?: boolean | Prisma.IravyaServiceRequest$purchaseOrdersArgs<ExtArgs>
   _count?: boolean | Prisma.IravyaServiceRequestCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceRequest"]>
 
@@ -2775,6 +3001,7 @@ export type IravyaServiceRequestInclude<ExtArgs extends runtime.Types.Extensions
   offers?: boolean | Prisma.IravyaServiceRequest$offersArgs<ExtArgs>
   messages?: boolean | Prisma.IravyaServiceRequest$messagesArgs<ExtArgs>
   offerAttachments?: boolean | Prisma.IravyaServiceRequest$offerAttachmentsArgs<ExtArgs>
+  purchaseOrders?: boolean | Prisma.IravyaServiceRequest$purchaseOrdersArgs<ExtArgs>
   _count?: boolean | Prisma.IravyaServiceRequestCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type IravyaServiceRequestIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2799,6 +3026,7 @@ export type $IravyaServiceRequestPayload<ExtArgs extends runtime.Types.Extension
     offers: Prisma.$IravyaServiceOfferPayload<ExtArgs>[]
     messages: Prisma.$IravyaServiceMessagePayload<ExtArgs>[]
     offerAttachments: Prisma.$IravyaServiceOfferAttachmentPayload<ExtArgs>[]
+    purchaseOrders: Prisma.$PurchaseOrderPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3230,6 +3458,7 @@ export interface Prisma__IravyaServiceRequestClient<T, Null = never, ExtArgs ext
   offers<T extends Prisma.IravyaServiceRequest$offersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequest$offersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceOfferPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   messages<T extends Prisma.IravyaServiceRequest$messagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequest$messagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   offerAttachments<T extends Prisma.IravyaServiceRequest$offerAttachmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequest$offerAttachmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceOfferAttachmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  purchaseOrders<T extends Prisma.IravyaServiceRequest$purchaseOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequest$purchaseOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3823,6 +4052,30 @@ export type IravyaServiceRequest$offerAttachmentsArgs<ExtArgs extends runtime.Ty
   take?: number
   skip?: number
   distinct?: Prisma.IravyaServiceOfferAttachmentScalarFieldEnum | Prisma.IravyaServiceOfferAttachmentScalarFieldEnum[]
+}
+
+/**
+ * IravyaServiceRequest.purchaseOrders
+ */
+export type IravyaServiceRequest$purchaseOrdersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PurchaseOrder
+   */
+  select?: Prisma.PurchaseOrderSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PurchaseOrder
+   */
+  omit?: Prisma.PurchaseOrderOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PurchaseOrderInclude<ExtArgs> | null
+  where?: Prisma.PurchaseOrderWhereInput
+  orderBy?: Prisma.PurchaseOrderOrderByWithRelationInput | Prisma.PurchaseOrderOrderByWithRelationInput[]
+  cursor?: Prisma.PurchaseOrderWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PurchaseOrderScalarFieldEnum | Prisma.PurchaseOrderScalarFieldEnum[]
 }
 
 /**

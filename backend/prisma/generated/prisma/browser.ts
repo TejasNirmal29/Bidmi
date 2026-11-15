@@ -23,6 +23,13 @@ export * from './enums.ts';
  */
 export type Plan = Prisma.PlanModel
 /**
+ * Model PlanProcurementEntitlement
+ * Procurement features bundled with one of the fixed BID MI plans.
+ * Existing organization-specific legacy settings remain separate until an
+ * explicitly approved Razorpay entitlement activation applies this mapping.
+ */
+export type PlanProcurementEntitlement = Prisma.PlanProcurementEntitlementModel
+/**
  * Model Organization
  * 
  */
@@ -38,6 +45,11 @@ export type IravyaProcurementSubscription = Prisma.IravyaProcurementSubscription
  */
 export type IravyaProcurementSyncOutbox = Prisma.IravyaProcurementSyncOutboxModel
 /**
+ * Model IravyaProcurementWebhookEvent
+ * 
+ */
+export type IravyaProcurementWebhookEvent = Prisma.IravyaProcurementWebhookEventModel
+/**
  * Model IravyaServiceRequest
  * 
  */
@@ -47,6 +59,27 @@ export type IravyaServiceRequest = Prisma.IravyaServiceRequestModel
  * 
  */
 export type IravyaServiceRequestItem = Prisma.IravyaServiceRequestItemModel
+/**
+ * Model IravyaServiceItemOffer
+ * 
+ */
+export type IravyaServiceItemOffer = Prisma.IravyaServiceItemOfferModel
+/**
+ * Model IravyaProcurementTaxRule
+ * Archived Procurement tax-rule records retained for historical references.
+ * No current API or offer workflow creates or approves these records.
+ */
+export type IravyaProcurementTaxRule = Prisma.IravyaProcurementTaxRuleModel
+/**
+ * Model IravyaVendorSourcing
+ * 
+ */
+export type IravyaVendorSourcing = Prisma.IravyaVendorSourcingModel
+/**
+ * Model IravyaVendorQuoteRevision
+ * 
+ */
+export type IravyaVendorQuoteRevision = Prisma.IravyaVendorQuoteRevisionModel
 /**
  * Model IravyaServiceRequestAttachment
  * 
@@ -73,6 +106,12 @@ export type IravyaServiceOfferAttachment = Prisma.IravyaServiceOfferAttachmentMo
  */
 export type User = Prisma.UserModel
 /**
+ * Model CustomerRegistration
+ * Short-lived, email-verified customer signup. Passwords and verification
+ * tokens are stored only as hashes; organization creation consumes it once.
+ */
+export type CustomerRegistration = Prisma.CustomerRegistrationModel
+/**
  * Model UserSession
  * 
  */
@@ -82,6 +121,26 @@ export type UserSession = Prisma.UserSessionModel
  * 
  */
 export type Vendor = Prisma.VendorModel
+/**
+ * Model IravyaIndustryCatalog
+ * Platform-owned industry-specific catalog for Iravya Procurement.
+ */
+export type IravyaIndustryCatalog = Prisma.IravyaIndustryCatalogModel
+/**
+ * Model IravyaProcurementCategory
+ * 
+ */
+export type IravyaProcurementCategory = Prisma.IravyaProcurementCategoryModel
+/**
+ * Model IravyaProcurementItem
+ * 
+ */
+export type IravyaProcurementItem = Prisma.IravyaProcurementItemModel
+/**
+ * Model IravyaVendorCategory
+ * A vendor's eligible supply category is always tied to its industry catalog.
+ */
+export type IravyaVendorCategory = Prisma.IravyaVendorCategoryModel
 /**
  * Model VendorMember
  * 
@@ -203,6 +262,16 @@ export type RfqActivityEvent = Prisma.RfqActivityEventModel
  */
 export type Notification = Prisma.NotificationModel
 /**
+ * Model EmailOutbox
+ * 
+ */
+export type EmailOutbox = Prisma.EmailOutboxModel
+/**
+ * Model EnterpriseInquiry
+ * Pre-contract Enterprise sales inquiry. This record never grants tenant access.
+ */
+export type EnterpriseInquiry = Prisma.EnterpriseInquiryModel
+/**
  * Model EntityCounter
  * Atomic per-org, per-entity-type, per-year counters for concurrency-safe code generation.
  */
@@ -223,7 +292,81 @@ export type DepartmentBudgetLine = Prisma.DepartmentBudgetLineModel
  */
 export type BudgetTransaction = Prisma.BudgetTransactionModel
 /**
- * Model IravyaProcurementWebhookEvent
+ * Model BillingCustomer
  * 
  */
-export type IravyaProcurementWebhookEvent = Prisma.IravyaProcurementWebhookEventModel
+export type BillingCustomer = Prisma.BillingCustomerModel
+/**
+ * Model PlanPrice
+ * Immutable price versions. A price is non-chargeable until amountMinor is
+ * populated and isApproved is explicitly approved by the commercial owner.
+ */
+export type PlanPrice = Prisma.PlanPriceModel
+/**
+ * Model OrganizationSubscription
+ * 
+ */
+export type OrganizationSubscription = Prisma.OrganizationSubscriptionModel
+/**
+ * Model TrialCatalogEntry
+ * Versioned, non-chargeable trial policy catalog. Deliberately has no price,
+ * currency, provider plan, or payment fields.
+ */
+export type TrialCatalogEntry = Prisma.TrialCatalogEntryModel
+/**
+ * Model SubscriptionPlanChangeRequest
+ * Customer requests remain non-chargeable until an approved provider-update workflow is available.
+ */
+export type SubscriptionPlanChangeRequest = Prisma.SubscriptionPlanChangeRequestModel
+/**
+ * Model SubscriptionHistory
+ * 
+ */
+export type SubscriptionHistory = Prisma.SubscriptionHistoryModel
+/**
+ * Model PaymentTransaction
+ * 
+ */
+export type PaymentTransaction = Prisma.PaymentTransactionModel
+/**
+ * Model BillingInvoice
+ * 
+ */
+export type BillingInvoice = Prisma.BillingInvoiceModel
+/**
+ * Model BillingInvoiceReconciliationJob
+ * 
+ */
+export type BillingInvoiceReconciliationJob = Prisma.BillingInvoiceReconciliationJobModel
+/**
+ * Model BillingInvoiceNumberSeries
+ * 
+ */
+export type BillingInvoiceNumberSeries = Prisma.BillingInvoiceNumberSeriesModel
+/**
+ * Model BillingTaxJurisdictionPolicy
+ * 
+ */
+export type BillingTaxJurisdictionPolicy = Prisma.BillingTaxJurisdictionPolicyModel
+/**
+ * Model WebhookEvent
+ * Persist only signature-verified provider payloads needed for processing.
+ * Apply a documented retention policy before production webhook activation.
+ */
+export type WebhookEvent = Prisma.WebhookEventModel
+/**
+ * Model BillingProviderOperation
+ * Durable ledger for provider writes. Ambiguous writes are reconciled before
+ * any further attempt; operation rows are never automatically reissued.
+ */
+export type BillingProviderOperation = Prisma.BillingProviderOperationModel
+/**
+ * Model BillingAuditLog
+ * 
+ */
+export type BillingAuditLog = Prisma.BillingAuditLogModel
+/**
+ * Model ReconciliationRun
+ * 
+ */
+export type ReconciliationRun = Prisma.ReconciliationRunModel

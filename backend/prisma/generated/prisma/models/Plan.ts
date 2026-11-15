@@ -32,6 +32,7 @@ export type PlanAvgAggregateOutputType = {
   maxSuperAdmins: number | null
   maxEmployees: number | null
   storageMb: number | null
+  trialDurationDays: number | null
 }
 
 export type PlanSumAggregateOutputType = {
@@ -40,6 +41,7 @@ export type PlanSumAggregateOutputType = {
   maxSuperAdmins: number | null
   maxEmployees: number | null
   storageMb: number | null
+  trialDurationDays: number | null
 }
 
 export type PlanMinAggregateOutputType = {
@@ -68,6 +70,11 @@ export type PlanMinAggregateOutputType = {
   featureMfa: boolean | null
   featureWhiteLabel: boolean | null
   isActive: boolean | null
+  isInternal: boolean | null
+  publicationStatus: $Enums.PlanPublicationStatus | null
+  isDefault: boolean | null
+  trialDurationDays: number | null
+  salesAssisted: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -98,6 +105,11 @@ export type PlanMaxAggregateOutputType = {
   featureMfa: boolean | null
   featureWhiteLabel: boolean | null
   isActive: boolean | null
+  isInternal: boolean | null
+  publicationStatus: $Enums.PlanPublicationStatus | null
+  isDefault: boolean | null
+  trialDurationDays: number | null
+  salesAssisted: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -128,6 +140,11 @@ export type PlanCountAggregateOutputType = {
   featureMfa: number
   featureWhiteLabel: number
   isActive: number
+  isInternal: number
+  publicationStatus: number
+  isDefault: number
+  trialDurationDays: number
+  salesAssisted: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -140,6 +157,7 @@ export type PlanAvgAggregateInputType = {
   maxSuperAdmins?: true
   maxEmployees?: true
   storageMb?: true
+  trialDurationDays?: true
 }
 
 export type PlanSumAggregateInputType = {
@@ -148,6 +166,7 @@ export type PlanSumAggregateInputType = {
   maxSuperAdmins?: true
   maxEmployees?: true
   storageMb?: true
+  trialDurationDays?: true
 }
 
 export type PlanMinAggregateInputType = {
@@ -176,6 +195,11 @@ export type PlanMinAggregateInputType = {
   featureMfa?: true
   featureWhiteLabel?: true
   isActive?: true
+  isInternal?: true
+  publicationStatus?: true
+  isDefault?: true
+  trialDurationDays?: true
+  salesAssisted?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -206,6 +230,11 @@ export type PlanMaxAggregateInputType = {
   featureMfa?: true
   featureWhiteLabel?: true
   isActive?: true
+  isInternal?: true
+  publicationStatus?: true
+  isDefault?: true
+  trialDurationDays?: true
+  salesAssisted?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -236,6 +265,11 @@ export type PlanCountAggregateInputType = {
   featureMfa?: true
   featureWhiteLabel?: true
   isActive?: true
+  isInternal?: true
+  publicationStatus?: true
+  isDefault?: true
+  trialDurationDays?: true
+  salesAssisted?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -353,6 +387,11 @@ export type PlanGroupByOutputType = {
   featureMfa: boolean
   featureWhiteLabel: boolean
   isActive: boolean
+  isInternal: boolean
+  publicationStatus: $Enums.PlanPublicationStatus
+  isDefault: boolean
+  trialDurationDays: number | null
+  salesAssisted: boolean
   createdAt: Date
   updatedAt: Date
   _count: PlanCountAggregateOutputType | null
@@ -406,9 +445,17 @@ export type PlanWhereInput = {
   featureMfa?: Prisma.BoolFilter<"Plan"> | boolean
   featureWhiteLabel?: Prisma.BoolFilter<"Plan"> | boolean
   isActive?: Prisma.BoolFilter<"Plan"> | boolean
+  isInternal?: Prisma.BoolFilter<"Plan"> | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFilter<"Plan"> | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFilter<"Plan"> | boolean
+  trialDurationDays?: Prisma.IntNullableFilter<"Plan"> | number | null
+  salesAssisted?: Prisma.BoolFilter<"Plan"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Plan"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Plan"> | Date | string
   organizations?: Prisma.OrganizationListRelationFilter
+  prices?: Prisma.PlanPriceListRelationFilter
+  procurementEntitlement?: Prisma.XOR<Prisma.PlanProcurementEntitlementNullableScalarRelationFilter, Prisma.PlanProcurementEntitlementWhereInput> | null
+  trialCatalogEntries?: Prisma.TrialCatalogEntryListRelationFilter
 }
 
 export type PlanOrderByWithRelationInput = {
@@ -437,9 +484,17 @@ export type PlanOrderByWithRelationInput = {
   featureMfa?: Prisma.SortOrder
   featureWhiteLabel?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  isInternal?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  isDefault?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  salesAssisted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   organizations?: Prisma.OrganizationOrderByRelationAggregateInput
+  prices?: Prisma.PlanPriceOrderByRelationAggregateInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementOrderByWithRelationInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryOrderByRelationAggregateInput
 }
 
 export type PlanWhereUniqueInput = Prisma.AtLeast<{
@@ -471,9 +526,17 @@ export type PlanWhereUniqueInput = Prisma.AtLeast<{
   featureMfa?: Prisma.BoolFilter<"Plan"> | boolean
   featureWhiteLabel?: Prisma.BoolFilter<"Plan"> | boolean
   isActive?: Prisma.BoolFilter<"Plan"> | boolean
+  isInternal?: Prisma.BoolFilter<"Plan"> | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFilter<"Plan"> | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFilter<"Plan"> | boolean
+  trialDurationDays?: Prisma.IntNullableFilter<"Plan"> | number | null
+  salesAssisted?: Prisma.BoolFilter<"Plan"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Plan"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Plan"> | Date | string
   organizations?: Prisma.OrganizationListRelationFilter
+  prices?: Prisma.PlanPriceListRelationFilter
+  procurementEntitlement?: Prisma.XOR<Prisma.PlanProcurementEntitlementNullableScalarRelationFilter, Prisma.PlanProcurementEntitlementWhereInput> | null
+  trialCatalogEntries?: Prisma.TrialCatalogEntryListRelationFilter
 }, "id" | "code">
 
 export type PlanOrderByWithAggregationInput = {
@@ -502,6 +565,11 @@ export type PlanOrderByWithAggregationInput = {
   featureMfa?: Prisma.SortOrder
   featureWhiteLabel?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  isInternal?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  isDefault?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrderInput | Prisma.SortOrder
+  salesAssisted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PlanCountOrderByAggregateInput
@@ -540,6 +608,11 @@ export type PlanScalarWhereWithAggregatesInput = {
   featureMfa?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
   featureWhiteLabel?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
   isActive?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
+  isInternal?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusWithAggregatesFilter<"Plan"> | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
+  trialDurationDays?: Prisma.IntNullableWithAggregatesFilter<"Plan"> | number | null
+  salesAssisted?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Plan"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Plan"> | Date | string
 }
@@ -570,9 +643,17 @@ export type PlanCreateInput = {
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   organizations?: Prisma.OrganizationCreateNestedManyWithoutPlanInput
+  prices?: Prisma.PlanPriceCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementCreateNestedOneWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateInput = {
@@ -601,9 +682,17 @@ export type PlanUncheckedCreateInput = {
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutPlanInput
+  prices?: Prisma.PlanPriceUncheckedCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedCreateNestedOneWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUpdateInput = {
@@ -632,9 +721,17 @@ export type PlanUpdateInput = {
   featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organizations?: Prisma.OrganizationUpdateManyWithoutPlanNestedInput
+  prices?: Prisma.PlanPriceUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUpdateOneWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateInput = {
@@ -663,9 +760,17 @@ export type PlanUncheckedUpdateInput = {
   featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutPlanNestedInput
+  prices?: Prisma.PlanPriceUncheckedUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedUpdateOneWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanCreateManyInput = {
@@ -694,6 +799,11 @@ export type PlanCreateManyInput = {
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -724,6 +834,11 @@ export type PlanUpdateManyMutationInput = {
   featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -754,6 +869,11 @@ export type PlanUncheckedUpdateManyInput = {
   featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -784,6 +904,11 @@ export type PlanCountOrderByAggregateInput = {
   featureMfa?: Prisma.SortOrder
   featureWhiteLabel?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  isInternal?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  isDefault?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrder
+  salesAssisted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -794,6 +919,7 @@ export type PlanAvgOrderByAggregateInput = {
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrder
 }
 
 export type PlanMaxOrderByAggregateInput = {
@@ -822,6 +948,11 @@ export type PlanMaxOrderByAggregateInput = {
   featureMfa?: Prisma.SortOrder
   featureWhiteLabel?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  isInternal?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  isDefault?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrder
+  salesAssisted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -852,6 +983,11 @@ export type PlanMinOrderByAggregateInput = {
   featureMfa?: Prisma.SortOrder
   featureWhiteLabel?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
+  isInternal?: Prisma.SortOrder
+  publicationStatus?: Prisma.SortOrder
+  isDefault?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrder
+  salesAssisted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -862,6 +998,7 @@ export type PlanSumOrderByAggregateInput = {
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
+  trialDurationDays?: Prisma.SortOrder
 }
 
 export type PlanScalarRelationFilter = {
@@ -897,8 +1034,26 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type EnumPlanPublicationStatusFieldUpdateOperationsInput = {
+  set?: $Enums.PlanPublicationStatus
+}
+
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type PlanCreateNestedOneWithoutProcurementEntitlementInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutProcurementEntitlementInput, Prisma.PlanUncheckedCreateWithoutProcurementEntitlementInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutProcurementEntitlementInput
+  connect?: Prisma.PlanWhereUniqueInput
+}
+
+export type PlanUpdateOneRequiredWithoutProcurementEntitlementNestedInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutProcurementEntitlementInput, Prisma.PlanUncheckedCreateWithoutProcurementEntitlementInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutProcurementEntitlementInput
+  upsert?: Prisma.PlanUpsertWithoutProcurementEntitlementInput
+  connect?: Prisma.PlanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutProcurementEntitlementInput, Prisma.PlanUpdateWithoutProcurementEntitlementInput>, Prisma.PlanUncheckedUpdateWithoutProcurementEntitlementInput>
 }
 
 export type PlanCreateNestedOneWithoutOrganizationsInput = {
@@ -913,6 +1068,202 @@ export type PlanUpdateOneRequiredWithoutOrganizationsNestedInput = {
   upsert?: Prisma.PlanUpsertWithoutOrganizationsInput
   connect?: Prisma.PlanWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutOrganizationsInput, Prisma.PlanUpdateWithoutOrganizationsInput>, Prisma.PlanUncheckedUpdateWithoutOrganizationsInput>
+}
+
+export type PlanCreateNestedOneWithoutPricesInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutPricesInput, Prisma.PlanUncheckedCreateWithoutPricesInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutPricesInput
+  connect?: Prisma.PlanWhereUniqueInput
+}
+
+export type PlanUpdateOneRequiredWithoutPricesNestedInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutPricesInput, Prisma.PlanUncheckedCreateWithoutPricesInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutPricesInput
+  upsert?: Prisma.PlanUpsertWithoutPricesInput
+  connect?: Prisma.PlanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutPricesInput, Prisma.PlanUpdateWithoutPricesInput>, Prisma.PlanUncheckedUpdateWithoutPricesInput>
+}
+
+export type PlanCreateNestedOneWithoutTrialCatalogEntriesInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutTrialCatalogEntriesInput, Prisma.PlanUncheckedCreateWithoutTrialCatalogEntriesInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutTrialCatalogEntriesInput
+  connect?: Prisma.PlanWhereUniqueInput
+}
+
+export type PlanUpdateOneRequiredWithoutTrialCatalogEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.PlanCreateWithoutTrialCatalogEntriesInput, Prisma.PlanUncheckedCreateWithoutTrialCatalogEntriesInput>
+  connectOrCreate?: Prisma.PlanCreateOrConnectWithoutTrialCatalogEntriesInput
+  upsert?: Prisma.PlanUpsertWithoutTrialCatalogEntriesInput
+  connect?: Prisma.PlanWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlanUpdateToOneWithWhereWithoutTrialCatalogEntriesInput, Prisma.PlanUpdateWithoutTrialCatalogEntriesInput>, Prisma.PlanUncheckedUpdateWithoutTrialCatalogEntriesInput>
+}
+
+export type PlanCreateWithoutProcurementEntitlementInput = {
+  id?: string
+  code: string
+  name: string
+  description?: string | null
+  supportTier?: string | null
+  sortOrder?: number
+  maxVendors?: number | null
+  maxSuperAdmins?: number | null
+  maxEmployees?: number | null
+  storageMb?: number | null
+  featureVendorPortal?: boolean
+  featureRfq?: boolean
+  featureBidSubmission?: boolean
+  featureNegotiations?: boolean
+  featureBudget?: boolean
+  featurePurchaseOrders?: boolean
+  featureApprovalWorkflow?: boolean
+  featureAdvancedAnalytics?: boolean
+  featureEmailNotifications?: boolean
+  featureReminders?: boolean
+  featureAuditLogs?: boolean
+  featureRbac?: boolean
+  featureMfa?: boolean
+  featureWhiteLabel?: boolean
+  isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizations?: Prisma.OrganizationCreateNestedManyWithoutPlanInput
+  prices?: Prisma.PlanPriceCreateNestedManyWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryCreateNestedManyWithoutPlanInput
+}
+
+export type PlanUncheckedCreateWithoutProcurementEntitlementInput = {
+  id?: string
+  code: string
+  name: string
+  description?: string | null
+  supportTier?: string | null
+  sortOrder?: number
+  maxVendors?: number | null
+  maxSuperAdmins?: number | null
+  maxEmployees?: number | null
+  storageMb?: number | null
+  featureVendorPortal?: boolean
+  featureRfq?: boolean
+  featureBidSubmission?: boolean
+  featureNegotiations?: boolean
+  featureBudget?: boolean
+  featurePurchaseOrders?: boolean
+  featureApprovalWorkflow?: boolean
+  featureAdvancedAnalytics?: boolean
+  featureEmailNotifications?: boolean
+  featureReminders?: boolean
+  featureAuditLogs?: boolean
+  featureRbac?: boolean
+  featureMfa?: boolean
+  featureWhiteLabel?: boolean
+  isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutPlanInput
+  prices?: Prisma.PlanPriceUncheckedCreateNestedManyWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedCreateNestedManyWithoutPlanInput
+}
+
+export type PlanCreateOrConnectWithoutProcurementEntitlementInput = {
+  where: Prisma.PlanWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlanCreateWithoutProcurementEntitlementInput, Prisma.PlanUncheckedCreateWithoutProcurementEntitlementInput>
+}
+
+export type PlanUpsertWithoutProcurementEntitlementInput = {
+  update: Prisma.XOR<Prisma.PlanUpdateWithoutProcurementEntitlementInput, Prisma.PlanUncheckedUpdateWithoutProcurementEntitlementInput>
+  create: Prisma.XOR<Prisma.PlanCreateWithoutProcurementEntitlementInput, Prisma.PlanUncheckedCreateWithoutProcurementEntitlementInput>
+  where?: Prisma.PlanWhereInput
+}
+
+export type PlanUpdateToOneWithWhereWithoutProcurementEntitlementInput = {
+  where?: Prisma.PlanWhereInput
+  data: Prisma.XOR<Prisma.PlanUpdateWithoutProcurementEntitlementInput, Prisma.PlanUncheckedUpdateWithoutProcurementEntitlementInput>
+}
+
+export type PlanUpdateWithoutProcurementEntitlementInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBudget?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featurePurchaseOrders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureApprovalWorkflow?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAdvancedAnalytics?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureEmailNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureReminders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAuditLogs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRbac?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizations?: Prisma.OrganizationUpdateManyWithoutPlanNestedInput
+  prices?: Prisma.PlanPriceUpdateManyWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanUncheckedUpdateWithoutProcurementEntitlementInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBudget?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featurePurchaseOrders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureApprovalWorkflow?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAdvancedAnalytics?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureEmailNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureReminders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAuditLogs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRbac?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutPlanNestedInput
+  prices?: Prisma.PlanPriceUncheckedUpdateManyWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanCreateWithoutOrganizationsInput = {
@@ -941,8 +1292,16 @@ export type PlanCreateWithoutOrganizationsInput = {
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  prices?: Prisma.PlanPriceCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementCreateNestedOneWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryCreateNestedManyWithoutPlanInput
 }
 
 export type PlanUncheckedCreateWithoutOrganizationsInput = {
@@ -971,8 +1330,16 @@ export type PlanUncheckedCreateWithoutOrganizationsInput = {
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  prices?: Prisma.PlanPriceUncheckedCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedCreateNestedOneWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedCreateNestedManyWithoutPlanInput
 }
 
 export type PlanCreateOrConnectWithoutOrganizationsInput = {
@@ -1017,8 +1384,16 @@ export type PlanUpdateWithoutOrganizationsInput = {
   featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  prices?: Prisma.PlanPriceUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUpdateOneWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUpdateManyWithoutPlanNestedInput
 }
 
 export type PlanUncheckedUpdateWithoutOrganizationsInput = {
@@ -1047,8 +1422,352 @@ export type PlanUncheckedUpdateWithoutOrganizationsInput = {
   featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  prices?: Prisma.PlanPriceUncheckedUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedUpdateOneWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanCreateWithoutPricesInput = {
+  id?: string
+  code: string
+  name: string
+  description?: string | null
+  supportTier?: string | null
+  sortOrder?: number
+  maxVendors?: number | null
+  maxSuperAdmins?: number | null
+  maxEmployees?: number | null
+  storageMb?: number | null
+  featureVendorPortal?: boolean
+  featureRfq?: boolean
+  featureBidSubmission?: boolean
+  featureNegotiations?: boolean
+  featureBudget?: boolean
+  featurePurchaseOrders?: boolean
+  featureApprovalWorkflow?: boolean
+  featureAdvancedAnalytics?: boolean
+  featureEmailNotifications?: boolean
+  featureReminders?: boolean
+  featureAuditLogs?: boolean
+  featureRbac?: boolean
+  featureMfa?: boolean
+  featureWhiteLabel?: boolean
+  isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizations?: Prisma.OrganizationCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementCreateNestedOneWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryCreateNestedManyWithoutPlanInput
+}
+
+export type PlanUncheckedCreateWithoutPricesInput = {
+  id?: string
+  code: string
+  name: string
+  description?: string | null
+  supportTier?: string | null
+  sortOrder?: number
+  maxVendors?: number | null
+  maxSuperAdmins?: number | null
+  maxEmployees?: number | null
+  storageMb?: number | null
+  featureVendorPortal?: boolean
+  featureRfq?: boolean
+  featureBidSubmission?: boolean
+  featureNegotiations?: boolean
+  featureBudget?: boolean
+  featurePurchaseOrders?: boolean
+  featureApprovalWorkflow?: boolean
+  featureAdvancedAnalytics?: boolean
+  featureEmailNotifications?: boolean
+  featureReminders?: boolean
+  featureAuditLogs?: boolean
+  featureRbac?: boolean
+  featureMfa?: boolean
+  featureWhiteLabel?: boolean
+  isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedCreateNestedOneWithoutPlanInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedCreateNestedManyWithoutPlanInput
+}
+
+export type PlanCreateOrConnectWithoutPricesInput = {
+  where: Prisma.PlanWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlanCreateWithoutPricesInput, Prisma.PlanUncheckedCreateWithoutPricesInput>
+}
+
+export type PlanUpsertWithoutPricesInput = {
+  update: Prisma.XOR<Prisma.PlanUpdateWithoutPricesInput, Prisma.PlanUncheckedUpdateWithoutPricesInput>
+  create: Prisma.XOR<Prisma.PlanCreateWithoutPricesInput, Prisma.PlanUncheckedCreateWithoutPricesInput>
+  where?: Prisma.PlanWhereInput
+}
+
+export type PlanUpdateToOneWithWhereWithoutPricesInput = {
+  where?: Prisma.PlanWhereInput
+  data: Prisma.XOR<Prisma.PlanUpdateWithoutPricesInput, Prisma.PlanUncheckedUpdateWithoutPricesInput>
+}
+
+export type PlanUpdateWithoutPricesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBudget?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featurePurchaseOrders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureApprovalWorkflow?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAdvancedAnalytics?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureEmailNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureReminders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAuditLogs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRbac?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizations?: Prisma.OrganizationUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUpdateOneWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanUncheckedUpdateWithoutPricesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBudget?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featurePurchaseOrders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureApprovalWorkflow?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAdvancedAnalytics?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureEmailNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureReminders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAuditLogs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRbac?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedUpdateOneWithoutPlanNestedInput
+  trialCatalogEntries?: Prisma.TrialCatalogEntryUncheckedUpdateManyWithoutPlanNestedInput
+}
+
+export type PlanCreateWithoutTrialCatalogEntriesInput = {
+  id?: string
+  code: string
+  name: string
+  description?: string | null
+  supportTier?: string | null
+  sortOrder?: number
+  maxVendors?: number | null
+  maxSuperAdmins?: number | null
+  maxEmployees?: number | null
+  storageMb?: number | null
+  featureVendorPortal?: boolean
+  featureRfq?: boolean
+  featureBidSubmission?: boolean
+  featureNegotiations?: boolean
+  featureBudget?: boolean
+  featurePurchaseOrders?: boolean
+  featureApprovalWorkflow?: boolean
+  featureAdvancedAnalytics?: boolean
+  featureEmailNotifications?: boolean
+  featureReminders?: boolean
+  featureAuditLogs?: boolean
+  featureRbac?: boolean
+  featureMfa?: boolean
+  featureWhiteLabel?: boolean
+  isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizations?: Prisma.OrganizationCreateNestedManyWithoutPlanInput
+  prices?: Prisma.PlanPriceCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementCreateNestedOneWithoutPlanInput
+}
+
+export type PlanUncheckedCreateWithoutTrialCatalogEntriesInput = {
+  id?: string
+  code: string
+  name: string
+  description?: string | null
+  supportTier?: string | null
+  sortOrder?: number
+  maxVendors?: number | null
+  maxSuperAdmins?: number | null
+  maxEmployees?: number | null
+  storageMb?: number | null
+  featureVendorPortal?: boolean
+  featureRfq?: boolean
+  featureBidSubmission?: boolean
+  featureNegotiations?: boolean
+  featureBudget?: boolean
+  featurePurchaseOrders?: boolean
+  featureApprovalWorkflow?: boolean
+  featureAdvancedAnalytics?: boolean
+  featureEmailNotifications?: boolean
+  featureReminders?: boolean
+  featureAuditLogs?: boolean
+  featureRbac?: boolean
+  featureMfa?: boolean
+  featureWhiteLabel?: boolean
+  isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: $Enums.PlanPublicationStatus
+  isDefault?: boolean
+  trialDurationDays?: number | null
+  salesAssisted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizations?: Prisma.OrganizationUncheckedCreateNestedManyWithoutPlanInput
+  prices?: Prisma.PlanPriceUncheckedCreateNestedManyWithoutPlanInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedCreateNestedOneWithoutPlanInput
+}
+
+export type PlanCreateOrConnectWithoutTrialCatalogEntriesInput = {
+  where: Prisma.PlanWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlanCreateWithoutTrialCatalogEntriesInput, Prisma.PlanUncheckedCreateWithoutTrialCatalogEntriesInput>
+}
+
+export type PlanUpsertWithoutTrialCatalogEntriesInput = {
+  update: Prisma.XOR<Prisma.PlanUpdateWithoutTrialCatalogEntriesInput, Prisma.PlanUncheckedUpdateWithoutTrialCatalogEntriesInput>
+  create: Prisma.XOR<Prisma.PlanCreateWithoutTrialCatalogEntriesInput, Prisma.PlanUncheckedCreateWithoutTrialCatalogEntriesInput>
+  where?: Prisma.PlanWhereInput
+}
+
+export type PlanUpdateToOneWithWhereWithoutTrialCatalogEntriesInput = {
+  where?: Prisma.PlanWhereInput
+  data: Prisma.XOR<Prisma.PlanUpdateWithoutTrialCatalogEntriesInput, Prisma.PlanUncheckedUpdateWithoutTrialCatalogEntriesInput>
+}
+
+export type PlanUpdateWithoutTrialCatalogEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBudget?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featurePurchaseOrders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureApprovalWorkflow?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAdvancedAnalytics?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureEmailNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureReminders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAuditLogs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRbac?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizations?: Prisma.OrganizationUpdateManyWithoutPlanNestedInput
+  prices?: Prisma.PlanPriceUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUpdateOneWithoutPlanNestedInput
+}
+
+export type PlanUncheckedUpdateWithoutTrialCatalogEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supportTier?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sortOrder?: Prisma.IntFieldUpdateOperationsInput | number
+  maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureNegotiations?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureBudget?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featurePurchaseOrders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureApprovalWorkflow?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAdvancedAnalytics?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureEmailNotifications?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureReminders?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureAuditLogs?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureRbac?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureMfa?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  featureWhiteLabel?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  isInternal?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publicationStatus?: Prisma.EnumPlanPublicationStatusFieldUpdateOperationsInput | $Enums.PlanPublicationStatus
+  isDefault?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  trialDurationDays?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  salesAssisted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizations?: Prisma.OrganizationUncheckedUpdateManyWithoutPlanNestedInput
+  prices?: Prisma.PlanPriceUncheckedUpdateManyWithoutPlanNestedInput
+  procurementEntitlement?: Prisma.PlanProcurementEntitlementUncheckedUpdateOneWithoutPlanNestedInput
 }
 
 
@@ -1058,10 +1777,14 @@ export type PlanUncheckedUpdateWithoutOrganizationsInput = {
 
 export type PlanCountOutputType = {
   organizations: number
+  prices: number
+  trialCatalogEntries: number
 }
 
 export type PlanCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organizations?: boolean | PlanCountOutputTypeCountOrganizationsArgs
+  prices?: boolean | PlanCountOutputTypeCountPricesArgs
+  trialCatalogEntries?: boolean | PlanCountOutputTypeCountTrialCatalogEntriesArgs
 }
 
 /**
@@ -1079,6 +1802,20 @@ export type PlanCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensi
  */
 export type PlanCountOutputTypeCountOrganizationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.OrganizationWhereInput
+}
+
+/**
+ * PlanCountOutputType without action
+ */
+export type PlanCountOutputTypeCountPricesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlanPriceWhereInput
+}
+
+/**
+ * PlanCountOutputType without action
+ */
+export type PlanCountOutputTypeCountTrialCatalogEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TrialCatalogEntryWhereInput
 }
 
 
@@ -1108,9 +1845,17 @@ export type PlanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: boolean
+  isDefault?: boolean
+  trialDurationDays?: boolean
+  salesAssisted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   organizations?: boolean | Prisma.Plan$organizationsArgs<ExtArgs>
+  prices?: boolean | Prisma.Plan$pricesArgs<ExtArgs>
+  procurementEntitlement?: boolean | Prisma.Plan$procurementEntitlementArgs<ExtArgs>
+  trialCatalogEntries?: boolean | Prisma.Plan$trialCatalogEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.PlanCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["plan"]>
 
@@ -1140,6 +1885,11 @@ export type PlanSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: boolean
+  isDefault?: boolean
+  trialDurationDays?: boolean
+  salesAssisted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["plan"]>
@@ -1170,6 +1920,11 @@ export type PlanSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: boolean
+  isDefault?: boolean
+  trialDurationDays?: boolean
+  salesAssisted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["plan"]>
@@ -1200,13 +1955,21 @@ export type PlanSelectScalar = {
   featureMfa?: boolean
   featureWhiteLabel?: boolean
   isActive?: boolean
+  isInternal?: boolean
+  publicationStatus?: boolean
+  isDefault?: boolean
+  trialDurationDays?: boolean
+  salesAssisted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "supportTier" | "sortOrder" | "maxVendors" | "maxSuperAdmins" | "maxEmployees" | "storageMb" | "featureVendorPortal" | "featureRfq" | "featureBidSubmission" | "featureNegotiations" | "featureBudget" | "featurePurchaseOrders" | "featureApprovalWorkflow" | "featureAdvancedAnalytics" | "featureEmailNotifications" | "featureReminders" | "featureAuditLogs" | "featureRbac" | "featureMfa" | "featureWhiteLabel" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["plan"]>
+export type PlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "supportTier" | "sortOrder" | "maxVendors" | "maxSuperAdmins" | "maxEmployees" | "storageMb" | "featureVendorPortal" | "featureRfq" | "featureBidSubmission" | "featureNegotiations" | "featureBudget" | "featurePurchaseOrders" | "featureApprovalWorkflow" | "featureAdvancedAnalytics" | "featureEmailNotifications" | "featureReminders" | "featureAuditLogs" | "featureRbac" | "featureMfa" | "featureWhiteLabel" | "isActive" | "isInternal" | "publicationStatus" | "isDefault" | "trialDurationDays" | "salesAssisted" | "createdAt" | "updatedAt", ExtArgs["result"]["plan"]>
 export type PlanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organizations?: boolean | Prisma.Plan$organizationsArgs<ExtArgs>
+  prices?: boolean | Prisma.Plan$pricesArgs<ExtArgs>
+  procurementEntitlement?: boolean | Prisma.Plan$procurementEntitlementArgs<ExtArgs>
+  trialCatalogEntries?: boolean | Prisma.Plan$trialCatalogEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.PlanCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PlanIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1216,6 +1979,9 @@ export type $PlanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   name: "Plan"
   objects: {
     organizations: Prisma.$OrganizationPayload<ExtArgs>[]
+    prices: Prisma.$PlanPricePayload<ExtArgs>[]
+    procurementEntitlement: Prisma.$PlanProcurementEntitlementPayload<ExtArgs> | null
+    trialCatalogEntries: Prisma.$TrialCatalogEntryPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1243,6 +2009,11 @@ export type $PlanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     featureMfa: boolean
     featureWhiteLabel: boolean
     isActive: boolean
+    isInternal: boolean
+    publicationStatus: $Enums.PlanPublicationStatus
+    isDefault: boolean
+    trialDurationDays: number | null
+    salesAssisted: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["plan"]>
@@ -1640,6 +2411,9 @@ readonly fields: PlanFieldRefs;
 export interface Prisma__PlanClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   organizations<T extends Prisma.Plan$organizationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$organizationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  prices<T extends Prisma.Plan$pricesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$pricesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlanPricePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  procurementEntitlement<T extends Prisma.Plan$procurementEntitlementArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$procurementEntitlementArgs<ExtArgs>>): Prisma.Prisma__PlanProcurementEntitlementClient<runtime.Types.Result.GetResult<Prisma.$PlanProcurementEntitlementPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  trialCatalogEntries<T extends Prisma.Plan$trialCatalogEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Plan$trialCatalogEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TrialCatalogEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1694,6 +2468,11 @@ export interface PlanFieldRefs {
   readonly featureMfa: Prisma.FieldRef<"Plan", 'Boolean'>
   readonly featureWhiteLabel: Prisma.FieldRef<"Plan", 'Boolean'>
   readonly isActive: Prisma.FieldRef<"Plan", 'Boolean'>
+  readonly isInternal: Prisma.FieldRef<"Plan", 'Boolean'>
+  readonly publicationStatus: Prisma.FieldRef<"Plan", 'PlanPublicationStatus'>
+  readonly isDefault: Prisma.FieldRef<"Plan", 'Boolean'>
+  readonly trialDurationDays: Prisma.FieldRef<"Plan", 'Int'>
+  readonly salesAssisted: Prisma.FieldRef<"Plan", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Plan", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Plan", 'DateTime'>
 }
@@ -2110,6 +2889,73 @@ export type Plan$organizationsArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.OrganizationScalarFieldEnum | Prisma.OrganizationScalarFieldEnum[]
+}
+
+/**
+ * Plan.prices
+ */
+export type Plan$pricesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlanPrice
+   */
+  select?: Prisma.PlanPriceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlanPrice
+   */
+  omit?: Prisma.PlanPriceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlanPriceInclude<ExtArgs> | null
+  where?: Prisma.PlanPriceWhereInput
+  orderBy?: Prisma.PlanPriceOrderByWithRelationInput | Prisma.PlanPriceOrderByWithRelationInput[]
+  cursor?: Prisma.PlanPriceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlanPriceScalarFieldEnum | Prisma.PlanPriceScalarFieldEnum[]
+}
+
+/**
+ * Plan.procurementEntitlement
+ */
+export type Plan$procurementEntitlementArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlanProcurementEntitlement
+   */
+  select?: Prisma.PlanProcurementEntitlementSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlanProcurementEntitlement
+   */
+  omit?: Prisma.PlanProcurementEntitlementOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlanProcurementEntitlementInclude<ExtArgs> | null
+  where?: Prisma.PlanProcurementEntitlementWhereInput
+}
+
+/**
+ * Plan.trialCatalogEntries
+ */
+export type Plan$trialCatalogEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the TrialCatalogEntry
+   */
+  select?: Prisma.TrialCatalogEntrySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the TrialCatalogEntry
+   */
+  omit?: Prisma.TrialCatalogEntryOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TrialCatalogEntryInclude<ExtArgs> | null
+  where?: Prisma.TrialCatalogEntryWhereInput
+  orderBy?: Prisma.TrialCatalogEntryOrderByWithRelationInput | Prisma.TrialCatalogEntryOrderByWithRelationInput[]
+  cursor?: Prisma.TrialCatalogEntryWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TrialCatalogEntryScalarFieldEnum | Prisma.TrialCatalogEntryScalarFieldEnum[]
 }
 
 /**

@@ -57,6 +57,10 @@ export type PurchaseOrderLineMinAggregateOutputType = {
   discountPercent: runtime.Decimal | null
   lineTotal: runtime.Decimal | null
   warrantyMonths: number | null
+  gstInclusive: boolean | null
+  taxClassification: string | null
+  taxRuleCode: string | null
+  isTaxExempt: boolean | null
 }
 
 export type PurchaseOrderLineMaxAggregateOutputType = {
@@ -72,6 +76,10 @@ export type PurchaseOrderLineMaxAggregateOutputType = {
   discountPercent: runtime.Decimal | null
   lineTotal: runtime.Decimal | null
   warrantyMonths: number | null
+  gstInclusive: boolean | null
+  taxClassification: string | null
+  taxRuleCode: string | null
+  isTaxExempt: boolean | null
 }
 
 export type PurchaseOrderLineCountAggregateOutputType = {
@@ -87,6 +95,10 @@ export type PurchaseOrderLineCountAggregateOutputType = {
   discountPercent: number
   lineTotal: number
   warrantyMonths: number
+  gstInclusive: number
+  taxClassification: number
+  taxRuleCode: number
+  isTaxExempt: number
   _all: number
 }
 
@@ -122,6 +134,10 @@ export type PurchaseOrderLineMinAggregateInputType = {
   discountPercent?: true
   lineTotal?: true
   warrantyMonths?: true
+  gstInclusive?: true
+  taxClassification?: true
+  taxRuleCode?: true
+  isTaxExempt?: true
 }
 
 export type PurchaseOrderLineMaxAggregateInputType = {
@@ -137,6 +153,10 @@ export type PurchaseOrderLineMaxAggregateInputType = {
   discountPercent?: true
   lineTotal?: true
   warrantyMonths?: true
+  gstInclusive?: true
+  taxClassification?: true
+  taxRuleCode?: true
+  isTaxExempt?: true
 }
 
 export type PurchaseOrderLineCountAggregateInputType = {
@@ -152,6 +172,10 @@ export type PurchaseOrderLineCountAggregateInputType = {
   discountPercent?: true
   lineTotal?: true
   warrantyMonths?: true
+  gstInclusive?: true
+  taxClassification?: true
+  taxRuleCode?: true
+  isTaxExempt?: true
   _all?: true
 }
 
@@ -254,6 +278,10 @@ export type PurchaseOrderLineGroupByOutputType = {
   discountPercent: runtime.Decimal
   lineTotal: runtime.Decimal
   warrantyMonths: number | null
+  gstInclusive: boolean | null
+  taxClassification: string | null
+  taxRuleCode: string | null
+  isTaxExempt: boolean | null
   _count: PurchaseOrderLineCountAggregateOutputType | null
   _avg: PurchaseOrderLineAvgAggregateOutputType | null
   _sum: PurchaseOrderLineSumAggregateOutputType | null
@@ -292,6 +320,10 @@ export type PurchaseOrderLineWhereInput = {
   discountPercent?: Prisma.DecimalFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.IntNullableFilter<"PurchaseOrderLine"> | number | null
+  gstInclusive?: Prisma.BoolNullableFilter<"PurchaseOrderLine"> | boolean | null
+  taxClassification?: Prisma.StringNullableFilter<"PurchaseOrderLine"> | string | null
+  taxRuleCode?: Prisma.StringNullableFilter<"PurchaseOrderLine"> | string | null
+  isTaxExempt?: Prisma.BoolNullableFilter<"PurchaseOrderLine"> | boolean | null
   purchaseOrder?: Prisma.XOR<Prisma.PurchaseOrderScalarRelationFilter, Prisma.PurchaseOrderWhereInput>
   rfqLineItem?: Prisma.XOR<Prisma.RfqLineItemNullableScalarRelationFilter, Prisma.RfqLineItemWhereInput> | null
 }
@@ -309,6 +341,10 @@ export type PurchaseOrderLineOrderByWithRelationInput = {
   discountPercent?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstInclusive?: Prisma.SortOrderInput | Prisma.SortOrder
+  taxClassification?: Prisma.SortOrderInput | Prisma.SortOrder
+  taxRuleCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  isTaxExempt?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseOrder?: Prisma.PurchaseOrderOrderByWithRelationInput
   rfqLineItem?: Prisma.RfqLineItemOrderByWithRelationInput
 }
@@ -329,6 +365,10 @@ export type PurchaseOrderLineWhereUniqueInput = Prisma.AtLeast<{
   discountPercent?: Prisma.DecimalFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.IntNullableFilter<"PurchaseOrderLine"> | number | null
+  gstInclusive?: Prisma.BoolNullableFilter<"PurchaseOrderLine"> | boolean | null
+  taxClassification?: Prisma.StringNullableFilter<"PurchaseOrderLine"> | string | null
+  taxRuleCode?: Prisma.StringNullableFilter<"PurchaseOrderLine"> | string | null
+  isTaxExempt?: Prisma.BoolNullableFilter<"PurchaseOrderLine"> | boolean | null
   purchaseOrder?: Prisma.XOR<Prisma.PurchaseOrderScalarRelationFilter, Prisma.PurchaseOrderWhereInput>
   rfqLineItem?: Prisma.XOR<Prisma.RfqLineItemNullableScalarRelationFilter, Prisma.RfqLineItemWhereInput> | null
 }, "id">
@@ -346,6 +386,10 @@ export type PurchaseOrderLineOrderByWithAggregationInput = {
   discountPercent?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrderInput | Prisma.SortOrder
+  gstInclusive?: Prisma.SortOrderInput | Prisma.SortOrder
+  taxClassification?: Prisma.SortOrderInput | Prisma.SortOrder
+  taxRuleCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  isTaxExempt?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.PurchaseOrderLineCountOrderByAggregateInput
   _avg?: Prisma.PurchaseOrderLineAvgOrderByAggregateInput
   _max?: Prisma.PurchaseOrderLineMaxOrderByAggregateInput
@@ -369,6 +413,10 @@ export type PurchaseOrderLineScalarWhereWithAggregatesInput = {
   discountPercent?: Prisma.DecimalWithAggregatesFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalWithAggregatesFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.IntNullableWithAggregatesFilter<"PurchaseOrderLine"> | number | null
+  gstInclusive?: Prisma.BoolNullableWithAggregatesFilter<"PurchaseOrderLine"> | boolean | null
+  taxClassification?: Prisma.StringNullableWithAggregatesFilter<"PurchaseOrderLine"> | string | null
+  taxRuleCode?: Prisma.StringNullableWithAggregatesFilter<"PurchaseOrderLine"> | string | null
+  isTaxExempt?: Prisma.BoolNullableWithAggregatesFilter<"PurchaseOrderLine"> | boolean | null
 }
 
 export type PurchaseOrderLineCreateInput = {
@@ -382,6 +430,10 @@ export type PurchaseOrderLineCreateInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
   purchaseOrder: Prisma.PurchaseOrderCreateNestedOneWithoutLineItemsInput
   rfqLineItem?: Prisma.RfqLineItemCreateNestedOneWithoutPoLinesInput
 }
@@ -399,6 +451,10 @@ export type PurchaseOrderLineUncheckedCreateInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
 }
 
 export type PurchaseOrderLineUpdateInput = {
@@ -412,6 +468,10 @@ export type PurchaseOrderLineUpdateInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   purchaseOrder?: Prisma.PurchaseOrderUpdateOneRequiredWithoutLineItemsNestedInput
   rfqLineItem?: Prisma.RfqLineItemUpdateOneWithoutPoLinesNestedInput
 }
@@ -429,6 +489,10 @@ export type PurchaseOrderLineUncheckedUpdateInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 export type PurchaseOrderLineCreateManyInput = {
@@ -444,6 +508,10 @@ export type PurchaseOrderLineCreateManyInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
 }
 
 export type PurchaseOrderLineUpdateManyMutationInput = {
@@ -457,6 +525,10 @@ export type PurchaseOrderLineUpdateManyMutationInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 export type PurchaseOrderLineUncheckedUpdateManyInput = {
@@ -472,6 +544,10 @@ export type PurchaseOrderLineUncheckedUpdateManyInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 export type PurchaseOrderLineListRelationFilter = {
@@ -497,6 +573,10 @@ export type PurchaseOrderLineCountOrderByAggregateInput = {
   discountPercent?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
+  gstInclusive?: Prisma.SortOrder
+  taxClassification?: Prisma.SortOrder
+  taxRuleCode?: Prisma.SortOrder
+  isTaxExempt?: Prisma.SortOrder
 }
 
 export type PurchaseOrderLineAvgOrderByAggregateInput = {
@@ -521,6 +601,10 @@ export type PurchaseOrderLineMaxOrderByAggregateInput = {
   discountPercent?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
+  gstInclusive?: Prisma.SortOrder
+  taxClassification?: Prisma.SortOrder
+  taxRuleCode?: Prisma.SortOrder
+  isTaxExempt?: Prisma.SortOrder
 }
 
 export type PurchaseOrderLineMinOrderByAggregateInput = {
@@ -536,6 +620,10 @@ export type PurchaseOrderLineMinOrderByAggregateInput = {
   discountPercent?: Prisma.SortOrder
   lineTotal?: Prisma.SortOrder
   warrantyMonths?: Prisma.SortOrder
+  gstInclusive?: Prisma.SortOrder
+  taxClassification?: Prisma.SortOrder
+  taxRuleCode?: Prisma.SortOrder
+  isTaxExempt?: Prisma.SortOrder
 }
 
 export type PurchaseOrderLineSumOrderByAggregateInput = {
@@ -642,6 +730,10 @@ export type PurchaseOrderLineCreateWithoutRfqLineItemInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
   purchaseOrder: Prisma.PurchaseOrderCreateNestedOneWithoutLineItemsInput
 }
 
@@ -657,6 +749,10 @@ export type PurchaseOrderLineUncheckedCreateWithoutRfqLineItemInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
 }
 
 export type PurchaseOrderLineCreateOrConnectWithoutRfqLineItemInput = {
@@ -701,6 +797,10 @@ export type PurchaseOrderLineScalarWhereInput = {
   discountPercent?: Prisma.DecimalFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFilter<"PurchaseOrderLine"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.IntNullableFilter<"PurchaseOrderLine"> | number | null
+  gstInclusive?: Prisma.BoolNullableFilter<"PurchaseOrderLine"> | boolean | null
+  taxClassification?: Prisma.StringNullableFilter<"PurchaseOrderLine"> | string | null
+  taxRuleCode?: Prisma.StringNullableFilter<"PurchaseOrderLine"> | string | null
+  isTaxExempt?: Prisma.BoolNullableFilter<"PurchaseOrderLine"> | boolean | null
 }
 
 export type PurchaseOrderLineCreateWithoutPurchaseOrderInput = {
@@ -714,6 +814,10 @@ export type PurchaseOrderLineCreateWithoutPurchaseOrderInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
   rfqLineItem?: Prisma.RfqLineItemCreateNestedOneWithoutPoLinesInput
 }
 
@@ -729,6 +833,10 @@ export type PurchaseOrderLineUncheckedCreateWithoutPurchaseOrderInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
 }
 
 export type PurchaseOrderLineCreateOrConnectWithoutPurchaseOrderInput = {
@@ -769,6 +877,10 @@ export type PurchaseOrderLineCreateManyRfqLineItemInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
 }
 
 export type PurchaseOrderLineUpdateWithoutRfqLineItemInput = {
@@ -782,6 +894,10 @@ export type PurchaseOrderLineUpdateWithoutRfqLineItemInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   purchaseOrder?: Prisma.PurchaseOrderUpdateOneRequiredWithoutLineItemsNestedInput
 }
 
@@ -797,6 +913,10 @@ export type PurchaseOrderLineUncheckedUpdateWithoutRfqLineItemInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 export type PurchaseOrderLineUncheckedUpdateManyWithoutRfqLineItemInput = {
@@ -811,6 +931,10 @@ export type PurchaseOrderLineUncheckedUpdateManyWithoutRfqLineItemInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 export type PurchaseOrderLineCreateManyPurchaseOrderInput = {
@@ -825,6 +949,10 @@ export type PurchaseOrderLineCreateManyPurchaseOrderInput = {
   discountPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal: runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: number | null
+  gstInclusive?: boolean | null
+  taxClassification?: string | null
+  taxRuleCode?: string | null
+  isTaxExempt?: boolean | null
 }
 
 export type PurchaseOrderLineUpdateWithoutPurchaseOrderInput = {
@@ -838,6 +966,10 @@ export type PurchaseOrderLineUpdateWithoutPurchaseOrderInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
   rfqLineItem?: Prisma.RfqLineItemUpdateOneWithoutPoLinesNestedInput
 }
 
@@ -853,6 +985,10 @@ export type PurchaseOrderLineUncheckedUpdateWithoutPurchaseOrderInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 export type PurchaseOrderLineUncheckedUpdateManyWithoutPurchaseOrderInput = {
@@ -867,6 +1003,10 @@ export type PurchaseOrderLineUncheckedUpdateManyWithoutPurchaseOrderInput = {
   discountPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   lineTotal?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   warrantyMonths?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  gstInclusive?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
+  taxClassification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  taxRuleCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isTaxExempt?: Prisma.NullableBoolFieldUpdateOperationsInput | boolean | null
 }
 
 
@@ -884,6 +1024,10 @@ export type PurchaseOrderLineSelect<ExtArgs extends runtime.Types.Extensions.Int
   discountPercent?: boolean
   lineTotal?: boolean
   warrantyMonths?: boolean
+  gstInclusive?: boolean
+  taxClassification?: boolean
+  taxRuleCode?: boolean
+  isTaxExempt?: boolean
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
   rfqLineItem?: boolean | Prisma.PurchaseOrderLine$rfqLineItemArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderLine"]>
@@ -901,6 +1045,10 @@ export type PurchaseOrderLineSelectCreateManyAndReturn<ExtArgs extends runtime.T
   discountPercent?: boolean
   lineTotal?: boolean
   warrantyMonths?: boolean
+  gstInclusive?: boolean
+  taxClassification?: boolean
+  taxRuleCode?: boolean
+  isTaxExempt?: boolean
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
   rfqLineItem?: boolean | Prisma.PurchaseOrderLine$rfqLineItemArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderLine"]>
@@ -918,6 +1066,10 @@ export type PurchaseOrderLineSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   discountPercent?: boolean
   lineTotal?: boolean
   warrantyMonths?: boolean
+  gstInclusive?: boolean
+  taxClassification?: boolean
+  taxRuleCode?: boolean
+  isTaxExempt?: boolean
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
   rfqLineItem?: boolean | Prisma.PurchaseOrderLine$rfqLineItemArgs<ExtArgs>
 }, ExtArgs["result"]["purchaseOrderLine"]>
@@ -935,9 +1087,13 @@ export type PurchaseOrderLineSelectScalar = {
   discountPercent?: boolean
   lineTotal?: boolean
   warrantyMonths?: boolean
+  gstInclusive?: boolean
+  taxClassification?: boolean
+  taxRuleCode?: boolean
+  isTaxExempt?: boolean
 }
 
-export type PurchaseOrderLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "purchaseOrderId" | "rfqLineItemId" | "itemName" | "itemDescription" | "quantity" | "uom" | "unitPrice" | "gstPercent" | "discountPercent" | "lineTotal" | "warrantyMonths", ExtArgs["result"]["purchaseOrderLine"]>
+export type PurchaseOrderLineOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "purchaseOrderId" | "rfqLineItemId" | "itemName" | "itemDescription" | "quantity" | "uom" | "unitPrice" | "gstPercent" | "discountPercent" | "lineTotal" | "warrantyMonths" | "gstInclusive" | "taxClassification" | "taxRuleCode" | "isTaxExempt", ExtArgs["result"]["purchaseOrderLine"]>
 export type PurchaseOrderLineInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   purchaseOrder?: boolean | Prisma.PurchaseOrderDefaultArgs<ExtArgs>
   rfqLineItem?: boolean | Prisma.PurchaseOrderLine$rfqLineItemArgs<ExtArgs>
@@ -970,6 +1126,10 @@ export type $PurchaseOrderLinePayload<ExtArgs extends runtime.Types.Extensions.I
     discountPercent: runtime.Decimal
     lineTotal: runtime.Decimal
     warrantyMonths: number | null
+    gstInclusive: boolean | null
+    taxClassification: string | null
+    taxRuleCode: string | null
+    isTaxExempt: boolean | null
   }, ExtArgs["result"]["purchaseOrderLine"]>
   composites: {}
 }
@@ -1407,6 +1567,10 @@ export interface PurchaseOrderLineFieldRefs {
   readonly discountPercent: Prisma.FieldRef<"PurchaseOrderLine", 'Decimal'>
   readonly lineTotal: Prisma.FieldRef<"PurchaseOrderLine", 'Decimal'>
   readonly warrantyMonths: Prisma.FieldRef<"PurchaseOrderLine", 'Int'>
+  readonly gstInclusive: Prisma.FieldRef<"PurchaseOrderLine", 'Boolean'>
+  readonly taxClassification: Prisma.FieldRef<"PurchaseOrderLine", 'String'>
+  readonly taxRuleCode: Prisma.FieldRef<"PurchaseOrderLine", 'String'>
+  readonly isTaxExempt: Prisma.FieldRef<"PurchaseOrderLine", 'Boolean'>
 }
     
 

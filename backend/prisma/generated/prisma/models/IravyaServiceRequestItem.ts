@@ -28,11 +28,15 @@ export type AggregateIravyaServiceRequestItem = {
 
 export type IravyaServiceRequestItemAvgAggregateOutputType = {
   quantity: runtime.Decimal | null
+  vendorPurchaseUnitPrice: runtime.Decimal | null
+  vendorPurchaseGstPercent: runtime.Decimal | null
   sortPosition: number | null
 }
 
 export type IravyaServiceRequestItemSumAggregateOutputType = {
   quantity: runtime.Decimal | null
+  vendorPurchaseUnitPrice: runtime.Decimal | null
+  vendorPurchaseGstPercent: runtime.Decimal | null
   sortPosition: number | null
 }
 
@@ -44,6 +48,12 @@ export type IravyaServiceRequestItemMinAggregateOutputType = {
   quantity: runtime.Decimal | null
   unit: string | null
   specification: string | null
+  supplierDescription: string | null
+  fulfillmentVendorId: string | null
+  vendorPurchaseUnitPrice: runtime.Decimal | null
+  vendorPurchaseGstPercent: runtime.Decimal | null
+  vendorPurchaseCurrency: string | null
+  customerPriceIncludesGst: boolean | null
   sortPosition: number | null
 }
 
@@ -55,6 +65,12 @@ export type IravyaServiceRequestItemMaxAggregateOutputType = {
   quantity: runtime.Decimal | null
   unit: string | null
   specification: string | null
+  supplierDescription: string | null
+  fulfillmentVendorId: string | null
+  vendorPurchaseUnitPrice: runtime.Decimal | null
+  vendorPurchaseGstPercent: runtime.Decimal | null
+  vendorPurchaseCurrency: string | null
+  customerPriceIncludesGst: boolean | null
   sortPosition: number | null
 }
 
@@ -66,6 +82,12 @@ export type IravyaServiceRequestItemCountAggregateOutputType = {
   quantity: number
   unit: number
   specification: number
+  supplierDescription: number
+  fulfillmentVendorId: number
+  vendorPurchaseUnitPrice: number
+  vendorPurchaseGstPercent: number
+  vendorPurchaseCurrency: number
+  customerPriceIncludesGst: number
   sortPosition: number
   _all: number
 }
@@ -73,11 +95,15 @@ export type IravyaServiceRequestItemCountAggregateOutputType = {
 
 export type IravyaServiceRequestItemAvgAggregateInputType = {
   quantity?: true
+  vendorPurchaseUnitPrice?: true
+  vendorPurchaseGstPercent?: true
   sortPosition?: true
 }
 
 export type IravyaServiceRequestItemSumAggregateInputType = {
   quantity?: true
+  vendorPurchaseUnitPrice?: true
+  vendorPurchaseGstPercent?: true
   sortPosition?: true
 }
 
@@ -89,6 +115,12 @@ export type IravyaServiceRequestItemMinAggregateInputType = {
   quantity?: true
   unit?: true
   specification?: true
+  supplierDescription?: true
+  fulfillmentVendorId?: true
+  vendorPurchaseUnitPrice?: true
+  vendorPurchaseGstPercent?: true
+  vendorPurchaseCurrency?: true
+  customerPriceIncludesGst?: true
   sortPosition?: true
 }
 
@@ -100,6 +132,12 @@ export type IravyaServiceRequestItemMaxAggregateInputType = {
   quantity?: true
   unit?: true
   specification?: true
+  supplierDescription?: true
+  fulfillmentVendorId?: true
+  vendorPurchaseUnitPrice?: true
+  vendorPurchaseGstPercent?: true
+  vendorPurchaseCurrency?: true
+  customerPriceIncludesGst?: true
   sortPosition?: true
 }
 
@@ -111,6 +149,12 @@ export type IravyaServiceRequestItemCountAggregateInputType = {
   quantity?: true
   unit?: true
   specification?: true
+  supplierDescription?: true
+  fulfillmentVendorId?: true
+  vendorPurchaseUnitPrice?: true
+  vendorPurchaseGstPercent?: true
+  vendorPurchaseCurrency?: true
+  customerPriceIncludesGst?: true
   sortPosition?: true
   _all?: true
 }
@@ -209,6 +253,12 @@ export type IravyaServiceRequestItemGroupByOutputType = {
   quantity: runtime.Decimal
   unit: string
   specification: string | null
+  supplierDescription: string | null
+  fulfillmentVendorId: string | null
+  vendorPurchaseUnitPrice: runtime.Decimal | null
+  vendorPurchaseGstPercent: runtime.Decimal | null
+  vendorPurchaseCurrency: string | null
+  customerPriceIncludesGst: boolean
   sortPosition: number
   _count: IravyaServiceRequestItemCountAggregateOutputType | null
   _avg: IravyaServiceRequestItemAvgAggregateOutputType | null
@@ -243,8 +293,17 @@ export type IravyaServiceRequestItemWhereInput = {
   quantity?: Prisma.DecimalFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFilter<"IravyaServiceRequestItem"> | string
   specification?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  supplierDescription?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  fulfillmentVendorId?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  vendorPurchaseUnitPrice?: Prisma.DecimalNullableFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.DecimalNullableFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  customerPriceIncludesGst?: Prisma.BoolFilter<"IravyaServiceRequestItem"> | boolean
   sortPosition?: Prisma.IntFilter<"IravyaServiceRequestItem"> | number
   request?: Prisma.XOR<Prisma.IravyaServiceRequestScalarRelationFilter, Prisma.IravyaServiceRequestWhereInput>
+  fulfillmentVendor?: Prisma.XOR<Prisma.VendorNullableScalarRelationFilter, Prisma.VendorWhereInput> | null
+  tierOffers?: Prisma.IravyaServiceItemOfferListRelationFilter
+  vendorSourcing?: Prisma.IravyaVendorSourcingListRelationFilter
 }
 
 export type IravyaServiceRequestItemOrderByWithRelationInput = {
@@ -255,8 +314,17 @@ export type IravyaServiceRequestItemOrderByWithRelationInput = {
   quantity?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   specification?: Prisma.SortOrderInput | Prisma.SortOrder
+  supplierDescription?: Prisma.SortOrderInput | Prisma.SortOrder
+  fulfillmentVendorId?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorPurchaseCurrency?: Prisma.SortOrderInput | Prisma.SortOrder
+  customerPriceIncludesGst?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
   request?: Prisma.IravyaServiceRequestOrderByWithRelationInput
+  fulfillmentVendor?: Prisma.VendorOrderByWithRelationInput
+  tierOffers?: Prisma.IravyaServiceItemOfferOrderByRelationAggregateInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingOrderByRelationAggregateInput
 }
 
 export type IravyaServiceRequestItemWhereUniqueInput = Prisma.AtLeast<{
@@ -270,8 +338,17 @@ export type IravyaServiceRequestItemWhereUniqueInput = Prisma.AtLeast<{
   quantity?: Prisma.DecimalFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFilter<"IravyaServiceRequestItem"> | string
   specification?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  supplierDescription?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  fulfillmentVendorId?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  vendorPurchaseUnitPrice?: Prisma.DecimalNullableFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.DecimalNullableFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  customerPriceIncludesGst?: Prisma.BoolFilter<"IravyaServiceRequestItem"> | boolean
   sortPosition?: Prisma.IntFilter<"IravyaServiceRequestItem"> | number
   request?: Prisma.XOR<Prisma.IravyaServiceRequestScalarRelationFilter, Prisma.IravyaServiceRequestWhereInput>
+  fulfillmentVendor?: Prisma.XOR<Prisma.VendorNullableScalarRelationFilter, Prisma.VendorWhereInput> | null
+  tierOffers?: Prisma.IravyaServiceItemOfferListRelationFilter
+  vendorSourcing?: Prisma.IravyaVendorSourcingListRelationFilter
 }, "id">
 
 export type IravyaServiceRequestItemOrderByWithAggregationInput = {
@@ -282,6 +359,12 @@ export type IravyaServiceRequestItemOrderByWithAggregationInput = {
   quantity?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   specification?: Prisma.SortOrderInput | Prisma.SortOrder
+  supplierDescription?: Prisma.SortOrderInput | Prisma.SortOrder
+  fulfillmentVendorId?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrderInput | Prisma.SortOrder
+  vendorPurchaseCurrency?: Prisma.SortOrderInput | Prisma.SortOrder
+  customerPriceIncludesGst?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
   _count?: Prisma.IravyaServiceRequestItemCountOrderByAggregateInput
   _avg?: Prisma.IravyaServiceRequestItemAvgOrderByAggregateInput
@@ -301,6 +384,12 @@ export type IravyaServiceRequestItemScalarWhereWithAggregatesInput = {
   quantity?: Prisma.DecimalWithAggregatesFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringWithAggregatesFilter<"IravyaServiceRequestItem"> | string
   specification?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceRequestItem"> | string | null
+  supplierDescription?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceRequestItem"> | string | null
+  fulfillmentVendorId?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceRequestItem"> | string | null
+  vendorPurchaseUnitPrice?: Prisma.DecimalNullableWithAggregatesFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.DecimalNullableWithAggregatesFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceRequestItem"> | string | null
+  customerPriceIncludesGst?: Prisma.BoolWithAggregatesFilter<"IravyaServiceRequestItem"> | boolean
   sortPosition?: Prisma.IntWithAggregatesFilter<"IravyaServiceRequestItem"> | number
 }
 
@@ -311,8 +400,16 @@ export type IravyaServiceRequestItemCreateInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   unit: string
   specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
   sortPosition?: number
   request: Prisma.IravyaServiceRequestCreateNestedOneWithoutItemsInput
+  fulfillmentVendor?: Prisma.VendorCreateNestedOneWithoutIravyaFulfillmentItemsInput
+  tierOffers?: Prisma.IravyaServiceItemOfferCreateNestedManyWithoutRequestItemInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutRequestItemInput
 }
 
 export type IravyaServiceRequestItemUncheckedCreateInput = {
@@ -323,7 +420,15 @@ export type IravyaServiceRequestItemUncheckedCreateInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   unit: string
   specification?: string | null
+  supplierDescription?: string | null
+  fulfillmentVendorId?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
   sortPosition?: number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedCreateNestedManyWithoutRequestItemInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutRequestItemInput
 }
 
 export type IravyaServiceRequestItemUpdateInput = {
@@ -333,8 +438,16 @@ export type IravyaServiceRequestItemUpdateInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
   request?: Prisma.IravyaServiceRequestUpdateOneRequiredWithoutItemsNestedInput
+  fulfillmentVendor?: Prisma.VendorUpdateOneWithoutIravyaFulfillmentItemsNestedInput
+  tierOffers?: Prisma.IravyaServiceItemOfferUpdateManyWithoutRequestItemNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUpdateManyWithoutRequestItemNestedInput
 }
 
 export type IravyaServiceRequestItemUncheckedUpdateInput = {
@@ -345,7 +458,15 @@ export type IravyaServiceRequestItemUncheckedUpdateInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fulfillmentVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedUpdateManyWithoutRequestItemNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutRequestItemNestedInput
 }
 
 export type IravyaServiceRequestItemCreateManyInput = {
@@ -356,6 +477,12 @@ export type IravyaServiceRequestItemCreateManyInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   unit: string
   specification?: string | null
+  supplierDescription?: string | null
+  fulfillmentVendorId?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
   sortPosition?: number
 }
 
@@ -366,6 +493,11 @@ export type IravyaServiceRequestItemUpdateManyMutationInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
@@ -377,6 +509,12 @@ export type IravyaServiceRequestItemUncheckedUpdateManyInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fulfillmentVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
@@ -398,11 +536,19 @@ export type IravyaServiceRequestItemCountOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   specification?: Prisma.SortOrder
+  supplierDescription?: Prisma.SortOrder
+  fulfillmentVendorId?: Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrder
+  vendorPurchaseCurrency?: Prisma.SortOrder
+  customerPriceIncludesGst?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
 }
 
 export type IravyaServiceRequestItemAvgOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
 }
 
@@ -414,6 +560,12 @@ export type IravyaServiceRequestItemMaxOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   specification?: Prisma.SortOrder
+  supplierDescription?: Prisma.SortOrder
+  fulfillmentVendorId?: Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrder
+  vendorPurchaseCurrency?: Prisma.SortOrder
+  customerPriceIncludesGst?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
 }
 
@@ -425,12 +577,25 @@ export type IravyaServiceRequestItemMinOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   specification?: Prisma.SortOrder
+  supplierDescription?: Prisma.SortOrder
+  fulfillmentVendorId?: Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrder
+  vendorPurchaseCurrency?: Prisma.SortOrder
+  customerPriceIncludesGst?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
 }
 
 export type IravyaServiceRequestItemSumOrderByAggregateInput = {
   quantity?: Prisma.SortOrder
+  vendorPurchaseUnitPrice?: Prisma.SortOrder
+  vendorPurchaseGstPercent?: Prisma.SortOrder
   sortPosition?: Prisma.SortOrder
+}
+
+export type IravyaServiceRequestItemScalarRelationFilter = {
+  is?: Prisma.IravyaServiceRequestItemWhereInput
+  isNot?: Prisma.IravyaServiceRequestItemWhereInput
 }
 
 export type IravyaServiceRequestItemCreateNestedManyWithoutRequestInput = {
@@ -475,6 +640,84 @@ export type IravyaServiceRequestItemUncheckedUpdateManyWithoutRequestNestedInput
   deleteMany?: Prisma.IravyaServiceRequestItemScalarWhereInput | Prisma.IravyaServiceRequestItemScalarWhereInput[]
 }
 
+export type NullableDecimalFieldUpdateOperationsInput = {
+  set?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  increment?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  decrement?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  multiply?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
+}
+
+export type IravyaServiceRequestItemCreateNestedOneWithoutTierOffersInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutTierOffersInput>
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutTierOffersInput
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput
+}
+
+export type IravyaServiceRequestItemUpdateOneRequiredWithoutTierOffersNestedInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutTierOffersInput>
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutTierOffersInput
+  upsert?: Prisma.IravyaServiceRequestItemUpsertWithoutTierOffersInput
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateToOneWithWhereWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUpdateWithoutTierOffersInput>, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutTierOffersInput>
+}
+
+export type IravyaServiceRequestItemCreateNestedOneWithoutVendorSourcingInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutVendorSourcingInput>
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutVendorSourcingInput
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput
+}
+
+export type IravyaServiceRequestItemUpdateOneRequiredWithoutVendorSourcingNestedInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutVendorSourcingInput>
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutVendorSourcingInput
+  upsert?: Prisma.IravyaServiceRequestItemUpsertWithoutVendorSourcingInput
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateToOneWithWhereWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUpdateWithoutVendorSourcingInput>, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutVendorSourcingInput>
+}
+
+export type IravyaServiceRequestItemCreateNestedManyWithoutFulfillmentVendorInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput> | Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput[] | Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput[]
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput[]
+  createMany?: Prisma.IravyaServiceRequestItemCreateManyFulfillmentVendorInputEnvelope
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+}
+
+export type IravyaServiceRequestItemUncheckedCreateNestedManyWithoutFulfillmentVendorInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput> | Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput[] | Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput[]
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput[]
+  createMany?: Prisma.IravyaServiceRequestItemCreateManyFulfillmentVendorInputEnvelope
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+}
+
+export type IravyaServiceRequestItemUpdateManyWithoutFulfillmentVendorNestedInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput> | Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput[] | Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput[]
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput[]
+  upsert?: Prisma.IravyaServiceRequestItemUpsertWithWhereUniqueWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemUpsertWithWhereUniqueWithoutFulfillmentVendorInput[]
+  createMany?: Prisma.IravyaServiceRequestItemCreateManyFulfillmentVendorInputEnvelope
+  set?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  disconnect?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  delete?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  update?: Prisma.IravyaServiceRequestItemUpdateWithWhereUniqueWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemUpdateWithWhereUniqueWithoutFulfillmentVendorInput[]
+  updateMany?: Prisma.IravyaServiceRequestItemUpdateManyWithWhereWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemUpdateManyWithWhereWithoutFulfillmentVendorInput[]
+  deleteMany?: Prisma.IravyaServiceRequestItemScalarWhereInput | Prisma.IravyaServiceRequestItemScalarWhereInput[]
+}
+
+export type IravyaServiceRequestItemUncheckedUpdateManyWithoutFulfillmentVendorNestedInput = {
+  create?: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput> | Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput[] | Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput[]
+  connectOrCreate?: Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput[]
+  upsert?: Prisma.IravyaServiceRequestItemUpsertWithWhereUniqueWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemUpsertWithWhereUniqueWithoutFulfillmentVendorInput[]
+  createMany?: Prisma.IravyaServiceRequestItemCreateManyFulfillmentVendorInputEnvelope
+  set?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  disconnect?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  delete?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  connect?: Prisma.IravyaServiceRequestItemWhereUniqueInput | Prisma.IravyaServiceRequestItemWhereUniqueInput[]
+  update?: Prisma.IravyaServiceRequestItemUpdateWithWhereUniqueWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemUpdateWithWhereUniqueWithoutFulfillmentVendorInput[]
+  updateMany?: Prisma.IravyaServiceRequestItemUpdateManyWithWhereWithoutFulfillmentVendorInput | Prisma.IravyaServiceRequestItemUpdateManyWithWhereWithoutFulfillmentVendorInput[]
+  deleteMany?: Prisma.IravyaServiceRequestItemScalarWhereInput | Prisma.IravyaServiceRequestItemScalarWhereInput[]
+}
+
 export type IravyaServiceRequestItemCreateWithoutRequestInput = {
   id?: string
   category: string
@@ -482,7 +725,15 @@ export type IravyaServiceRequestItemCreateWithoutRequestInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   unit: string
   specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
   sortPosition?: number
+  fulfillmentVendor?: Prisma.VendorCreateNestedOneWithoutIravyaFulfillmentItemsInput
+  tierOffers?: Prisma.IravyaServiceItemOfferCreateNestedManyWithoutRequestItemInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutRequestItemInput
 }
 
 export type IravyaServiceRequestItemUncheckedCreateWithoutRequestInput = {
@@ -492,7 +743,15 @@ export type IravyaServiceRequestItemUncheckedCreateWithoutRequestInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   unit: string
   specification?: string | null
+  supplierDescription?: string | null
+  fulfillmentVendorId?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
   sortPosition?: number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedCreateNestedManyWithoutRequestItemInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutRequestItemInput
 }
 
 export type IravyaServiceRequestItemCreateOrConnectWithoutRequestInput = {
@@ -532,7 +791,251 @@ export type IravyaServiceRequestItemScalarWhereInput = {
   quantity?: Prisma.DecimalFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFilter<"IravyaServiceRequestItem"> | string
   specification?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  supplierDescription?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  fulfillmentVendorId?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  vendorPurchaseUnitPrice?: Prisma.DecimalNullableFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.DecimalNullableFilter<"IravyaServiceRequestItem"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.StringNullableFilter<"IravyaServiceRequestItem"> | string | null
+  customerPriceIncludesGst?: Prisma.BoolFilter<"IravyaServiceRequestItem"> | boolean
   sortPosition?: Prisma.IntFilter<"IravyaServiceRequestItem"> | number
+}
+
+export type IravyaServiceRequestItemCreateWithoutTierOffersInput = {
+  id?: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+  request: Prisma.IravyaServiceRequestCreateNestedOneWithoutItemsInput
+  fulfillmentVendor?: Prisma.VendorCreateNestedOneWithoutIravyaFulfillmentItemsInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutRequestItemInput
+}
+
+export type IravyaServiceRequestItemUncheckedCreateWithoutTierOffersInput = {
+  id?: string
+  requestId: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  fulfillmentVendorId?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutRequestItemInput
+}
+
+export type IravyaServiceRequestItemCreateOrConnectWithoutTierOffersInput = {
+  where: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutTierOffersInput>
+}
+
+export type IravyaServiceRequestItemUpsertWithoutTierOffersInput = {
+  update: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutTierOffersInput>
+  create: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutTierOffersInput>
+  where?: Prisma.IravyaServiceRequestItemWhereInput
+}
+
+export type IravyaServiceRequestItemUpdateToOneWithWhereWithoutTierOffersInput = {
+  where?: Prisma.IravyaServiceRequestItemWhereInput
+  data: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateWithoutTierOffersInput, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutTierOffersInput>
+}
+
+export type IravyaServiceRequestItemUpdateWithoutTierOffersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  request?: Prisma.IravyaServiceRequestUpdateOneRequiredWithoutItemsNestedInput
+  fulfillmentVendor?: Prisma.VendorUpdateOneWithoutIravyaFulfillmentItemsNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUpdateManyWithoutRequestItemNestedInput
+}
+
+export type IravyaServiceRequestItemUncheckedUpdateWithoutTierOffersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fulfillmentVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutRequestItemNestedInput
+}
+
+export type IravyaServiceRequestItemCreateWithoutVendorSourcingInput = {
+  id?: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+  request: Prisma.IravyaServiceRequestCreateNestedOneWithoutItemsInput
+  fulfillmentVendor?: Prisma.VendorCreateNestedOneWithoutIravyaFulfillmentItemsInput
+  tierOffers?: Prisma.IravyaServiceItemOfferCreateNestedManyWithoutRequestItemInput
+}
+
+export type IravyaServiceRequestItemUncheckedCreateWithoutVendorSourcingInput = {
+  id?: string
+  requestId: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  fulfillmentVendorId?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedCreateNestedManyWithoutRequestItemInput
+}
+
+export type IravyaServiceRequestItemCreateOrConnectWithoutVendorSourcingInput = {
+  where: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutVendorSourcingInput>
+}
+
+export type IravyaServiceRequestItemUpsertWithoutVendorSourcingInput = {
+  update: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutVendorSourcingInput>
+  create: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutVendorSourcingInput>
+  where?: Prisma.IravyaServiceRequestItemWhereInput
+}
+
+export type IravyaServiceRequestItemUpdateToOneWithWhereWithoutVendorSourcingInput = {
+  where?: Prisma.IravyaServiceRequestItemWhereInput
+  data: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateWithoutVendorSourcingInput, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutVendorSourcingInput>
+}
+
+export type IravyaServiceRequestItemUpdateWithoutVendorSourcingInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  request?: Prisma.IravyaServiceRequestUpdateOneRequiredWithoutItemsNestedInput
+  fulfillmentVendor?: Prisma.VendorUpdateOneWithoutIravyaFulfillmentItemsNestedInput
+  tierOffers?: Prisma.IravyaServiceItemOfferUpdateManyWithoutRequestItemNestedInput
+}
+
+export type IravyaServiceRequestItemUncheckedUpdateWithoutVendorSourcingInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fulfillmentVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedUpdateManyWithoutRequestItemNestedInput
+}
+
+export type IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput = {
+  id?: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+  request: Prisma.IravyaServiceRequestCreateNestedOneWithoutItemsInput
+  tierOffers?: Prisma.IravyaServiceItemOfferCreateNestedManyWithoutRequestItemInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutRequestItemInput
+}
+
+export type IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput = {
+  id?: string
+  requestId: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedCreateNestedManyWithoutRequestItemInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutRequestItemInput
+}
+
+export type IravyaServiceRequestItemCreateOrConnectWithoutFulfillmentVendorInput = {
+  where: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  create: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput>
+}
+
+export type IravyaServiceRequestItemCreateManyFulfillmentVendorInputEnvelope = {
+  data: Prisma.IravyaServiceRequestItemCreateManyFulfillmentVendorInput | Prisma.IravyaServiceRequestItemCreateManyFulfillmentVendorInput[]
+  skipDuplicates?: boolean
+}
+
+export type IravyaServiceRequestItemUpsertWithWhereUniqueWithoutFulfillmentVendorInput = {
+  where: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  update: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutFulfillmentVendorInput>
+  create: Prisma.XOR<Prisma.IravyaServiceRequestItemCreateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedCreateWithoutFulfillmentVendorInput>
+}
+
+export type IravyaServiceRequestItemUpdateWithWhereUniqueWithoutFulfillmentVendorInput = {
+  where: Prisma.IravyaServiceRequestItemWhereUniqueInput
+  data: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateWithoutFulfillmentVendorInput, Prisma.IravyaServiceRequestItemUncheckedUpdateWithoutFulfillmentVendorInput>
+}
+
+export type IravyaServiceRequestItemUpdateManyWithWhereWithoutFulfillmentVendorInput = {
+  where: Prisma.IravyaServiceRequestItemScalarWhereInput
+  data: Prisma.XOR<Prisma.IravyaServiceRequestItemUpdateManyMutationInput, Prisma.IravyaServiceRequestItemUncheckedUpdateManyWithoutFulfillmentVendorInput>
 }
 
 export type IravyaServiceRequestItemCreateManyRequestInput = {
@@ -542,6 +1045,12 @@ export type IravyaServiceRequestItemCreateManyRequestInput = {
   quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
   unit: string
   specification?: string | null
+  supplierDescription?: string | null
+  fulfillmentVendorId?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
   sortPosition?: number
 }
 
@@ -552,7 +1061,15 @@ export type IravyaServiceRequestItemUpdateWithoutRequestInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  fulfillmentVendor?: Prisma.VendorUpdateOneWithoutIravyaFulfillmentItemsNestedInput
+  tierOffers?: Prisma.IravyaServiceItemOfferUpdateManyWithoutRequestItemNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUpdateManyWithoutRequestItemNestedInput
 }
 
 export type IravyaServiceRequestItemUncheckedUpdateWithoutRequestInput = {
@@ -562,7 +1079,15 @@ export type IravyaServiceRequestItemUncheckedUpdateWithoutRequestInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fulfillmentVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedUpdateManyWithoutRequestItemNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutRequestItemNestedInput
 }
 
 export type IravyaServiceRequestItemUncheckedUpdateManyWithoutRequestInput = {
@@ -572,9 +1097,121 @@ export type IravyaServiceRequestItemUncheckedUpdateManyWithoutRequestInput = {
   quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
   unit?: Prisma.StringFieldUpdateOperationsInput | string
   specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  fulfillmentVendorId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
   sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
 }
 
+export type IravyaServiceRequestItemCreateManyFulfillmentVendorInput = {
+  id?: string
+  requestId: string
+  category: string
+  itemName: string
+  quantity: runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit: string
+  specification?: string | null
+  supplierDescription?: string | null
+  vendorPurchaseUnitPrice?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: string | null
+  customerPriceIncludesGst?: boolean
+  sortPosition?: number
+}
+
+export type IravyaServiceRequestItemUpdateWithoutFulfillmentVendorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  request?: Prisma.IravyaServiceRequestUpdateOneRequiredWithoutItemsNestedInput
+  tierOffers?: Prisma.IravyaServiceItemOfferUpdateManyWithoutRequestItemNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUpdateManyWithoutRequestItemNestedInput
+}
+
+export type IravyaServiceRequestItemUncheckedUpdateWithoutFulfillmentVendorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+  tierOffers?: Prisma.IravyaServiceItemOfferUncheckedUpdateManyWithoutRequestItemNestedInput
+  vendorSourcing?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutRequestItemNestedInput
+}
+
+export type IravyaServiceRequestItemUncheckedUpdateManyWithoutFulfillmentVendorInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.StringFieldUpdateOperationsInput | string
+  category?: Prisma.StringFieldUpdateOperationsInput | string
+  itemName?: Prisma.StringFieldUpdateOperationsInput | string
+  quantity?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  unit?: Prisma.StringFieldUpdateOperationsInput | string
+  specification?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  supplierDescription?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  vendorPurchaseUnitPrice?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseGstPercent?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  vendorPurchaseCurrency?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  customerPriceIncludesGst?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  sortPosition?: Prisma.IntFieldUpdateOperationsInput | number
+}
+
+
+/**
+ * Count Type IravyaServiceRequestItemCountOutputType
+ */
+
+export type IravyaServiceRequestItemCountOutputType = {
+  tierOffers: number
+  vendorSourcing: number
+}
+
+export type IravyaServiceRequestItemCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  tierOffers?: boolean | IravyaServiceRequestItemCountOutputTypeCountTierOffersArgs
+  vendorSourcing?: boolean | IravyaServiceRequestItemCountOutputTypeCountVendorSourcingArgs
+}
+
+/**
+ * IravyaServiceRequestItemCountOutputType without action
+ */
+export type IravyaServiceRequestItemCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IravyaServiceRequestItemCountOutputType
+   */
+  select?: Prisma.IravyaServiceRequestItemCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * IravyaServiceRequestItemCountOutputType without action
+ */
+export type IravyaServiceRequestItemCountOutputTypeCountTierOffersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IravyaServiceItemOfferWhereInput
+}
+
+/**
+ * IravyaServiceRequestItemCountOutputType without action
+ */
+export type IravyaServiceRequestItemCountOutputTypeCountVendorSourcingArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.IravyaVendorSourcingWhereInput
+}
 
 
 export type IravyaServiceRequestItemSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -585,8 +1222,18 @@ export type IravyaServiceRequestItemSelect<ExtArgs extends runtime.Types.Extensi
   quantity?: boolean
   unit?: boolean
   specification?: boolean
+  supplierDescription?: boolean
+  fulfillmentVendorId?: boolean
+  vendorPurchaseUnitPrice?: boolean
+  vendorPurchaseGstPercent?: boolean
+  vendorPurchaseCurrency?: boolean
+  customerPriceIncludesGst?: boolean
   sortPosition?: boolean
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
+  fulfillmentVendor?: boolean | Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>
+  tierOffers?: boolean | Prisma.IravyaServiceRequestItem$tierOffersArgs<ExtArgs>
+  vendorSourcing?: boolean | Prisma.IravyaServiceRequestItem$vendorSourcingArgs<ExtArgs>
+  _count?: boolean | Prisma.IravyaServiceRequestItemCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceRequestItem"]>
 
 export type IravyaServiceRequestItemSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -597,8 +1244,15 @@ export type IravyaServiceRequestItemSelectCreateManyAndReturn<ExtArgs extends ru
   quantity?: boolean
   unit?: boolean
   specification?: boolean
+  supplierDescription?: boolean
+  fulfillmentVendorId?: boolean
+  vendorPurchaseUnitPrice?: boolean
+  vendorPurchaseGstPercent?: boolean
+  vendorPurchaseCurrency?: boolean
+  customerPriceIncludesGst?: boolean
   sortPosition?: boolean
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
+  fulfillmentVendor?: boolean | Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceRequestItem"]>
 
 export type IravyaServiceRequestItemSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -609,8 +1263,15 @@ export type IravyaServiceRequestItemSelectUpdateManyAndReturn<ExtArgs extends ru
   quantity?: boolean
   unit?: boolean
   specification?: boolean
+  supplierDescription?: boolean
+  fulfillmentVendorId?: boolean
+  vendorPurchaseUnitPrice?: boolean
+  vendorPurchaseGstPercent?: boolean
+  vendorPurchaseCurrency?: boolean
+  customerPriceIncludesGst?: boolean
   sortPosition?: boolean
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
+  fulfillmentVendor?: boolean | Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceRequestItem"]>
 
 export type IravyaServiceRequestItemSelectScalar = {
@@ -621,24 +1282,39 @@ export type IravyaServiceRequestItemSelectScalar = {
   quantity?: boolean
   unit?: boolean
   specification?: boolean
+  supplierDescription?: boolean
+  fulfillmentVendorId?: boolean
+  vendorPurchaseUnitPrice?: boolean
+  vendorPurchaseGstPercent?: boolean
+  vendorPurchaseCurrency?: boolean
+  customerPriceIncludesGst?: boolean
   sortPosition?: boolean
 }
 
-export type IravyaServiceRequestItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "requestId" | "category" | "itemName" | "quantity" | "unit" | "specification" | "sortPosition", ExtArgs["result"]["iravyaServiceRequestItem"]>
+export type IravyaServiceRequestItemOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "requestId" | "category" | "itemName" | "quantity" | "unit" | "specification" | "supplierDescription" | "fulfillmentVendorId" | "vendorPurchaseUnitPrice" | "vendorPurchaseGstPercent" | "vendorPurchaseCurrency" | "customerPriceIncludesGst" | "sortPosition", ExtArgs["result"]["iravyaServiceRequestItem"]>
 export type IravyaServiceRequestItemInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
+  fulfillmentVendor?: boolean | Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>
+  tierOffers?: boolean | Prisma.IravyaServiceRequestItem$tierOffersArgs<ExtArgs>
+  vendorSourcing?: boolean | Prisma.IravyaServiceRequestItem$vendorSourcingArgs<ExtArgs>
+  _count?: boolean | Prisma.IravyaServiceRequestItemCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type IravyaServiceRequestItemIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
+  fulfillmentVendor?: boolean | Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>
 }
 export type IravyaServiceRequestItemIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
+  fulfillmentVendor?: boolean | Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>
 }
 
 export type $IravyaServiceRequestItemPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "IravyaServiceRequestItem"
   objects: {
     request: Prisma.$IravyaServiceRequestPayload<ExtArgs>
+    fulfillmentVendor: Prisma.$VendorPayload<ExtArgs> | null
+    tierOffers: Prisma.$IravyaServiceItemOfferPayload<ExtArgs>[]
+    vendorSourcing: Prisma.$IravyaVendorSourcingPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -648,6 +1324,12 @@ export type $IravyaServiceRequestItemPayload<ExtArgs extends runtime.Types.Exten
     quantity: runtime.Decimal
     unit: string
     specification: string | null
+    supplierDescription: string | null
+    fulfillmentVendorId: string | null
+    vendorPurchaseUnitPrice: runtime.Decimal | null
+    vendorPurchaseGstPercent: runtime.Decimal | null
+    vendorPurchaseCurrency: string | null
+    customerPriceIncludesGst: boolean
     sortPosition: number
   }, ExtArgs["result"]["iravyaServiceRequestItem"]>
   composites: {}
@@ -1044,6 +1726,9 @@ readonly fields: IravyaServiceRequestItemFieldRefs;
 export interface Prisma__IravyaServiceRequestItemClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   request<T extends Prisma.IravyaServiceRequestDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>>): Prisma.Prisma__IravyaServiceRequestClient<runtime.Types.Result.GetResult<Prisma.$IravyaServiceRequestPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  fulfillmentVendor<T extends Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs>>): Prisma.Prisma__VendorClient<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  tierOffers<T extends Prisma.IravyaServiceRequestItem$tierOffersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequestItem$tierOffersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceItemOfferPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  vendorSourcing<T extends Prisma.IravyaServiceRequestItem$vendorSourcingArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.IravyaServiceRequestItem$vendorSourcingArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaVendorSourcingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1080,6 +1765,12 @@ export interface IravyaServiceRequestItemFieldRefs {
   readonly quantity: Prisma.FieldRef<"IravyaServiceRequestItem", 'Decimal'>
   readonly unit: Prisma.FieldRef<"IravyaServiceRequestItem", 'String'>
   readonly specification: Prisma.FieldRef<"IravyaServiceRequestItem", 'String'>
+  readonly supplierDescription: Prisma.FieldRef<"IravyaServiceRequestItem", 'String'>
+  readonly fulfillmentVendorId: Prisma.FieldRef<"IravyaServiceRequestItem", 'String'>
+  readonly vendorPurchaseUnitPrice: Prisma.FieldRef<"IravyaServiceRequestItem", 'Decimal'>
+  readonly vendorPurchaseGstPercent: Prisma.FieldRef<"IravyaServiceRequestItem", 'Decimal'>
+  readonly vendorPurchaseCurrency: Prisma.FieldRef<"IravyaServiceRequestItem", 'String'>
+  readonly customerPriceIncludesGst: Prisma.FieldRef<"IravyaServiceRequestItem", 'Boolean'>
   readonly sortPosition: Prisma.FieldRef<"IravyaServiceRequestItem", 'Int'>
 }
     
@@ -1479,6 +2170,73 @@ export type IravyaServiceRequestItemDeleteManyArgs<ExtArgs extends runtime.Types
    * Limit how many IravyaServiceRequestItems to delete.
    */
   limit?: number
+}
+
+/**
+ * IravyaServiceRequestItem.fulfillmentVendor
+ */
+export type IravyaServiceRequestItem$fulfillmentVendorArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Vendor
+   */
+  select?: Prisma.VendorSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Vendor
+   */
+  omit?: Prisma.VendorOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VendorInclude<ExtArgs> | null
+  where?: Prisma.VendorWhereInput
+}
+
+/**
+ * IravyaServiceRequestItem.tierOffers
+ */
+export type IravyaServiceRequestItem$tierOffersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IravyaServiceItemOffer
+   */
+  select?: Prisma.IravyaServiceItemOfferSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IravyaServiceItemOffer
+   */
+  omit?: Prisma.IravyaServiceItemOfferOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IravyaServiceItemOfferInclude<ExtArgs> | null
+  where?: Prisma.IravyaServiceItemOfferWhereInput
+  orderBy?: Prisma.IravyaServiceItemOfferOrderByWithRelationInput | Prisma.IravyaServiceItemOfferOrderByWithRelationInput[]
+  cursor?: Prisma.IravyaServiceItemOfferWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IravyaServiceItemOfferScalarFieldEnum | Prisma.IravyaServiceItemOfferScalarFieldEnum[]
+}
+
+/**
+ * IravyaServiceRequestItem.vendorSourcing
+ */
+export type IravyaServiceRequestItem$vendorSourcingArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the IravyaVendorSourcing
+   */
+  select?: Prisma.IravyaVendorSourcingSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the IravyaVendorSourcing
+   */
+  omit?: Prisma.IravyaVendorSourcingOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.IravyaVendorSourcingInclude<ExtArgs> | null
+  where?: Prisma.IravyaVendorSourcingWhereInput
+  orderBy?: Prisma.IravyaVendorSourcingOrderByWithRelationInput | Prisma.IravyaVendorSourcingOrderByWithRelationInput[]
+  cursor?: Prisma.IravyaVendorSourcingWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.IravyaVendorSourcingScalarFieldEnum | Prisma.IravyaVendorSourcingScalarFieldEnum[]
 }
 
 /**

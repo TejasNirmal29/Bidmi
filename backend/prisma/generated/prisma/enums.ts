@@ -27,6 +27,16 @@ export const OrganizationStatus = {
 export type OrganizationStatus = (typeof OrganizationStatus)[keyof typeof OrganizationStatus]
 
 
+export const EnterpriseInquiryStatus = {
+  NEW: 'NEW',
+  CONTACTED: 'CONTACTED',
+  QUALIFIED: 'QUALIFIED',
+  CLOSED: 'CLOSED'
+} as const
+
+export type EnterpriseInquiryStatus = (typeof EnterpriseInquiryStatus)[keyof typeof EnterpriseInquiryStatus]
+
+
 export const IravyaSubscriptionStatus = {
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',
@@ -40,7 +50,8 @@ export const IravyaProcurementTier = {
   TRIAL: 'TRIAL',
   SILVER: 'SILVER',
   GOLD: 'GOLD',
-  PLATINUM: 'PLATINUM'
+  PLATINUM: 'PLATINUM',
+  DIAMOND: 'DIAMOND'
 } as const
 
 export type IravyaProcurementTier = (typeof IravyaProcurementTier)[keyof typeof IravyaProcurementTier]
@@ -53,6 +64,23 @@ export const IravyaOfferTier = {
 } as const
 
 export type IravyaOfferTier = (typeof IravyaOfferTier)[keyof typeof IravyaOfferTier]
+
+
+export const IravyaProcurementTaxRuleStatus = {
+  DRAFT: 'DRAFT',
+  APPROVED: 'APPROVED',
+  RETIRED: 'RETIRED'
+} as const
+
+export type IravyaProcurementTaxRuleStatus = (typeof IravyaProcurementTaxRuleStatus)[keyof typeof IravyaProcurementTaxRuleStatus]
+
+
+export const IravyaOfferFinancialModel = {
+  LEGACY_SEPARATE_COST: 'LEGACY_SEPARATE_COST',
+  SHARED_UNIT_PRICE: 'SHARED_UNIT_PRICE'
+} as const
+
+export type IravyaOfferFinancialModel = (typeof IravyaOfferFinancialModel)[keyof typeof IravyaOfferFinancialModel]
 
 
 export const IravyaRequestStatus = {
@@ -70,6 +98,17 @@ export const IravyaRequestStatus = {
 } as const
 
 export type IravyaRequestStatus = (typeof IravyaRequestStatus)[keyof typeof IravyaRequestStatus]
+
+
+export const IravyaVendorSourcingStatus = {
+  INVITED: 'INVITED',
+  SUBMITTED: 'SUBMITTED',
+  DECLINED: 'DECLINED',
+  AWARDED: 'AWARDED',
+  NOT_SELECTED: 'NOT_SELECTED'
+} as const
+
+export type IravyaVendorSourcingStatus = (typeof IravyaVendorSourcingStatus)[keyof typeof IravyaVendorSourcingStatus]
 
 
 export const BuyerPermission = {
@@ -229,7 +268,8 @@ export type PurchaseOrderStatus = (typeof PurchaseOrderStatus)[keyof typeof Purc
 
 export const PurchaseOrderOrigin = {
   LIVE: 'LIVE',
-  LEGACY: 'LEGACY'
+  LEGACY: 'LEGACY',
+  IRAVYA: 'IRAVYA'
 } as const
 
 export type PurchaseOrderOrigin = (typeof PurchaseOrderOrigin)[keyof typeof PurchaseOrderOrigin]
@@ -287,3 +327,123 @@ export const BudgetTransactionType = {
 } as const
 
 export type BudgetTransactionType = (typeof BudgetTransactionType)[keyof typeof BudgetTransactionType]
+
+
+export const BillingInterval = {
+  MONTH: 'MONTH',
+  YEAR: 'YEAR'
+} as const
+
+export type BillingInterval = (typeof BillingInterval)[keyof typeof BillingInterval]
+
+
+export const PlanPublicationStatus = {
+  DRAFT: 'DRAFT',
+  PUBLIC: 'PUBLIC',
+  HIDDEN: 'HIDDEN',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type PlanPublicationStatus = (typeof PlanPublicationStatus)[keyof typeof PlanPublicationStatus]
+
+
+export const BillingSubscriptionStatus = {
+  TRIALING: 'TRIALING',
+  PENDING_AUTHORIZATION: 'PENDING_AUTHORIZATION',
+  ACTIVE: 'ACTIVE',
+  PAST_DUE: 'PAST_DUE',
+  SCHEDULED_CANCELLATION: 'SCHEDULED_CANCELLATION',
+  CANCELED: 'CANCELED',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type BillingSubscriptionStatus = (typeof BillingSubscriptionStatus)[keyof typeof BillingSubscriptionStatus]
+
+
+export const BillingPaymentStatus = {
+  PENDING: 'PENDING',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED',
+  REFUNDED: 'REFUNDED'
+} as const
+
+export type BillingPaymentStatus = (typeof BillingPaymentStatus)[keyof typeof BillingPaymentStatus]
+
+
+export const BillingInvoiceStatus = {
+  DRAFT: 'DRAFT',
+  ISSUED: 'ISSUED',
+  PAID: 'PAID',
+  VOID: 'VOID'
+} as const
+
+export type BillingInvoiceStatus = (typeof BillingInvoiceStatus)[keyof typeof BillingInvoiceStatus]
+
+
+export const BillingWebhookStatus = {
+  RECEIVED: 'RECEIVED',
+  PROCESSING: 'PROCESSING',
+  PROCESSED: 'PROCESSED',
+  FAILED: 'FAILED',
+  QUARANTINED: 'QUARANTINED'
+} as const
+
+export type BillingWebhookStatus = (typeof BillingWebhookStatus)[keyof typeof BillingWebhookStatus]
+
+
+export const BillingReconciliationStatus = {
+  RUNNING: 'RUNNING',
+  SUCCEEDED: 'SUCCEEDED',
+  PARTIAL: 'PARTIAL',
+  FAILED: 'FAILED'
+} as const
+
+export type BillingReconciliationStatus = (typeof BillingReconciliationStatus)[keyof typeof BillingReconciliationStatus]
+
+
+export const BillingProviderOperationType = {
+  CUSTOMER_CREATE: 'CUSTOMER_CREATE',
+  SUBSCRIPTION_CREATE: 'SUBSCRIPTION_CREATE',
+  SUBSCRIPTION_CANCEL: 'SUBSCRIPTION_CANCEL'
+} as const
+
+export type BillingProviderOperationType = (typeof BillingProviderOperationType)[keyof typeof BillingProviderOperationType]
+
+
+export const BillingProviderOperationState = {
+  PENDING: 'PENDING',
+  SUBMITTED: 'SUBMITTED',
+  SUCCEEDED: 'SUCCEEDED',
+  AMBIGUOUS: 'AMBIGUOUS',
+  FAILED: 'FAILED',
+  RECONCILIATION_REQUIRED: 'RECONCILIATION_REQUIRED'
+} as const
+
+export type BillingProviderOperationState = (typeof BillingProviderOperationState)[keyof typeof BillingProviderOperationState]
+
+
+export const BillingProviderMode = {
+  DISABLED: 'DISABLED',
+  RAZORPAY_TEST: 'RAZORPAY_TEST',
+  RAZORPAY_LIVE: 'RAZORPAY_LIVE'
+} as const
+
+export type BillingProviderMode = (typeof BillingProviderMode)[keyof typeof BillingProviderMode]
+
+
+export const BillingProduct = {
+  BIDMI_CORE: 'BIDMI_CORE',
+  IRAVYA_PROCUREMENT: 'IRAVYA_PROCUREMENT'
+} as const
+
+export type BillingProduct = (typeof BillingProduct)[keyof typeof BillingProduct]
+
+
+export const EmailOutboxStatus = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  SENT: 'SENT',
+  FAILED: 'FAILED'
+} as const
+
+export type EmailOutboxStatus = (typeof EmailOutboxStatus)[keyof typeof EmailOutboxStatus]

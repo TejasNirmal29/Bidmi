@@ -43,6 +43,7 @@ export type IravyaProcurementSubscriptionMinAggregateOutputType = {
   tier: $Enums.IravyaProcurementTier | null
   monthlyRequestLimit: number | null
   defaultIndustry: string | null
+  allowVendorNameVisibility: boolean | null
   startsAt: Date | null
   endsAt: Date | null
   syncVersion: number | null
@@ -57,6 +58,7 @@ export type IravyaProcurementSubscriptionMaxAggregateOutputType = {
   tier: $Enums.IravyaProcurementTier | null
   monthlyRequestLimit: number | null
   defaultIndustry: string | null
+  allowVendorNameVisibility: boolean | null
   startsAt: Date | null
   endsAt: Date | null
   syncVersion: number | null
@@ -72,6 +74,7 @@ export type IravyaProcurementSubscriptionCountAggregateOutputType = {
   monthlyRequestLimit: number
   catalogIndustries: number
   defaultIndustry: number
+  allowVendorNameVisibility: number
   startsAt: number
   endsAt: number
   syncVersion: number
@@ -98,6 +101,7 @@ export type IravyaProcurementSubscriptionMinAggregateInputType = {
   tier?: true
   monthlyRequestLimit?: true
   defaultIndustry?: true
+  allowVendorNameVisibility?: true
   startsAt?: true
   endsAt?: true
   syncVersion?: true
@@ -112,6 +116,7 @@ export type IravyaProcurementSubscriptionMaxAggregateInputType = {
   tier?: true
   monthlyRequestLimit?: true
   defaultIndustry?: true
+  allowVendorNameVisibility?: true
   startsAt?: true
   endsAt?: true
   syncVersion?: true
@@ -127,6 +132,7 @@ export type IravyaProcurementSubscriptionCountAggregateInputType = {
   monthlyRequestLimit?: true
   catalogIndustries?: true
   defaultIndustry?: true
+  allowVendorNameVisibility?: true
   startsAt?: true
   endsAt?: true
   syncVersion?: true
@@ -229,6 +235,7 @@ export type IravyaProcurementSubscriptionGroupByOutputType = {
   monthlyRequestLimit: number | null
   catalogIndustries: string[]
   defaultIndustry: string | null
+  allowVendorNameVisibility: boolean
   startsAt: Date
   endsAt: Date | null
   syncVersion: number
@@ -267,6 +274,7 @@ export type IravyaProcurementSubscriptionWhereInput = {
   monthlyRequestLimit?: Prisma.IntNullableFilter<"IravyaProcurementSubscription"> | number | null
   catalogIndustries?: Prisma.StringNullableListFilter<"IravyaProcurementSubscription">
   defaultIndustry?: Prisma.StringNullableFilter<"IravyaProcurementSubscription"> | string | null
+  allowVendorNameVisibility?: Prisma.BoolFilter<"IravyaProcurementSubscription"> | boolean
   startsAt?: Prisma.DateTimeFilter<"IravyaProcurementSubscription"> | Date | string
   endsAt?: Prisma.DateTimeNullableFilter<"IravyaProcurementSubscription"> | Date | string | null
   syncVersion?: Prisma.IntFilter<"IravyaProcurementSubscription"> | number
@@ -283,6 +291,7 @@ export type IravyaProcurementSubscriptionOrderByWithRelationInput = {
   monthlyRequestLimit?: Prisma.SortOrderInput | Prisma.SortOrder
   catalogIndustries?: Prisma.SortOrder
   defaultIndustry?: Prisma.SortOrderInput | Prisma.SortOrder
+  allowVendorNameVisibility?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   syncVersion?: Prisma.SortOrder
@@ -302,6 +311,7 @@ export type IravyaProcurementSubscriptionWhereUniqueInput = Prisma.AtLeast<{
   monthlyRequestLimit?: Prisma.IntNullableFilter<"IravyaProcurementSubscription"> | number | null
   catalogIndustries?: Prisma.StringNullableListFilter<"IravyaProcurementSubscription">
   defaultIndustry?: Prisma.StringNullableFilter<"IravyaProcurementSubscription"> | string | null
+  allowVendorNameVisibility?: Prisma.BoolFilter<"IravyaProcurementSubscription"> | boolean
   startsAt?: Prisma.DateTimeFilter<"IravyaProcurementSubscription"> | Date | string
   endsAt?: Prisma.DateTimeNullableFilter<"IravyaProcurementSubscription"> | Date | string | null
   syncVersion?: Prisma.IntFilter<"IravyaProcurementSubscription"> | number
@@ -318,6 +328,7 @@ export type IravyaProcurementSubscriptionOrderByWithAggregationInput = {
   monthlyRequestLimit?: Prisma.SortOrderInput | Prisma.SortOrder
   catalogIndustries?: Prisma.SortOrder
   defaultIndustry?: Prisma.SortOrderInput | Prisma.SortOrder
+  allowVendorNameVisibility?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   syncVersion?: Prisma.SortOrder
@@ -341,6 +352,7 @@ export type IravyaProcurementSubscriptionScalarWhereWithAggregatesInput = {
   monthlyRequestLimit?: Prisma.IntNullableWithAggregatesFilter<"IravyaProcurementSubscription"> | number | null
   catalogIndustries?: Prisma.StringNullableListFilter<"IravyaProcurementSubscription">
   defaultIndustry?: Prisma.StringNullableWithAggregatesFilter<"IravyaProcurementSubscription"> | string | null
+  allowVendorNameVisibility?: Prisma.BoolWithAggregatesFilter<"IravyaProcurementSubscription"> | boolean
   startsAt?: Prisma.DateTimeWithAggregatesFilter<"IravyaProcurementSubscription"> | Date | string
   endsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"IravyaProcurementSubscription"> | Date | string | null
   syncVersion?: Prisma.IntWithAggregatesFilter<"IravyaProcurementSubscription"> | number
@@ -355,6 +367,7 @@ export type IravyaProcurementSubscriptionCreateInput = {
   monthlyRequestLimit?: number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionCreatecatalogIndustriesInput | string[]
   defaultIndustry?: string | null
+  allowVendorNameVisibility?: boolean
   startsAt?: Date | string
   endsAt?: Date | string | null
   syncVersion?: number
@@ -371,6 +384,7 @@ export type IravyaProcurementSubscriptionUncheckedCreateInput = {
   monthlyRequestLimit?: number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionCreatecatalogIndustriesInput | string[]
   defaultIndustry?: string | null
+  allowVendorNameVisibility?: boolean
   startsAt?: Date | string
   endsAt?: Date | string | null
   syncVersion?: number
@@ -385,6 +399,7 @@ export type IravyaProcurementSubscriptionUpdateInput = {
   monthlyRequestLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionUpdatecatalogIndustriesInput | string[]
   defaultIndustry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowVendorNameVisibility?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   syncVersion?: Prisma.IntFieldUpdateOperationsInput | number
@@ -401,6 +416,7 @@ export type IravyaProcurementSubscriptionUncheckedUpdateInput = {
   monthlyRequestLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionUpdatecatalogIndustriesInput | string[]
   defaultIndustry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowVendorNameVisibility?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   syncVersion?: Prisma.IntFieldUpdateOperationsInput | number
@@ -416,6 +432,7 @@ export type IravyaProcurementSubscriptionCreateManyInput = {
   monthlyRequestLimit?: number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionCreatecatalogIndustriesInput | string[]
   defaultIndustry?: string | null
+  allowVendorNameVisibility?: boolean
   startsAt?: Date | string
   endsAt?: Date | string | null
   syncVersion?: number
@@ -430,6 +447,7 @@ export type IravyaProcurementSubscriptionUpdateManyMutationInput = {
   monthlyRequestLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionUpdatecatalogIndustriesInput | string[]
   defaultIndustry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowVendorNameVisibility?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   syncVersion?: Prisma.IntFieldUpdateOperationsInput | number
@@ -445,6 +463,7 @@ export type IravyaProcurementSubscriptionUncheckedUpdateManyInput = {
   monthlyRequestLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionUpdatecatalogIndustriesInput | string[]
   defaultIndustry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowVendorNameVisibility?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   syncVersion?: Prisma.IntFieldUpdateOperationsInput | number
@@ -465,6 +484,7 @@ export type IravyaProcurementSubscriptionCountOrderByAggregateInput = {
   monthlyRequestLimit?: Prisma.SortOrder
   catalogIndustries?: Prisma.SortOrder
   defaultIndustry?: Prisma.SortOrder
+  allowVendorNameVisibility?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrder
   syncVersion?: Prisma.SortOrder
@@ -484,6 +504,7 @@ export type IravyaProcurementSubscriptionMaxOrderByAggregateInput = {
   tier?: Prisma.SortOrder
   monthlyRequestLimit?: Prisma.SortOrder
   defaultIndustry?: Prisma.SortOrder
+  allowVendorNameVisibility?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrder
   syncVersion?: Prisma.SortOrder
@@ -498,6 +519,7 @@ export type IravyaProcurementSubscriptionMinOrderByAggregateInput = {
   tier?: Prisma.SortOrder
   monthlyRequestLimit?: Prisma.SortOrder
   defaultIndustry?: Prisma.SortOrder
+  allowVendorNameVisibility?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   endsAt?: Prisma.SortOrder
   syncVersion?: Prisma.SortOrder
@@ -550,10 +572,6 @@ export type EnumIravyaSubscriptionStatusFieldUpdateOperationsInput = {
   set?: $Enums.IravyaSubscriptionStatus
 }
 
-export type EnumIravyaProcurementTierFieldUpdateOperationsInput = {
-  set?: $Enums.IravyaProcurementTier
-}
-
 export type IravyaProcurementSubscriptionUpdatecatalogIndustriesInput = {
   set?: string[]
   push?: string | string[]
@@ -566,6 +584,7 @@ export type IravyaProcurementSubscriptionCreateWithoutOrganizationInput = {
   monthlyRequestLimit?: number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionCreatecatalogIndustriesInput | string[]
   defaultIndustry?: string | null
+  allowVendorNameVisibility?: boolean
   startsAt?: Date | string
   endsAt?: Date | string | null
   syncVersion?: number
@@ -580,6 +599,7 @@ export type IravyaProcurementSubscriptionUncheckedCreateWithoutOrganizationInput
   monthlyRequestLimit?: number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionCreatecatalogIndustriesInput | string[]
   defaultIndustry?: string | null
+  allowVendorNameVisibility?: boolean
   startsAt?: Date | string
   endsAt?: Date | string | null
   syncVersion?: number
@@ -610,6 +630,7 @@ export type IravyaProcurementSubscriptionUpdateWithoutOrganizationInput = {
   monthlyRequestLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionUpdatecatalogIndustriesInput | string[]
   defaultIndustry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowVendorNameVisibility?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   syncVersion?: Prisma.IntFieldUpdateOperationsInput | number
@@ -624,6 +645,7 @@ export type IravyaProcurementSubscriptionUncheckedUpdateWithoutOrganizationInput
   monthlyRequestLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   catalogIndustries?: Prisma.IravyaProcurementSubscriptionUpdatecatalogIndustriesInput | string[]
   defaultIndustry?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  allowVendorNameVisibility?: Prisma.BoolFieldUpdateOperationsInput | boolean
   startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   syncVersion?: Prisma.IntFieldUpdateOperationsInput | number
@@ -641,6 +663,7 @@ export type IravyaProcurementSubscriptionSelect<ExtArgs extends runtime.Types.Ex
   monthlyRequestLimit?: boolean
   catalogIndustries?: boolean
   defaultIndustry?: boolean
+  allowVendorNameVisibility?: boolean
   startsAt?: boolean
   endsAt?: boolean
   syncVersion?: boolean
@@ -657,6 +680,7 @@ export type IravyaProcurementSubscriptionSelectCreateManyAndReturn<ExtArgs exten
   monthlyRequestLimit?: boolean
   catalogIndustries?: boolean
   defaultIndustry?: boolean
+  allowVendorNameVisibility?: boolean
   startsAt?: boolean
   endsAt?: boolean
   syncVersion?: boolean
@@ -673,6 +697,7 @@ export type IravyaProcurementSubscriptionSelectUpdateManyAndReturn<ExtArgs exten
   monthlyRequestLimit?: boolean
   catalogIndustries?: boolean
   defaultIndustry?: boolean
+  allowVendorNameVisibility?: boolean
   startsAt?: boolean
   endsAt?: boolean
   syncVersion?: boolean
@@ -689,6 +714,7 @@ export type IravyaProcurementSubscriptionSelectScalar = {
   monthlyRequestLimit?: boolean
   catalogIndustries?: boolean
   defaultIndustry?: boolean
+  allowVendorNameVisibility?: boolean
   startsAt?: boolean
   endsAt?: boolean
   syncVersion?: boolean
@@ -696,7 +722,7 @@ export type IravyaProcurementSubscriptionSelectScalar = {
   updatedAt?: boolean
 }
 
-export type IravyaProcurementSubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "status" | "tier" | "monthlyRequestLimit" | "catalogIndustries" | "defaultIndustry" | "startsAt" | "endsAt" | "syncVersion" | "createdAt" | "updatedAt", ExtArgs["result"]["iravyaProcurementSubscription"]>
+export type IravyaProcurementSubscriptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "status" | "tier" | "monthlyRequestLimit" | "catalogIndustries" | "defaultIndustry" | "allowVendorNameVisibility" | "startsAt" | "endsAt" | "syncVersion" | "createdAt" | "updatedAt", ExtArgs["result"]["iravyaProcurementSubscription"]>
 export type IravyaProcurementSubscriptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
 }
@@ -720,6 +746,7 @@ export type $IravyaProcurementSubscriptionPayload<ExtArgs extends runtime.Types.
     monthlyRequestLimit: number | null
     catalogIndustries: string[]
     defaultIndustry: string | null
+    allowVendorNameVisibility: boolean
     startsAt: Date
     endsAt: Date | null
     syncVersion: number
@@ -1156,6 +1183,7 @@ export interface IravyaProcurementSubscriptionFieldRefs {
   readonly monthlyRequestLimit: Prisma.FieldRef<"IravyaProcurementSubscription", 'Int'>
   readonly catalogIndustries: Prisma.FieldRef<"IravyaProcurementSubscription", 'String[]'>
   readonly defaultIndustry: Prisma.FieldRef<"IravyaProcurementSubscription", 'String'>
+  readonly allowVendorNameVisibility: Prisma.FieldRef<"IravyaProcurementSubscription", 'Boolean'>
   readonly startsAt: Prisma.FieldRef<"IravyaProcurementSubscription", 'DateTime'>
   readonly endsAt: Prisma.FieldRef<"IravyaProcurementSubscription", 'DateTime'>
   readonly syncVersion: Prisma.FieldRef<"IravyaProcurementSubscription", 'Int'>
