@@ -135,12 +135,26 @@ export class PlatformBillingRepository {
     const values = [q.status, q.search ? `%${q.search}%` : null, q.limit, q.offset];
     const [rows, count] = await Promise.all([
       this.database.query(`SELECT pt.id,pt."razorpayPaymentId" AS "providerReference",pt."organizationId",o.name AS "organizationName",o.slug AS "organizationSlug",
-        pt."subscriptionId",pt."amountMinor",pt.currency,pt.status::text AS status,pt."createdAt",pt."updatedAt"
-        FROM payment_transactions pt JOIN organizations o ON o.id=pt."organizationId"
-        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2)
+        pt."subscriptionId",pt."amountMinor",pt.currency,pt.status::text AS status,pt."createdAt",pt."updatedAt",
+        p.code AS "planCode",p.name AS "planName",
+        s.status::text AS "subscriptionStatus",
+        i.id AS "invoiceId",i."invoiceNumber",i.status::text AS "invoiceStatus",
+        'RECURRING_SUBSCRIPTION' AS "paymentType"
+        FROM payment_transactions pt
+        JOIN organizations o ON o.id=pt."organizationId"
+        LEFT JOIN organization_subscriptions s ON s.id=pt."subscriptionId"
+        LEFT JOIN plan_prices pp ON pp.id=s."planPriceId"
+        LEFT JOIN plans p ON p.id=pp."planId"
+        LEFT JOIN billing_invoices i ON i."paymentId"=pt.id
+        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2 OR pt."razorpayPaymentId" ILIKE $2 OR p.name ILIKE $2 OR p.code ILIKE $2)
         ORDER BY pt."createdAt" DESC,pt.id LIMIT $3 OFFSET $4`, values),
-      this.database.query(`SELECT count(*)::int AS total FROM payment_transactions pt JOIN organizations o ON o.id=pt."organizationId"
-        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2)`, values.slice(0, 2)),
+      this.database.query(`SELECT count(*)::int AS total
+        FROM payment_transactions pt
+        JOIN organizations o ON o.id=pt."organizationId"
+        LEFT JOIN organization_subscriptions s ON s.id=pt."subscriptionId"
+        LEFT JOIN plan_prices pp ON pp.id=s."planPriceId"
+        LEFT JOIN plans p ON p.id=pp."planId"
+        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2 OR pt."razorpayPaymentId" ILIKE $2 OR p.name ILIKE $2 OR p.code ILIKE $2)`, values.slice(0, 2)),
     ]);
     return { items: rows.rows, total: count.rows[0]?.total ?? 0, limit: q.limit, offset: q.offset };
   }

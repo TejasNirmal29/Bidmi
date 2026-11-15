@@ -38,6 +38,8 @@ import {
   useGetBillingSubscriptionQuery,
   useGetBillingUsageQuery,
   useVerifyBillingCheckoutMutation,
+  useGetBillingCancellationPreviewQuery,
+  useRequestBillingCancellationMutation,
 } from "@redux/api/billingApi";
 
 const { Text, Title, Paragraph } = Typography;
@@ -245,6 +247,9 @@ export default function BillingPortal() {
   const [startTrial] = useStartBillingTrialMutation();
   const [verifyCheckout] = useVerifyBillingCheckoutMutation();
   const [getInvoiceDocument] = useLazyGetBillingInvoiceDocumentQuery();
+  const [requestCancellation, cancellationState] = useRequestBillingCancellationMutation();
+  const cancellationPreviewQuery = useGetBillingCancellationPreviewQuery(undefined, { skip: !canManageBilling || !subscription });
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
 
   async function downloadInvoice(invoice) {
     try {
@@ -464,7 +469,19 @@ export default function BillingPortal() {
                 <Descriptions.Item label="Current period ends">{formatDate(subscription.currentPeriodEnd)}</Descriptions.Item>
                 <Descriptions.Item label="Trial ends">{subscription.trialEndsAt ? formatDate(subscription.trialEndsAt) : "—"}</Descriptions.Item>
                 <Descriptions.Item label="Renewal date">{subscription.paidAccessActive && subscription.status === "ACTIVE" ? formatDate(subscription.currentPeriodEnd) : "Not available"}</Descriptions.Item>
-                <Descriptions.Item label="Cancellation">{subscription.cancelAtPeriodEnd ? `Scheduled for ${formatDate(subscription.currentPeriodEnd)}` : "Not scheduled"}</Descriptions.Item>
+                <Descriptions.Item label="Authorized billing cycles">
+                  {subscription.interval === "YEAR" ? "1 billing cycle (Annual)" : subscription.interval === "MONTH" ? "12 billing cycles (Monthly finite term)" : "Finite approved term"}
+                </Descriptions.Item>
+                <Descriptions.Item label="Cancellation">
+                  <Flex align="center" gap={8} wrap="wrap">
+                    <span>{subscription.cancelAtPeriodEnd ? `Scheduled for ${formatDate(subscription.currentPeriodEnd)}` : "Not scheduled"}</span>
+                    {canManageBilling && ["ACTIVE", "PAST_DUE"].includes(subscription.status) && !subscription.cancelAtPeriodEnd ? (
+                      <Button size="small" danger onClick={() => setCancelModalOpen(true)}>
+                        Cancel subscription
+                      </Button>
+                    ) : null}
+                  </Flex>
+                </Descriptions.Item>
                 <Descriptions.Item label={subscription.paidAccessActive ? "Current paid plan price" : "Current approved price"}>{subscription.amountMinor == null ? "Not published" : `${formatMoney(subscription.amountMinor, subscription.currency)} per ${subscription.interval === "YEAR" ? "year" : "month"}`}</Descriptions.Item>
               </Descriptions>
             ) : <Paragraph type="secondary" style={{ marginTop: 12, marginBottom: 0 }}>No paid Core subscription record exists. Your existing organization plan remains the source of feature access.</Paragraph>}
@@ -618,6 +635,52 @@ export default function BillingPortal() {
               )}
             </Space>
           ) : null}
+        </Modal>
+        <Modal
+          title="Cancel subscription"
+          open={cancelModalOpen}
+          onCancel={() => setCancelModalOpen(false)}
+          onOk={async () => {
+            if (!globalThis.crypto?.randomUUID) return;
+            const key = `cancel-${globalThis.crypto.randomUUID()}`;
+            try {
+              await requestCancellation({ idempotencyKey: key }).unwrap();
+              notify("info", {
+                message: "Cancellation scheduled",
+                description: "Your subscription cancellation is confirmed and will take effect at the end of the current billing period.",
+              });
+              setCancelModalOpen(false);
+              await subscriptionQuery.refetch();
+            } catch (error) {
+              notify("error", {
+                message: error?.data?.message || "Cancellation could not be scheduled. Contact support.",
+              });
+            }
+          }}
+          okText="Confirm cancellation"
+          okButtonProps={{ danger: true, loading: cancellationState.isLoading, disabled: cancellationPreviewQuery.data?.allowed === false }}
+          confirmLoading={cancellationState.isLoading}
+          destroyOnClose
+        >
+          <Space direction="vertical" size={12} style={{ width: "100%" }}>
+            <Alert
+              type="warning"
+              showIcon
+              message="Your subscription will remain active until the period ends"
+              description={`Access will continue until ${formatDate(subscription?.currentPeriodEnd)}. After this date, paid features will be suspended.`}
+            />
+            {cancellationPreviewQuery.data?.allowed === false && cancellationPreviewQuery.data?.blockers?.length ? (
+              <Alert
+                type="error"
+                showIcon
+                message="Cancellation is currently blocked"
+                description={cancellationPreviewQuery.data.blockers.join(" · ")}
+              />
+            ) : null}
+            <Text type="secondary" style={{ fontSize: 13 }}>
+              Are you sure you want to cancel? No real-money refunds are processed automatically, and you can re-subscribe anytime with fresh authorization.
+            </Text>
+          </Space>
         </Modal>
       </PageShell>
     </AppLayout>

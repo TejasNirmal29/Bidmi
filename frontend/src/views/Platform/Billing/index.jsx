@@ -150,10 +150,15 @@ export default function PlatformBilling() {
     ],
     payments: [
       { title: "Organization", dataIndex: "organizationName" },
+      { title: "Plan", key: "plan", render: (_, row) => row.planName ? `${row.planName} (${row.planCode})` : "—" },
+      { title: "Type", dataIndex: "paymentType", render: (value) => <Tag color="blue">{value === "RECURRING_SUBSCRIPTION" ? "Recurring" : value ?? "Recurring"}</Tag> },
       { title: "Amount", key: "amount", render: (_, row) => formatMoney(row.amountMinor, row.currency) },
-      { title: "Status", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
+      { title: "Payment Status", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
+      { title: "Provider ID", dataIndex: "providerReference", render: (value) => value || "Not supplied" },
+      { title: "Invoice", key: "invoice", render: (_, row) => row.invoiceNumber ? <Tag color="green">{row.invoiceNumber}</Tag> : row.invoiceStatus ? <StatusTag value={row.invoiceStatus} /> : <Text type="secondary">None</Text> },
+      { title: "Subscription Status", dataIndex: "subscriptionStatus", render: (value) => value ? <StatusTag value={value} /> : "—" },
       { title: "Created", dataIndex: "createdAt", render: formatDate },
-      { title: "Transaction ref", dataIndex: "id", render: (value) => value.slice(0, 8) },
+      { title: "Tx ID", dataIndex: "id", render: (value) => value ? value.slice(0, 8) : "—" },
     ],
     planChanges: [
       { title: "Organization", dataIndex: "organizationName" },
