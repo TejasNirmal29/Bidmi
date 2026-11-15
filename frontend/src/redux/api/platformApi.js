@@ -69,6 +69,11 @@ export const platformApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: ["PlatformBillingPrices", "PlatformBilling"],
     }),
+    syncPlatformBillingRazorpayPlan: builder.mutation({
+      query: ({ priceId, ...body }) => ({ url: `/platform/billing/prices/${encodeURIComponent(priceId)}/sync-razorpay`, method: "POST", body }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["PlatformBillingPrices", "PlatformBilling", { type: "PlatformPlans", id: "LIST" }],
+    }),
     listPlatformBillingOrganizations: builder.query({
       query: (params) => ({ url: "/platform/billing/organizations", method: "GET", params }),
       transformResponse: unwrapResponse,
@@ -518,6 +523,7 @@ export const {
   useSubmitPlatformBillingPriceDraftMutation,
   useDecidePlatformBillingPriceDraftMutation,
   useLinkPlatformBillingProviderPlanMutation,
+  useSyncPlatformBillingRazorpayPlanMutation,
   useListPlatformBillingOrganizationsQuery,
   useListPlatformBillingSubscriptionsQuery,
   useGetPlatformBillingSubscriptionQuery,

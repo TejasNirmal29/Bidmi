@@ -5,7 +5,7 @@ import { requirePlatformBillingAdministrator } from "./platform-billing.authoriz
 import { platformBillingController } from "./platform-billing.controller.mts";
 import { planPricingController } from "./plan-pricing.controller.mts";
 import { PlatformBillingListQuery, PlatformBillingOperationParams, PlatformBillingReconciliationDto, PlatformBillingSubscriptionParams, PlanChangeDecisionDto, PlanChangeRequestParams, RazorpayTestControlDto, InvoiceReconciliationJobParams, InvoiceReconciliationRetryDto } from "./platform-billing.dto.mts";
-import { LinkPlanPriceProviderDto, PlanPriceIdParams, ReviewPlanPriceDto, SavePlanPriceDraftDto, SubmitPlanPriceApprovalDto } from "./plan-pricing.dto.mts";
+import { LinkPlanPriceProviderDto, PlanPriceIdParams, ReviewPlanPriceDto, SavePlanPriceDraftDto, SubmitPlanPriceApprovalDto, SyncRazorpayPlanDto } from "./plan-pricing.dto.mts";
 
 const router = Router();
 router.use(requirePlatformBillingAdministrator);
@@ -34,5 +34,6 @@ router.post("/prices/drafts", validate(SavePlanPriceDraftDto), asyncHandler(plan
 router.post("/prices/drafts/:priceId/submit", validate(PlanPriceIdParams, "params"), validate(SubmitPlanPriceApprovalDto), asyncHandler(planPricingController.submit));
 router.post("/prices/drafts/:priceId/decision", validate(PlanPriceIdParams, "params"), validate(ReviewPlanPriceDto), asyncHandler(planPricingController.review));
 router.post("/prices/:priceId/provider-link", validate(PlanPriceIdParams, "params"), validate(LinkPlanPriceProviderDto), asyncHandler(planPricingController.linkProvider));
+router.post("/prices/:priceId/sync-razorpay", validate(PlanPriceIdParams, "params"), validate(SyncRazorpayPlanDto), asyncHandler(planPricingController.syncRazorpay));
 router.post("/reconciliation", validate(PlatformBillingReconciliationDto), asyncHandler(platformBillingController.reconcile));
 export default router;

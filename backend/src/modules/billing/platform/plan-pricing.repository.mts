@@ -33,6 +33,11 @@ export class PlatformPlanPricingRepository {
       reviewAction: string | null; reviewedByUserId: string | null; reviewedAt: Date | null; reviewReason: string | null; approvalRef: string | null;
       effectiveFrom: Date | null; effectiveUntil: Date | null; activeSubscriptionCount: number | null;
       approvalSubmitted: boolean | null;
+      taxPolicy: Record<string, unknown> | null;
+      syncState: string | null;
+      syncLastAttemptAt: Date | null;
+      syncLastErrorCategory: string | null;
+      syncReconciliationStatus: string | null;
     }>(`
       SELECT p.code,p.name,p.description,p."supportTier",p."maxVendors",p."maxSuperAdmins",p."maxEmployees",p."storageMb",p."publicationStatus"::text,p."isDefault",p."salesAssisted",p."trialDurationDays",
         jsonb_build_object(
@@ -46,9 +51,13 @@ export class PlatformPlanPricingRepository {
         ) AS features,
         pp.id AS "priceId",pp.version,pp.interval::text AS interval,pp.currency,pp."amountMinor",pp."isApproved" AS approved,
         pp."razorpayPlanId",(pp."razorpayPlanId" IS NOT NULL) AS "providerPlanLinked",pp."effectiveFrom",pp."effectiveUntil",
+        pp."taxPolicy",
         submitted."performedByUserId" AS "submittedByUserId",submitted."occurredAt" AS "submittedAt",
         review.action AS "reviewAction",review."performedByUserId" AS "reviewedByUserId",review."occurredAt" AS "reviewedAt",
         review."changePayload"->>'reason' AS "reviewReason",review."changePayload"->>'approvalRef' AS "approvalRef",
+        sync_op."providerObjectId" AS "syncProviderObjectId",sync_op.state AS "syncState",
+        sync_op."lastAttemptAt" AS "syncLastAttemptAt",sync_op."lastErrorCategory" AS "syncLastErrorCategory",
+        sync_op."reconciliationStatus" AS "syncReconciliationStatus",
         (SELECT count(*)::int FROM organization_subscriptions s WHERE s."planPriceId"=pp.id
           AND s.status IN ('TRIALING','PENDING_AUTHORIZATION','ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION')) AS "activeSubscriptionCount",
         EXISTS(SELECT 1 FROM audit_logs a WHERE a."entityType"='PlanPrice' AND a."entityId"=pp.id
@@ -62,6 +71,11 @@ export class PlatformPlanPricingRepository {
         AND a."entityType"='PlanPrice' AND a."entityId"=pp.id
         AND a.action IN ('PLATFORM_BILLING_PRICE_APPROVED','PLATFORM_BILLING_PRICE_REJECTED')
         ORDER BY a."occurredAt" DESC,a.id DESC LIMIT 1) review ON true
+      LEFT JOIN LATERAL (SELECT bpo."providerObjectId",bpo.state,bpo."lastAttemptAt",bpo."lastErrorCategory",bpo."reconciliationStatus"
+        FROM billing_provider_operations bpo
+        WHERE bpo.product='BIDMI_CORE' AND bpo."operationType"='SUBSCRIPTION_CREATE'
+          AND bpo."idempotencyKey" LIKE ('plan-sync:' || pp.id || ':%')
+        ORDER BY bpo."createdAt" DESC LIMIT 1) sync_op ON true
       WHERE p."isInternal"=false
       ORDER BY p."sortOrder",p.code,pp.interval,pp.version DESC
     `);
@@ -103,6 +117,11 @@ export class PlatformPlanPricingRepository {
         providerPlanLinked: row.providerPlanLinked === true,
         effectiveFrom: row.effectiveFrom,
         effectiveUntil: row.effectiveUntil,
+        taxPolicy: row.taxPolicy ?? null,
+        syncState: row.syncState ?? null,
+        syncLastAttemptAt: row.syncLastAttemptAt ?? null,
+        syncLastErrorCategory: row.syncLastErrorCategory ?? null,
+        syncReconciliationStatus: row.syncReconciliationStatus ?? null,
         activeSubscriptionCount: row.activeSubscriptionCount ?? 0,
       });
       }
@@ -318,6 +337,83 @@ export class PlatformPlanPricingRepository {
     } catch (error) {
       await client.query("ROLLBACK");
       if (isUniqueConstraintViolation(error)) throw new PlanPricingConflictError("This provider Plan ID or active price mapping conflicts with another current record.");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async getPriceForSync(priceId: string) {
+    const result = await this.database.query<{
+      id: string; planId: string; planCode: string; planName: string; interval: BillingInterval;
+      amountMinor: number | null; currency: string; isApproved: boolean; razorpayPlanId: string | null;
+      effectiveFrom: Date | null; effectiveUntil: Date | null; taxPolicy: Record<string, unknown> | null;
+      approvalRef: string | null;
+    }>(`SELECT pp.id,pp."planId",p.code AS "planCode",p.name AS "planName",pp.interval::text AS interval,
+        pp."amountMinor",pp.currency,pp."isApproved",pp."razorpayPlanId",pp."effectiveFrom",pp."effectiveUntil",pp."taxPolicy",
+        review."changePayload"->>'approvalRef' AS "approvalRef"
+      FROM plan_prices pp
+      JOIN plans p ON p.id=pp."planId"
+      LEFT JOIN LATERAL (SELECT a."changePayload" FROM audit_logs a
+        WHERE a."organizationId" IS NULL AND a."entityType"='PlanPrice' AND a."entityId"=pp.id
+          AND a.action='PLATFORM_BILLING_PRICE_APPROVED'
+        ORDER BY a."occurredAt" DESC,a.id DESC LIMIT 1) review ON true
+      WHERE pp.id=$1`, [priceId]);
+    return result.rows[0] ?? null;
+  }
+
+  async recordProviderSyncSuccess(input: {
+    priceId: string;
+    razorpayPlanId: string;
+    approvalRef: string;
+    actor: PlanPricingActor;
+  }) {
+    const client = await this.database.connect();
+    try {
+      await client.query("BEGIN");
+      const target = await client.query<{ planCode: string; interval: BillingInterval; planId: string }>(`
+        SELECT p.code AS "planCode",pp.interval::text AS interval,pp."planId"
+        FROM plan_prices pp JOIN plans p ON p.id=pp."planId" WHERE pp.id=$1`, [input.priceId]);
+      if (!target.rows[0]) throw new PlanPricingConflictError("Price record not found", 404);
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))", [`${target.rows[0].planCode}:${target.rows[0].interval}`]);
+
+      const duplicate = await client.query(`SELECT id FROM plan_prices WHERE "razorpayPlanId"=$1 AND id<>$2 LIMIT 1`, [input.razorpayPlanId, input.priceId]);
+      if (duplicate.rowCount) throw new PlanPricingConflictError("This Razorpay Plan ID is already linked to another BID MI price.");
+
+      const updated = await client.query(`
+        UPDATE plan_prices
+        SET "razorpayPlanId"=$2,
+            "effectiveFrom"=COALESCE("effectiveFrom", now()),
+            "updatedAt"=now()
+        WHERE id=$1 AND "isApproved"=true AND ("razorpayPlanId" IS NULL OR "razorpayPlanId"=$2)
+      `, [input.priceId, input.razorpayPlanId]);
+
+      if (updated.rowCount !== 1) {
+        throw new PlanPricingConflictError("Price record could not be updated or was already linked to a different provider plan.", 409);
+      }
+
+      await client.query(`INSERT INTO audit_logs
+        (id,"organizationId","entityType","entityId",action,"performedByUserId",description,"changePayload","ipAddress","userAgent","occurredAt")
+        VALUES ($1,NULL,'PlanPrice',$2,'PLATFORM_BILLING_PRICE_RAZORPAY_SYNCED',$3,$4,$5::jsonb,$6,$7,now())`, [
+        randomUUID(), input.priceId, input.actor.userId,
+        "Approved BID MI price synchronized with Razorpay Test Mode; provider plan verified and persisted.",
+        JSON.stringify({
+          razorpayPlanId: input.razorpayPlanId,
+          approvalRef: input.approvalRef,
+          providerEnvironment: "razorpay_test",
+          providerVerified: true,
+          synchronizedAt: new Date().toISOString(),
+        }),
+        input.actor.ipAddress ?? null, input.actor.userAgent?.slice(0, 500) ?? null,
+      ]);
+
+      await client.query("COMMIT");
+      return { priceId: input.priceId, razorpayPlanId: input.razorpayPlanId, status: "SYNCED" };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      if (isUniqueConstraintViolation(error)) {
+        throw new PlanPricingConflictError("This Razorpay Plan ID is already linked to another price.");
+      }
       throw error;
     } finally {
       client.release();
