@@ -175,4 +175,3 @@ jobs:
           name: playwright-failure-traces
           path: frontend/test-results/
           retention-days: 7
-
