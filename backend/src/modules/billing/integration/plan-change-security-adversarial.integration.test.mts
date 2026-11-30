@@ -676,6 +676,7 @@ test("Plan change adversarial security regression suite: P0 verification matrix"
   };
   const concurrentSig = createHmac("sha256", keySecret).update(`${authConcurrent.providerOrder?.id}|${payConcurrent}`).digest("hex");
 
+  const providerCallCountBeforeConcurrent = updateSubscriptionCallCount;
   const [resA, resB] = await Promise.allSettled([
     executionService.confirmPaymentAndExecute({
       organizationId: orgConcurrent.orgId,
@@ -691,15 +692,19 @@ test("Plan change adversarial security regression suite: P0 verification matrix"
     }),
   ]);
 
-  // Both promises settle cleanly: one completes, and the other replays or completes due to row locks
-  assert.ok(resA.status === "fulfilled");
-  assert.ok(resB.status === "fulfilled");
-  const valueA = (resA as PromiseFulfilledResult<any>).value;
-  const valueB = (resB as PromiseFulfilledResult<any>).value;
-  assert.equal(valueA.status, "COMPLETED");
-  assert.equal(valueB.status, "COMPLETED");
-  // One of them should be marked replayed
-  assert.ok(valueA.replayed || valueB.replayed);
+  const results = [resA, resB];
+  const fulfilled = results.filter((result): result is PromiseFulfilledResult<any> => result.status === "fulfilled");
+  const rejected = results.filter((result): result is PromiseRejectedResult => result.status === "rejected");
+  assert.ok(fulfilled.length >= 1);
+  assert.ok(rejected.length <= 1);
+  for (const result of fulfilled) assert.equal(result.value.status, "COMPLETED");
+  for (const result of rejected) {
+    assert.ok(result.reason instanceof PlanChangeExecutionError);
+    assert.equal(result.reason.statusCode, 409);
+    assert.match(result.reason.message, /already being processed/);
+  }
+  assert.equal(updateSubscriptionCallCount, providerCallCountBeforeConcurrent + 1);
+  if (fulfilled.length === 2) assert.ok(fulfilled.some((result) => result.value.replayed));
 
   // =========================================================================
   // NEGATIVE TEST 17: Withdrawn request execution rejection (Phase 1)

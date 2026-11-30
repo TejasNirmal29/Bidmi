@@ -36,7 +36,7 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'synthetic@example.invalid',$3)`, [customerId, orgId, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES
     ($1,$2,930001,'MONTH','INR',1180000,TRUE,$3,$4,$4),($5,$6,930001,'MONTH','INR',2360000,TRUE,$7,$4,$4)`,
-  [basicPriceId, basicId, `plan_syn_basic_${orgId.slice(0,8)}`, new Date(now.getTime()-86_400_000), businessPriceId, businessId, `plan_syn_business_${orgId.slice(0,8)}`]);
+  [basicPriceId, basicId, `plan_syn_basic_${orgId.slice(0,8)}`, now, businessPriceId, businessId, `plan_syn_business_${orgId.slice(0,8)}`]);
   await pool.query(`INSERT INTO organization_subscriptions
     (id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","razorpaySubscriptionId","currentPeriodStart","currentPeriodEnd",version,"updatedAt")
     VALUES ($1,$2,$3,$4,'ACTIVE',$5,$6,$7,$8,7,$9)`, [subId, orgId, customerId, basicPriceId, `synthetic-sub-${subId}`, sourceProviderSubId, periodStart, periodEnd, now]);
@@ -83,6 +83,8 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   assert.equal((quote.snapshot as any).sourcePlanCode, "BASIC");
   assert.equal((quote.snapshot as any).destinationPlanCode, "BUSINESS");
   assert.ok(Number.isSafeInteger((quote.snapshot as any).payableMinor));
+  const quotedPrice = await pool.query(`SELECT "destinationPlanPriceId" FROM billing_upgrade_synthetic_quotes WHERE id=$1`, [quote.id]);
+  assert.equal(quotedPrice.rows[0].destinationPlanPriceId, businessPriceId);
   const quoteKey = `bound-${orgId}`;
   const boundQuote = await api("/subscription/upgrade/synthetic/quote", "POST", { destinationPlanCode: "BUSINESS" }, quoteKey);
   assert.equal(await apiStatus("/subscription/upgrade/synthetic/quote", { destinationPlanCode: "ENTERPRISE" }, quoteKey), 409,
