@@ -52,6 +52,16 @@ EMAIL_OUTBOX_BATCH_SIZE="$(sanitize_one_line "${EMAIL_OUTBOX_BATCH_SIZE:-}" "20"
 EMAIL_OUTBOX_HEALTH_PORT="$(sanitize_one_line "${EMAIL_OUTBOX_HEALTH_PORT:-}" "8090")"
 BILLING_TRIAL_CATALOG_ENABLED="$(sanitize_one_line "${BILLING_TRIAL_CATALOG_ENABLED:-}" "false")"
 BILLING_MODE="$(sanitize_one_line "${BILLING_MODE:-}" "disabled")"
+BACKEND_IMAGE_REF="${BACKEND_IMAGE_REF:-}"
+FRONTEND_IMAGE_REF="${FRONTEND_IMAGE_REF:-}"
+if [[ ! "$BACKEND_IMAGE_REF" =~ ^ghcr\.io/[a-z0-9][a-z0-9-]*/bidmi-backend@sha256:[a-f0-9]{64}$ ]]; then
+  echo "ERROR: BACKEND_IMAGE_REF must identify the release backend image by registry digest" >&2
+  exit 1
+fi
+if [[ ! "$FRONTEND_IMAGE_REF" =~ ^ghcr\.io/[a-z0-9][a-z0-9-]*/bidmi-frontend@sha256:[a-f0-9]{64}$ ]]; then
+  echo "ERROR: FRONTEND_IMAGE_REF must identify the release frontend image by registry digest" >&2
+  exit 1
+fi
 
 # Production deployments may use the Razorpay Test Mode provider only when
 # explicitly selected. Live and mock modes are never rendered by this workflow.
@@ -89,6 +99,8 @@ cat > "$OUT" << ENVEOF
 NODE_ENV=production
 PORT=8000
 APP_VERSION="${APP_VERSION:-latest}"
+BACKEND_IMAGE_REF="${BACKEND_IMAGE_REF}"
+FRONTEND_IMAGE_REF="${FRONTEND_IMAGE_REF}"
 BILLING_MODE=${BILLING_MODE}
 BILLING_TRIAL_CATALOG_ENABLED=${BILLING_TRIAL_CATALOG_ENABLED}
 

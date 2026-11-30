@@ -5,12 +5,11 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      first_deploy:
-        description: "First deploy (skip pre-deploy backup check)"
-        required: false
-        default: "false"
-        type: choice
-        options: ["false", "true"]
+      confirm_production_deploy:
+        description: "Type DEPLOY_PRODUCTION to authorize production deployment"
+        required: true
+        default: "CANCEL"
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,69 +28,26 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Build & Typecheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-
-      - name: Setup Node
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
-        with:
-          node-version: "24"
-
-      - name: Restore npm cache
-        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
-        continue-on-error: true
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'backend/package-lock.json') }}
-          restore-keys: |
-            npm-${{ runner.os }}-
-
-      - name: Install PostgreSQL binaries for isolated backend tests
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql
-          PG_BIN="$(find /usr/lib/postgresql -type f -name initdb -printf '%h\n' | sort -V | tail -n 1)"
-          test -n "$PG_BIN"
-          echo "$PG_BIN" >> "$GITHUB_PATH"
-          "$PG_BIN/initdb" --version
-          "$PG_BIN/pg_ctl" --version
-
-      - name: Frontend — install & build
-        working-directory: ./frontend
-        env:
-          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || 'https://bidmi.raccainfotech.com/api/v1' }}
-        run: |
-          npm ci
-          npm run build
-
-      - name: Backend — install, typecheck, test & build
-        working-directory: ./backend
-        run: |
-          npm ci
-          npx prisma generate
-          npm run typecheck
-          npm test
-          npm run build
+  validate:
+    name: Reusable full application validation
+    uses: ./.github/workflows/pr-ci.yml
 
   build:
     name: Build & Push Docker Images
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-    needs: test
+    needs: validate
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'DEPLOY_PRODUCTION')
 
     permissions:
       contents: read
       packages: write
 
     outputs:
-      version: ${{ steps.meta.outputs.version }}
+      version: ${{ steps.owner.outputs.version }}
       owner_lower: ${{ steps.owner.outputs.value }}
+      backend_digest: ${{ steps.build-backend.outputs.digest }}
+      frontend_digest: ${{ steps.build-frontend.outputs.digest }}
 
     steps:
       - name: Checkout
@@ -99,7 +55,9 @@ jobs:
 
       - name: Normalise owner to lowercase
         id: owner
-        run: echo "value=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "value=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+          echo "version=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
@@ -111,28 +69,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Extract image metadata
-        id: meta
-        uses: docker/metadata-action@80c7e94dd9b9319bd5eb7a0e0fe9291e23a2a2e9 # v6.1.0
-        with:
-          images: ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}
-          tags: |
-            type=sha,prefix=,suffix=,format=short
-
       - name: Build & push — frontend
+        id: build-frontend
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           context: .
           file: ./frontend/Dockerfile
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-frontend:${{ steps.owner.outputs.version }}
           cache-from: type=gha,scope=bidmi-frontend
           cache-to: type=gha,mode=max,scope=bidmi-frontend
           build-args: |
             VITE_BASE_URL=${{ vars.VITE_BASE_URL || 'https://bidmi.raccainfotech.com/api/v1' }}
 
       - name: Build & push — backend
+        id: build-backend
         uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
         with:
           # Backend imports the shared procurement catalog from the repo-level data/ directory.
@@ -140,16 +92,16 @@ jobs:
           file: ./backend/Dockerfile
           push: true
           tags: |
-            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-backend:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ steps.owner.outputs.value }}/${{ env.IMAGE_NAME }}-backend:${{ steps.owner.outputs.version }}
           cache-from: type=gha,scope=bidmi-backend
           cache-to: type=gha,mode=max,scope=bidmi-backend
 
   deploy:
     name: Deploy to Production
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: build
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'DEPLOY_PRODUCTION'
     environment: production
 
     steps:
@@ -162,6 +114,8 @@ jobs:
           bash infra/scripts/validate-env-production.sh .deploy/.env.production
         env:
           APP_VERSION: ${{ needs.build.outputs.version }}
+          BACKEND_IMAGE_REF: ghcr.io/${{ needs.build.outputs.owner_lower }}/bidmi-backend@${{ needs.build.outputs.backend_digest }}
+          FRONTEND_IMAGE_REF: ghcr.io/${{ needs.build.outputs.owner_lower }}/bidmi-frontend@${{ needs.build.outputs.frontend_digest }}
           OWNER_LOWER: ${{ needs.build.outputs.owner_lower }}
           BILLING_MODE: ${{ vars.BILLING_MODE || secrets.BILLING_MODE || 'disabled' }}
           RAZORPAY_KEY_ID: ${{ secrets.RAZORPAY_KEY_ID }}
@@ -369,7 +323,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/nginx/conf.d/bidmi-rate-limits.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/configure-nginx.sh,infra/scripts/validate-env-production.sh"
+          source: "infra/docker-compose.yml,infra/nginx/nginx-frontend.conf,infra/nginx/upstreams-bidmi.conf,infra/nginx/sites-available/bidmi.conf,infra/nginx/sites-available/bidmi-http.bootstrap.conf,infra/nginx/snippets/security-headers.conf,infra/nginx/conf.d/bidmi-rate-limits.conf,infra/scripts/run-backup.sh,infra/scripts/backup-scheduler.sh,infra/scripts/restore-backup.sh,infra/scripts/verify-backup-artifacts.sh,infra/scripts/configure-nginx.sh,infra/scripts/validate-env-production.sh"
           target: "/opt/bidmi"
           strip_components: 1
 
@@ -384,7 +338,6 @@ jobs:
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           OWNER: ${{ needs.build.outputs.owner_lower }}
           VERSION: ${{ needs.build.outputs.version }}
-          FIRST_DEPLOY: ${{ github.event.inputs.first_deploy || 'false' }}
           FRONTEND_PORT: ${{ env.FRONTEND_PORT }}
           BACKEND_PORT: ${{ env.BACKEND_PORT }}
           APP_DOMAIN: ${{ env.APP_DOMAIN }}
@@ -394,7 +347,7 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: 22
-          envs: GHCR_PAT,GHCR_USERNAME,OWNER,VERSION,FIRST_DEPLOY,FRONTEND_PORT,BACKEND_PORT,APP_DOMAIN,CERTBOT_EMAIL
+          envs: GHCR_PAT,GHCR_USERNAME,OWNER,VERSION,FRONTEND_PORT,BACKEND_PORT,APP_DOMAIN,CERTBOT_EMAIL
           script: |
             set -euo pipefail
             cd /opt/bidmi
@@ -413,13 +366,11 @@ jobs:
               '
 
             chmod 600 .env.production 2>/dev/null || true
-            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh scripts/configure-nginx.sh scripts/validate-env-production.sh 2>/dev/null || true
+            chmod +x scripts/run-backup.sh scripts/backup-scheduler.sh scripts/restore-backup.sh scripts/verify-backup-artifacts.sh scripts/configure-nginx.sh scripts/validate-env-production.sh 2>/dev/null || true
 
-            if [ -f scripts/validate-env-production.sh ]; then
-              bash scripts/validate-env-production.sh .env.production
-            else
-              echo "WARN: validate-env-production.sh missing — skipping env parse check"
-            fi
+            test -f scripts/validate-env-production.sh || { echo "ERROR: production environment validator is required"; exit 1; }
+            test -f scripts/verify-backup-artifacts.sh || { echo "ERROR: backup integrity verifier is required"; exit 1; }
+            bash scripts/validate-env-production.sh .env.production
 
             REGISTRY="ghcr.io"
             BACKEND_IMG="${REGISTRY}/${OWNER}/bidmi-backend"
@@ -431,11 +382,8 @@ jobs:
             fi
             echo "${GHCR_PAT}" | ${DOCKER} login ghcr.io -u "${GHCR_USERNAME}" --password-stdin
 
-            echo "Snapshotting rollback tags..."
-            ${DOCKER} tag "${BACKEND_IMG}:latest"  "${BACKEND_IMG}:rollback"  2>/dev/null || true
-            ${DOCKER} tag "${FRONTEND_IMG}:latest" "${FRONTEND_IMG}:rollback"  2>/dev/null || true
+            echo "Pulling immutable image digests for release ${VERSION}..."
 
-            echo "Pulling images for version ${VERSION}..."
             ${DOCKER} compose --env-file .env.production pull
 
             test -f docker-compose.yml || { echo "Missing docker-compose.yml"; exit 1; }
@@ -486,7 +434,7 @@ jobs:
 
             # Snapshot BEFORE migrate so a bad migration can be rolled back from disk.
             # Requires the backup container running (deps installed via healthcheck).
-            if [ "${FIRST_DEPLOY}" != "true" ] && [ -f ./scripts/run-backup.sh ]; then
+            if [ -f ./scripts/run-backup.sh ]; then
               echo "Waiting for backup service (package install)..."
               BACKUP_READY=0
               for i in $(seq 1 36); do
@@ -518,15 +466,25 @@ jobs:
                 ${DOCKER} compose --env-file .env.production logs --tail 80 backup || true
                 exit 1
               fi
-              LATEST_BACKUP=$(${DOCKER} compose --env-file .env.production exec -T backup \
+              LATEST_DB=$(${DOCKER} compose --env-file .env.production exec -T backup \
                 sh -c 'ls -t /backups/database/bidmi-db-*.sql.gz.enc 2>/dev/null | head -1' || true)
-              if [ -n "${LATEST_BACKUP}" ]; then
-                echo "Latest backup: ${LATEST_BACKUP}"
-              else
-                echo "WARN: Backup script succeeded but no encrypted backup file listed"
+              LATEST_UPLOADS=$(${DOCKER} compose --env-file .env.production exec -T backup \
+                sh -c 'ls -t /backups/uploads/bidmi-uploads-*.tar.gz.enc 2>/dev/null | head -1' || true)
+              if [ -z "${LATEST_DB}" ] || [ -z "${LATEST_UPLOADS}" ]; then
+                echo "ERROR: pre-migration database and uploads backup artifacts are both required"
+                exit 1
               fi
-            elif [ "${FIRST_DEPLOY}" = "true" ]; then
-              echo "FIRST_DEPLOY=true — skipping pre-migration backup requirement"
+              DB_STAMP=$(basename "${LATEST_DB}" | sed 's/^bidmi-db-//;s/\.sql\.gz\.enc$//')
+              UPLOADS_STAMP=$(basename "${LATEST_UPLOADS}" | sed 's/^bidmi-uploads-//;s/\.tar\.gz\.enc$//')
+              if [ "${DB_STAMP}" != "${UPLOADS_STAMP}" ]; then
+                echo "ERROR: database and uploads snapshots do not share a backup timestamp"
+                exit 1
+              fi
+              echo "Verifying encrypted backup integrity before migration..."
+              ${DOCKER} compose --env-file .env.production exec -T backup sh /verify-backup-artifacts.sh "${LATEST_DB}" "${LATEST_UPLOADS}"
+            else
+              echo "ERROR: pre-migration backup script is required"
+              exit 1
             fi
 
             echo "Running database migrations..."
@@ -534,38 +492,8 @@ jobs:
               echo "ERROR: Migrations failed — refusing to start app services on a half-migrated database."
               ${DOCKER} compose --env-file .env.production logs --tail 50 database || true
 
-              BACKUP_ENCRYPTION_KEY="$(awk -F= '/^BACKUP_ENCRYPTION_KEY=/{print substr($0, index($0, "=") + 1); exit}' .env.production | sed 's/^"//;s/"$//')"
-              DB_USER="$(awk -F= '/^DB_USER=/{print substr($0, index($0, "=") + 1); exit}' .env.production | sed 's/^"//;s/"$//')"
-              DB_NAME="$(awk -F= '/^DB_NAME=/{print substr($0, index($0, "=") + 1); exit}' .env.production | sed 's/^"//;s/"$//')"
-              DB_CONTAINER="$(${DOCKER} compose --env-file .env.production ps --format '{{.Name}}' database 2>/dev/null | head -1 || true)"
-              LATEST_HOST=""
-              if [ -d "${BACKUP_ROOT}/database" ]; then
-                LATEST_HOST=$(ls -t "${BACKUP_ROOT}/database"/bidmi-db-*.sql.gz.enc 2>/dev/null | head -1 || true)
-              fi
-              if [ -z "${LATEST_HOST}" ]; then
-                LATEST_IN_CONTAINER=$(${DOCKER} compose --env-file .env.production exec -T backup \
-                  sh -c 'ls -t /backups/database/bidmi-db-*.sql.gz.enc 2>/dev/null | head -1' || true)
-                if [ -n "${LATEST_IN_CONTAINER}" ]; then
-                  LATEST_HOST="${BACKUP_ROOT}/database/$(basename "${LATEST_IN_CONTAINER}")"
-                fi
-              fi
-
-              if [ -f ./scripts/restore-backup.sh ] && [ -n "${LATEST_HOST}" ] && [ -n "${BACKUP_ENCRYPTION_KEY}" ]; then
-                echo "Attempting restore from ${LATEST_HOST}..."
-                BACKUP_SVC="$(${DOCKER} compose --env-file .env.production ps --format '{{.Name}}' backup 2>/dev/null | head -1 || true)"
-                export BACKUP_ENCRYPTION_KEY DATA_ROOT DB_USER DB_NAME DB_CONTAINER
-                export SKIP_RESTORE_COUNTDOWN=1
-                export RESTORE_VIA_BACKUP_CONTAINER=1
-                export BACKUP_CONTAINER="${BACKUP_SVC}"
-                if bash ./scripts/restore-backup.sh "${LATEST_HOST}"; then
-                  echo "Database restored from the pre-migration backup. Deploy aborted so the migration can be fixed."
-                else
-                  echo "ERROR: Automatic restore failed. Restore the latest encrypted backup manually before retrying deploy."
-                fi
-              else
-                echo "ERROR: Cannot auto-restore (missing restore-backup.sh, backup file, or BACKUP_ENCRYPTION_KEY)."
-                echo "Do NOT compose up application services. Restore the latest encrypted backup, then re-run deploy."
-              fi
+              echo "The verified pre-migration backup is retained. No automatic database restore will run because it could overwrite later financial or procurement writes."
+              echo "Keep application services stopped. Reconcile migration state and newer writes, then use the documented operator recovery procedure."
               exit 1
             fi
 

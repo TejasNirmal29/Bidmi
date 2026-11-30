@@ -1,0 +1,177 @@
+name: Bidmi — PR Validation CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+concurrency:
+  group: bidmi-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-and-migrations:
+    name: Backend Typecheck, Build, Tests & Migration Audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      BIDMI_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24.22.3"
+
+      - name: Restore npm cache
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        continue-on-error: true
+        with:
+          path: ~/.npm
+          key: npm-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json', 'backend/package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-
+
+      - name: Install PostgreSQL binaries for isolated backend tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-16
+          PG_BIN="/usr/lib/postgresql/16/bin"
+          test -n "$PG_BIN"
+          test -x "$PG_BIN/initdb"
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+          "$PG_BIN/initdb" --version
+          "$PG_BIN/pg_ctl" --version
+
+      - name: Backend — install, validate, typecheck, test & build
+        working-directory: ./backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma validate
+          npm run typecheck
+          npm run test:migrations:safety-audit
+          npm run test:release-config-preflight
+          npm run test:release-gate
+          npm run test:isolation-policy
+          npm test
+          npm run build
+          npm audit
+          npm audit --omit=dev
+
+  frontend-and-docker:
+    name: Frontend Lint, Build & Docker Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24.22.3"
+
+      - name: Frontend — install, lint & production build
+        working-directory: ./frontend
+        env:
+          VITE_BASE_URL: https://example.invalid/api/v1
+        run: |
+          npm ci
+          npm run lint
+          npm run lint:upgrade-safety
+          npm run build:prod
+          npm audit
+          npm audit --omit=dev
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4.1.0
+
+      - name: Validate backend Docker image (no publish)
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: ./backend/Dockerfile
+          push: false
+          cache-from: type=gha,scope=bidmi-backend
+          outputs: type=cacheonly
+
+      - name: Validate frontend Docker image (no publish)
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7.2.0
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          push: false
+          build-args: |
+            VITE_BASE_URL=https://example.invalid/api/v1
+          cache-from: type=gha,scope=bidmi-frontend
+          outputs: type=cacheonly
+
+  workflow-validation:
+    name: GitHub Actions Workflow Validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Set up Go
+        uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        with:
+          go-version: "1.25.4"
+          cache: false
+
+      - name: Install and run actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$HOME/go/bin/actionlint" .github/workflows/*.yml
+
+  browser-regression:
+    name: Authenticated Playwright Browser Regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      BIDMI_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+
+      - name: Setup Node
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: "24.22.3"
+
+      - name: Install PostgreSQL and Poppler binaries for isolated browser tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-16 poppler-utils
+          PG_BIN="/usr/lib/postgresql/16/bin"
+          test -n "$PG_BIN"
+          test -x "$PG_BIN/initdb"
+          command -v pdftotext
+          pdftotext -v
+          echo "$PG_BIN" >> "$GITHUB_PATH"
+          "$PG_BIN/initdb" --version
+          "$PG_BIN/pg_ctl" --version
+
+      - name: Install backend & frontend dependencies and Playwright Chromium
+        run: |
+          cd backend && npm ci && npx prisma generate
+          cd ../frontend && npm ci && npx playwright install chromium --with-deps
+
+      - name: Run guarded authenticated browser regression
+        working-directory: ./backend
+        run: node test/run-phase31-authenticated-browser.mjs
+
+      - name: Upload Playwright traces on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-failure-traces
+          path: frontend/test-results/
+          retention-days: 7
