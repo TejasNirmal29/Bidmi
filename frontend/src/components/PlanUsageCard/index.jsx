@@ -23,7 +23,7 @@ import { useGetOrgPlanUsageQuery } from "@redux/api/orgPlanApi";
 import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
 import { useNavigate } from "react-router-dom";
 import {
-  PLAN_FEATURE_DEFS,
+  CUSTOMER_PLAN_FEATURE_DEFS,
   formatStorageFromMb,
   formatSupportTier,
 } from "@config/planFeatures";
@@ -172,7 +172,7 @@ export default function PlanUsageCard() {
   const limits = plan?.limits ?? plan;
   const features = plan?.features ?? {};
 
-  const featureGroups = PLAN_FEATURE_DEFS.reduce((acc, def) => {
+  const featureGroups = CUSTOMER_PLAN_FEATURE_DEFS.reduce((acc, def) => {
     const group = def.group || "Other";
     if (!acc[group]) acc[group] = [];
     acc[group].push({
@@ -226,7 +226,7 @@ export default function PlanUsageCard() {
               </Tag>
             ) : null}
             <Text type="secondary" style={{ fontSize: 12 }}>
-              {enabledCount} of {PLAN_FEATURE_DEFS.length} features enabled
+              {enabledCount} of {CUSTOMER_PLAN_FEATURE_DEFS.length} features enabled
             </Text>
             {limits.storageMb != null ? (
               <Text type="secondary" style={{ fontSize: 12 }}>

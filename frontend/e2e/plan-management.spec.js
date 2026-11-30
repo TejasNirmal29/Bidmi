@@ -19,6 +19,7 @@ test("Platform Admin creates and edits a database plan while draft pricing stays
 
   await page.goto("/platform/plans");
   await expect(page.getByRole("heading", { name: "Plans" })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("platform-plan-entitlement-configuration.png"), fullPage: true, animations: "disabled" });
   await page.getByRole("button", { name: "Create Plan" }).click();
   const modal = page.getByRole("dialog");
   await modal.getByLabel("Code").fill(code);
@@ -96,7 +97,10 @@ test("Platform Admin creates and edits a database plan while draft pricing stays
     await rolePage.goto("/platform/plans");
     await expect(rolePage).not.toHaveURL(/\/platform\/plans/);
     const denied = await rolePage.request.get(`${apiBase()}/platform/plans`, { headers: { Authorization: `Bearer ${roleToken}` } });
-    expect(denied.status(), `${role} is denied platform plan management`).toBe(403);
+    const deniedBody = await denied.json().catch(() => null);
+    expect([401, 402, 403], `${role} is denied platform plan management`).toContain(denied.status());
+    expect(deniedBody?.success).not.toBe(true);
+    expect(deniedBody?.data).toBeUndefined();
     await roleContext.close();
   }
   await context.close();

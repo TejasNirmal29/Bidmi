@@ -28,6 +28,22 @@ test("raw webhook router verifies before queueing and returns safe duplicate res
     assert.equal((await send(signature)).status, 202);
     assert.equal((await send(signature)).status, 200);
     assert.equal((await send("f".repeat(64))).status, 400);
+    // Missing event ID must return 400
+    const missingId = await fetch(`http://127.0.0.1:${address.port}/api/billing/webhooks/razorpay`, {
+      method: "POST", headers: { "content-type": "application/json", "x-razorpay-signature": signature }, body: rawBody,
+    });
+    assert.equal(missingId.status, 400);
+    // Wrong merchant account must return 400
+    const wrongAccountBody = Buffer.from('{"event":"payment.captured","account_id":"acc_wrong","payload":{}}');
+    const wrongAccountSig = createHmac("sha256", secret).update(wrongAccountBody).digest("hex");
+    const wrongAccount = await fetch(`http://127.0.0.1:${address.port}/api/billing/webhooks/razorpay`, {
+      method: "POST", headers: { "content-type": "application/json", "x-razorpay-signature": wrongAccountSig, "x-razorpay-event-id": "evt_wrong_acc" }, body: wrongAccountBody,
+    });
+    assert.equal(wrongAccount.status, 400);
+    // Non-POST request must return 405 and never fall through to auth middleware (401)
+    const getMethod = await fetch(`http://127.0.0.1:${address.port}/api/billing/webhooks/razorpay`, { method: "GET" });
+    assert.equal(getMethod.status, 405);
+    assert.equal(getMethod.headers.get("allow"), "POST");
     const unsupportedBody = Buffer.from('{"event":"customer.deleted","account_id":"acc_test","payload":{}}');
     const unsupportedSignature = createHmac("sha256", secret).update(unsupportedBody).digest("hex");
     const unsupported = await fetch(`http://127.0.0.1:${address.port}/api/billing/webhooks/razorpay`, {

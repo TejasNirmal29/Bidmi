@@ -18,6 +18,7 @@ export interface ApprovedBillingInvoicePolicy {
     authoritativeDocument: "APPLICATION" | "RAZORPAY" | "OTHER" | null;
     numberingPolicy: string | null;
     complianceReference: string | null;
+    allowNonLegalTestDocuments?: boolean;
   };
   supplier: {
     legalName: string;
@@ -118,11 +119,43 @@ function buildSnapshot(input: {
   if (totals.totalPayableMinor !== context.paymentAmountMinor) throw new BillingInvoiceIssuanceError(409, "INVOICE_TOTAL_MISMATCH", "Invoice total must equal the verified provider charge");
   return {
     application: "BIDMI_CORE",
-    invoice: { number: input.invoiceNumber, date: input.issuedAt.toISOString(), issuer: policy.invoice.issuer, authority: "APPLICATION" },
+    invoice: {
+      number: input.invoiceNumber,
+      date: input.issuedAt.toISOString(),
+      issuer: policy.invoice.issuer,
+      authority: "APPLICATION",
+      ...(context.providerInvoiceId ? { providerInvoiceId: context.providerInvoiceId } : {}),
+      ...(context.providerInvoiceStatus ? { providerInvoiceStatus: context.providerInvoiceStatus } : {}),
+      ...(context.providerInvoiceUrl ? { providerInvoiceUrl: context.providerInvoiceUrl, razorpayUrl: context.providerInvoiceUrl } : {}),
+    },
     supplier: policy.supplier,
     customer: { organizationId: context.organizationId, ...context.customer },
-    subscription: { id: context.subscriptionId, providerSubscriptionId: context.providerSubscriptionId, planPriceId: context.planPriceId, planCode: context.planCode, interval: context.interval, priceVersion: context.priceVersion },
-    payment: { id: context.paymentId, providerPaymentId: context.providerPaymentId, status: "SUCCEEDED", currency: context.currency, amountPaidMinor: context.paymentAmountMinor },
+    subscription: {
+      id: context.subscriptionId,
+      providerSubscriptionId: context.providerSubscriptionId,
+      planPriceId: context.planPriceId,
+      planCode: context.planCode,
+      ...(context.planName ? { planName: context.planName } : {}),
+      interval: context.interval,
+      priceVersion: context.priceVersion,
+      ...(context.servicePeriodStart ? { currentPeriodStart: context.servicePeriodStart.toISOString() } : {}),
+      ...(context.servicePeriodEnd ? { currentPeriodEnd: context.servicePeriodEnd.toISOString() } : {}),
+    },
+    paymentContext: {
+      purpose: context.paymentPurpose,
+      executionClass: context.executionClass,
+      providerOrderId: context.providerOrderId ?? null,
+      taxApprovalRef: jurisdiction.approvalRef,
+      upgrade: context.upgradeContext ?? null,
+    },
+    payment: {
+      id: context.paymentId,
+      providerPaymentId: context.providerPaymentId,
+      ...(context.providerInvoiceId ? { providerInvoiceId: context.providerInvoiceId } : {}),
+      status: "SUCCEEDED",
+      currency: context.currency,
+      amountPaidMinor: context.paymentAmountMinor,
+    },
     tax: {
       policyRef: policy.tax.decisionRef,
       policyComplianceRef: policy.tax.complianceReference,
@@ -162,6 +195,12 @@ export class BillingInvoiceIssuanceService {
     }
     const context = await this.repository.findVerifiedPayment(organizationId, paymentId);
     if (!context) throw new BillingInvoiceIssuanceError(409, "VERIFIED_PAYMENT_REQUIRED", "Only a tenant-owned, successful, approved-price BID MI payment can be invoiced");
+    if (context.paymentPurpose === "UPGRADE") throw new BillingInvoiceIssuanceError(409, "UPGRADE_INVOICE_WORKFLOW_REQUIRED", "Upgrade differential payments require their dedicated upgrade invoice workflow");
+    if (!context.customer.historicalProfileVerified) throw new BillingInvoiceIssuanceError(409, "HISTORICAL_PAYMENT_CONTEXT_PENDING", "The payment-time customer billing profile has not been verified");
+    const nonLiveExecution = context.executionClass !== "RAZORPAY_LIVE";
+    if (nonLiveExecution && !this.policy.invoice.allowNonLegalTestDocuments) {
+      throw new BillingInvoiceIssuanceError(409, "NON_LIVE_PAYMENT_LEGAL_INVOICE_BLOCKED", "Test, mock, and synthetic payments cannot produce a legal invoice");
+    }
     const existingSnapshot = prior?.billingSnapshot;
     let snapshot: Record<string, unknown>;
     let draft: { id: string; invoiceNumber: string; status: string; billingSnapshot: Record<string, unknown>; totalMinor: number };

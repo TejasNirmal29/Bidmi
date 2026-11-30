@@ -119,7 +119,7 @@ export class BillingReconciliationService {
       snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null;
     const targetStatus = operation.operationType === "SUBSCRIPTION_CANCEL"
       ? cancellationConfirmed ? "CANCELED" : scheduledCancellationConfirmed ? "SCHEDULED_CANCELLATION" : null
-      : mapRazorpaySubscriptionStatus(providerStatus);
+      : mapRazorpaySubscriptionStatus(providerStatus, snapshot.currentPeriodEnd);
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
@@ -128,16 +128,32 @@ export class BillingReconciliationService {
         await client.query("ROLLBACK");
         return "resolved";
       }
-      const currentRows = await client.query<{ id: string; organizationId: string; status: any; version: number }>(`
-        SELECT id,"organizationId",status,version FROM organization_subscriptions
-        WHERE "organizationId"=$1 AND "razorpaySubscriptionId"=$2 FOR UPDATE
-      `, [operation.organizationId, providerObjectId]);
+      const currentRows = await client.query<{ id: string; organizationId: string; status: any; version: number; razorpaySubscriptionId: string | null; razorpayPlanId: string | null }>(`
+        SELECT s.id,s."organizationId",s.status,s.version,s."razorpaySubscriptionId",pp."razorpayPlanId"
+        FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
+        WHERE s."organizationId"=$1 AND (s."razorpaySubscriptionId"=$2 OR s."idempotencyKey"=$3) FOR UPDATE OF s
+      `, [operation.organizationId, providerObjectId, operation.idempotencyKey]);
       const internal = currentRows.rows[0];
       if (!internal || !targetStatus) {
         await this.updateOperationTx(client, operation.id, "OPERATOR_REQUIRED", !internal ? "INTERNAL_SUBSCRIPTION_NOT_FOUND" : !targetStatus ? "UNKNOWN_PROVIDER_STATE" : "CANCEL_NOT_CONFIRMED", providerObjectId);
         await client.query(`UPDATE reconciliation_runs SET "scannedCount"="scannedCount"+1,"mismatchCount"="mismatchCount"+1 WHERE id=$1`, [runId]);
         await client.query("COMMIT");
         return "mismatch";
+      }
+      if (internal.razorpaySubscriptionId !== providerObjectId) {
+        if (operation.operationType !== "SUBSCRIPTION_CREATE" || internal.razorpaySubscriptionId !== null ||
+          internal.status !== "PENDING_AUTHORIZATION" || internal.razorpayPlanId !== snapshot.planId) {
+          await this.updateOperationTx(client, operation.id, "OPERATOR_REQUIRED", "LOCAL_SUBSCRIPTION_CORRELATION_MISMATCH", providerObjectId);
+          await client.query(`UPDATE reconciliation_runs SET "scannedCount"="scannedCount"+1,"mismatchCount"="mismatchCount"+1 WHERE id=$1`, [runId]);
+          await client.query("COMMIT");
+          return "mismatch";
+        }
+        await client.query(`UPDATE organization_subscriptions SET "razorpaySubscriptionId"=$2,"updatedAt"=now()
+          WHERE id=$1 AND "organizationId"=$3 AND "idempotencyKey"=$4 AND "razorpaySubscriptionId" IS NULL`,
+        [internal.id, providerObjectId, internal.organizationId, operation.idempotencyKey]);
+        await client.query(`INSERT INTO billing_audit_logs (id,"organizationId",action,"entityType","entityId",details,"occurredAt")
+          VALUES ($1,$2,'CORE_PROVIDER_SUBSCRIPTION_RECOVERED','OrganizationSubscription',$3,$4::jsonb,now()) ON CONFLICT DO NOTHING`,
+        [randomUUID(), internal.organizationId, internal.id, JSON.stringify({ providerOperationId: operation.id, providerPlanId: snapshot.planId, source: "PLATFORM_RECONCILIATION" })]);
       }
       const lifecycle = new SubscriptionLifecycleService(new PostgresTransactionLifecycleStore(client));
       try {
@@ -159,6 +175,20 @@ export class BillingReconciliationService {
         }
         throw error;
       }
+      await client.query(`UPDATE organization_subscriptions SET
+        "providerStatus"=$3,
+        "providerPaidCount"=COALESCE($4,"providerPaidCount"),"providerTotalCount"=COALESCE($5,"providerTotalCount"),
+        "providerChargeAt"=COALESCE($6,"providerChargeAt"),"providerStartAt"=COALESCE($7,"providerStartAt"),
+        "providerEndedAt"=COALESCE($8,"providerEndedAt"),"providerSnapshotSubscriptionId"=$11,
+        "currentPeriodStart"=CASE WHEN $9::timestamptz IS NOT NULL AND ("currentPeriodStart" IS NULL OR "currentPeriodStart"<=$9) THEN $9 ELSE "currentPeriodStart" END,
+        "currentPeriodEnd"=CASE WHEN $10::timestamptz IS NOT NULL AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd"<=$10) THEN $10 ELSE "currentPeriodEnd" END,
+        "providerSnapshotVerifiedAt"=now(),"updatedAt"=now()
+        WHERE id=$1 AND "organizationId"=$2
+          AND (COALESCE($4::integer,"providerPaidCount") IS NULL OR COALESCE($5::integer,"providerTotalCount") IS NULL
+            OR COALESCE($4::integer,"providerPaidCount")<=COALESCE($5::integer,"providerTotalCount"))`,
+      [internal.id,internal.organizationId,providerStatus,snapshot.paidCount ?? null,snapshot.totalCount ?? null,
+        snapshot.chargeAt ?? null,snapshot.startAt ?? null,snapshot.endedAt ?? null,
+        snapshot.currentPeriodStart ?? null,snapshot.currentPeriodEnd ?? null,providerObjectId]);
       if (operation.operationType === "SUBSCRIPTION_CANCEL") {
         await client.query(`UPDATE organization_subscriptions SET "cancelAtPeriodEnd"=$2,"updatedAt"=now() WHERE id=$1 AND "organizationId"=$3`, [internal.id, targetStatus === "SCHEDULED_CANCELLATION", internal.organizationId]);
         await client.query(`

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "./commercial-policy.fixture.mts";
-import { assertCheckoutCommercialPolicyReady, canActivateLocalTestSandboxPayment, isLocalTestSandbox, LOCAL_TEST_SANDBOX_MARKER, localTestSandboxPolicyBlockers } from "./test-sandbox-policy.mts";
+import { assertCheckoutCommercialPolicyReady, canActivateLocalTestSandboxPayment, isLocalTestEnterpriseCheckoutEnabled, isLocalTestSandbox, LOCAL_TEST_SANDBOX_MARKER, localTestSandboxPolicyBlockers } from "./test-sandbox-policy.mts";
 
 const safeEnv: NodeJS.ProcessEnv = {
   NODE_ENV: "test", BILLING_MODE: "test", HOST: "127.0.0.1",
@@ -14,6 +14,7 @@ const safeEnv: NodeJS.ProcessEnv = {
   BIDMI_LOCAL_TEST_SANDBOX_CREDENTIAL_ROTATION_CONFIRMED: "true",
   BIDMI_LOCAL_TEST_SANDBOX_MERCHANT_CONFIRMED: "true",
   BIDMI_LOCAL_TEST_SANDBOX_WEBHOOK_CONFIRMED: "true",
+  BIDMI_TEST_NETWORK_ALLOWLIST: "",
   BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED: "true", BILLING_RAZORPAY_TEST_APPROVED: "true",
   BILLING_RAZORPAY_TEST_APPROVAL_REF: "LOCAL_TEST_SANDBOX_OWNER_AUTHORIZATION_ONLY",
   BILLING_RAZORPAY_WEBHOOK_ENABLED: "true", BILLING_RAZORPAY_WEBHOOK_HTTPS_VERIFIED: "true",
@@ -49,6 +50,28 @@ test("local TEST_SANDBOX requires explicit owner confirmations and the exact loo
   assert.equal(isLocalTestSandbox({ ...safeEnv, BIDMI_LOCAL_TEST_SANDBOX_POLICY: undefined }), false);
 });
 
+test("loopback deterministic provider lane does not claim public HTTPS or merchant verification", () => {
+  const fakeOnly: NodeJS.ProcessEnv = {
+    ...safeEnv,
+    BIDMI_LOCAL_TEST_SANDBOX_EXECUTION: "DETERMINISTIC_FAKE_ONLY",
+    BIDMI_LOCAL_BILLING_FAKE_PROVIDER: "enabled",
+    BIDMI_TEST_FAKE_PROVIDER_PORT: "51488",
+    BIDMI_LOCAL_BILLING_FAKE_PROVIDER_URL: "http://127.0.0.1:51488/v1",
+    BILLING_PROVIDER_MODE: "razorpay_test",
+    RAZORPAY_KEY_ID: "rzp_test_local_manualacceptance",
+    RAZORPAY_KEY_SECRET: "synthetic-only-provider-secret",
+    BIDMI_LOCAL_TEST_SANDBOX_CREDENTIAL_ROTATION_CONFIRMED: undefined,
+    BIDMI_LOCAL_TEST_SANDBOX_MERCHANT_CONFIRMED: undefined,
+    BIDMI_LOCAL_TEST_SANDBOX_WEBHOOK_CONFIRMED: undefined,
+    BILLING_RAZORPAY_WEBHOOK_HTTPS_VERIFIED: undefined,
+    BILLING_RAZORPAY_WEBHOOK_HTTPS_APPROVAL_REF: undefined,
+  };
+  assert.equal(isLocalTestSandbox(fakeOnly), true);
+  assert.equal(isLocalTestSandbox({ ...fakeOnly, BIDMI_TEST_NETWORK_ALLOWLIST: "razorpay.com" }), false);
+  assert.equal(isLocalTestSandbox({ ...fakeOnly, BIDMI_LOCAL_BILLING_FAKE_PROVIDER_URL: "https://hooks.example.test/v1" }), false);
+  assert.equal(isLocalTestSandbox({ ...fakeOnly, BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED: "true" }), false);
+});
+
 test("sandbox permits only the exact six synthetic mappings and keeps Finance and Enterprise self-service disabled", () => {
   const safePolicy = sandboxPolicy();
   assert.deepEqual(localTestSandboxPolicyBlockers(safePolicy), []);
@@ -80,4 +103,13 @@ test("sandbox paid activation needs the initial subscription, captured persisted
   const financeData = sandboxPolicy();
   financeData.tax = { ...financeData.tax, approved: true, decisionRef: "FAKE" };
   assert.equal(canActivateLocalTestSandboxPayment({ ...evidence, policy: financeData }), false);
+});
+
+test("Enterprise self-service Test Mode feature flag enables only inside verified local Test Sandbox", () => {
+  assert.equal(isLocalTestEnterpriseCheckoutEnabled(safeEnv), false);
+  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "false" }), false);
+  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true" }), true);
+  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true", BILLING_MODE: "live" }), false);
+  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true", BILLING_MODE: "disabled" }), false);
+  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true", BIDMI_LOCAL_TEST_SANDBOX_POLICY: undefined }), false);
 });

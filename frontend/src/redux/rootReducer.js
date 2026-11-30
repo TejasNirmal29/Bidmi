@@ -10,6 +10,7 @@
 import { combineReducers } from "redux";
 import authSlice from "./features/auth/slice";
 import { baseApi } from "@redux/api/baseApi";
+import { resetApiCacheOnAuthContextChange } from "./tenantApiCachePolicy.mjs";
 
 const slices = {
   auth: authSlice,
@@ -30,7 +31,21 @@ const rootReducer = (state, action) => {
     // slice and purges its persisted entry automatically.
     return appReducer(undefined, action);
   }
-  return appReducer(state, action);
+  const nextState = appReducer(state, action);
+  const previousUser = state?.auth?.user ?? null;
+  const nextUser = nextState?.auth?.user ?? null;
+  if (previousUser?.organizationId !== nextUser?.organizationId || previousUser?.id !== nextUser?.id || previousUser?.userId !== nextUser?.userId) {
+    return {
+      ...nextState,
+      [baseApi.reducerPath]: resetApiCacheOnAuthContextChange(
+        previousUser,
+        nextUser,
+        nextState[baseApi.reducerPath],
+        (apiState) => baseApi.reducer(apiState, baseApi.util.resetApiState()),
+      ),
+    };
+  }
+  return nextState;
 };
 
 export default rootReducer;

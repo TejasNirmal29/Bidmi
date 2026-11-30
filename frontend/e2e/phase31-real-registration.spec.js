@@ -91,7 +91,20 @@ test("disposable registration delivers verification through the outbox, creates 
   expect((await accessAfterTrial.json()).data.hasBillingAccess).toBe(true);
   expect(trialPlan.planCode ?? trialPlan.code).toBe("BASIC");
   expect(plansData.checkoutAvailable).toBe(false);
-  expect(await page.getByRole("button", { name: /upgrade|pay now|checkout/i }).count()).toBe(0);
+  const upgradeInfoButton = page.getByRole("button", { name: /Upgrade to Full Plan/ });
+  await expect(upgradeInfoButton).toHaveCount(1);
+  await expect(upgradeInfoButton).toBeVisible();
+  await expect(upgradeInfoButton).toBeEnabled();
+  await expect(upgradeInfoButton).toHaveText("Upgrade to Full Plan");
+  const planSection = page.getByText("2. Available plans and pricing", { exact: true });
+  const actionPosts = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() === "POST" && url.pathname.startsWith("/api/v1/billing/")) actionPosts.push(url.pathname);
+  });
+  await upgradeInfoButton.click();
+  await expect(planSection).toBeInViewport();
+  expect(actionPosts, "the informational scroll action must not call a billing mutation").toEqual([]);
   expect(providerRequests).toEqual([]);
   expect(trialRequests).toHaveLength(0);
 

@@ -5,6 +5,7 @@ export interface EntitlementEvidence {
   organizationStatus: "ACTIVE" | "TRIAL" | "SUSPENDED";
   subscription: null | {
     status: "TRIALING" | "PENDING_AUTHORIZATION" | "ACTIVE" | "PAST_DUE" | "SCHEDULED_CANCELLATION" | "CANCELED" | "EXPIRED";
+    syntheticUpgradeVerified?: boolean;
     providerSubscriptionId: string | null;
     currentPeriodStart: Date | null;
     currentPeriodEnd: Date | null;
@@ -105,6 +106,10 @@ export function hasEffectiveBillingEntitlement(
   if (!priceIsApproved(subscription, policy, now)) return false;
 
   if (subscription.status === "ACTIVE" || subscription.status === "SCHEDULED_CANCELLATION") {
+    if (subscription.syntheticUpgradeVerified === true) {
+      return Boolean(subscription.providerSubscriptionId?.trim() && subscription.currentPeriodStart && subscription.currentPeriodEnd &&
+        subscription.currentPeriodStart <= now && subscription.currentPeriodEnd > now);
+    }
     return Boolean(subscription.providerSubscriptionId?.trim() && subscription.currentPeriodStart && subscription.currentPeriodEnd &&
       subscription.currentPeriodStart <= now && subscription.currentPeriodEnd > now && hasPeriodPayment(subscription, now));
   }

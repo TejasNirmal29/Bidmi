@@ -1,0 +1,22 @@
+{
+  "checkoutEnabled": false,
+  "prices": [
+    { "planCode": "BASIC", "interval": "MONTH", "currency": "INR", "amountMinor": 1180000, "razorpayPlanId": "plan_Tvc4oiPXLmRGAv", "approved": true, "approvalRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" },
+    { "planCode": "BASIC", "interval": "YEAR", "currency": "INR", "amountMinor": 14160000, "razorpayPlanId": "plan_Tvc75n4yVR7qjF", "approved": true, "approvalRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" },
+    { "planCode": "BUSINESS", "interval": "MONTH", "currency": "INR", "amountMinor": 2360000, "razorpayPlanId": "plan_Tvc97TN170jln4", "approved": true, "approvalRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" },
+    { "planCode": "BUSINESS", "interval": "YEAR", "currency": "INR", "amountMinor": 28320000, "razorpayPlanId": "plan_TvcBEI2cTJOFAs", "approved": true, "approvalRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" },
+    { "planCode": "ENTERPRISE", "interval": "MONTH", "currency": "INR", "amountMinor": 3540000, "razorpayPlanId": "plan_TvcE02k1frJswL", "approved": true, "approvalRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" },
+    { "planCode": "ENTERPRISE", "interval": "YEAR", "currency": "INR", "amountMinor": 42480000, "razorpayPlanId": "plan_TvcGQZNV9Ss9Nc", "approved": true, "approvalRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" }
+  ],
+  "intervals": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md" },
+  "subscriptionTerm": { "approved": true, "decisionRef": "docs/billing/BIDMI_SUBSCRIPTION_CYCLE_OWNER_APPROVAL_2026-11-08.md", "cycleCounts": { "MONTH": 12, "YEAR": 1 } },
+  "trial": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md", "enabled": false, "durationDays": null, "perOrganizationLimit": null, "paymentMethodRequired": null, "postExpiryBehavior": null },
+  "renewal": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md", "retryAfterDays": [], "gracePeriodDays": 0, "restriction": "NONE" },
+  "cancellation": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md", "effectiveTiming": "PERIOD_END", "reactivationAllowed": true, "retentionDays": null, "retentionMode": "SEPARATE_POLICY", "retentionPolicyRef": null },
+  "tax": { "approved": false, "decisionRef": null, "pricingMode": null, "placeOfSupplyRule": null, "taxRateSource": null, "complianceReference": null },
+  "invoice": { "approved": false, "decisionRef": null, "issuer": null, "authoritativeDocument": null, "numberingPolicy": null, "complianceReference": null },
+  "planChanges": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md", "enabled": false, "effectiveTiming": null, "prorationTreatment": null, "overQuotaHandling": "BLOCK" },
+  "entitlementActivation": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md", "enabled": true },
+  "enterpriseSelfService": { "approved": true, "decisionRef": "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md", "enabled": false },
+  "legacyOrganizationMapping": { "approved": false, "decisionRef": null }
+}

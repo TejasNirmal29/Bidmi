@@ -6,6 +6,7 @@ import { platformConfigRepository } from "@/modules/shared/repositories/platform
 import { organizationProfileForBuyer } from "./organization-profile-visibility.mts";
 import { AUDIT } from "@/constants/main.mts";
 import AuditService from "@/utils/audit.service.mts";
+import { assertPoBrandingEntitlements } from "./branding-entitlement.mts";
 import {
   BUYER_DOCUMENT_TYPES,
   BUYER_DOCUMENT_REQUIRED_DEFAULTS,
@@ -165,6 +166,10 @@ class OptionsService {
   ) {
     assertBuyer(actor);
     assertAdmin(actor);
+    if (!actor.organizationId) {
+      throw new AppError("Organization context required", 403);
+    }
+    await assertPoBrandingEntitlements(actor.organizationId, dto);
     const emptyToNull = (value?: string | null) => {
       if (value == null || value.trim() === "") return null;
       return value;
@@ -195,10 +200,6 @@ class OptionsService {
     if (dto.poApprovalThreshold !== undefined) patch.poApprovalThreshold = dto.poApprovalThreshold;
 
     const updated = await platformConfigRepository.updatePoBranding(patch);
-
-    if (!actor.organizationId) {
-      throw new AppError("Organization context required", 403);
-    }
 
     void AuditService.log({
       action: AUDIT.PLATFORM_CONFIG_UPDATED,

@@ -61,6 +61,11 @@ export class PlatformBillingRepository {
           CASE WHEN pp."isApproved" THEN pp."amountMinor" ELSE NULL END AS "amountMinor",
           CASE WHEN pp."isApproved" THEN pp.currency ELSE NULL END AS currency,
           s."currentPeriodStart",s."currentPeriodEnd",s."cancelAtPeriodEnd",s.version,
+          CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerStatus" ELSE NULL END AS "providerStatus",
+          CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerPaidCount" ELSE NULL END AS "providerPaidCount",
+          CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerTotalCount" ELSE NULL END AS "providerTotalCount",
+          CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerChargeAt" ELSE NULL END AS "providerChargeAt",
+          CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerSnapshotVerifiedAt" ELSE NULL END AS "providerSnapshotVerifiedAt",
           p.code AS "planCode",p.name AS "planName",
           (bc."razorpayCustomerId" IS NOT NULL) AS "providerCustomerMapped",
           (SELECT pt.status::text FROM payment_transactions pt WHERE pt."subscriptionId"=s.id ORDER BY pt."createdAt" DESC LIMIT 1) AS "latestPaymentStatus"
@@ -86,6 +91,11 @@ export class PlatformBillingRepository {
         CASE WHEN pp."isApproved" THEN pp."amountMinor" ELSE NULL END AS "amountMinor",
         CASE WHEN pp."isApproved" THEN pp.currency ELSE NULL END AS currency,
         s."currentPeriodStart",s."currentPeriodEnd",s."trialEndsAt",s."cancelAtPeriodEnd",s.version,s."createdAt",s."updatedAt",
+        CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerStatus" ELSE NULL END AS "providerStatus",
+        CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerPaidCount" ELSE NULL END AS "providerPaidCount",
+        CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerTotalCount" ELSE NULL END AS "providerTotalCount",
+        CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerChargeAt" ELSE NULL END AS "providerChargeAt",
+        CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerSnapshotVerifiedAt" ELSE NULL END AS "providerSnapshotVerifiedAt",
         p.code AS "planCode",p.name AS "planName",(bc."razorpayCustomerId" IS NOT NULL) AS "providerCustomerMapped"
       FROM organization_subscriptions s JOIN organizations o ON o.id=s."organizationId"
       JOIN plan_prices pp ON pp.id=s."planPriceId" JOIN plans p ON p.id=pp."planId"
@@ -136,9 +146,15 @@ export class PlatformBillingRepository {
     const [rows, count] = await Promise.all([
       this.database.query(`SELECT pt.id,pt."razorpayPaymentId" AS "providerReference",pt."organizationId",o.name AS "organizationName",o.slug AS "organizationSlug",
         pt."subscriptionId",pt."amountMinor",pt.currency,pt.status::text AS status,pt."createdAt",pt."updatedAt",
-        p.code AS "planCode",p.name AS "planName",
+        p.code AS "planCode",p.name AS "planName",pp.interval::text AS interval,
         s.status::text AS "subscriptionStatus",
+        COALESCE(pt."providerPayload"->>'invoice_id', i."billingSnapshot"->'invoice'->>'providerInvoiceId') AS "razorpayInvoiceId",
+        COALESCE(pt."providerPayload"->>'invoice_status', i."billingSnapshot"->'invoice'->>'providerInvoiceStatus') AS "razorpayInvoiceStatus",
+        COALESCE(pt."providerPayload"->>'invoice_short_url', i."billingSnapshot"->'invoice'->>'providerInvoiceUrl', i."billingSnapshot"->'invoice'->>'razorpayUrl') AS "razorpayUrl",
         i.id AS "invoiceId",i."invoiceNumber",i.status::text AS "invoiceStatus",
+        i."subtotalMinor" AS "invoiceSubtotalMinor",i."taxMinor" AS "invoiceTaxMinor",i."totalMinor" AS "invoiceTotalMinor",
+        (i.id IS NOT NULL AND i.status::text IN ('ISSUED','PAID') AND i."documentStorageKey" IS NOT NULL AND i."documentSha256" IS NOT NULL) AS "invoiceDocumentAvailable",
+        j.id AS "reconciliationJobId",j.status AS "reconciliationJobStatus",j."lastErrorCode" AS "reconciliationErrorCode",j."attemptCount" AS "reconciliationAttemptCount",
         'RECURRING_SUBSCRIPTION' AS "paymentType"
         FROM payment_transactions pt
         JOIN organizations o ON o.id=pt."organizationId"
@@ -146,7 +162,8 @@ export class PlatformBillingRepository {
         LEFT JOIN plan_prices pp ON pp.id=s."planPriceId"
         LEFT JOIN plans p ON p.id=pp."planId"
         LEFT JOIN billing_invoices i ON i."paymentId"=pt.id
-        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2 OR pt."razorpayPaymentId" ILIKE $2 OR p.name ILIKE $2 OR p.code ILIKE $2)
+        LEFT JOIN billing_invoice_reconciliation_jobs j ON j."paymentId"=pt.id
+        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2 OR pt."razorpayPaymentId" ILIKE $2 OR p.name ILIKE $2 OR p.code ILIKE $2 OR i."invoiceNumber" ILIKE $2)
         ORDER BY pt."createdAt" DESC,pt.id LIMIT $3 OFFSET $4`, values),
       this.database.query(`SELECT count(*)::int AS total
         FROM payment_transactions pt
@@ -154,9 +171,39 @@ export class PlatformBillingRepository {
         LEFT JOIN organization_subscriptions s ON s.id=pt."subscriptionId"
         LEFT JOIN plan_prices pp ON pp.id=s."planPriceId"
         LEFT JOIN plans p ON p.id=pp."planId"
-        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2 OR pt."razorpayPaymentId" ILIKE $2 OR p.name ILIKE $2 OR p.code ILIKE $2)`, values.slice(0, 2)),
+        LEFT JOIN billing_invoices i ON i."paymentId"=pt.id
+        WHERE ($1::text IS NULL OR pt.status::text=$1) AND ($2::text IS NULL OR o.name ILIKE $2 OR o.slug ILIKE $2 OR pt.id ILIKE $2 OR pt."razorpayPaymentId" ILIKE $2 OR p.name ILIKE $2 OR p.code ILIKE $2 OR i."invoiceNumber" ILIKE $2)`, values.slice(0, 2)),
     ]);
-    return { items: rows.rows, total: count.rows[0]?.total ?? 0, limit: q.limit, offset: q.offset };
+    const items = rows.rows.map((row) => {
+      let safeUrl: string | null = null;
+      if (typeof row.razorpayUrl === "string" && row.razorpayUrl.trim()) {
+        try {
+          const parsed = new URL(row.razorpayUrl.trim());
+          if (parsed.protocol === "https:" && !parsed.username && !parsed.password) safeUrl = parsed.toString();
+        } catch {
+          safeUrl = null;
+        }
+      }
+      return { ...row, razorpayUrl: safeUrl };
+    });
+    return { items, total: count.rows[0]?.total ?? 0, limit: q.limit, offset: q.offset };
+  }
+
+  async findIssuedInvoiceDocument(invoiceId: string) {
+    const result = await this.database.query<{
+      id: string;
+      organizationId: string;
+      invoiceNumber: string;
+      documentStorageKey: string;
+      documentSha256: string;
+    }>(`
+      SELECT id,"organizationId","invoiceNumber","documentStorageKey","documentSha256"
+      FROM billing_invoices
+      WHERE id=$1 AND status IN ('ISSUED','PAID')
+        AND "invoiceNumber" IS NOT NULL AND "documentStorageKey" IS NOT NULL AND "documentSha256" IS NOT NULL
+      LIMIT 1
+    `, [invoiceId]);
+    return result.rows[0] ?? null;
   }
 
   async listPlanChangeRequests(query: PlatformBillingListQueryType) {

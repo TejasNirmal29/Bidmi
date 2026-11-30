@@ -17,9 +17,12 @@ export const RazorpayTestControlDto = z.object({
 
 export const PlatformBillingSubscriptionParams = z.object({ subscriptionId: z.string().uuid() }).strict();
 export const PlatformBillingOperationParams = z.object({ operationId: z.string().uuid() }).strict();
+export const PlatformBillingInvoiceParams = z.object({ invoiceId: z.string().uuid() }).strict();
 export const PlanChangeRequestParams = z.object({ requestId: z.string().uuid() }).strict();
 export const InvoiceReconciliationJobParams = z.object({ jobId: z.string().uuid() }).strict();
 export const InvoiceReconciliationRetryDto = z.object({ reason: z.string().trim().min(10).max(500) }).strict();
+export const PlatformBillingWebhookParams = z.object({ eventId: z.string().uuid() }).strict();
+export const PlatformBillingWebhookReplayDto = z.object({ reason: z.string().trim().min(10).max(500) }).strict();
 export const PlanChangeDecisionDto = z.object({
   decision: z.enum(["APPROVED", "REJECTED"]),
   reason: z.string().trim().min(10).max(500),

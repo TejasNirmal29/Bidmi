@@ -1,11 +1,44 @@
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import type { Prisma } from "@prisma/client";
+import { enqueueEmail } from "@/modules/notification/email-outbox.mts";
+import { z } from "zod";
+
+const salesRecipientSchema = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
+
+function enterpriseInquiryNotificationRecipient(): string {
+  const configured = process.env.ENTERPRISE_SALES_NOTIFICATION_EMAIL?.trim();
+  if (!configured) throw new Error("ENTERPRISE_SALES_NOTIFICATION_EMAIL is required to accept Enterprise inquiries");
+  return salesRecipientSchema.parse(configured);
+}
+
+function enterpriseInquiryUrl(inquiryId: string): string {
+  let base: URL;
+  try { base = new URL(process.env.FRONTEND_URL ?? ""); } catch { throw new Error("FRONTEND_URL must be configured for Enterprise inquiry notifications"); }
+  if (base.protocol !== "https:" && !(base.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(base.hostname))) {
+    throw new Error("FRONTEND_URL must use HTTPS except on loopback");
+  }
+  if (base.username || base.password) throw new Error("FRONTEND_URL cannot contain credentials");
+  // Enterprise inquiries are reviewed from the Platform Billing enterprise tab.
+  // The UI does not expose a per-inquiry detail route, so link to the authorized list.
+  base.pathname = `${base.pathname.replace(/\/$/, "")}/platform/billing`;
+  base.search = "";
+  base.hash = "";
+  return base.toString();
+}
+
+type EnterpriseInquiryCreate = Prisma.EnterpriseInquiryCreateInput & {
+  selectedPlan?: "BASIC" | "BUSINESS" | "ENTERPRISE";
+  interval?: "MONTH" | "YEAR";
+};
 
 export async function createInquiryWithAdminNotifications(
   tx: Prisma.TransactionClient,
-  data: Prisma.EnterpriseInquiryCreateInput,
+  data: EnterpriseInquiryCreate,
 ) {
-  const inquiry = await tx.enterpriseInquiry.create({ data });
+  const recipient = enterpriseInquiryNotificationRecipient();
+  const { selectedPlan = "ENTERPRISE", interval = "MONTH", ...persistedData } = data;
+  const inquiry = await tx.enterpriseInquiry.create({ data: persistedData });
+  const inquiryUrl = enterpriseInquiryUrl(inquiry.id);
   const recipients = await tx.user.findMany({
     where: { role: "PLATFORM_SUPER_ADMIN", isActive: true, organizationId: null },
     select: { id: true },
@@ -22,11 +55,29 @@ export async function createInquiryWithAdminNotifications(
       skipDuplicates: true,
     });
   }
+
+  await enqueueEmail(tx, {
+    recipient,
+    template: "ENTERPRISE_INQUIRY_RECEIVED",
+    payload: {
+      inquiryId: inquiry.id,
+      organization: inquiry.organization,
+      contactName: inquiry.contactName,
+      email: inquiry.email,
+      phone: inquiry.phone ?? null,
+      selectedPlan,
+      interval,
+      inquiryUrl,
+      submittedAt: inquiry.createdAt.toISOString(),
+    },
+    idempotencyKey: `enterprise-inquiry-email:${inquiry.id}`,
+  });
+
   return inquiry;
 }
 
 export const enterpriseInquiryRepository = {
-  async create(data: Prisma.EnterpriseInquiryCreateInput) {
+  async create(data: EnterpriseInquiryCreate) {
     return prisma.$transaction((tx) => createInquiryWithAdminNotifications(tx, data));
   },
   async findByIdempotencyKey(idempotencyKey: string) {

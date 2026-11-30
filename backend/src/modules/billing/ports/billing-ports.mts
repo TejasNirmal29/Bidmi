@@ -39,6 +39,7 @@ export interface RazorpaySubscriptionProvider {
   }): Promise<{ subscriptionId: string; status: string }>;
   fetchSubscription(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot>;
   cancelSubscription(subscriptionId: string, atPeriodEnd: boolean): Promise<RazorpaySubscriptionSnapshot>;
+  updateSubscription?(subscriptionId: string, input: { planId: string; scheduleChangeAt?: "now" | "cycle_end" }): Promise<RazorpaySubscriptionSnapshot>;
 }
 
 export interface RazorpaySubscriptionSnapshot {
@@ -48,8 +49,14 @@ export interface RazorpaySubscriptionSnapshot {
   providerCustomerId?: string | null;
   currentPeriodStart?: Date | null;
   currentPeriodEnd?: Date | null;
+  paidCount?: number;
+  totalCount?: number;
+  chargeAt?: Date | null;
+  startAt?: Date | null;
+  endedAt?: Date | null;
   hasScheduledChanges?: boolean;
   changeScheduledAt?: Date | null;
+  cancelAtCycleEnd?: boolean;
 }
 
 /** Tax computation stays behind a policy-approved adapter; Phase 1 has no GST calculation. */

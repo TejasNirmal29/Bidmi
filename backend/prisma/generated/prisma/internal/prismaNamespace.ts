@@ -456,8 +456,16 @@ export const ModelName = {
   OrganizationSubscription: 'OrganizationSubscription',
   TrialCatalogEntry: 'TrialCatalogEntry',
   SubscriptionPlanChangeRequest: 'SubscriptionPlanChangeRequest',
+  BillingUpgradeQuote: 'BillingUpgradeQuote',
+  BillingUpgradeSourceAttribution: 'BillingUpgradeSourceAttribution',
+  BillingUpgradeCreditReservation: 'BillingUpgradeCreditReservation',
+  BillingUpgradeAuditEvent: 'BillingUpgradeAuditEvent',
+  BillingUpgradeExecutionOperation: 'BillingUpgradeExecutionOperation',
+  BillingUpgradeProviderStep: 'BillingUpgradeProviderStep',
+  PlanChangePaymentOperation: 'PlanChangePaymentOperation',
   SubscriptionHistory: 'SubscriptionHistory',
   PaymentTransaction: 'PaymentTransaction',
+  BillingPaymentContext: 'BillingPaymentContext',
   BillingInvoice: 'BillingInvoice',
   BillingInvoiceReconciliationJob: 'BillingInvoiceReconciliationJob',
   BillingInvoiceNumberSeries: 'BillingInvoiceNumberSeries',
@@ -465,7 +473,16 @@ export const ModelName = {
   WebhookEvent: 'WebhookEvent',
   BillingProviderOperation: 'BillingProviderOperation',
   BillingAuditLog: 'BillingAuditLog',
-  ReconciliationRun: 'ReconciliationRun'
+  ReconciliationRun: 'ReconciliationRun',
+  BillingUpgradeSyntheticQuote: 'BillingUpgradeSyntheticQuote',
+  BillingUpgradeSyntheticConsent: 'BillingUpgradeSyntheticConsent',
+  BillingUpgradeSyntheticOperation: 'BillingUpgradeSyntheticOperation',
+  BillingUpgradeSyntheticCreditReservation: 'BillingUpgradeSyntheticCreditReservation',
+  BillingUpgradeSyntheticProviderStep: 'BillingUpgradeSyntheticProviderStep',
+  BillingUpgradeSyntheticPayment: 'BillingUpgradeSyntheticPayment',
+  BillingUpgradeSyntheticInvoiceOutbox: 'BillingUpgradeSyntheticInvoiceOutbox',
+  BillingUpgradeSyntheticInvoiceLedger: 'BillingUpgradeSyntheticInvoiceLedger',
+  BillingUpgradeRazorpayMockWebhookEvent: 'BillingUpgradeRazorpayMockWebhookEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -481,7 +498,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "plan" | "planProcurementEntitlement" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaProcurementWebhookEvent" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceItemOffer" | "iravyaProcurementTaxRule" | "iravyaVendorSourcing" | "iravyaVendorQuoteRevision" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "customerRegistration" | "userSession" | "vendor" | "iravyaIndustryCatalog" | "iravyaProcurementCategory" | "iravyaProcurementItem" | "iravyaVendorCategory" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "emailOutbox" | "enterpriseInquiry" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "billingCustomer" | "planPrice" | "organizationSubscription" | "trialCatalogEntry" | "subscriptionPlanChangeRequest" | "subscriptionHistory" | "paymentTransaction" | "billingInvoice" | "billingInvoiceReconciliationJob" | "billingInvoiceNumberSeries" | "billingTaxJurisdictionPolicy" | "webhookEvent" | "billingProviderOperation" | "billingAuditLog" | "reconciliationRun"
+    modelProps: "plan" | "planProcurementEntitlement" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaProcurementWebhookEvent" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceItemOffer" | "iravyaProcurementTaxRule" | "iravyaVendorSourcing" | "iravyaVendorQuoteRevision" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "customerRegistration" | "userSession" | "vendor" | "iravyaIndustryCatalog" | "iravyaProcurementCategory" | "iravyaProcurementItem" | "iravyaVendorCategory" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "emailOutbox" | "enterpriseInquiry" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "billingCustomer" | "planPrice" | "organizationSubscription" | "trialCatalogEntry" | "subscriptionPlanChangeRequest" | "billingUpgradeQuote" | "billingUpgradeSourceAttribution" | "billingUpgradeCreditReservation" | "billingUpgradeAuditEvent" | "billingUpgradeExecutionOperation" | "billingUpgradeProviderStep" | "planChangePaymentOperation" | "subscriptionHistory" | "paymentTransaction" | "billingPaymentContext" | "billingInvoice" | "billingInvoiceReconciliationJob" | "billingInvoiceNumberSeries" | "billingTaxJurisdictionPolicy" | "webhookEvent" | "billingProviderOperation" | "billingAuditLog" | "reconciliationRun" | "billingUpgradeSyntheticQuote" | "billingUpgradeSyntheticConsent" | "billingUpgradeSyntheticOperation" | "billingUpgradeSyntheticCreditReservation" | "billingUpgradeSyntheticProviderStep" | "billingUpgradeSyntheticPayment" | "billingUpgradeSyntheticInvoiceOutbox" | "billingUpgradeSyntheticInvoiceLedger" | "billingUpgradeRazorpayMockWebhookEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4851,6 +4868,524 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BillingUpgradeQuote: {
+      payload: Prisma.$BillingUpgradeQuotePayload<ExtArgs>
+      fields: Prisma.BillingUpgradeQuoteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeQuoteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeQuoteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeQuoteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeQuoteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeQuoteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeQuoteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeQuoteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeQuoteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeQuoteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeQuoteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeQuoteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeQuoteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeQuoteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeQuoteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeQuotePayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeQuoteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeQuote>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeQuoteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeQuoteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeQuoteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeQuoteCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSourceAttribution: {
+      payload: Prisma.$BillingUpgradeSourceAttributionPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSourceAttributionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSourceAttributionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSourceAttributionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSourceAttributionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSourceAttributionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSourceAttributionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSourceAttributionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSourceAttributionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSourceAttributionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSourceAttributionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSourceAttributionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSourceAttributionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSourceAttributionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSourceAttributionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSourceAttributionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSourceAttributionPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSourceAttributionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSourceAttribution>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSourceAttributionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSourceAttributionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSourceAttributionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSourceAttributionCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeCreditReservation: {
+      payload: Prisma.$BillingUpgradeCreditReservationPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeCreditReservationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeCreditReservationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeCreditReservationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeCreditReservationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeCreditReservationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeCreditReservationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeCreditReservationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeCreditReservationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeCreditReservationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeCreditReservationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeCreditReservationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeCreditReservationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeCreditReservationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeCreditReservationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeCreditReservationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeCreditReservationPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeCreditReservationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeCreditReservation>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeCreditReservationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeCreditReservationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeCreditReservationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeCreditReservationCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeAuditEvent: {
+      payload: Prisma.$BillingUpgradeAuditEventPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeAuditEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeAuditEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeAuditEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeAuditEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeAuditEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeAuditEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeAuditEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeAuditEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeAuditEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeAuditEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeAuditEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeAuditEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeAuditEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeAuditEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeAuditEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeAuditEventPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeAuditEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeAuditEvent>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeAuditEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeAuditEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeAuditEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeAuditEventCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeExecutionOperation: {
+      payload: Prisma.$BillingUpgradeExecutionOperationPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeExecutionOperationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeExecutionOperationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeExecutionOperationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeExecutionOperationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeExecutionOperationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeExecutionOperationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeExecutionOperationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeExecutionOperationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeExecutionOperationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeExecutionOperationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeExecutionOperationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeExecutionOperationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeExecutionOperationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeExecutionOperationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeExecutionOperationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeExecutionOperationPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeExecutionOperationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeExecutionOperation>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeExecutionOperationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeExecutionOperationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeExecutionOperationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeExecutionOperationCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeProviderStep: {
+      payload: Prisma.$BillingUpgradeProviderStepPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeProviderStepFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeProviderStepFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeProviderStepFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeProviderStepFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeProviderStepFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeProviderStepFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeProviderStepCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeProviderStepCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeProviderStepCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeProviderStepDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeProviderStepUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeProviderStepDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeProviderStepUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeProviderStepUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeProviderStepUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeProviderStepPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeProviderStepAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeProviderStep>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeProviderStepGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeProviderStepGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeProviderStepCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeProviderStepCountAggregateOutputType> | number
+        }
+      }
+    }
+    PlanChangePaymentOperation: {
+      payload: Prisma.$PlanChangePaymentOperationPayload<ExtArgs>
+      fields: Prisma.PlanChangePaymentOperationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlanChangePaymentOperationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlanChangePaymentOperationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>
+        }
+        findFirst: {
+          args: Prisma.PlanChangePaymentOperationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlanChangePaymentOperationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>
+        }
+        findMany: {
+          args: Prisma.PlanChangePaymentOperationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>[]
+        }
+        create: {
+          args: Prisma.PlanChangePaymentOperationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>
+        }
+        createMany: {
+          args: Prisma.PlanChangePaymentOperationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlanChangePaymentOperationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>[]
+        }
+        delete: {
+          args: Prisma.PlanChangePaymentOperationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>
+        }
+        update: {
+          args: Prisma.PlanChangePaymentOperationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>
+        }
+        deleteMany: {
+          args: Prisma.PlanChangePaymentOperationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlanChangePaymentOperationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlanChangePaymentOperationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>[]
+        }
+        upsert: {
+          args: Prisma.PlanChangePaymentOperationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlanChangePaymentOperationPayload>
+        }
+        aggregate: {
+          args: Prisma.PlanChangePaymentOperationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlanChangePaymentOperation>
+        }
+        groupBy: {
+          args: Prisma.PlanChangePaymentOperationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlanChangePaymentOperationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlanChangePaymentOperationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlanChangePaymentOperationCountAggregateOutputType> | number
+        }
+      }
+    }
     SubscriptionHistory: {
       payload: Prisma.$SubscriptionHistoryPayload<ExtArgs>
       fields: Prisma.SubscriptionHistoryFieldRefs
@@ -4996,6 +5531,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.PaymentTransactionCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.PaymentTransactionCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingPaymentContext: {
+      payload: Prisma.$BillingPaymentContextPayload<ExtArgs>
+      fields: Prisma.BillingPaymentContextFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingPaymentContextFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingPaymentContextFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingPaymentContextFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingPaymentContextFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>
+        }
+        findMany: {
+          args: Prisma.BillingPaymentContextFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>[]
+        }
+        create: {
+          args: Prisma.BillingPaymentContextCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>
+        }
+        createMany: {
+          args: Prisma.BillingPaymentContextCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingPaymentContextCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingPaymentContextDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>
+        }
+        update: {
+          args: Prisma.BillingPaymentContextUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingPaymentContextDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingPaymentContextUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingPaymentContextUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingPaymentContextUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingPaymentContextPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingPaymentContextAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingPaymentContext>
+        }
+        groupBy: {
+          args: Prisma.BillingPaymentContextGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingPaymentContextGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingPaymentContextCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingPaymentContextCountAggregateOutputType> | number
         }
       }
     }
@@ -5588,6 +6197,672 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ReconciliationRunCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ReconciliationRunCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticQuote: {
+      payload: Prisma.$BillingUpgradeSyntheticQuotePayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticQuoteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticQuoteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticQuoteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticQuoteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticQuoteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticQuoteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticQuoteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticQuoteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticQuoteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticQuoteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticQuoteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticQuoteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticQuoteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticQuoteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticQuoteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticQuotePayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticQuoteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticQuote>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticQuoteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticQuoteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticQuoteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticQuoteCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticConsent: {
+      payload: Prisma.$BillingUpgradeSyntheticConsentPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticConsentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticConsentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticConsentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticConsentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticConsentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticConsentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticConsentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticConsentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticConsentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticConsentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticConsentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticConsentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticConsentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticConsentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticConsentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticConsentPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticConsentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticConsent>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticConsentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticConsentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticConsentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticConsentCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticOperation: {
+      payload: Prisma.$BillingUpgradeSyntheticOperationPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticOperationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticOperationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticOperationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticOperationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticOperationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticOperationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticOperationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticOperationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticOperationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticOperationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticOperationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticOperationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticOperationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticOperationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticOperationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticOperationPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticOperationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticOperation>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticOperationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticOperationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticOperationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticOperationCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticCreditReservation: {
+      payload: Prisma.$BillingUpgradeSyntheticCreditReservationPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticCreditReservationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticCreditReservationPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticCreditReservation>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticCreditReservationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticCreditReservationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticCreditReservationCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticProviderStep: {
+      payload: Prisma.$BillingUpgradeSyntheticProviderStepPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticProviderStepFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticProviderStepPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticProviderStep>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticProviderStepGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticProviderStepCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticProviderStepCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticPayment: {
+      payload: Prisma.$BillingUpgradeSyntheticPaymentPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticPaymentFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticPaymentFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticPaymentFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticPaymentFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticPaymentFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticPaymentFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticPaymentCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticPaymentCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticPaymentCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticPaymentDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticPaymentUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticPaymentDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticPaymentUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticPaymentUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticPaymentUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticPaymentPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticPaymentAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticPayment>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticPaymentGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticPaymentGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticPaymentCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticPaymentCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticInvoiceOutbox: {
+      payload: Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticInvoiceOutboxFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceOutboxPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticInvoiceOutbox>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticInvoiceOutboxGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceOutboxCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticInvoiceOutboxCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeSyntheticInvoiceLedger: {
+      payload: Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeSyntheticInvoiceLedgerFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeSyntheticInvoiceLedgerPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeSyntheticInvoiceLedger>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticInvoiceLedgerGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeSyntheticInvoiceLedgerCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeSyntheticInvoiceLedgerCountAggregateOutputType> | number
+        }
+      }
+    }
+    BillingUpgradeRazorpayMockWebhookEvent: {
+      payload: Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload<ExtArgs>
+      fields: Prisma.BillingUpgradeRazorpayMockWebhookEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>
+        }
+        findFirst: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>
+        }
+        findMany: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>[]
+        }
+        create: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>
+        }
+        createMany: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>[]
+        }
+        delete: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>
+        }
+        update: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BillingUpgradeRazorpayMockWebhookEventPayload>
+        }
+        aggregate: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBillingUpgradeRazorpayMockWebhookEvent>
+        }
+        groupBy: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeRazorpayMockWebhookEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BillingUpgradeRazorpayMockWebhookEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BillingUpgradeRazorpayMockWebhookEventCountAggregateOutputType> | number
         }
       }
     }
@@ -6751,6 +8026,14 @@ export const OrganizationSubscriptionScalarFieldEnum = {
   providerStatusEventAt: 'providerStatusEventAt',
   currentPeriodStart: 'currentPeriodStart',
   currentPeriodEnd: 'currentPeriodEnd',
+  providerPaidCount: 'providerPaidCount',
+  providerTotalCount: 'providerTotalCount',
+  providerChargeAt: 'providerChargeAt',
+  providerStartAt: 'providerStartAt',
+  providerEndedAt: 'providerEndedAt',
+  providerSnapshotSubscriptionId: 'providerSnapshotSubscriptionId',
+  providerSnapshotEventAt: 'providerSnapshotEventAt',
+  providerSnapshotVerifiedAt: 'providerSnapshotVerifiedAt',
   trialEndsAt: 'trialEndsAt',
   cancelAtPeriodEnd: 'cancelAtPeriodEnd',
   version: 'version',
@@ -6767,6 +8050,7 @@ export const TrialCatalogEntryScalarFieldEnum = {
   version: 'version',
   planId: 'planId',
   durationDays: 'durationDays',
+  monthlyRequestLimit: 'monthlyRequestLimit',
   perOrganizationLimit: 'perOrganizationLimit',
   paymentMethodRequired: 'paymentMethodRequired',
   postExpiryBehavior: 'postExpiryBehavior',
@@ -6793,11 +8077,195 @@ export const SubscriptionPlanChangeRequestScalarFieldEnum = {
   requestedByUserId: 'requestedByUserId',
   idempotencyKey: 'idempotencyKey',
   status: 'status',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  mutationDispatchedAt: 'mutationDispatchedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type SubscriptionPlanChangeRequestScalarFieldEnum = (typeof SubscriptionPlanChangeRequestScalarFieldEnum)[keyof typeof SubscriptionPlanChangeRequestScalarFieldEnum]
+
+
+export const BillingUpgradeQuoteScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  planChangeRequestId: 'planChangeRequestId',
+  sourcePlanPriceId: 'sourcePlanPriceId',
+  destinationPlanPriceId: 'destinationPlanPriceId',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  policyVersion: 'policyVersion',
+  catalogVersion: 'catalogVersion',
+  currency: 'currency',
+  sourcePeriodStart: 'sourcePeriodStart',
+  sourcePeriodEnd: 'sourcePeriodEnd',
+  quotedAt: 'quotedAt',
+  expiresAt: 'expiresAt',
+  sourcePaidAmountMinor: 'sourcePaidAmountMinor',
+  sourceUnusedValueMinor: 'sourceUnusedValueMinor',
+  destinationPeriodMinor: 'destinationPeriodMinor',
+  destinationRemainderMinor: 'destinationRemainderMinor',
+  proposedDifferenceMinor: 'proposedDifferenceMinor',
+  proposedPayableMinor: 'proposedPayableMinor',
+  taxBasis: 'taxBasis',
+  snapshot: 'snapshot',
+  authoritative: 'authoritative',
+  chargeable: 'chargeable',
+  status: 'status',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeQuoteScalarFieldEnum = (typeof BillingUpgradeQuoteScalarFieldEnum)[keyof typeof BillingUpgradeQuoteScalarFieldEnum]
+
+
+export const BillingUpgradeSourceAttributionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  paymentTransactionId: 'paymentTransactionId',
+  eligibleAmountMinor: 'eligibleAmountMinor',
+  currency: 'currency',
+  capturedAt: 'capturedAt',
+  evidenceSource: 'evidenceSource',
+  evidenceSnapshot: 'evidenceSnapshot',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeSourceAttributionScalarFieldEnum = (typeof BillingUpgradeSourceAttributionScalarFieldEnum)[keyof typeof BillingUpgradeSourceAttributionScalarFieldEnum]
+
+
+export const BillingUpgradeCreditReservationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  sourceAttributionId: 'sourceAttributionId',
+  idempotencyKey: 'idempotencyKey',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  reservedAt: 'reservedAt',
+  consumedAt: 'consumedAt',
+  releasedAt: 'releasedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeCreditReservationScalarFieldEnum = (typeof BillingUpgradeCreditReservationScalarFieldEnum)[keyof typeof BillingUpgradeCreditReservationScalarFieldEnum]
+
+
+export const BillingUpgradeAuditEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  eventType: 'eventType',
+  actorUserId: 'actorUserId',
+  idempotencyKey: 'idempotencyKey',
+  details: 'details',
+  occurredAt: 'occurredAt'
+} as const
+
+export type BillingUpgradeAuditEventScalarFieldEnum = (typeof BillingUpgradeAuditEventScalarFieldEnum)[keyof typeof BillingUpgradeAuditEventScalarFieldEnum]
+
+
+export const BillingUpgradeExecutionOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  quoteId: 'quoteId',
+  idempotencyKey: 'idempotencyKey',
+  operationFingerprint: 'operationFingerprint',
+  workflow: 'workflow',
+  status: 'status',
+  sourceProviderSubscriptionId: 'sourceProviderSubscriptionId',
+  replacementProviderSubscriptionId: 'replacementProviderSubscriptionId',
+  sourcePlanId: 'sourcePlanId',
+  destinationPlanId: 'destinationPlanId',
+  paymentMethod: 'paymentMethod',
+  sourceAttributionId: 'sourceAttributionId',
+  creditReservationId: 'creditReservationId',
+  consentVersion: 'consentVersion',
+  consentFingerprint: 'consentFingerprint',
+  consentSnapshot: 'consentSnapshot',
+  policyVersion: 'policyVersion',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  differentialOrderId: 'differentialOrderId',
+  differentialPaymentId: 'differentialPaymentId',
+  replacementIdempotencyKey: 'replacementIdempotencyKey',
+  oldCancellationOperationId: 'oldCancellationOperationId',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  stateVersion: 'stateVersion',
+  mutationDispatchedAt: 'mutationDispatchedAt',
+  replacementAuthorizedAt: 'replacementAuthorizedAt',
+  oldCancellationConfirmedAt: 'oldCancellationConfirmedAt',
+  invoiceState: 'invoiceState',
+  invoiceId: 'invoiceId',
+  entitlementActivatedAt: 'entitlementActivatedAt',
+  nextRetryAt: 'nextRetryAt',
+  attemptCount: 'attemptCount',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type BillingUpgradeExecutionOperationScalarFieldEnum = (typeof BillingUpgradeExecutionOperationScalarFieldEnum)[keyof typeof BillingUpgradeExecutionOperationScalarFieldEnum]
+
+
+export const BillingUpgradeProviderStepScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  step: 'step',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  status: 'status',
+  providerObjectId: 'providerObjectId',
+  responseFingerprint: 'responseFingerprint',
+  responseSnapshot: 'responseSnapshot',
+  errorCode: 'errorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type BillingUpgradeProviderStepScalarFieldEnum = (typeof BillingUpgradeProviderStepScalarFieldEnum)[keyof typeof BillingUpgradeProviderStepScalarFieldEnum]
+
+
+export const PlanChangePaymentOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  planChangeRequestId: 'planChangeRequestId',
+  subscriptionId: 'subscriptionId',
+  planPriceId: 'planPriceId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  providerOrderId: 'providerOrderId',
+  providerSubscriptionId: 'providerSubscriptionId',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  paymentId: 'paymentId',
+  providerSignature: 'providerSignature',
+  failureReason: 'failureReason',
+  expiresAt: 'expiresAt',
+  attemptCount: 'attemptCount',
+  lastAttemptAt: 'lastAttemptAt',
+  nextAttemptAt: 'nextAttemptAt',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  captureProvenAt: 'captureProvenAt',
+  captureEvidenceSource: 'captureEvidenceSource',
+  mutationDispatchedAt: 'mutationDispatchedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlanChangePaymentOperationScalarFieldEnum = (typeof PlanChangePaymentOperationScalarFieldEnum)[keyof typeof PlanChangePaymentOperationScalarFieldEnum]
 
 
 export const SubscriptionHistoryScalarFieldEnum = {
@@ -6825,12 +8293,34 @@ export const PaymentTransactionScalarFieldEnum = {
   currency: 'currency',
   status: 'status',
   providerCreatedAt: 'providerCreatedAt',
+  providerCapturedAt: 'providerCapturedAt',
   providerPayload: 'providerPayload',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
+
+
+export const BillingPaymentContextScalarFieldEnum = {
+  paymentId: 'paymentId',
+  organizationId: 'organizationId',
+  purpose: 'purpose',
+  executionClass: 'executionClass',
+  providerPaymentId: 'providerPaymentId',
+  providerSubscriptionId: 'providerSubscriptionId',
+  providerOrderId: 'providerOrderId',
+  providerPlanId: 'providerPlanId',
+  planPriceId: 'planPriceId',
+  servicePeriodStart: 'servicePeriodStart',
+  servicePeriodEnd: 'servicePeriodEnd',
+  snapshot: 'snapshot',
+  snapshotFingerprint: 'snapshotFingerprint',
+  source: 'source',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingPaymentContextScalarFieldEnum = (typeof BillingPaymentContextScalarFieldEnum)[keyof typeof BillingPaymentContextScalarFieldEnum]
 
 
 export const BillingInvoiceScalarFieldEnum = {
@@ -6983,6 +8473,183 @@ export const ReconciliationRunScalarFieldEnum = {
 } as const
 
 export type ReconciliationRunScalarFieldEnum = (typeof ReconciliationRunScalarFieldEnum)[keyof typeof ReconciliationRunScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticQuoteScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  sourcePlanPriceId: 'sourcePlanPriceId',
+  destinationPlanPriceId: 'destinationPlanPriceId',
+  sourcePaymentTransactionId: 'sourcePaymentTransactionId',
+  sourcePaymentProviderId: 'sourcePaymentProviderId',
+  sourceCapturedAt: 'sourceCapturedAt',
+  sourcePaidMinor: 'sourcePaidMinor',
+  sourceCreditMinor: 'sourceCreditMinor',
+  destinationPriceMinor: 'destinationPriceMinor',
+  destinationRemainderMinor: 'destinationRemainderMinor',
+  payableMinor: 'payableMinor',
+  currency: 'currency',
+  periodStart: 'periodStart',
+  periodEnd: 'periodEnd',
+  renewalAt: 'renewalAt',
+  remainingCycles: 'remainingCycles',
+  quoteFingerprint: 'quoteFingerprint',
+  policyVersion: 'policyVersion',
+  executionClass: 'executionClass',
+  idempotencyKey: 'idempotencyKey',
+  expiresAt: 'expiresAt',
+  snapshot: 'snapshot',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeSyntheticQuoteScalarFieldEnum = (typeof BillingUpgradeSyntheticQuoteScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticQuoteScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticConsentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  actorUserId: 'actorUserId',
+  quoteFingerprint: 'quoteFingerprint',
+  consentVersion: 'consentVersion',
+  consentSnapshot: 'consentSnapshot',
+  consentedAt: 'consentedAt',
+  idempotencyKey: 'idempotencyKey'
+} as const
+
+export type BillingUpgradeSyntheticConsentScalarFieldEnum = (typeof BillingUpgradeSyntheticConsentScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticConsentScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  subscriptionId: 'subscriptionId',
+  actorUserId: 'actorUserId',
+  status: 'status',
+  executionClass: 'executionClass',
+  idempotencyKey: 'idempotencyKey',
+  expectedSubscriptionVersion: 'expectedSubscriptionVersion',
+  replacementSubscriptionId: 'replacementSubscriptionId',
+  orderId: 'orderId',
+  reservationId: 'reservationId',
+  paymentId: 'paymentId',
+  invoiceId: 'invoiceId',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type BillingUpgradeSyntheticOperationScalarFieldEnum = (typeof BillingUpgradeSyntheticOperationScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticOperationScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticCreditReservationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  operationId: 'operationId',
+  sourcePaymentTransactionId: 'sourcePaymentTransactionId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  createdAt: 'createdAt',
+  consumedAt: 'consumedAt',
+  releasedAt: 'releasedAt'
+} as const
+
+export type BillingUpgradeSyntheticCreditReservationScalarFieldEnum = (typeof BillingUpgradeSyntheticCreditReservationScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticCreditReservationScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticProviderStepScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  step: 'step',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  request: 'request',
+  response: 'response',
+  createdAt: 'createdAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type BillingUpgradeSyntheticProviderStepScalarFieldEnum = (typeof BillingUpgradeSyntheticProviderStepScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticProviderStepScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticPaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  quoteId: 'quoteId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  capturedAt: 'capturedAt',
+  providerPaymentId: 'providerPaymentId',
+  syntheticOnly: 'syntheticOnly'
+} as const
+
+export type BillingUpgradeSyntheticPaymentScalarFieldEnum = (typeof BillingUpgradeSyntheticPaymentScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticPaymentScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  invoiceId: 'invoiceId',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  completedAt: 'completedAt'
+} as const
+
+export type BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum = (typeof BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  invoiceId: 'invoiceId',
+  paymentId: 'paymentId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  documentHash: 'documentHash',
+  issuedAt: 'issuedAt',
+  syntheticOnly: 'syntheticOnly',
+  snapshot: 'snapshot'
+} as const
+
+export type BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum = (typeof BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum]
+
+
+export const BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  providerEventId: 'providerEventId',
+  event: 'event',
+  payloadHash: 'payloadHash',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  availableAt: 'availableAt',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  processedAt: 'processedAt'
+} as const
+
+export type BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum = (typeof BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum)[keyof typeof BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -7955,8 +9622,16 @@ export type GlobalOmitConfig = {
   organizationSubscription?: Prisma.OrganizationSubscriptionOmit
   trialCatalogEntry?: Prisma.TrialCatalogEntryOmit
   subscriptionPlanChangeRequest?: Prisma.SubscriptionPlanChangeRequestOmit
+  billingUpgradeQuote?: Prisma.BillingUpgradeQuoteOmit
+  billingUpgradeSourceAttribution?: Prisma.BillingUpgradeSourceAttributionOmit
+  billingUpgradeCreditReservation?: Prisma.BillingUpgradeCreditReservationOmit
+  billingUpgradeAuditEvent?: Prisma.BillingUpgradeAuditEventOmit
+  billingUpgradeExecutionOperation?: Prisma.BillingUpgradeExecutionOperationOmit
+  billingUpgradeProviderStep?: Prisma.BillingUpgradeProviderStepOmit
+  planChangePaymentOperation?: Prisma.PlanChangePaymentOperationOmit
   subscriptionHistory?: Prisma.SubscriptionHistoryOmit
   paymentTransaction?: Prisma.PaymentTransactionOmit
+  billingPaymentContext?: Prisma.BillingPaymentContextOmit
   billingInvoice?: Prisma.BillingInvoiceOmit
   billingInvoiceReconciliationJob?: Prisma.BillingInvoiceReconciliationJobOmit
   billingInvoiceNumberSeries?: Prisma.BillingInvoiceNumberSeriesOmit
@@ -7965,6 +9640,15 @@ export type GlobalOmitConfig = {
   billingProviderOperation?: Prisma.BillingProviderOperationOmit
   billingAuditLog?: Prisma.BillingAuditLogOmit
   reconciliationRun?: Prisma.ReconciliationRunOmit
+  billingUpgradeSyntheticQuote?: Prisma.BillingUpgradeSyntheticQuoteOmit
+  billingUpgradeSyntheticConsent?: Prisma.BillingUpgradeSyntheticConsentOmit
+  billingUpgradeSyntheticOperation?: Prisma.BillingUpgradeSyntheticOperationOmit
+  billingUpgradeSyntheticCreditReservation?: Prisma.BillingUpgradeSyntheticCreditReservationOmit
+  billingUpgradeSyntheticProviderStep?: Prisma.BillingUpgradeSyntheticProviderStepOmit
+  billingUpgradeSyntheticPayment?: Prisma.BillingUpgradeSyntheticPaymentOmit
+  billingUpgradeSyntheticInvoiceOutbox?: Prisma.BillingUpgradeSyntheticInvoiceOutboxOmit
+  billingUpgradeSyntheticInvoiceLedger?: Prisma.BillingUpgradeSyntheticInvoiceLedgerOmit
+  billingUpgradeRazorpayMockWebhookEvent?: Prisma.BillingUpgradeRazorpayMockWebhookEventOmit
 }
 
 /* Types for Logging */

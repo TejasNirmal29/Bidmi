@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 export const EmailTemplateSchema = z.enum([
   "REGISTRATION_VERIFICATION", "TRIAL_EXPIRED", "SUBSCRIPTION_ACTIVATED",
   "RENEWAL_SUCCEEDED", "PAYMENT_FAILED", "SUBSCRIPTION_CANCELED", "SUBSCRIPTION_EXPIRED",
-  "PURCHASE_ORDER_ISSUED",
+  "PURCHASE_ORDER_ISSUED", "ENTERPRISE_INQUIRY_RECEIVED",
 ]);
 const recipientSchema = z.string().trim().max(254).email().transform((value) => value.toLowerCase());
 export type EmailOutboxTransaction = Prisma.TransactionClient;

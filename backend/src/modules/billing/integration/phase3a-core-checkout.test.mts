@@ -37,7 +37,7 @@ test("Core checkout persistence resolves only approved server pricing and stays 
   let price = await findPolicyPrice();
   if (!price.rows[0]) {
     await pool.query(
-      `INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,1,$3,$4,$5,true,$6,$7,$7) ON CONFLICT ("planId",interval,version) DO NOTHING`,
+      `INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,1,$3,$4,$5,true,$6,($7::timestamptz AT TIME ZONE 'UTC'),($7::timestamptz AT TIME ZONE 'UTC')) ON CONFLICT ("planId",interval,version) DO NOTHING`,
       [randomUUID(), planId, policyPrice.interval, policyPrice.currency, policyPrice.amountMinor, razorpayPlanId, now],
     );
     price = await findPolicyPrice();

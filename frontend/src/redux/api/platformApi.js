@@ -119,6 +119,11 @@ export const platformApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       providesTags: ["PlatformBilling"],
     }),
+    listPlatformBillingInvoiceReconciliation: builder.query({
+      query: (params) => ({ url: "/platform/billing/invoice-reconciliation", method: "GET", params }),
+      transformResponse: unwrapResponse,
+      providesTags: ["PlatformBilling"],
+    }),
     listPlatformBillingReconciliationRuns: builder.query({
       query: (params) => ({ url: "/platform/billing/reconciliation-runs", method: "GET", params }),
       transformResponse: unwrapResponse,
@@ -533,6 +538,7 @@ export const {
   useListPlatformBillingPlanChangeRequestsQuery,
   useDecidePlatformBillingPlanChangeRequestMutation,
   useListPlatformBillingWebhooksQuery,
+  useListPlatformBillingInvoiceReconciliationQuery,
   useListPlatformBillingReconciliationRunsQuery,
   useListPlatformBillingAuditQuery,
   useReconcilePlatformBillingMutation,

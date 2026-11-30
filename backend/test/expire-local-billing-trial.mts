@@ -17,9 +17,15 @@ try {
   // Advance only this synthetic row to the controlled expiry boundary. Other
   // test fixtures in the disposable database may own independent active trials.
   const controlledNow = new Date();
+  const trialEnd = new Date(controlledNow.getTime() - 1000);
+  const trialStart = new Date(trialEnd.getTime() - 30 * 86_400_000);
   const changed = await prismaUnscoped.organizationSubscription.updateMany({
     where: { id: subscription.id, organizationId, status: "TRIALING" },
-    data: { trialEndsAt: new Date(controlledNow.getTime() - 1) },
+    data: {
+      currentPeriodStart: trialStart,
+      currentPeriodEnd: trialEnd,
+      trialEndsAt: trialEnd,
+    },
   });
   assert.equal(changed.count, 1, "only the owned synthetic trial is moved to its controlled expiry boundary");
   assert.equal(await expireEndedBillingTrials(controlledNow), 1, "the real trial expiry job expires one due trial");

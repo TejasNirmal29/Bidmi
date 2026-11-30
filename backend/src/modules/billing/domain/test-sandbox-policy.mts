@@ -3,6 +3,21 @@ import { assertCommercialPolicyReady, type CommercialPolicy } from "./commercial
 export const LOCAL_TEST_SANDBOX_MARKER = "BIDMI_LOCAL_TEST_SANDBOX_V1_NOT_REAL_MONEY";
 export const LOCAL_TEST_SANDBOX_AUTH_REF = "LOCAL_TEST_SANDBOX_OWNER_AUTHORIZATION_ONLY";
 
+/** A loopback fake can satisfy local checkout rehearsal without claiming that a public HTTPS webhook exists. */
+function deterministicLoopbackProviderOnly(env: NodeJS.ProcessEnv): boolean {
+  if (env.BIDMI_LOCAL_TEST_SANDBOX_EXECUTION !== "DETERMINISTIC_FAKE_ONLY" ||
+    env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled" || env.BIDMI_TEST_NETWORK_ALLOWLIST !== "" ||
+    env.BILLING_PROVIDER_MODE !== "razorpay_test" || env.BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED === "true" ||
+    !/^rzp_test_local_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID ?? "") || !env.RAZORPAY_KEY_SECRET?.trim()) return false;
+  const port = env.BIDMI_TEST_FAKE_PROVIDER_PORT ?? "";
+  if (!/^\d{5}$/.test(port)) return false;
+  try {
+    const endpoint = new URL(env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER_URL ?? "");
+    return endpoint.protocol === "http:" && endpoint.hostname === "127.0.0.1" && endpoint.port === port &&
+      endpoint.pathname === "/v1" && !endpoint.username && !endpoint.password && !endpoint.search && !endpoint.hash;
+  } catch { return false; }
+}
+
 const expectedPlans = [
   ["BASIC", "MONTH", 1_180_000, "plan_Tvc4oiPXLmRGAv"],
   ["BASIC", "YEAR", 14_160_000, "plan_Tvc75n4yVR7qjF"],
@@ -14,6 +29,7 @@ const expectedPlans = [
 
 /** This marker is set only by the explicit local launcher option after DB identity checks. */
 export function isLocalTestSandbox(env: NodeJS.ProcessEnv = process.env): boolean {
+  const loopbackFakeOnly = deterministicLoopbackProviderOnly(env);
   if (env.BIDMI_LOCAL_TEST_SANDBOX_POLICY !== LOCAL_TEST_SANDBOX_MARKER ||
     env.NODE_ENV !== "test" || env.BILLING_MODE !== "test" || env.HOST !== "127.0.0.1" ||
     env.BILLING_CONTROL_ENVIRONMENT !== "local-billing-test-synthetic" ||
@@ -21,14 +37,15 @@ export function isLocalTestSandbox(env: NodeJS.ProcessEnv = process.env): boolea
     env.BIDMI_TEST_EXPECTED_DATABASE !== "bidmi_test_localbilling" ||
     env.BIDMI_TEST_EXPECTED_SYSTEM_ID == null || !/^\d{8,}$/.test(env.BIDMI_TEST_EXPECTED_SYSTEM_ID) ||
     env.BIDMI_LOCAL_TEST_SANDBOX_PROVIDER_WRITE !== "enabled" ||
-    env.BIDMI_LOCAL_TEST_SANDBOX_CREDENTIAL_ROTATION_CONFIRMED !== "true" ||
-    env.BIDMI_LOCAL_TEST_SANDBOX_MERCHANT_CONFIRMED !== "true" ||
-    env.BIDMI_LOCAL_TEST_SANDBOX_WEBHOOK_CONFIRMED !== "true" ||
+    (!loopbackFakeOnly && (env.BIDMI_LOCAL_TEST_SANDBOX_CREDENTIAL_ROTATION_CONFIRMED !== "true" ||
+      env.BIDMI_LOCAL_TEST_SANDBOX_MERCHANT_CONFIRMED !== "true" || env.BIDMI_LOCAL_TEST_SANDBOX_WEBHOOK_CONFIRMED !== "true")) ||
     env.BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED !== "true" || env.BILLING_RAZORPAY_TEST_APPROVED !== "true" ||
     env.BILLING_RAZORPAY_TEST_APPROVAL_REF !== LOCAL_TEST_SANDBOX_AUTH_REF ||
-    env.BILLING_RAZORPAY_WEBHOOK_ENABLED !== "true" || env.BILLING_RAZORPAY_WEBHOOK_HTTPS_VERIFIED !== "true" ||
-    !env.BILLING_RAZORPAY_WEBHOOK_HTTPS_APPROVAL_REF?.startsWith("LOCAL_TEST_SANDBOX_") ||
-    env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true" || env.BILLING_INVOICE_INTEGRATION_ENABLED === "true" ||
+    env.BILLING_RAZORPAY_WEBHOOK_ENABLED !== "true" ||
+    (!loopbackFakeOnly && (env.BILLING_RAZORPAY_WEBHOOK_HTTPS_VERIFIED !== "true" ||
+      !env.BILLING_RAZORPAY_WEBHOOK_HTTPS_APPROVAL_REF?.startsWith("LOCAL_TEST_SANDBOX_"))) ||
+    env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true" ||
+    (env.BILLING_INVOICE_INTEGRATION_ENABLED === "true" && env.BIDMI_LOCAL_TEST_INVOICE_POLICY !== "BIDMI_LOCAL_TEST_INVOICE_POLICY_V1") ||
     env.BILLING_LIVE_MODE_AUTHORIZED === "true" || env.BILLING_LIVE_MODE_APPROVED === "true") return false;
   try {
     const database = new URL(env.DATABASE_URL ?? "");
@@ -37,6 +54,16 @@ export function isLocalTestSandbox(env: NodeJS.ProcessEnv = process.env): boolea
       database.port === env.BIDMI_TEST_EXPECTED_PORT &&
       decodeURIComponent(database.username) === env.BIDMI_TEST_EXPECTED_USER;
   } catch { return false; }
+}
+
+/** Explicit local Test Mode-only Enterprise self-service flag; never active outside the verified local sandbox. */
+export function isLocalTestEnterpriseCheckoutEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return isLocalTestSandbox(env) && env.BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED === "true";
+}
+
+/** Explicit local Test Mode-only Annual checkout flag for Basic/Business YEAR (1 cycle); never active outside the verified local sandbox. */
+export function isLocalTestAnnualCheckoutEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return isLocalTestSandbox(env) && env.BILLING_ANNUAL_SANDBOX_TEST_ENABLED === "true";
 }
 
 /** Finance fields must remain pending; only synthetic prices and lifecycle rules are allowed here. */

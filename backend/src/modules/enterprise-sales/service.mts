@@ -8,6 +8,8 @@ type CreateInquiry = {
   contactName: string;
   email: string;
   phone?: string;
+  selectedPlan?: "BASIC" | "BUSINESS" | "ENTERPRISE";
+  interval?: "MONTH" | "YEAR";
   message: string;
 };
 
@@ -24,7 +26,9 @@ export class EnterpriseSalesService {
         contactName: input.contactName,
         email: input.email,
         phone: input.phone ?? null,
-        message: input.message,
+        selectedPlan: input.selectedPlan ?? "ENTERPRISE",
+        interval: input.interval ?? "MONTH",
+        message: `[Selected plan: ${input.selectedPlan ?? "ENTERPRISE"} ${input.interval ?? "MONTH"}] ${input.message}`,
       });
       return { id: created.id, status: created.status, replayed: false };
     } catch (error) {

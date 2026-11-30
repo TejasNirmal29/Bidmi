@@ -319,6 +319,46 @@ export type TrialCatalogEntry = Prisma.TrialCatalogEntryModel
  */
 export type SubscriptionPlanChangeRequest = Prisma.SubscriptionPlanChangeRequestModel
 /**
+ * Model BillingUpgradeQuote
+ * Immutable, non-authoritative upgrade preview snapshot. This first schema
+ * version is deliberately constrained to demonstration/non-chargeable values.
+ */
+export type BillingUpgradeQuote = Prisma.BillingUpgradeQuoteModel
+/**
+ * Model BillingUpgradeSourceAttribution
+ * Snapshot of a payment's independently verified attribution to a quote.
+ * Rows are append-only; only trusted backend verification may create them.
+ */
+export type BillingUpgradeSourceAttribution = Prisma.BillingUpgradeSourceAttributionModel
+/**
+ * Model BillingUpgradeCreditReservation
+ * At most one live/consumed reservation can claim a source attribution.
+ * Released reservations remain in history; a later quote may reserve again.
+ */
+export type BillingUpgradeCreditReservation = Prisma.BillingUpgradeCreditReservationModel
+/**
+ * Model BillingUpgradeAuditEvent
+ * Append-only audit trail for quote, evidence, reservation and future execution transitions.
+ */
+export type BillingUpgradeAuditEvent = Prisma.BillingUpgradeAuditEventModel
+/**
+ * Model BillingUpgradeExecutionOperation
+ * Durable, tenant-bound workflow journal. PREPARATION_ONLY is the only
+ * state currently allowed by application policy; financial execution remains disabled.
+ */
+export type BillingUpgradeExecutionOperation = Prisma.BillingUpgradeExecutionOperationModel
+/**
+ * Model BillingUpgradeProviderStep
+ * Durable intent and verified outcome for each individual external mutation.
+ * Existing intents are reconciled through provider reads, never blindly replayed.
+ */
+export type BillingUpgradeProviderStep = Prisma.BillingUpgradeProviderStepModel
+/**
+ * Model PlanChangePaymentOperation
+ * 
+ */
+export type PlanChangePaymentOperation = Prisma.PlanChangePaymentOperationModel
+/**
  * Model SubscriptionHistory
  * 
  */
@@ -328,6 +368,12 @@ export type SubscriptionHistory = Prisma.SubscriptionHistoryModel
  * 
  */
 export type PaymentTransaction = Prisma.PaymentTransactionModel
+/**
+ * Model BillingPaymentContext
+ * Immutable payment-time attribution. The provider payload remains appendable provider evidence;
+ * this snapshot is the authoritative historical billing context used for invoice reconciliation.
+ */
+export type BillingPaymentContext = Prisma.BillingPaymentContextModel
 /**
  * Model BillingInvoice
  * 
@@ -370,3 +416,50 @@ export type BillingAuditLog = Prisma.BillingAuditLogModel
  * 
  */
 export type ReconciliationRun = Prisma.ReconciliationRunModel
+/**
+ * Model BillingUpgradeSyntheticQuote
+ * Disposable-test-only quote model. This is distinct from the permanently
+ * non-authoritative BillingUpgradeQuote demonstration ledger.
+ */
+export type BillingUpgradeSyntheticQuote = Prisma.BillingUpgradeSyntheticQuoteModel
+/**
+ * Model BillingUpgradeSyntheticConsent
+ * 
+ */
+export type BillingUpgradeSyntheticConsent = Prisma.BillingUpgradeSyntheticConsentModel
+/**
+ * Model BillingUpgradeSyntheticOperation
+ * 
+ */
+export type BillingUpgradeSyntheticOperation = Prisma.BillingUpgradeSyntheticOperationModel
+/**
+ * Model BillingUpgradeSyntheticCreditReservation
+ * 
+ */
+export type BillingUpgradeSyntheticCreditReservation = Prisma.BillingUpgradeSyntheticCreditReservationModel
+/**
+ * Model BillingUpgradeSyntheticProviderStep
+ * 
+ */
+export type BillingUpgradeSyntheticProviderStep = Prisma.BillingUpgradeSyntheticProviderStepModel
+/**
+ * Model BillingUpgradeSyntheticPayment
+ * 
+ */
+export type BillingUpgradeSyntheticPayment = Prisma.BillingUpgradeSyntheticPaymentModel
+/**
+ * Model BillingUpgradeSyntheticInvoiceOutbox
+ * 
+ */
+export type BillingUpgradeSyntheticInvoiceOutbox = Prisma.BillingUpgradeSyntheticInvoiceOutboxModel
+/**
+ * Model BillingUpgradeSyntheticInvoiceLedger
+ * 
+ */
+export type BillingUpgradeSyntheticInvoiceLedger = Prisma.BillingUpgradeSyntheticInvoiceLedgerModel
+/**
+ * Model BillingUpgradeRazorpayMockWebhookEvent
+ * Signed Razorpay webhook inbox isolated from the external billing inbox and
+ * used only by the disposable local adapter policy.
+ */
+export type BillingUpgradeRazorpayMockWebhookEvent = Prisma.BillingUpgradeRazorpayMockWebhookEventModel

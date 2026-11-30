@@ -16,7 +16,10 @@ import { PlatformBillingRepository } from "./platform-billing.repository.mts";
 import type { PlatformBillingListQueryType, PlatformBillingReconciliationDtoType } from "./platform-billing.dto.mts";
 import { PostgresBillingInvoiceReconciliationRepository } from "../repositories/billing-invoice-reconciliation.repository.mts";
 import { readBillingInvoiceRuntimeConfiguration } from "../services/billing-invoice-runtime.mts";
+import { sha256InvoiceDocument } from "../services/billing-invoice-issuance.service.mts";
+import { PrivateInvoiceDocumentStore } from "../services/private-invoice-document-store.mts";
 import { assertReadOnlyVerificationRuntime, verifySixPlansReadOnly } from "./razorpay-test-plan-verification.mts";
+import { BillingWebhookReplayError, PostgresBillingWebhookProcessor } from "../services/durable-webhook-processor.mts";
 
 const repository = new PlatformBillingRepository(pool);
 
@@ -185,6 +188,24 @@ export const platformBillingController = {
     return HttpResponse.ok(res, detail, "Core provider operation review");
   },
   payments: async (req: Request, res: Response) => HttpResponse.ok(res, await repository.listPayments(req.parsedQuery as PlatformBillingListQueryType), "Core payment transactions"),
+  downloadInvoice: async (req: Request, res: Response) => {
+    const invoiceId = ((req.parsedParams ?? req.params) as { invoiceId: string }).invoiceId;
+    const invoice = await repository.findIssuedInvoiceDocument(invoiceId);
+    if (!invoice) throw new AppError("Issued invoice document was not found", 404);
+    const storageDirectory = process.env.BILLING_INVOICE_STORAGE_DIR;
+    if (!storageDirectory?.trim()) throw new AppError("Invoice document storage is not configured", 503);
+    let document: Buffer;
+    try { document = await new PrivateInvoiceDocumentStore(storageDirectory).read(invoice.documentStorageKey); }
+    catch { throw new AppError("Issued invoice document is unavailable", 503); }
+    if (sha256InvoiceDocument(document) !== invoice.documentSha256) {
+      throw new AppError("Issued invoice document failed integrity verification", 503);
+    }
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(`invoice-${invoice.invoiceNumber}.pdf`)}`);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(document);
+  },
   planChangeRequests: async (req: Request, res: Response) => HttpResponse.ok(res, await repository.listPlanChangeRequests(req.parsedQuery as PlatformBillingListQueryType), "Plan change requests for review"),
   decidePlanChangeRequest: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
@@ -201,6 +222,20 @@ export const platformBillingController = {
     }
   },
   webhooks: async (req: Request, res: Response) => HttpResponse.ok(res, await repository.listWebhooks(req.parsedQuery as PlatformBillingListQueryType), "Webhook processing status"),
+  requeueHistoricalCancellation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { eventId } = req.parsedParams as { eventId: string };
+    const { reason } = req.body as { reason: string };
+    try {
+      const result = await new PostgresBillingWebhookProcessor(pool).requeueHistoricalSourceCancellation({
+        eventId, actorUserId: actor.sub, reason,
+      });
+      return HttpResponse.ok(res, result, "Historical cancellation event requeued for normal signature, provider-state and attribution processing");
+    } catch (error) {
+      if (error instanceof BillingWebhookReplayError) throw new AppError(error.code, error.statusCode);
+      throw error;
+    }
+  },
   invoiceReconciliation: async (req: Request, res: Response) => {
     const input = req.parsedQuery as PlatformBillingListQueryType;
     const result = await new PostgresBillingInvoiceReconciliationRepository(pool).listRecent(input.limit);

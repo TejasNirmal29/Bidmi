@@ -1,10 +1,11 @@
-import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { pool, prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import type { PlanFeatures } from "@/modules/auth/interface.mts";
 import { readCommercialPolicy } from "@/modules/billing/domain/commercial-policy-runtime.mts";
 import { PENDING_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.mts";
 import { hasEffectiveBillingEntitlement } from "@/modules/billing/domain/entitlement-access.mts";
 import { planToFeatures } from "@/lib/plan-features.mts";
+import { hasCompletedSyntheticUpgradeEntitlement } from "@/modules/billing/services/synthetic-upgrade-vertical-slice.service.mts";
 import {
   activeOrganizationWhere,
   mergeActiveOrgWhere,
@@ -61,6 +62,9 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
   }) : null;
   const planForEntitlement = subscription?.planPrice?.plan ?? (subscription?.trialCatalogEntry
     ? await prisma.plan.findUnique({ where: { id: subscription.trialCatalogEntry.planId } }) : null);
+  const syntheticUpgradeVerified = subscription?.planPrice && subscription.planPriceId
+    ? await hasCompletedSyntheticUpgradeEntitlement(pool, org.id, subscription.id, subscription.planPriceId)
+    : false;
   let commercialPolicy = PENDING_COMMERCIAL_POLICY;
   try { commercialPolicy = readCommercialPolicy(process.env); } catch { /* malformed policy denies enforced access */ }
   const hasBillingAccess = hasEffectiveBillingEntitlement({
@@ -68,6 +72,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
     organizationStatus: org.status,
     subscription: subscription && planForEntitlement ? {
       status: subscription.status,
+      syntheticUpgradeVerified,
       providerSubscriptionId: subscription.razorpaySubscriptionId,
       currentPeriodStart: subscription.currentPeriodStart,
       currentPeriodEnd: subscription.currentPeriodEnd,

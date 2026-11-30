@@ -8,6 +8,7 @@ test("outbox transport dispatches registration and lifecycle templates through i
     sendRegistrationVerificationEmail: async (input) => { sent.push({ kind: "registration", values: input }); },
     sendBillingLifecycleEmail: async (input) => { sent.push({ kind: "billing", values: input }); },
     sendPurchaseOrderIssuedEmail: async (input) => { sent.push({ kind: "purchase-order", values: input }); },
+    sendEnterpriseInquiryNotification: async (input) => { sent.push({ kind: "enterprise", values: input }); },
   });
   await transport({ to: "a@example.invalid", template: "REGISTRATION_VERIFICATION", payload: { name: "Synthetic", verificationUrl: "https://example.invalid/verify?token=synthetic", expiresInHours: 24 } });
   await transport({ to: "a@example.invalid", template: "PAYMENT_FAILED", payload: { subscriptionId: "sub_synthetic" } });
@@ -23,6 +24,7 @@ test("outbox registration transport rejects malformed or non-HTTPS verification 
     sendRegistrationVerificationEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async () => {},
+    sendEnterpriseInquiryNotification: async () => {},
   });
   await assert.rejects(transport({ to: "a@example.invalid", template: "REGISTRATION_VERIFICATION", payload: { name: "Synthetic", verificationUrl: "http://evil.example/verify", expiresInHours: 24 } }), /HTTPS/);
   await assert.rejects(transport({ to: "a@example.invalid", template: "REGISTRATION_VERIFICATION", payload: { verificationUrl: "https://example.invalid", expiresInHours: 24 } }), /name/);
@@ -34,6 +36,7 @@ test("Iravya PO email carries the PDF attachment and no Vendor Portal URL", asyn
     sendRegistrationVerificationEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async (input) => { delivered = input as unknown as Record<string, unknown>; },
+    sendEnterpriseInquiryNotification: async () => {},
   });
   await transport({ to: "vendor@example.invalid", template: "PURCHASE_ORDER_ISSUED", payload: {
     poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "IRV-PO-1", vendorName: "Synthetic Vendor",

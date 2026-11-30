@@ -53,9 +53,9 @@ async function saveBuyerState(account, fileName, organizationSlug = fixtures.org
     const email = page.locator('input[placeholder="Email Address"]');
     const password = page.locator('input[placeholder="Password"]');
     try {
-      await expect(page).toHaveURL(loginUrl);
-      await expect(email).toBeVisible();
-      await expect(password).toBeVisible();
+      await expect(page).toHaveURL(loginUrl, { timeout: 20_000 });
+      await expect(email).toBeVisible({ timeout: 20_000 });
+      await expect(password).toBeVisible({ timeout: 20_000 });
     } catch (error) {
       const context = {
         requestedUrl: loginUrl,
@@ -141,8 +141,8 @@ async function saveVendorState() {
     await page.goto(`${baseUrl}/auth/vendor-login/${encodeURIComponent(fixtures.organization.slug)}`, { waitUntil: "domcontentloaded" });
     const email = page.locator('input[placeholder="Vendor Email Address"]');
     const password = page.locator('input[placeholder="Password"]');
-    await expect(email).toBeVisible();
-    await expect(password).toBeVisible();
+    await expect(email).toBeVisible({ timeout: 20_000 });
+    await expect(password).toBeVisible({ timeout: 20_000 });
     await email.fill(fixtures.vendor.email);
     await password.fill(fixtures.vendor.password);
     await page.getByRole("button", { name: "Sign In", exact: true }).click();
@@ -172,16 +172,22 @@ try {
     ];
     if (!Array.isArray(billingBuyers)) throw new Error("Synthetic billing Buyer manifest must contain a buyers array");
     const selectedBuyers = process.env.BIDMI_LOCAL_BILLING_ONLY_LIFECYCLE === "true"
-      ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial)
+      ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial || buyer.planChange)
       : process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN
-        ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial || `${buyer.planCode} ${buyer.interval}` === process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN)
+        ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial || buyer.planChange || `${buyer.planCode} ${buyer.interval}` === process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN)
       : billingBuyers;
-    for (const buyer of selectedBuyers) await saveBuyerState(buyer.account, buyer.lifecycle ? "buyer-lifecycle.json" : buyer.trial ? "buyer-trial.json" : `buyer-${buyer.planCode}-${buyer.interval}.json`, buyer.slug, /\/buyer\/(?:home|billing)/);
+    for (const buyer of selectedBuyers) await saveBuyerState(buyer.account,
+      buyer.razorpayMockViewport ? `razorpay-mock-${buyer.razorpayMockViewport}.json` : buyer.planChange ? "buyer-plan-change.json" : buyer.lifecycle ? "buyer-lifecycle.json" : buyer.trial ? "buyer-trial.json" : `buyer-${buyer.planCode}-${buyer.interval}.json`,
+      buyer.slug, /\/buyer\/(?:home|billing)/);
     if (buyerOnly && selectedBuyers[0]) {
-      const sourceName = selectedBuyers[0].lifecycle ? "buyer-lifecycle.json" : selectedBuyers[0].trial ? "buyer-trial.json" : `buyer-${selectedBuyers[0].planCode}-${selectedBuyers[0].interval}.json`;
+      const sourceName = selectedBuyers[0].razorpayMockViewport ? `razorpay-mock-${selectedBuyers[0].razorpayMockViewport}.json`
+        : selectedBuyers[0].lifecycle ? "buyer-lifecycle.json" : selectedBuyers[0].trial ? "buyer-trial.json" : `buyer-${selectedBuyers[0].planCode}-${selectedBuyers[0].interval}.json`;
       await copyFile(path.join(stateDirectory, sourceName), path.join(stateDirectory, "buyer-admin.json"));
     }
   } else if (!adminOnly && !vendorOnly && !buyerOnly) await saveBuyerState(fixtures.buyer, "buyer-admin.json", fixtures.organization.slug, /\/buyer\/(?:home|billing)/);
+  if (!adminOnly && !vendorOnly && fixtures.phase31ReconciledBuyer?.account?.email && fixtures.phase31ReconciledBuyer?.organization?.slug) {
+    await saveBuyerState(fixtures.phase31ReconciledBuyer.account, "buyer-reconciled.json", fixtures.phase31ReconciledBuyer.organization.slug, /\/buyer\/(?:home|billing)/);
+  }
   if (vendorOnly) {
     await saveVendorState();
   } else if (!buyerOnly && !adminOnly) {

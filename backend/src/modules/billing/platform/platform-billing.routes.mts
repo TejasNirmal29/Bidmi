@@ -4,7 +4,7 @@ import { validate } from "@/lib/validator.mts";
 import { requirePlatformBillingAdministrator } from "./platform-billing.authorization.mts";
 import { platformBillingController } from "./platform-billing.controller.mts";
 import { planPricingController } from "./plan-pricing.controller.mts";
-import { PlatformBillingListQuery, PlatformBillingOperationParams, PlatformBillingReconciliationDto, PlatformBillingSubscriptionParams, PlanChangeDecisionDto, PlanChangeRequestParams, RazorpayTestControlDto, InvoiceReconciliationJobParams, InvoiceReconciliationRetryDto } from "./platform-billing.dto.mts";
+import { PlatformBillingListQuery, PlatformBillingInvoiceParams, PlatformBillingOperationParams, PlatformBillingReconciliationDto, PlatformBillingSubscriptionParams, PlanChangeDecisionDto, PlanChangeRequestParams, RazorpayTestControlDto, InvoiceReconciliationJobParams, InvoiceReconciliationRetryDto, PlatformBillingWebhookParams, PlatformBillingWebhookReplayDto } from "./platform-billing.dto.mts";
 import { LinkPlanPriceProviderDto, PlanPriceIdParams, ReviewPlanPriceDto, SavePlanPriceDraftDto, SubmitPlanPriceApprovalDto, SyncRazorpayPlanDto } from "./plan-pricing.dto.mts";
 
 const router = Router();
@@ -22,9 +22,11 @@ router.get("/subscriptions/:subscriptionId", validate(PlatformBillingSubscriptio
 router.get("/operations", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.operations));
 router.get("/operations/:operationId", validate(PlatformBillingOperationParams, "params"), asyncHandler(platformBillingController.operationDetail));
 router.get("/payments", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.payments));
+router.get("/invoices/:invoiceId/download", validate(PlatformBillingInvoiceParams, "params"), asyncHandler(platformBillingController.downloadInvoice));
 router.get("/plan-change-requests", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.planChangeRequests));
 router.post("/plan-change-requests/:requestId/decision", validate(PlanChangeRequestParams, "params"), validate(PlanChangeDecisionDto), asyncHandler(platformBillingController.decidePlanChangeRequest));
 router.get("/webhooks", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.webhooks));
+router.post("/webhooks/:eventId/requeue-historical-cancellation", validate(PlatformBillingWebhookParams, "params"), validate(PlatformBillingWebhookReplayDto), asyncHandler(platformBillingController.requeueHistoricalCancellation));
 router.get("/invoice-reconciliation", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.invoiceReconciliation));
 router.post("/invoice-reconciliation/:jobId/retry", validate(InvoiceReconciliationJobParams, "params"), validate(InvoiceReconciliationRetryDto), asyncHandler(platformBillingController.retryInvoiceReconciliation));
 router.get("/reconciliation-runs", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.reconciliationRuns));

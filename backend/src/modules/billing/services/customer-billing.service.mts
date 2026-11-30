@@ -1,14 +1,21 @@
 import { getPlanUsage } from "@/lib/planLimits.mts";
-import { PENDING_COMMERCIAL_POLICY, commercialPolicyBlockers, entitlementActivationPolicyBlockers, type CommercialPolicy } from "../domain/commercial-policy.mts";
+import {
+  PENDING_COMMERCIAL_POLICY,
+  commercialPolicyBlockers,
+  cancellationPolicyBlockers,
+  entitlementActivationPolicyBlockers,
+  type CommercialPolicy,
+} from "../domain/commercial-policy.mts";
 import { readCommercialPolicy } from "../domain/commercial-policy-runtime.mts";
 import { isRazorpayTestMode, readRazorpayConfig } from "../providers/razorpay/config.mts";
 import { PrismaCustomerBillingRepository } from "../repositories/customer-billing.repository.mts";
 import { hasEffectiveBillingEntitlement } from "../domain/entitlement-access.mts";
-import { isLocalTestSandbox, localTestSandboxPolicyBlockers } from "../domain/test-sandbox-policy.mts";
+import { isLocalTestAnnualCheckoutEnabled, isLocalTestEnterpriseCheckoutEnabled, isLocalTestSandbox, localTestSandboxPolicyBlockers } from "../domain/test-sandbox-policy.mts";
 import { PROPOSED_GST_18_BASIS_POINTS } from "../domain/subscription-tax.mts";
 
 type CustomerBillingSummary = NonNullable<Awaited<ReturnType<PrismaCustomerBillingRepository["getSubscription"]>>>;
 type CustomerBillingSummaryWithAccess = Omit<CustomerBillingSummary, "subscription"> & {
+  keyId?: string | null;
   subscription: (NonNullable<CustomerBillingSummary["subscription"]> & { entitlementActive: boolean; paidAccessActive: boolean; paidAccessStatus: string; trialActive: boolean; trialDaysRemaining: number | null }) | null;
 };
 
@@ -94,8 +101,10 @@ export class CustomerBillingService {
     if (this.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true") activationBlockers.push("BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true");
     const checkoutAvailable = (sandbox || this.taxInvoicePathReady) && testGateReady && await this.manualTestCheckoutEnabled() && policyReady && activationBlockers.length === 0 && configured.hasBillingCustomer;
     const contactSalesUrl = configuredContactSalesUrl(this.env.BILLING_ENTERPRISE_CONTACT_SALES_URL);
+    const enterpriseTestCheckout = sandbox && isLocalTestEnterpriseCheckoutEnabled(this.env);
+    const annualTestCheckout = sandbox && isLocalTestAnnualCheckoutEnabled(this.env);
     const plans = configured.plans.map((plan) => {
-        const enterpriseContactSalesOnly = plan.code === "ENTERPRISE" && policy.enterpriseSelfService.enabled !== true;
+        const enterpriseContactSalesOnly = plan.code === "ENTERPRISE" && policy.enterpriseSelfService.enabled !== true && !enterpriseTestCheckout;
         const prices = plan.prices.flatMap((price) => {
           const policyPrice = policy.prices.find((candidate) => candidate.approved && candidate.approvalRef &&
             candidate.planCode === plan.code && candidate.interval === price.interval &&
@@ -103,11 +112,14 @@ export class CustomerBillingService {
             candidate.razorpayPlanId === price.razorpayPlanId);
           const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
             ? PROPOSED_GST_18_BASIS_POINTS : null;
+          const sandboxPriceEligible = !sandbox
+            || (["BASIC", "BUSINESS"].includes(plan.code) && (price.interval === "MONTH" || (annualTestCheckout && price.interval === "YEAR")))
+            || (enterpriseTestCheckout && plan.code === "ENTERPRISE" && ["MONTH", "YEAR"].includes(price.interval));
           return policyPrice ? [{
             interval: price.interval,
             currency: price.currency,
             amountMinor: price.amountMinor,
-            checkoutAvailable: checkoutAvailable && !enterpriseContactSalesOnly && (!sandbox || (plan.code === "BASIC" && price.interval === "MONTH")),
+            checkoutAvailable: checkoutAvailable && !enterpriseContactSalesOnly && sandboxPriceEligible,
             taxRateBasisPoints,
             taxInclusive: taxRateBasisPoints != null,
           }] : [];
@@ -129,6 +141,10 @@ export class CustomerBillingService {
           prices,
           priceApprovalStatus: prices.length ? "APPROVED" : "PENDING_APPROVAL",
           contactSales: plan.code === "ENTERPRISE" ? (enterpriseContactSalesOnly || (plan.salesAssisted && prices.length === 0)) : plan.salesAssisted && prices.length === 0,
+          contactSalesAvailable: plan.code === "ENTERPRISE",
+          enterpriseCheckoutMode: plan.code === "ENTERPRISE"
+            ? (policy.enterpriseSelfService.enabled === true ? "POLICY_APPROVED" : enterpriseTestCheckout ? "TEST_MODE_FLAG" : "CONTACT_SALES_ONLY")
+            : null,
           contactSalesUrl: plan.code === "ENTERPRISE" ? ((enterpriseContactSalesOnly || (plan.salesAssisted && prices.length === 0)) ? contactSalesUrl : null) : (plan.salesAssisted && prices.length === 0 ? contactSalesUrl : null),
         };
       });
@@ -140,6 +156,7 @@ export class CustomerBillingService {
       sandbox,
       environmentLabel: sandbox ? "TEST / NOT REAL MONEY" : null,
       checkoutAvailable,
+      keyId: checkoutAvailable ? this.env.RAZORPAY_KEY_ID ?? null : null,
       capabilities: {
         checkout: checkoutAvailable,
         trial: plans.some((plan) => plan.trialAvailable),
@@ -181,7 +198,7 @@ export class CustomerBillingService {
         return approved ? [{ interval: price.interval, currency: price.currency, amountMinor: price.amountMinor,
           taxRateBasisPoints,
           taxInclusive: taxRateBasisPoints != null,
-          ...(sandbox ? { checkoutEligible: plan.code === "BASIC" && price.interval === "MONTH" } : {}) }] : [];
+          ...(sandbox ? { checkoutEligible: ["BASIC", "BUSINESS"].includes(plan.code) && price.interval === "MONTH" } : {}) }] : [];
       });
       return {
         code: plan.code,
@@ -253,6 +270,7 @@ export class CustomerBillingService {
         : result.subscription.status ?? "PENDING_AUTHORIZATION";
     return {
       ...result,
+      keyId: this.env.RAZORPAY_KEY_ID ?? null,
       subscription: { ...result.subscription, entitlementActive, paidAccessActive, paidAccessStatus, trialActive, trialDaysRemaining },
     };
   }

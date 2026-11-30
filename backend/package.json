@@ -57,8 +57,8 @@
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.8.0",
-    "@prisma/client": "^7.8.0",
-    "@sentry/node": "^9.47.1",
+    "@prisma/client": "^7.10.1",
+    "@sentry/node": "^10.78.0",
     "@types/nodemailer": "^8.0.0",
     "axios": "^1.17.0",
     "bcrypt": "^6.0.0",
@@ -74,12 +74,12 @@
     "mime-types": "^3.0.2",
     "multer": "^2.1.1",
     "node-cron": "^4.2.1",
-    "nodemailer": "^9.0.6",
+    "nodemailer": "^10.6.1",
     "otplib": "^13.4.1",
     "pdfkit": "^0.20.2",
     "pg": "^8.21.0",
     "pino-http": "^11.0.0",
-    "prisma": "^7.8.0",
+    "prisma": "^7.10.1",
     "qrcode": "^1.5.4",
     "sharp": "^0.35.4",
     "socket.io": "^4.8.3",
@@ -110,7 +110,16 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "ws": "~8.21.3"
+    "ws": "~8.21.3",
+    "@prisma/config": {
+      "effect": "3.22.1"
+    },
+    "nodemon": {
+      "minimatch": "11.0.1"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
   },
   "prisma": {
     "seed": "tsx prisma/seed.mts"

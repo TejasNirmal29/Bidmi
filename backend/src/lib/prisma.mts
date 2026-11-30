@@ -3,6 +3,9 @@ import { PrismaClient } from "@prisma/client.ts";
 import pg from "pg";
 import { withTenantScope } from "@/lib/tenantPrisma.mts";
 
+// Ensure TIMESTAMP without time zone (OID 1114) is parsed as UTC, preventing OS timezone drift
+pg.types.setTypeParser(1114, (str) => new Date(str.replace(" ", "T") + "Z"));
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -59,6 +62,11 @@ export const pool = new Pool({
 // Surface idle-client errors instead of swallowing them silently.
 pool.on("error", (err) => {
   console.error("[db] Unexpected pool error:", err);
+});
+
+// Enforce UTC timezone on every connection in the pool
+pool.on("connect", (client) => {
+  client.query("SET timezone = 'UTC'").catch(() => {});
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

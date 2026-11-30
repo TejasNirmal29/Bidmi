@@ -30,6 +30,7 @@ test("authenticated buyer billing administrator can review Core subscription man
   await expect(page.getByText("Feature and usage summary", { exact: true })).toBeVisible();
   await expect(page.getByText("Only issued invoice PDFs can be downloaded")).toBeVisible();
   await expect(page.getByText("Invoice documents are not available for download")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("buyer-billing-empty-and-available-plans.png"), fullPage: true, animations: "disabled" });
   const subscriptionResponse = await apiGet(page, "/billing/subscription");
   expect(subscriptionResponse.status()).toBe(200);
   const subscriptionData = (await subscriptionResponse.json()).data;
@@ -73,14 +74,15 @@ test("reconciled BASIC Buyer sees paid-plan mapping and BASIC entitlements over 
   expect(usageData.plan.limits.maxEmployees).toBe(3);
   expect(usageData.plan.features.purchaseOrders).toBe(false);
   expect(paymentsData.items.some((payment) => payment.status === "SUCCEEDED" && payment.amountMinor === 1180000 && payment.currency === "INR")).toBe(true);
-  await expect(page.getByText("Current paid plan: BASIC")).toBeVisible();
-  await expect(page.getByText("SILVER · planned", { exact: true })).toBeVisible();
-  await expect(page.getByText("GOLD · stored from BUSINESS", { exact: true })).toBeVisible();
-  await expect(page.getByText("₹11,800.00 per month", { exact: true })).toBeVisible();
-  const expectedRenewalDate = await page.evaluate((value) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value)), subscriptionData.subscription.currentPeriodEnd);
-  await expect(page.locator(".ant-descriptions-item").filter({ hasText: "Renewal date" })).toContainText(expectedRenewalDate);
+  await expect(page.getByRole("heading", { name: /Current subscription overview Current paid subscription/ })).toBeVisible();
+  await expect(page.getByText("Basic (BASIC)", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("SILVER · active", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/Your organization maintains its Business base plan record/)).toBeVisible();
+  const expectedRenewalDate = await page.evaluate((value) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value)), subscriptionData.subscription.currentPeriodEnd);
+  await expect(page.locator(".ant-descriptions-row").filter({ hasText: "Next scheduled charge" })).toContainText(expectedRenewalDate);
   await expect(page.getByText("SUBSCRIPTION CANCEL: RECONCILIATION REQUIRED", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Pending billing actions", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("buyer-basic-paid-entitlements-and-usage.png"), fullPage: true, animations: "disabled" });
   await context.close();
 });
 
@@ -91,28 +93,34 @@ test("paid BASIC subscription stays current across intervals and hides unsupport
   const page = await context.newPage();
   const providerRequests = [];
   const planChangeWrites = [];
+  const chargeActions = [];
   page.on("request", (request) => {
     if (/razorpay\.com/i.test(request.url())) providerRequests.push(request.url());
     if (request.method() === "POST" && /\/billing\/subscription\/change(?:\?|$)/.test(request.url())) planChangeWrites.push(request.url());
+    if (request.method() === "POST" && /\/billing\/(?:checkout|authorize|confirm|reconcile|subscription\/cancel)(?:\/|\?|$)/i.test(new URL(request.url()).pathname)) chargeActions.push(request.url());
   });
   await page.goto("/buyer/billing?interval=MONTH");
   await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
   const cardRoot = "xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' ant-card ')][1]";
   const basicCard = page.getByText("Starter plan for small procurement teams.", { exact: true }).locator(cardRoot);
   const businessCard = page.getByText("Designed for growing organizations managing multiple vendors & tenders.", { exact: true }).locator(cardRoot);
-  await expect(basicCard.getByText("Current paid plan", { exact: true })).toBeVisible();
-  await expect(basicCard.getByText("Active subscription", { exact: true })).toBeVisible();
-  await expect(basicCard.getByText("Renews", { exact: false })).toBeVisible();
-  await expect(basicCard.getByRole("button", { name: "Your current plan" })).toBeDisabled();
-  await expect(businessCard.getByText("Current paid plan", { exact: true })).toHaveCount(0);
-  await expect(businessCard.getByRole("button", { name: /plan change|upgrade|downgrade/i })).toHaveCount(0);
+  await expect(basicCard.getByText("Current paid subscription", { exact: true })).toBeVisible();
+  await expect(basicCard.getByRole("button", { name: "Active subscription" })).toBeDisabled();
+  await expect(basicCard.getByText(/Current paid plan · Renews/)).toBeVisible();
+  await expect(businessCard.getByText("Current paid subscription", { exact: true })).toHaveCount(0);
+  await expect(businessCard.getByRole("button", { name: "Upgrade to Business" })).toBeVisible();
   await expect(businessCard.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
+  await businessCard.getByRole("button", { name: "Upgrade to Business" }).click();
+  await expect(page.getByText("Upgrade preparation only", { exact: true })).toBeVisible();
+  await expect(page.getByText(/does not request Platform Admin approval, authorize payment, or change your subscription/)).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByText("Annual", { exact: true }).click();
   await expect(basicCard.getByText("Current paid plan · Monthly", { exact: true })).toBeVisible();
-  await expect(basicCard.getByRole("button", { name: "Your current plan" })).toBeDisabled();
-  await expect(basicCard.getByRole("button", { name: /plan change|upgrade|downgrade/i })).toHaveCount(0);
+  await expect(businessCard.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
   expect(providerRequests).toEqual([]);
   expect(planChangeWrites).toEqual([]);
+  expect(chargeActions).toEqual([]);
+  await page.screenshot({ path: test.info().outputPath("buyer-basic-plan-comparison-monthly.png"), fullPage: true, animations: "disabled" });
   await context.close();
 });
 
@@ -148,6 +156,7 @@ test("synthetic approved trial state and expiry are persisted in Billing Setting
   await expect(page.getByRole("button", { name: /Review and continue|Checkout unavailable|Ask an organization admin|Continue to checkout/ })).toHaveCount(0);
   expect(checkoutRequests).toEqual([]);
   expect(providerRequests).toEqual([]);
+  await page.screenshot({ path: test.info().outputPath("buyer-trial-entitlement-and-restrictions.png"), fullPage: true, animations: "disabled" });
   await context.close();
 });
 
@@ -239,6 +248,7 @@ test("authenticated platform super administrator can review Core billing operati
   await page.getByRole("tab", { name: "Plan change requests" }).click();
   await expect(page.getByText("Plan change requests", { exact: true }).first()).toBeVisible();
   expect(unauthorized).toEqual([]);
+  await page.screenshot({ path: test.info().outputPath("platform-admin-billing-operations.png"), fullPage: true, animations: "disabled" });
   await context.close();
 });
 

@@ -42,6 +42,12 @@ interface BillingLifecycleMailOptions {
   template: "TRIAL_EXPIRED" | "SUBSCRIPTION_ACTIVATED" | "RENEWAL_SUCCEEDED" | "PAYMENT_FAILED" | "SUBSCRIPTION_CANCELED" | "SUBSCRIPTION_EXPIRED";
 }
 
+interface EnterpriseInquiryMailOptions {
+  to: string; inquiryId: string; organization: string; contactName: string; email: string;
+  phone: string | null; selectedPlan: "BASIC" | "BUSINESS" | "ENTERPRISE"; interval: "MONTH" | "YEAR";
+  inquiryUrl: string; submittedAt: string;
+}
+
 interface VendorInviteMailOptions {
   to: string;
   contactName: string;
@@ -418,6 +424,28 @@ class MailService {
       footerNote: "Subscription access and payment status are determined by verified billing records. This message does not itself change your subscription.",
     });
     await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: content.subject, html, text });
+  }
+
+  static async sendEnterpriseInquiryNotification(opts: EnterpriseInquiryMailOptions): Promise<void> {
+    const { html, text } = renderEmail({
+      preheader: `Enterprise inquiry ${opts.inquiryId} is ready for review.`,
+      eyebrow: "Bidmi Enterprise Sales",
+      title: "New enterprise inquiry",
+      greeting: "Platform Billing team",
+      introHtml: "<p style=\"margin:0;\">A new inquiry is available in the authorized Platform Admin workspace.</p>",
+      details: [
+        { label: "Reference", value: opts.inquiryId }, { label: "Organization", value: opts.organization },
+        { label: "Contact", value: opts.contactName }, { label: "Email", value: opts.email },
+        ...(opts.phone ? [{ label: "Phone", value: opts.phone }] : []),
+        { label: "Selected plan", value: `${opts.selectedPlan} / ${opts.interval === "YEAR" ? "Annual" : "Monthly"}` },
+        { label: "Submitted", value: opts.submittedAt },
+      ],
+      cta: { label: "Review inquiry", url: opts.inquiryUrl },
+      footerNote: "Customer-submitted inquiry text is available only in the authenticated Platform Admin view.",
+    });
+    await sendMailSafe(MailService.transporter, {
+      from: mailFromHeader(), to: opts.to, subject: `Enterprise inquiry ${opts.inquiryId}`, html, text,
+    });
   }
 
   static async sendVendorInviteEmail(

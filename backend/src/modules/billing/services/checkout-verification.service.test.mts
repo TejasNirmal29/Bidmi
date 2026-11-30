@@ -21,7 +21,16 @@ const payment = { id: "pay_test123", status: "captured", amount: 100, currency: 
 const secret = "test-key-secret";
 const signature = createHmac("sha256", secret).update("pay_test123|sub_test123").digest("hex");
 
-function setup(options: { owner?: CheckoutVerificationTarget | null; payment?: Omit<typeof payment, "subscription_id"> & { subscription_id?: string }; subscriptionStatus?: string; activator?: { activate(input: any): Promise<any> }; persistVerifiedEvidence?: boolean } = {}) {
+function setup(options: {
+  owner?: CheckoutVerificationTarget | null;
+  payment?: Omit<typeof payment, "subscription_id"> & { subscription_id?: string };
+  subscriptionStatus?: string;
+  paidCount?: number;
+  totalCount?: number;
+  activator?: { activate(input: any): Promise<any> };
+  persistVerifiedEvidence?: boolean;
+  applyError?: Error;
+} = {}) {
   const calls = { providerSubscription: 0, providerPayment: 0, apply: 0, organizationId: "" };
   const service = new CheckoutVerificationService(
     {
@@ -31,9 +40,10 @@ function setup(options: { owner?: CheckoutVerificationTarget | null; payment?: O
       },
       applyVerified: async (input) => {
         calls.apply += 1;
+        if (options.applyError) throw options.applyError;
         assert.equal(input.target.organizationId, "organization-a");
         assert.equal(input.actorUserId, "buyer-admin");
-        return { status: "ACTIVE", paymentStatus: "SUCCEEDED", replayed: false, paymentTransactionId: "payment-transaction-a" };
+        return { status: "ACTIVE", paymentStatus: "SUCCEEDED", replayed: calls.apply > 1, paymentTransactionId: "payment-transaction-a" };
       },
     },
     {
@@ -45,6 +55,8 @@ function setup(options: { owner?: CheckoutVerificationTarget | null; payment?: O
           planId: "plan_test123",
           currentPeriodStart: new Date("2026-01-01T00:00:00.000Z"),
           currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
+          ...(options.paidCount == null ? {} : { paidCount: options.paidCount }),
+          ...(options.totalCount == null ? {} : { totalCount: options.totalCount }),
         };
       },
       fetchPayment: async () => {
@@ -54,7 +66,7 @@ function setup(options: { owner?: CheckoutVerificationTarget | null; payment?: O
     },
     secret,
     APPROVED_TEST_COMMERCIAL_POLICY,
-    options.activator,
+    options.activator ?? { activate: async () => ({ previousPlanId: "legacy-plan", newPlanId: "paid-plan", replayed: false }) },
     false,
     options.persistVerifiedEvidence ?? true,
   );
@@ -66,8 +78,64 @@ const input = { organizationId: "organization-a", actorUserId: "buyer-admin", pa
 test("checkout callback verifies signature and provider ownership before persistence", async () => {
   const { service, calls } = setup();
   const result = await service.verify(input);
-  assert.deepEqual(result, { status: "ACTIVE", paymentStatus: "SUCCEEDED", replayed: false, entitlementActivation: { status: "NOT_CONFIGURED" } });
+  assert.deepEqual(result, { status: "ACTIVE", paymentStatus: "SUCCEEDED", replayed: false, entitlementActivation: { status: "ACTIVATED", replayed: false } });
   assert.deepEqual(calls, { providerSubscription: 1, providerPayment: 1, apply: 1, organizationId: "organization-a" });
+});
+
+test("repeated captured checkout verification rechecks provider evidence and replays the same persisted transaction", async () => {
+  const { service, calls } = setup({ owner: { ...target, status: "ACTIVE" } });
+  const first = await service.verify(input);
+  const second = await service.verify(input);
+  assert.equal(first.paymentStatus, "SUCCEEDED");
+  assert.equal(second.paymentStatus, "SUCCEEDED");
+  assert.equal(second.replayed, true);
+  assert.equal(calls.providerPayment, 2);
+  assert.equal(calls.providerSubscription, 2);
+  assert.equal(calls.apply, 2);
+});
+
+test("the six approved plan intervals verify captured payments and never promote failed attempts", async () => {
+  const entries = [
+    ["BASIC", "MONTH", 1_180_000, "plan_basic_month"], ["BASIC", "YEAR", 14_160_000, "plan_basic_year"],
+    ["BUSINESS", "MONTH", 2_360_000, "plan_business_month"], ["BUSINESS", "YEAR", 28_320_000, "plan_business_year"],
+    ["ENTERPRISE", "MONTH", 3_540_000, "plan_enterprise_month"], ["ENTERPRISE", "YEAR", 42_480_000, "plan_enterprise_year"],
+  ] as const;
+  const fixedNow = new Date("2026-11-19T00:00:00.000Z");
+  for (const [planCode, interval, amountMinor, razorpayPlanId] of entries) {
+    for (const providerStatus of ["captured", "failed"] as const) {
+      const paymentId = `pay_${planCode.toLowerCase()}_${interval.toLowerCase()}_${providerStatus}`;
+      const providerSubscriptionId = `sub_${planCode.toLowerCase()}_${interval.toLowerCase()}`;
+      const start = new Date("2026-01-01T00:00:00.000Z");
+      const end = new Date(interval === "YEAR" ? "2027-01-01T00:00:00.000Z" : "2026-12-01T00:00:00.000Z");
+      const sig = createHmac("sha256", secret).update(`${paymentId}|${providerSubscriptionId}`).digest("hex");
+      let writes = 0;
+      const service = new CheckoutVerificationService({
+        findTarget: async () => ({ ...target, id: `${planCode}-${interval}`, providerSubscriptionId, razorpayPlanId, amountMinor, planCode, interval, status: "PENDING_AUTHORIZATION" }),
+        applyVerified: async ({ payment: paid }) => {
+          writes += 1;
+          return { status: "ACTIVE", paymentStatus: paid.status === "captured" ? "SUCCEEDED" : "FAILED", replayed: writes > 1, paymentTransactionId: `${paymentId}-local` };
+        },
+      }, {
+        fetchSubscription: async () => ({ subscriptionId: providerSubscriptionId, status: "active", planId: razorpayPlanId, currentPeriodStart: start, currentPeriodEnd: end }),
+        fetchPayment: async () => ({ id: paymentId, status: providerStatus, amount: amountMinor, currency: "INR", subscription_id: providerSubscriptionId, createdAt: new Date("2026-01-02T00:00:00.000Z") }),
+      }, secret, APPROVED_TEST_COMMERCIAL_POLICY, { activate: async () => ({ previousPlanId: "legacy", newPlanId: planCode, replayed: false }) }, false, true, () => fixedNow);
+      const result = await service.verify({ organizationId: "organization-a", actorUserId: "buyer-admin", paymentId, subscriptionId: providerSubscriptionId, signature: sig });
+      assert.equal(result.paymentStatus, providerStatus === "captured" ? "SUCCEEDED" : "FAILED", `${planCode} ${interval} ${providerStatus}`);
+      assert.equal(writes, 1);
+    }
+  }
+});
+
+test("completed annual subscription keeps a verified 1-of-1 captured current period active but never succeeds on a failed payment", async () => {
+  const paid = setup({ owner: { ...target, status: "PENDING_AUTHORIZATION", interval: "YEAR" }, subscriptionStatus: "completed", paidCount: 1, totalCount: 1 });
+  const paidResult = await paid.service.verify(input);
+  assert.equal(paidResult.status, "ACTIVE");
+  assert.equal(paidResult.paymentStatus, "SUCCEEDED");
+
+  const failed = setup({ owner: { ...target, status: "PENDING_AUTHORIZATION", interval: "YEAR" }, subscriptionStatus: "completed", paidCount: 1, totalCount: 1, payment: { ...payment, status: "failed" } });
+  const failedResult = await failed.service.verify(input);
+  assert.equal(failedResult.paymentStatus, "FAILED");
+  assert.notEqual(failedResult.paymentStatus, "SUCCEEDED");
 });
 
 test("verified checkout invokes the entitlement bridge with tenant, plan, payment and approval evidence", async () => {
@@ -89,7 +157,7 @@ test("verified payment remains recorded with an explicit activation blocker when
   const { service } = setup({ activator: { activate: async () => { throw new EntitlementActivationBlockedError(["BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true"]); } } });
   const result = await service.verify(input);
   assert.equal(result.status, "ACTIVE");
-  assert.equal(result.paymentStatus, "SUCCEEDED");
+  assert.equal(result.paymentStatus, "PENDING");
   assert.deepEqual(result.entitlementActivation, { status: "BLOCKED", blockers: ["BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true"] });
 });
 
@@ -153,7 +221,7 @@ test("operator API reconciliation requires linked captured invoice/payment, exac
   const reconciliationTarget: CheckoutVerificationTarget = {
     ...target, status: "PENDING_AUTHORIZATION", amountMinor: 1_180_000, currency: "INR",
     razorpayPlanId: "plan_Tvc4oiPXLmRGAv", providerCustomerId: "cus_tenant_a",
-    providerCreationVerified: true,
+    providerCreationVerified: true, planCode: "BASIC", interval: "MONTH",
   };
   const sandboxPolicy = {
     ...PENDING_COMMERCIAL_POLICY,
@@ -185,7 +253,7 @@ test("operator API reconciliation requires linked captured invoice/payment, exac
     fetchSubscriptionInvoices: async () => [invoice],
   };
   const service = new RazorpayApiPaymentReconciliationService(repository as any, provider, sandboxPolicy, true);
-  const reconciliationInput = { organizationId: "organization-a", actorUserId: "buyer-admin", subscriptionId: "sub_test123", expectedPlanId: "plan_Tvc4oiPXLmRGAv" };
+  const reconciliationInput = { organizationId: "organization-a", actorUserId: "buyer-admin", subscriptionId: "sub_test123", paymentId: "pay_captured" };
   assert.equal((await service.reconcile(reconciliationInput)).paymentStatus, "SUCCEEDED");
   assert.equal((await service.reconcile(reconciliationInput)).replayed, true);
   assert.equal(applies, 2); // Persistence layer owns uniqueness/idempotency.
@@ -195,4 +263,32 @@ test("operator API reconciliation requires linked captured invoice/payment, exac
   await assert.rejects(mismatch.reconcile(reconciliationInput), /customer/);
   const disabled = new RazorpayApiPaymentReconciliationService(repository as any, provider, sandboxPolicy, false);
   await assert.rejects(disabled.reconcile(reconciliationInput), /isolated Test Sandbox/);
+});
+
+test("active subscription cannot produce false payment success for uncaptured payment", async () => {
+  const { service } = setup({
+    owner: { ...target, status: "ACTIVE" },
+    payment: { ...payment, status: "failed" },
+  });
+  const result = await service.verify(input);
+  assert.equal(result.status, "ACTIVE");
+  assert.equal(result.paymentStatus, "FAILED");
+  assert.equal(result.entitlementActivation?.status, "NOT_ELIGIBLE");
+});
+
+test("active subscription verification does not swallow persistence failures", async () => {
+  const { service } = setup({
+    owner: { ...target, status: "ACTIVE" },
+    applyError: new Error("Payment identifier is already attached to another billing record"),
+  });
+  await assert.rejects(service.verify(input), (error: any) => {
+    return error instanceof CheckoutVerificationError && error.statusCode === 409 &&
+      error.message.includes("attached to a different");
+  });
+});
+
+test("checkout persistence failure returns retryable error and never success", async () => {
+  const { service } = setup({ applyError: new Error("database unavailable") });
+  await assert.rejects(service.verify(input), (error: unknown) =>
+    error instanceof CheckoutVerificationError && error.statusCode === 503);
 });

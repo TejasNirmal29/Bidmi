@@ -34,13 +34,55 @@ export interface RazorpayCustomer {
   contact?: string;
 }
 
+export interface RazorpayPlan {
+  id: string;
+  amount: number;
+  currency: string;
+  period: "monthly";
+  interval: 1;
+}
+
 export interface RazorpayPayment {
   id: string;
   status: string;
   amount: number;
   currency: string;
+  order_id?: string;
   subscription_id?: string;
+  invoice_id?: string;
+  method?: string;
+  captured?: boolean;
   createdAt?: Date | null;
+  /**
+   * Optional capture timestamp. Note that the documented Razorpay Payment Entity
+   * (GET /payments/:id) provides `created_at` and `status: "captured"`, but does NOT
+   * include an official `captured_at` field. This property is parsed if present
+   * (e.g. from webhook payloads or provider extensions), but must never be assumed.
+   */
+  capturedAt?: Date | null;
+  refund_status?: string | null;
+  amount_refunded?: number;
+}
+
+export interface RazorpayOrder {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  receipt?: string | null;
+  notes?: Record<string, string>;
+}
+
+export interface RazorpayOrderPayment {
+  id: string;
+  orderId: string | null;
+  status: string;
+  amount: number;
+  currency: string;
+  captured: boolean;
+  amountRefunded: number;
+  createdAt: Date | null;
+  capturedAt: Date | null;
 }
 
 export interface RazorpaySubscriptionInvoice {
@@ -51,7 +93,23 @@ export interface RazorpaySubscriptionInvoice {
   amount: number;
   amountPaid: number;
   currency: string;
+  taxAmount?: number | null;
+  invoiceNumber?: string | null;
+  shortUrl?: string | null;
+  billingStart?: Date | null;
+  billingEnd?: Date | null;
   paidAt: Date | null;
+}
+
+function safeHttpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 function isObject(value: unknown): value is JsonObject {
@@ -77,6 +135,14 @@ function subscriptionSnapshot(body: JsonObject): RazorpaySubscriptionSnapshot {
   if (body.has_scheduled_changes != null && typeof body.has_scheduled_changes !== "boolean") {
     throw new RazorpayProviderError("Malformed provider response: subscription.has_scheduled_changes");
   }
+  for (const field of ["paid_count", "total_count"] as const) {
+    if (body[field] != null && (!Number.isSafeInteger(body[field]) || Number(body[field]) < 0)) {
+      throw new RazorpayProviderError(`Malformed provider response: subscription.${field}`);
+    }
+  }
+  if (body.paid_count != null && body.total_count != null && Number(body.paid_count) > Number(body.total_count)) {
+    throw new RazorpayProviderError("Malformed provider response: subscription.paid_count exceeds total_count");
+  }
   return {
     subscriptionId: requiredString(body.id, "subscription.id"),
     status: requiredString(body.status, "subscription.status"),
@@ -84,8 +150,14 @@ function subscriptionSnapshot(body: JsonObject): RazorpaySubscriptionSnapshot {
     ...(body.customer_id == null ? {} : { providerCustomerId: requiredString(body.customer_id, "subscription.customer_id") }),
     currentPeriodStart: providerDate(body.current_start, "subscription.current_start"),
     currentPeriodEnd: providerDate(body.current_end, "subscription.current_end"),
+    ...(body.paid_count == null ? {} : { paidCount: Number(body.paid_count) }),
+    ...(body.total_count == null ? {} : { totalCount: Number(body.total_count) }),
+    ...(body.charge_at == null ? {} : { chargeAt: providerDate(body.charge_at, "subscription.charge_at") }),
+    ...(body.start_at == null ? {} : { startAt: providerDate(body.start_at, "subscription.start_at") }),
+    ...(body.ended_at == null ? {} : { endedAt: providerDate(body.ended_at, "subscription.ended_at") }),
     hasScheduledChanges: body.has_scheduled_changes === true,
     changeScheduledAt: providerDate(body.change_scheduled_at, "subscription.change_scheduled_at"),
+    ...(typeof body.cancel_at_cycle_end === "boolean" ? { cancelAtCycleEnd: body.cancel_at_cycle_end } : {}),
   };
 }
 
@@ -124,18 +196,60 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     return this.request("GET", `/plans/${encodeURIComponent(planId)}`);
   }
 
-  async createSubscription(input: { razorpayPlanId: string; totalCount: number; idempotencyKey: string }): Promise<{ subscriptionId: string; status: string }> {
+  async createPlan(input: { name: string; amountMinor: number; currency: "INR"; period: "monthly"; interval: 1; idempotencyKey: string }): Promise<RazorpayPlan> {
+    if (!input.idempotencyKey.trim()) throw new TypeError("A durable internal idempotency key is required");
+    if (!input.name.trim() || input.name.length > 100) throw new TypeError("Plan name must contain 1-100 characters");
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) throw new TypeError("Plan amount must be positive integer paise");
+    const body = await this.request("POST", "/plans", {
+      period: input.period,
+      interval: input.interval,
+      item: { name: input.name, amount: input.amountMinor, currency: input.currency },
+      notes: { bidmi_experiment_idempotency_key: input.idempotencyKey },
+    }, false, input.idempotencyKey);
+    const item = isObject(body.item) ? body.item : {};
+    const plan = {
+      id: requiredString(body.id, "plan.id"),
+      amount: typeof item.amount === "number" ? item.amount : NaN,
+      currency: requiredString(item.currency, "plan.item.currency"),
+      period: body.period,
+      interval: body.interval,
+    };
+    if (!/^plan_[A-Za-z0-9]+$/.test(plan.id) || plan.amount !== input.amountMinor || plan.currency !== input.currency ||
+        plan.period !== input.period || plan.interval !== input.interval) {
+      throw new RazorpayProviderError("Razorpay plan response did not match the requested experiment plan");
+    }
+    return plan as RazorpayPlan;
+  }
+
+  async createSubscription(input: {
+    razorpayPlanId: string;
+    totalCount: number;
+    idempotencyKey: string;
+    startAt?: Date;
+    notes?: Record<string, string>;
+  }): Promise<{ subscriptionId: string; status: string; shortUrl: string | null; planId: string; startAt: Date | null }> {
     if (!input.idempotencyKey.trim()) throw new TypeError("A durable internal idempotency key is required");
     if (!Number.isInteger(input.totalCount) || input.totalCount < 1 || input.totalCount > 1200) throw new TypeError("totalCount must be an approved integer between 1 and 1200");
     // Razorpay does not document an idempotency header for subscription creation. Do not retry POST;
     // persist the pending internal subscription before this call and reconcile ambiguous timeouts.
+    const startAtSeconds = input.startAt ? Math.floor(input.startAt.getTime() / 1000) : undefined;
+    if (input.startAt && (!Number.isFinite(input.startAt.getTime()) || !Number.isSafeInteger(startAtSeconds) || startAtSeconds! <= Math.floor(Date.now() / 1000))) {
+      throw new TypeError("startAt must be a valid future timestamp");
+    }
     const body = await this.request("POST", "/subscriptions", {
       plan_id: input.razorpayPlanId,
       total_count: input.totalCount,
       customer_notify: true,
-      notes: { bidmi_idempotency_key: input.idempotencyKey },
+      ...(startAtSeconds ? { start_at: startAtSeconds } : {}),
+      notes: { ...(input.notes ?? {}), bidmi_idempotency_key: input.idempotencyKey },
     }, false, input.idempotencyKey);
-    return { subscriptionId: requiredString(body.id, "subscription.id"), status: requiredString(body.status, "subscription.status") };
+    return {
+      subscriptionId: requiredString(body.id, "subscription.id"),
+      status: requiredString(body.status, "subscription.status"),
+      shortUrl: safeHttpsUrl(body.short_url),
+      planId: requiredString(body.plan_id, "subscription.plan_id"),
+      startAt: providerDate(body.start_at, "subscription.start_at"),
+    };
   }
 
   async fetchSubscription(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot> {
@@ -144,8 +258,68 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
   }
 
   async cancelSubscription(subscriptionId: string, atPeriodEnd: boolean): Promise<RazorpaySubscriptionSnapshot> {
-    const body = await this.request("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { cancel_at_cycle_end: atPeriodEnd }, false);
+    const body = await this.request("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { cancel_at_cycle_end: atPeriodEnd ? 1 : 0 }, false);
     return subscriptionSnapshot(body);
+  }
+
+  async updateSubscription(subscriptionId: string, input: { planId: string; scheduleChangeAt?: "now" | "cycle_end" }): Promise<RazorpaySubscriptionSnapshot> {
+    const body = await this.request("PATCH", `/subscriptions/${encodeURIComponent(subscriptionId)}`, {
+      plan_id: input.planId,
+      schedule_change_at: input.scheduleChangeAt ?? "now",
+      customer_notify: 1,
+    }, false);
+    return subscriptionSnapshot(body);
+  }
+
+  async createOrder(input: {
+    amount: number;
+    currency: string;
+    receipt: string;
+    notes?: Record<string, string>;
+    idempotencyKey?: string;
+  }): Promise<RazorpayOrder> {
+    const body = await this.request("POST", "/orders", {
+      amount: input.amount,
+      currency: input.currency,
+      receipt: input.receipt,
+      ...(input.notes ? { notes: input.notes } : {}),
+    }, false, input.idempotencyKey);
+    return {
+      id: requiredString(body.id, "order.id"),
+      amount: typeof body.amount === "number" ? body.amount : input.amount,
+      currency: requiredString(body.currency, "order.currency"),
+      status: requiredString(body.status, "order.status"),
+      receipt: typeof body.receipt === "string" ? body.receipt : null,
+    };
+  }
+
+  async fetchOrder(orderId: string): Promise<RazorpayOrder> {
+    const body = await this.request("GET", `/orders/${encodeURIComponent(orderId)}`);
+    return {
+      id: requiredString(body.id, "order.id"),
+      amount: typeof body.amount === "number" ? body.amount : NaN,
+      currency: requiredString(body.currency, "order.currency"),
+      status: requiredString(body.status, "order.status"),
+      receipt: typeof body.receipt === "string" ? body.receipt : null,
+      ...(isObject(body.notes) ? { notes: Object.fromEntries(Object.entries(body.notes).filter((entry): entry is [string, string] => typeof entry[1] === "string")) } : {}),
+    };
+  }
+
+  async fetchOrderPayments(orderId: string): Promise<RazorpayOrderPayment[]> {
+    if (!/^order_[A-Za-z0-9]+$/.test(orderId)) throw new TypeError("A valid Razorpay order ID is required");
+    const body = await this.request("GET", `/orders/${encodeURIComponent(orderId)}/payments`);
+    if (!Array.isArray(body.items)) throw new RazorpayProviderError("Malformed provider response: order payments.items");
+    return body.items.filter(isObject).map((payment) => ({
+      id: requiredString(payment.id, "payment.id"),
+      orderId: typeof payment.order_id === "string" ? payment.order_id : null,
+      status: requiredString(payment.status, "payment.status"),
+      amount: typeof payment.amount === "number" ? payment.amount : NaN,
+      currency: requiredString(payment.currency, "payment.currency"),
+      captured: typeof payment.captured === "boolean" ? payment.captured : payment.status === "captured",
+      amountRefunded: typeof payment.amount_refunded === "number" ? payment.amount_refunded : 0,
+      createdAt: providerDate(payment.created_at, "payment.created_at"),
+      capturedAt: payment.captured_at == null ? null : providerDate(payment.captured_at, "payment.captured_at"),
+    }));
   }
 
   async fetchPayment(paymentId: string): Promise<RazorpayPayment> {
@@ -154,8 +328,36 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
       id: requiredString(body.id, "payment.id"), status: requiredString(body.status, "payment.status"),
       amount: typeof body.amount === "number" ? body.amount : NaN,
       currency: requiredString(body.currency, "payment.currency"),
+      captured: typeof body.captured === "boolean" ? body.captured : body.status === "captured",
+      ...(typeof body.order_id === "string" ? { order_id: body.order_id } : {}),
       ...(typeof body.subscription_id === "string" ? { subscription_id: body.subscription_id } : {}),
+      ...(typeof body.invoice_id === "string" && /^inv_[A-Za-z0-9]+$/.test(body.invoice_id) ? { invoice_id: body.invoice_id } : {}),
+      ...(typeof body.method === "string" ? { method: body.method } : {}),
       createdAt: providerDate(body.created_at, "payment.created_at"),
+      capturedAt: body.captured_at != null ? providerDate(body.captured_at, "payment.captured_at") : null,
+      ...(typeof body.refund_status === "string" ? { refund_status: body.refund_status } : {}),
+      ...(typeof body.amount_refunded === "number" ? { amount_refunded: body.amount_refunded } : {}),
+    };
+  }
+
+  async fetchInvoice(invoiceId: string): Promise<RazorpaySubscriptionInvoice> {
+    if (!/^inv_[A-Za-z0-9]+$/.test(invoiceId)) throw new TypeError("A valid Razorpay invoice ID is required");
+    const invoice = await this.request("GET", `/invoices/${encodeURIComponent(invoiceId)}`);
+    const subscriptionId = requiredString(invoice.subscription_id, "invoice.subscription_id");
+    return {
+      id: requiredString(invoice.id, "invoice.id"),
+      subscriptionId,
+      status: requiredString(invoice.status, "invoice.status"),
+      paymentId: typeof invoice.payment_id === "string" && /^pay_[A-Za-z0-9]+$/.test(invoice.payment_id) ? invoice.payment_id : null,
+      amount: typeof invoice.amount === "number" ? invoice.amount : NaN,
+      amountPaid: typeof invoice.amount_paid === "number" ? invoice.amount_paid : NaN,
+      currency: requiredString(invoice.currency, "invoice.currency"),
+      taxAmount: typeof invoice.tax_amount === "number" ? invoice.tax_amount : null,
+      invoiceNumber: typeof invoice.invoice_number === "string" && invoice.invoice_number.trim() ? invoice.invoice_number.trim() : null,
+      shortUrl: safeHttpsUrl(invoice.short_url),
+      billingStart: providerDate(invoice.billing_start, "invoice.billing_start"),
+      billingEnd: providerDate(invoice.billing_end, "invoice.billing_end"),
+      paidAt: providerDate(invoice.paid_at, "invoice.paid_at"),
     };
   }
 
@@ -181,6 +383,11 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
       amount: typeof invoice.amount === "number" ? invoice.amount : NaN,
       amountPaid: typeof invoice.amount_paid === "number" ? invoice.amount_paid : NaN,
       currency: requiredString(invoice.currency, "invoice.currency"),
+      taxAmount: typeof invoice.tax_amount === "number" ? invoice.tax_amount : null,
+      invoiceNumber: typeof invoice.invoice_number === "string" && invoice.invoice_number.trim() ? invoice.invoice_number.trim() : null,
+      shortUrl: safeHttpsUrl(invoice.short_url),
+      billingStart: providerDate(invoice.billing_start, "invoice.billing_start"),
+      billingEnd: providerDate(invoice.billing_end, "invoice.billing_end"),
       paidAt: providerDate(invoice.paid_at, "invoice.paid_at"),
     }));
   }
@@ -194,7 +401,7 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     };
   }
 
-  private async request(method: "GET" | "POST", path: string, payload?: JsonObject, retrySafe = method === "GET", correlationId?: string): Promise<JsonObject> {
+  private async request(method: "GET" | "POST" | "PATCH", path: string, payload?: JsonObject, retrySafe = method === "GET", correlationId?: string): Promise<JsonObject> {
     const attempts = retrySafe ? 3 : 1;
     let lastError: unknown;
     for (let attempt = 0; attempt < attempts; attempt += 1) {

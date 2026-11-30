@@ -43,6 +43,7 @@ import {
   assertCanAddEmployee,
   assertCanAddSuperAdmin,
   withOrgQuotaLock,
+  withOrgQuotaLocks,
 } from "@/lib/planLimits.mts";
 import { getRequestOrganizationId } from "@/lib/orgAls.mts";
 import { requireOrganizationId } from "@/lib/orgGuard.mts";
@@ -271,24 +272,28 @@ class AuthService {
     if (member.buyerPermission === dto.buyerPermission) return;
 
     if (
-      member.buyerPermission === "PROCUREMENT_ADMIN" &&
-      dto.buyerPermission !== "PROCUREMENT_ADMIN"
-    ) {
-      const remainingAdmins = await authRepository.countActiveBuyerAdmins(
-        organizationId,
-        buyerId,
-      );
-      if (remainingAdmins < 1) {
-        throw new AppError("At least one active buyer admin is required", 400);
-      }
-    }
-
-    if (
       dto.buyerPermission === "PROCUREMENT_ADMIN" &&
       member.buyerPermission !== "PROCUREMENT_ADMIN"
     ) {
       await withOrgQuotaLock(organizationId, "admins", async () => {
         await assertCanAddSuperAdmin(organizationId);
+        const updated = await authRepository.updateBuyerPermission(
+          buyerId,
+          organizationId,
+          dto.buyerPermission,
+        );
+        if (!updated) throw new AppError("Buyer team member not found", 404);
+      });
+    } else if (
+      member.buyerPermission === "PROCUREMENT_ADMIN" &&
+      dto.buyerPermission !== "PROCUREMENT_ADMIN"
+    ) {
+      await withOrgQuotaLocks(organizationId, ["admins", "employees"], async () => {
+        if (member.isActive) {
+          const remainingAdmins = await authRepository.countActiveBuyerAdmins(organizationId, buyerId);
+          if (remainingAdmins < 1) throw new AppError("At least one active buyer admin is required", 400);
+          await assertCanAddEmployee(organizationId);
+        }
         const updated = await authRepository.updateBuyerPermission(
           buyerId,
           organizationId,
@@ -333,20 +338,6 @@ class AuthService {
       throw new AppError("You cannot edit your own team profile here", 400);
     }
 
-    if (
-      dto.buyerPermission &&
-      member.buyerPermission === "PROCUREMENT_ADMIN" &&
-      dto.buyerPermission !== "PROCUREMENT_ADMIN"
-    ) {
-      const remainingAdmins = await authRepository.countActiveBuyerAdmins(
-        organizationId,
-        buyerId,
-      );
-      if (remainingAdmins < 1) {
-        throw new AppError("At least one active buyer admin is required", 400);
-      }
-    }
-
     const applyUpdate = async () => {
       if (
         dto.buyerPermission === "PROCUREMENT_ADMIN" &&
@@ -363,10 +354,22 @@ class AuthService {
       });
     };
 
-    const updated =
-      dto.buyerPermission === "PROCUREMENT_ADMIN" &&
-      member.buyerPermission !== "PROCUREMENT_ADMIN"
-        ? await withOrgQuotaLock(organizationId, "admins", applyUpdate)
+    const promotingToAdmin = dto.buyerPermission === "PROCUREMENT_ADMIN" &&
+      member.buyerPermission !== "PROCUREMENT_ADMIN";
+    const demotingToEmployee = dto.buyerPermission !== undefined &&
+      member.buyerPermission === "PROCUREMENT_ADMIN" &&
+      dto.buyerPermission !== "PROCUREMENT_ADMIN";
+    const updated = promotingToAdmin
+      ? await withOrgQuotaLock(organizationId, "admins", applyUpdate)
+      : demotingToEmployee
+        ? await withOrgQuotaLocks(organizationId, ["admins", "employees"], async () => {
+            if (member.isActive) {
+              const remainingAdmins = await authRepository.countActiveBuyerAdmins(organizationId, buyerId);
+              if (remainingAdmins < 1) throw new AppError("At least one active buyer admin is required", 400);
+              await assertCanAddEmployee(organizationId);
+            }
+            return applyUpdate();
+          })
         : await applyUpdate();
     if (!updated) throw new AppError("Buyer team member not found", 404);
     // Permission change revokes sessions inside updateBuyerTeamMember.

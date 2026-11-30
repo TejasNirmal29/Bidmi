@@ -130,7 +130,7 @@ test.describe("isolated Platform Admin billing price workflow", () => {
 
     await openPricing(submitter);
     const submitterRow = await priceRow(submitter, "BASIC", "MONTH");
-    const basicMonthlyAlreadyLinked = (await approvedPrice(submitter, "BASIC", "MONTH"))?.status === "LINKED_UNVERIFIED";
+    const basicMonthlyAlreadyLinked = ["LINKED_UNVERIFIED", "ACTIVE"].includes((await approvedPrice(submitter, "BASIC", "MONTH"))?.status);
     if (!basicMonthlyAlreadyLinked) {
       await ensureSubmitted(submitter, "BASIC", "MONTH", 11800);
       await submitterRow.getByRole("button", { name: /Review price/ }).click();
@@ -153,7 +153,7 @@ test.describe("isolated Platform Admin billing price workflow", () => {
 
     await openPricing(submitter);
     const basicYearAlreadyLinked = await approvedPrice(submitter, "BASIC", "YEAR");
-    if (basicYearAlreadyLinked?.status === "LINKED_UNVERIFIED") {
+    if (["LINKED_UNVERIFIED", "ACTIVE"].includes(basicYearAlreadyLinked?.status)) {
       expect(basicYearAlreadyLinked.amountMinor).toBe(14_160_000);
       expect(basicYearAlreadyLinked.currency).toBe("INR");
       expect(basicYearAlreadyLinked.razorpayPlanId).toBe(providerPlans.BASIC.YEAR);
@@ -171,7 +171,7 @@ test.describe("isolated Platform Admin billing price workflow", () => {
     }
 
     const businessMonthAlreadyLinked = await approvedPrice(submitter, "BUSINESS", "MONTH");
-    if (businessMonthAlreadyLinked?.status === "LINKED_UNVERIFIED") {
+    if (["LINKED_UNVERIFIED", "ACTIVE"].includes(businessMonthAlreadyLinked?.status)) {
       expect(businessMonthAlreadyLinked.amountMinor).toBe(2_360_000);
       expect(businessMonthAlreadyLinked.currency).toBe("INR");
       expect(businessMonthAlreadyLinked.razorpayPlanId).toBe(providerPlans.BUSINESS.MONTH);
@@ -209,7 +209,7 @@ test.describe("isolated Platform Admin billing price workflow", () => {
       for (const [interval, amount] of Object.entries(intervals)) {
         if (planCode === "BASIC" || (planCode === "BUSINESS" && interval === "MONTH")) continue;
         const existing = await approvedPrice(submitter, planCode, interval);
-        if (existing?.status === "LINKED_UNVERIFIED") {
+        if (["LINKED_UNVERIFIED", "ACTIVE"].includes(existing?.status)) {
           expect(existing.amountMinor).toBe(amount * 100);
           expect(existing.currency).toBe("INR");
           expect(existing.razorpayPlanId).toBe(providerPlans[planCode][interval]);
@@ -222,7 +222,7 @@ test.describe("isolated Platform Admin billing price workflow", () => {
         await link(reviewer, planCode, interval, providerPlans[planCode][interval]);
       }
     }
-    if (businessMonthAlreadyLinked?.status !== "LINKED_UNVERIFIED") {
+    if (!["LINKED_UNVERIFIED", "ACTIVE"].includes(businessMonthAlreadyLinked?.status)) {
       await openPricing(submitter);
       await ensureSubmitted(submitter, "BUSINESS", "MONTH", 23600);
       await openPricing(reviewer, { refresh: true });
@@ -262,7 +262,7 @@ test.describe("isolated Platform Admin billing price workflow", () => {
     expect(pricesResponse.status()).toBe(200);
     const prices = await pricesResponse.json();
     const mapped = prices.data.plans.flatMap((plan) => plan.proposals.map((price) => ({ planCode: plan.code, ...price })))
-      .filter((price) => price.approved?.status === "LINKED_UNVERIFIED" && providerPlans[price.planCode]?.[price.interval] === price.approved.razorpayPlanId);
+      .filter((price) => ["LINKED_UNVERIFIED", "ACTIVE"].includes(price.approved?.status) && providerPlans[price.planCode]?.[price.interval] === price.approved.razorpayPlanId);
     expect(mapped).toHaveLength(6);
     const expectedMinor = { BASIC: { MONTH: 1180000, YEAR: 14160000 }, BUSINESS: { MONTH: 2360000, YEAR: 28320000 }, ENTERPRISE: { MONTH: 3540000, YEAR: 42480000 } };
     for (const price of mapped) {

@@ -1,0 +1,11 @@
+# Durable webhook processing
+
+The webhook router verifies the Razorpay signature over the exact bounded raw body, validates the configured event identifier, parses the envelope, and only then calls the durable inbox port. A database insert must commit before the route acknowledges receipt. Duplicate IDs are acknowledged safely after the existing row is found; persistence failures return a retryable 503. Unsupported but structurally valid signed event types are persisted directly in quarantine with a stable diagnostic code.
+
+The inbox enforces unique provider event IDs. Workers claim eligible rows with `FOR UPDATE SKIP LOCKED`, increment attempts, and issue expiring lease tokens. Processing decisions that change domain rows and the `PROCESSED` status are committed in one transaction after verifying the active lease. Expired leases can be reclaimed after a worker crash. Retry delay is bounded exponential backoff and attempts are bounded; terminal or exhausted failures are quarantined with sanitized diagnostics.
+
+The synchronizer fetches authoritative provider subscription/payment snapshots before opening its write transaction. It scopes internal subscription lookup by the provider subscription ID and resolves the owning organization from that database row, not from webhook payload organization data. Provider ID, payment identity, currency and amount mismatches are quarantined. Payment records are deduplicated by provider payment ID and status merging resists stale downgrades.
+
+The endpoint factory is not mounted in the application. The current application installs global JSON parsing before application routes, so simply mounting the router there would consume the body before route-local raw parsing. The route must be registered before the global parser and verified in the assembled application before enabling it. Razorpay's current official documentation confirms `x-razorpay-event-id` is unique per event and recommends it for duplicate detection. The router itself uses route-local raw parsing, a 256 KiB default body bound and configurable route-local rate limits.
+
+No client callback or webhook directly changes organization plan assignment. Activation remains subject to the existing lifecycle policy gate.

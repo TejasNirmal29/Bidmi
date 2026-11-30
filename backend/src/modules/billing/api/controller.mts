@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
-import { pool } from "@/lib/prisma.mts";
+import { pool, prismaUnscoped } from "@/lib/prisma.mts";
 import HttpResponse from "@/utils/response.mts";
 import { readCommercialPolicy } from "../domain/commercial-policy-runtime.mts";
 import { PrismaBillingRepository } from "../repositories/billing.repository.mts";
@@ -11,7 +12,7 @@ import { isRazorpayTestMode, readRazorpayConfig } from "../providers/razorpay/co
 import { createConfiguredRazorpayProvider, localBillingFakeProviderEnabled } from "../providers/razorpay/local-fake-provider-runtime.mts";
 import { RazorpaySubscriptionOperationService } from "../providers/razorpay/provider-operation-service.mts";
 import { PostgresCheckoutVerificationRepository } from "../repositories/checkout-verification.repository.mts";
-import { CheckoutVerificationError, CheckoutVerificationService } from "../services/checkout-verification.service.mts";
+import { CheckoutVerificationError, CheckoutVerificationService, RazorpayApiPaymentReconciliationService } from "../services/checkout-verification.service.mts";
 import { CustomerBillingService } from "../services/customer-billing.service.mts";
 import { requireOrganizationId } from "@/lib/orgGuard.mts";
 import { PENDING_COMMERCIAL_POLICY } from "../domain/commercial-policy.mts";
@@ -22,6 +23,7 @@ import { entitlementActivationPolicyBlockers } from "../domain/commercial-policy
 import { EntitlementActivationBridgeService } from "../services/entitlement-activation-bridge.service.mts";
 import { PostgresEntitlementActivationRepository } from "../repositories/entitlement-activation.repository.mts";
 import { PlanChangeRequestError, PlanChangeRequestService } from "../services/plan-change-request.mts";
+import { PlanChangeExecutionError, PlanChangeExecutionService, isPlanChangeExecutionEnabled } from "../services/plan-change-execution.service.mts";
 import type { PlanChangePreviewDtoType } from "./billing.dto.mts";
 import type { CoreCheckoutDtoType } from "./checkout.dto.mts";
 import type { BillingPaginationQueryType, CheckoutVerificationDtoType } from "./billing.dto.mts";
@@ -33,7 +35,35 @@ import { PostgresBillingInvoiceIssuanceRepository } from "../repositories/billin
 import { PrivateInvoiceDocumentStore } from "../services/private-invoice-document-store.mts";
 import { sha256InvoiceDocument } from "../services/billing-invoice-issuance.service.mts";
 import { readBillingInvoiceRuntimeConfiguration } from "../services/billing-invoice-runtime.mts";
-import { isLocalTestSandbox } from "../domain/test-sandbox-policy.mts";
+import { isLocalTestAnnualCheckoutEnabled, isLocalTestEnterpriseCheckoutEnabled, isLocalTestSandbox } from "../domain/test-sandbox-policy.mts";
+import { getAutomaticUpgradeAvailability } from "../services/automatic-upgrade-preparation.mts";
+import { BuyerUpgradeDemonstrationService, BuyerUpgradePreparationError, isUpgradeDemonstrationApiEnabled } from "../services/buyer-upgrade-demonstration.service.mts";
+import { createRazorpayAdapterMockProvider, createRazorpayReplacementUpgradeCoordinator, isRazorpayAdapterMockExecutionConfigured, isRazorpayReplacementUpgradeEnabled } from "../providers/razorpay/razorpay-replacement-upgrade-runtime.mts";
+import { PostgresUpgradeCreditReservationAdapter, PostgresUpgradeEntitlementActivationAdapter, PostgresUpgradeInvoiceAdapter } from "../repositories/upgrade-financial-execution.repository.mts";
+import { UpgradeReconciliationWorker } from "../services/upgrade-reconciliation.worker.mts";
+import { isSyntheticUpgradeExecutionConfigured, SyntheticUpgradeError, SyntheticUpgradeVerticalSliceService } from "../services/synthetic-upgrade-vertical-slice.service.mts";
+import { createExternalTestRazorpayUpgradeProvider, DurableExternalTestExposureGuard, evaluateExternalTestExperimentGates } from "../services/razorpay-external-test-upgrade.service.mts";
+import { RazorpayAdapterMockUpgradeService } from "../services/razorpay-adapter-mock-upgrade.service.mts";
+
+function syntheticUpgradeService() {
+  return new SyntheticUpgradeVerticalSliceService(pool, isSyntheticUpgradeExecutionConfigured());
+}
+
+function razorpayAdapterMockUpgradeService() {
+  const externalProvider = createExternalTestRazorpayUpgradeProvider(process.env);
+  if (externalProvider) {
+    return new RazorpayAdapterMockUpgradeService(
+      pool,
+      externalProvider,
+      true,
+      new DurableExternalTestExposureGuard(pool, process.env),
+      "RAZORPAY_TEST_MODE",
+    );
+  }
+  const enabled = isRazorpayAdapterMockExecutionConfigured(process.env);
+  if (!enabled) throw new AppError("Razorpay adapter mock execution is disabled", 404);
+  return new RazorpayAdapterMockUpgradeService(pool, createRazorpayAdapterMockProvider(process.env), true);
+}
 
 function configuredPolicy() {
   try { return readCommercialPolicy(process.env); } catch { return PENDING_COMMERCIAL_POLICY; }
@@ -56,6 +86,15 @@ function cancellationService() {
     env.BILLING_RAZORPAY_TEST_APPROVED === "true" && Boolean(env.BILLING_RAZORPAY_TEST_APPROVAL_REF?.trim()) &&
     providerConfig.enabled && providerConfig.mode === "razorpay_test";
   return new SubscriptionCancellationService(new PostgresSubscriptionCancellationRepository(pool), operations, configuredPolicy(), approved);
+}
+
+function planChangeExecutionService() {
+  const env = process.env;
+  const providerConfig = readRazorpayConfig(env);
+  const provider = providerConfig.enabled
+    ? createConfiguredRazorpayProvider(providerConfig, env)
+    : undefined;
+  return new PlanChangeExecutionService(provider, providerConfig.keySecret || undefined);
 }
 
 function checkoutService(localTestSandbox = false) {
@@ -84,15 +123,322 @@ function checkoutService(localTestSandbox = false) {
         if (!operations) throw new CoreCheckoutError(503, "Razorpay test credentials are not configured");
         return operations.createSubscription(input);
       },
+      requireSubscriptionAttachmentReconciliation: async (operationId) => {
+        if (!operations) throw new CoreCheckoutError(503, "Razorpay provider operation is unavailable");
+        return operations.requireSubscriptionAttachmentReconciliation(operationId);
+      },
     },
     env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true" && entitlementActivationPolicyBlockers(policy).length === 0,
     manualCheckoutEnabled(),
     readBillingInvoiceRuntimeConfiguration(env).enabled,
     localTestSandbox,
+    isLocalTestEnterpriseCheckoutEnabled(env),
+    isLocalTestAnnualCheckoutEnabled(env),
+    env.BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED === "true",
+    env.BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED === "true"
+      ? new DurableExternalTestExposureGuard(pool, env)
+      : undefined,
   );
 }
 
 export const billingController = {
+  getSyntheticUpgradeAvailability: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const result = await syntheticUpgradeService().availability({ organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub });
+    HttpResponse.ok(res, result, result.enabled ? "Synthetic-only upgrade capability" : "Synthetic upgrade execution disabled");
+  },
+  createRazorpayAdapterMockUpgradeQuote: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await razorpayAdapterMockUpgradeService().createQuote(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+        { ...(req.body as { destinationPlanCode: "BUSINESS" }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.created(res, result, "Razorpay adapter mock quote created");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  consentRazorpayAdapterMockUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await razorpayAdapterMockUpgradeService().consent(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+        { ...(req.body as { quoteId: string; quoteFingerprint: string }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.created(res, result, "Immutable Razorpay adapter mock consent recorded");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  beginRazorpayAdapterMockUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await razorpayAdapterMockUpgradeService().begin(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+        { ...(req.body as { quoteId: string; quoteFingerprint: string }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.ok(res, result, "Razorpay adapter mock replacement operation started");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  completeRazorpayAdapterMockAuthorization: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    const body = req.body as { razorpay_payment_id: string; razorpay_subscription_id: string; razorpay_signature: string };
+    try {
+      const result = await razorpayAdapterMockUpgradeService().completeAuthorization(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub }, operationId,
+        { paymentId: body.razorpay_payment_id, subscriptionId: body.razorpay_subscription_id, signature: body.razorpay_signature },
+      );
+      HttpResponse.ok(res, result, "Replacement mandate authorization verified");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  completeRazorpayAdapterMockPayment: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    const body = req.body as { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
+    try {
+      const result = await razorpayAdapterMockUpgradeService().completePayment(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub }, operationId,
+        { orderId: body.razorpay_order_id, paymentId: body.razorpay_payment_id, signature: body.razorpay_signature },
+      );
+      HttpResponse.ok(res, result, "Captured differential payment verified and upgrade resumed");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getLatestRazorpayAdapterMockUpgradeOperation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await razorpayAdapterMockUpgradeService().getLatestOperation(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+      );
+      HttpResponse.ok(res, result, "Latest Razorpay adapter mock upgrade state");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getRazorpayAdapterMockUpgradeOperation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    try {
+      const result = await razorpayAdapterMockUpgradeService().status(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub }, operationId,
+      );
+      HttpResponse.ok(res, result, "Razorpay adapter mock upgrade state");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  reconcileRazorpayAdapterMockUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    try {
+      const result = await razorpayAdapterMockUpgradeService().reconcile(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub }, operationId,
+      );
+      HttpResponse.ok(res, result, "Razorpay adapter mock operation reconciled without ambiguous mutation redispatch");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  createSyntheticUpgradeQuote: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await syntheticUpgradeService().createQuote(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+          { idempotencyKey: req.get("Idempotency-Key") ?? "", destinationPlanCode: (req.body as { destinationPlanCode: "BUSINESS" | "ENTERPRISE" }).destinationPlanCode },
+      );
+      HttpResponse.created(res, result, "Synthetic-only execution quote created; no external payment action is possible");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  consentSyntheticUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await syntheticUpgradeService().consent(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+        { ...(req.body as { quoteId: string; quoteFingerprint: string; consentVersion: string }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.created(res, result, "Immutable synthetic-only consent recorded");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  executeSyntheticUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await syntheticUpgradeService().execute(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+        { ...(req.body as { quoteId: string; quoteFingerprint: string }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.ok(res, result, "Synthetic replacement upgrade completed; no external provider was contacted");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getSyntheticUpgradeOperation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    try {
+      const result = await syntheticUpgradeService().status(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub }, operationId,
+      );
+      HttpResponse.ok(res, result, "Tenant-scoped synthetic upgrade status");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getLatestSyntheticUpgradeOperation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    try {
+      const result = await syntheticUpgradeService().latest(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
+      );
+      HttpResponse.ok(res, result, "Latest tenant-scoped synthetic upgrade status");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getAutomaticUpgradeAvailability: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    // Read-only, tenant-authenticated capability status; no provider, payment,
+    // invoice, quote, or entitlement service is invoked here.
+    requireOrganizationId(actor.organizationId);
+    let razorpayMockUpgradeAvailable = false;
+    // This is advisory UI availability only. Reuse the exact dedicated mock
+    // execution policy and the same live PostgreSQL identity assertion used by
+    // the execution service; never contact the provider from this GET route.
+    if (actor.actorType === "BUYER" && actor.buyerPermission === "PROCUREMENT_ADMIN" &&
+        (evaluateExternalTestExperimentGates(process.env).enabled || isRazorpayAdapterMockExecutionConfigured(process.env))) {
+      try {
+        await new SyntheticUpgradeVerticalSliceService(pool, true).assertDisposableDatabase();
+        razorpayMockUpgradeAvailable = true;
+      } catch {
+        razorpayMockUpgradeAvailable = false;
+      }
+    }
+    HttpResponse.ok(res, { ...getAutomaticUpgradeAvailability(), demonstrationPreparationAvailable: isUpgradeDemonstrationApiEnabled(), razorpayMockUpgradeAvailable }, "Automatic upgrade availability");
+  },
+  executeRazorpayReplacementUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    if (!isRazorpayReplacementUpgradeEnabled()) {
+      throw new AppError("Razorpay replacement upgrade execution is disabled", 404);
+    }
+    // The shared strict execution DTO calls this `quoteFingerprint`; pass that
+    // exact validated field to the persisted-quote comparison.
+    const body = req.body as { quoteId: string; quoteFingerprint: string };
+    const coordinator = createRazorpayReplacementUpgradeCoordinator({
+      pool,
+      creditPort: new PostgresUpgradeCreditReservationAdapter(pool),
+      entitlementPort: new PostgresUpgradeEntitlementActivationAdapter(pool, true),
+      invoicePort: new PostgresUpgradeInvoiceAdapter(pool, true),
+    });
+    const result = await coordinator.executeFromPersistedQuote({
+      organizationId,
+      actorUserId: actor.sub,
+      quoteId: body.quoteId,
+      idempotencyKey: req.get("Idempotency-Key") ?? randomUUID(),
+      expectedQuoteFingerprint: body.quoteFingerprint,
+    });
+    HttpResponse.ok(res, result, "Razorpay replacement upgrade executed");
+  },
+  reconcileRazorpayReplacementUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    if (!isRazorpayReplacementUpgradeEnabled()) {
+      throw new AppError("Razorpay replacement upgrade reconciliation is disabled", 404);
+    }
+    const provider = createConfiguredRazorpayProvider(readRazorpayConfig(process.env), process.env);
+    const worker = new UpgradeReconciliationWorker(
+      pool,
+      {
+        async fetchSubscription(id) {
+          const snap = await provider.fetchSubscription(id);
+          return { providerSubscriptionId: id, planId: snap.planId ?? "", status: snap.status };
+        },
+      },
+      true,
+    );
+    const result = await worker.reconcileSingleOperation(organizationId, operationId);
+    HttpResponse.ok(res, result, "Read-only Razorpay subscription state inspected; operation was not finalized");
+  },
+  createBuyerUpgradeDemoQuote: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    try {
+      const result = await new BuyerUpgradeDemonstrationService(pool, isUpgradeDemonstrationApiEnabled()).createQuote(
+        { organizationId, userId: actor.sub },
+        { destinationPlanCode: (req.body as PlanChangePreviewDtoType).planCode, interval: (req.body as PlanChangePreviewDtoType).interval,
+          idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.ok(res, result, "Demonstration-only upgrade preview; no authorization or payment action is available");
+    } catch (error) {
+      if (error instanceof BuyerUpgradePreparationError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  recordBuyerUpgradeDemoConsent: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const body = req.body as { quoteId: string; fingerprint: string; acknowledgmentVersion: string };
+    try {
+      const result = await new BuyerUpgradeDemonstrationService(pool, isUpgradeDemonstrationApiEnabled()).recordDemonstrationConsent(
+        { organizationId, userId: actor.sub }, { ...body, idempotencyKey: req.get("Idempotency-Key") ?? "" },
+      );
+      HttpResponse.created(res, result, "Demonstration acknowledgment recorded; no payment, provider, invoice, or entitlement action occurred");
+    } catch (error) {
+      if (error instanceof BuyerUpgradePreparationError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getBuyerUpgradeDemoOperation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    try {
+      const result = await new BuyerUpgradeDemonstrationService(pool, isUpgradeDemonstrationApiEnabled()).getOperationStatus(
+        { organizationId, userId: actor.sub }, operationId,
+      );
+      HttpResponse.ok(res, result, "Read-only demonstration operation status");
+    } catch (error) {
+      if (error instanceof BuyerUpgradePreparationError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  getLatestBuyerUpgradeDemoOperation: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    try {
+      const result = await new BuyerUpgradeDemonstrationService(pool, isUpgradeDemonstrationApiEnabled()).getLatestOperationStatus(
+        { organizationId, userId: actor.sub },
+      );
+      HttpResponse.ok(res, result, "Read-only latest demonstration operation status");
+    } catch (error) {
+      if (error instanceof BuyerUpgradePreparationError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
   listPublicPlans: async (_req: Request, res: Response) => {
     const sandbox = isLocalTestSandbox(process.env);
     const result = await new CustomerBillingService(undefined, process.env, manualCheckoutEnabled(), readBillingInvoiceRuntimeConfiguration(process.env).enabled, sandbox).listPublicPlans();
@@ -136,9 +482,7 @@ export const billingController = {
       }
       const policy = readCommercialPolicy(env);
       const invoiceIntegrationEnabled = sandbox ? false : readBillingInvoiceRuntimeConfiguration(env).enabled;
-      // Browser checkout verification can persist provider evidence, but in
-      // the local sandbox only a separately signed webhook may activate access.
-      const activationBridge = sandbox ? undefined : new EntitlementActivationBridgeService(
+      const activationBridge = new EntitlementActivationBridgeService(
         new PostgresEntitlementActivationRepository(pool),
         policy,
         env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true" && entitlementActivationPolicyBlockers(policy).length === 0,
@@ -151,7 +495,7 @@ export const billingController = {
         policy,
         activationBridge,
         invoiceIntegrationEnabled,
-        !sandbox,
+        true,
       );
       const result = await service.verify({
         organizationId: requireOrganizationId(actor.organizationId),
@@ -165,6 +509,63 @@ export const billingController = {
       if (error instanceof CheckoutVerificationError) throw new AppError(error.message, error.statusCode);
       throw error;
     }
+  },
+  reconcileSubscription: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const env = process.env;
+    const providerConfig = readRazorpayConfig(env);
+    if (!providerConfig.enabled || !providerConfig.keySecret) {
+      throw new AppError("Razorpay test provider is not configured", 503);
+    }
+    const policy = readCommercialPolicy(env);
+    if (!isLocalTestSandbox(env)) throw new AppError("Provider reconciliation is available only in the isolated local Test Sandbox", 403);
+    const providerSubscriptionId = req.body?.providerSubscriptionId ?? req.query?.providerSubscriptionId;
+    const paymentId = req.body?.razorpayPaymentId;
+    if (typeof providerSubscriptionId !== "string" || !/^sub_[A-Za-z0-9]+$/.test(providerSubscriptionId) ||
+        typeof paymentId !== "string" || !/^pay_[A-Za-z0-9]+$/.test(paymentId)) {
+      throw new AppError("Exact providerSubscriptionId and razorpayPaymentId are required for reconciliation", 400);
+    }
+    const repo = new PostgresCheckoutVerificationRepository();
+    const target = await repo.findTarget(organizationId, providerSubscriptionId);
+    if (!target) throw new AppError("Existing subscription was not found for this organization", 404);
+    const provider = createConfiguredRazorpayProvider(providerConfig, env);
+    const reconciliation = new RazorpayApiPaymentReconciliationService(
+      repo,
+      provider,
+      readCommercialPolicy(env),
+      true,
+    );
+    let result;
+    try {
+      result = await reconciliation.reconcile({ organizationId, actorUserId: actor.sub, subscriptionId: providerSubscriptionId, paymentId });
+    } catch (error) {
+      if (error instanceof CheckoutVerificationError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+    const activationBridge = new EntitlementActivationBridgeService(
+      new PostgresEntitlementActivationRepository(pool),
+      readCommercialPolicy(env),
+      env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true" && entitlementActivationPolicyBlockers(readCommercialPolicy(env)).length === 0,
+    );
+    if (result.status === "ACTIVE" && result.paymentStatus === "SUCCEEDED") {
+      try {
+        await activationBridge.activate({
+          organizationId,
+          subscriptionId: target.id,
+          paymentTransactionId: result.paymentTransactionId,
+          actorUserId: actor.sub,
+          expectedCurrentPlanId: target.currentPlanId,
+          idempotencyKey: `reconciliation:${providerSubscriptionId}:${result.paymentTransactionId}`,
+          reason: "Entitlement activation after independently verified provider reconciliation",
+          source: "VERIFIED_CHECKOUT",
+          approvalRef: readCommercialPolicy(env).entitlementActivation.decisionRef ?? "",
+        });
+      } catch (error) {
+        throw new AppError(error instanceof Error ? error.message : "Verified entitlement activation needs retry", 503);
+      }
+    }
+    return HttpResponse.ok(res, { reconciled: result.paymentStatus === "SUCCEEDED", ...result }, "Subscription reconciliation checked against Razorpay");
   },
   listPayments: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
@@ -283,17 +684,63 @@ export const billingController = {
       new PlanChangeRequestService().getPending(organizationId),
       new PlanChangeRequestService().getLatest(organizationId),
     ]);
-    HttpResponse.ok(res, { available: false, pendingChange, latestChange, subscriptionId: subscription?.subscription?.id ?? null,
-      blockers: ["Requests are recorded for review only; no provider update or entitlement change is performed"] }, "Core pending plan change");
+    const executionEnabled = isPlanChangeExecutionEnabled();
+    HttpResponse.ok(res, {
+      available: executionEnabled,
+      pendingChange,
+      latestChange,
+      subscriptionId: subscription?.subscription?.id ?? null,
+      blockers: executionEnabled ? [] : ["Plan change execution is currently awaiting production commercial authorization"],
+    }, "Core pending plan change");
   },
   withdrawPendingPlanChange: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
     const requestId = ((req.parsedParams ?? req.params) as { requestId: string }).requestId;
     try {
-      const result = await new PlanChangeRequestService().withdraw(requireOrganizationId(actor.organizationId), requestId);
+      const result = await new PlanChangeExecutionService().cancel({
+        organizationId: requireOrganizationId(actor.organizationId),
+        requestId,
+        actorUserId: actor.sub,
+      });
       HttpResponse.ok(res, result, "Plan change request withdrawn; subscription and entitlements remain unchanged");
     } catch (error) {
+      if (error instanceof PlanChangeExecutionError) throw new AppError(error.message, error.statusCode);
       if (error instanceof PlanChangeRequestError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  authorizePlanChange: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const requestId = ((req.parsedParams ?? req.params) as { requestId: string }).requestId;
+    try {
+      const result = await planChangeExecutionService().authorizePayment({
+        organizationId,
+        requestId,
+        actorUserId: actor.sub,
+        idempotencyKey: req.get("Idempotency-Key") ?? randomUUID(),
+      });
+      HttpResponse.ok(res, result, "Plan change payment authorization prepared");
+    } catch (error) {
+      if (error instanceof PlanChangeExecutionError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  confirmPlanChangePayment: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const requestId = ((req.parsedParams ?? req.params) as { requestId: string }).requestId;
+    const payment = req.body as { paymentId: string; amountMinor: number; currency: string; signature?: string; orderId?: string };
+    try {
+      const result = await planChangeExecutionService().confirmPaymentAndExecute({
+        organizationId,
+        requestId,
+        actorUserId: actor.sub,
+        payment,
+      });
+      HttpResponse.ok(res, result, "Plan change executed successfully");
+    } catch (error) {
+      if (error instanceof PlanChangeExecutionError) throw new AppError(error.message, error.statusCode);
       throw error;
     }
   },
@@ -332,5 +779,71 @@ export const billingController = {
       if (error instanceof TrialEnrollmentError) throw new AppError(error.message, error.statusCode);
       throw error;
     }
+  },
+  simulateCapture: async (req: Request, res: Response) => {
+    if (process.env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled") {
+      throw new AppError("Local provider simulator is disabled", 404);
+    }
+    const { subscriptionId } = req.body as { subscriptionId?: string };
+    if (!subscriptionId) {
+      throw new AppError("subscriptionId is required", 400);
+    }
+    const fakePort = process.env.BIDMI_TEST_FAKE_PROVIDER_PORT || "62461";
+    try {
+      const response = await fetch(`http://127.0.0.1:${fakePort}/__test__/capture`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ subscriptionId }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new AppError(data?.error || "Provider simulator error", response.status);
+      }
+      HttpResponse.ok(res, data, "Simulated payment captured");
+    } catch (err: any) {
+      if (err instanceof AppError) throw err;
+      throw new AppError(`Failed to reach local provider simulator: ${err.message}`, 502);
+    }
+  },
+  simulateFail: async (req: Request, res: Response) => {
+    if (process.env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled") {
+      throw new AppError("Local provider simulator is disabled", 404);
+    }
+    const { subscriptionId } = req.body as { subscriptionId?: string };
+    if (!subscriptionId) {
+      throw new AppError("subscriptionId is required", 400);
+    }
+    const fakePort = process.env.BIDMI_TEST_FAKE_PROVIDER_PORT || "62461";
+    try {
+      const response = await fetch(`http://127.0.0.1:${fakePort}/__test__/fail`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ subscriptionId }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) {
+        throw new AppError(data?.error || "Provider simulator error", response.status);
+      }
+      HttpResponse.ok(res, data, "Simulated payment failed");
+    } catch (err: any) {
+      if (err instanceof AppError) throw err;
+      throw new AppError(`Failed to reach local provider simulator: ${err.message}`, 502);
+    }
+  },
+  simulateApprovePlanChange: async (req: Request, res: Response) => {
+    if (process.env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled" && !isLocalTestSandbox(process.env)) {
+      throw new AppError("Local plan change approval simulator is disabled", 404);
+    }
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const { requestId } = req.body as { requestId?: string };
+    if (!requestId) {
+      throw new AppError("requestId is required", 400);
+    }
+    await prismaUnscoped.subscriptionPlanChangeRequest.updateMany({
+      where: { id: requestId, organizationId },
+      data: { status: "APPROVED" },
+    });
+    HttpResponse.ok(res, { approved: true, requestId }, "Simulated plan change approval recorded");
   },
 };

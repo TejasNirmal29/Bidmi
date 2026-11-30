@@ -39,6 +39,8 @@ try {
     const existingBuyer = await client.query(`SELECT o.id AS "organizationId",o.slug,o."planId" FROM organizations o JOIN users u ON u."organizationId"=o.id WHERE u.email=$1 AND o.id=$2`, [accounts.buyer.email, accounts.organization.id]);
     if (!existingBuyer.rowCount) throw new Error("Synthetic Buyer organization does not match its fixture identity");
     organizations.set("BASIC:MONTH", existingBuyer.rows[0]);
+    const onboarding = await client.query(`SELECT id FROM plans WHERE code='ONBOARDING_PENDING' AND "isInternal"=true LIMIT 1`);
+    if (!onboarding.rowCount) throw new Error("Internal onboarding plan is unavailable");
     await client.query("BEGIN");
     try {
       for (const price of plans) {
@@ -50,29 +52,29 @@ try {
           const slug = `local-billing-${code}-${suffix}`;
           const email = `local-${code}-${suffix}@example.invalid`;
           account = { email, password: randomBytes(32).toString("base64url") };
-          const plan = await client.query(`SELECT id FROM plans WHERE code=$1 AND "isInternal"=false LIMIT 1`, [price.planCode]);
-          if (!plan.rowCount) throw new Error(`Required seeded public plan ${price.planCode} is missing`);
           const organizationId = randomUUID();
-          await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","billingEmail","billingEnforced","updatedAt") VALUES ($1,$2,$3,$4,$2,'1 Local Test Street','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$5,true,now())`, [organizationId, `Local synthetic ${price.planCode} ${price.interval} Buyer`, slug, plan.rows[0].id, email]);
+          await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","billingEmail","billingEnforced","updatedAt") VALUES ($1,$2,$3,$4,$2,'1 Local Test Street','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$5,true,now())`, [organizationId, `Local synthetic ${price.planCode} ${price.interval} Buyer`, slug, onboarding.rows[0].id, email]);
           await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$5,now())`, [randomUUID(), email, `Local ${price.planCode} Billing Buyer`, await bcrypt.hash(account.password, 12), organizationId]);
-          org = { organizationId, slug, planId: plan.rows[0].id };
+          org = { organizationId, slug, planId: onboarding.rows[0].id };
         } else {
           account = accounts.buyer;
           await client.query(`UPDATE organizations SET "billingEnforced"=true,"companyName"='Local Synthetic BID MI Buyer Ltd',"companyAddress"='1 Local Test Street',"companyCity"='Bengaluru',"companyState"='Karnataka',"companyPincode"='560001',"companyGstNumber"='29ABCDE1234F1Z5',"billingEmail"=$2,"updatedAt"=now() WHERE id=$1`, [org.organizationId, account.email]);
         }
         await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now()) ON CONFLICT ("organizationId") DO UPDATE SET "contactEmail"=EXCLUDED."contactEmail","updatedAt"=now()`, [randomUUID(), org.organizationId, account.email]);
+        await client.query(`DELETE FROM billing_tax_jurisdiction_policies WHERE "organizationId"=$1`, [org.organizationId]);
+        await client.query(`INSERT INTO billing_tax_jurisdiction_policies (id,"organizationId","approvalRef",classification,"placeOfSupplyCode",treatment,"isApproved","effectiveFrom","createdAt","updatedAt") VALUES ($1,$2,$3,'SYNTHETIC_SERVICE','29','CGST_SGST',true,now(),now(),now())`, [randomUUID(), org.organizationId, `LOCAL-E2E-TAX-${org.organizationId}`]);
         buyers.push({ ...price, organizationId: org.organizationId, slug: org.slug, account });
       }
       const lifecycleSuffix = randomUUID().replaceAll("-", "").slice(0, 12);
       const lifecycleSlug = `local-billing-lifecycle-${lifecycleSuffix}`;
       const lifecycleEmail = `local-lifecycle-${lifecycleSuffix}@example.invalid`;
       const lifecycleAccount = { email: lifecycleEmail, password: randomBytes(32).toString("base64url") };
-      const onboarding = await client.query(`SELECT id FROM plans WHERE code='ONBOARDING_PENDING' AND "isInternal"=true LIMIT 1`);
-      if (!onboarding.rowCount) throw new Error("Internal onboarding plan is unavailable");
       const lifecycleOrg = randomUUID();
       await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","billingEmail","updatedAt") VALUES ($1,'Local Synthetic Lifecycle Buyer',$2,$3,'Local Synthetic Lifecycle Buyer Ltd',true,$4,now())`, [lifecycleOrg, lifecycleSlug, onboarding.rows[0].id, lifecycleEmail]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Local Synthetic Lifecycle Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [randomUUID(), lifecycleEmail, await bcrypt.hash(lifecycleAccount.password, 12), lifecycleOrg]);
       await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), lifecycleOrg, lifecycleEmail]);
+      await client.query(`DELETE FROM billing_tax_jurisdiction_policies WHERE "organizationId"=$1`, [lifecycleOrg]);
+      await client.query(`INSERT INTO billing_tax_jurisdiction_policies (id,"organizationId","approvalRef",classification,"placeOfSupplyCode",treatment,"isApproved","effectiveFrom","createdAt","updatedAt") VALUES ($1,$2,$3,'SYNTHETIC_SERVICE','29','CGST_SGST',true,now(),now(),now())`, [randomUUID(), lifecycleOrg, `LOCAL-E2E-TAX-${lifecycleOrg}`]);
       await client.query("COMMIT");
       const manifest = { syntheticOnly: true, database: identity.db, instanceId: identity.marker, buyers, lifecycle: { organizationId: lifecycleOrg, slug: lifecycleSlug, account: lifecycleAccount }, createdAt: new Date().toISOString() };
       await mkdir(path.dirname(buyerFile), { recursive: true });

@@ -47,6 +47,12 @@ export function createRazorpayWebhookRouter(input: {
       return res.status(503).json({ success: false, message: "Webhook temporarily unavailable" });
     }
   });
+  router.all("/", (_req: Request, res: Response) =>
+    res.status(405).set("Allow", "POST").json({ success: false, message: "Method not allowed" }),
+  );
+  router.use((_req: Request, res: Response) =>
+    res.status(404).json({ success: false, message: "Webhook route not found" }),
+  );
   router.use((error: unknown, _req: Request, res: Response, _next: express.NextFunction) => {
     const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : 0;
     if (status === 413) return res.status(413).json({ success: false, message: "Webhook payload too large" });

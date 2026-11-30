@@ -22,6 +22,19 @@ export function verifyCheckoutSignature(input: {
   return equalHex(expected, input.signature);
 }
 
+export function verifyOrderSignature(input: {
+  orderId: string;
+  paymentId: string;
+  signature: string;
+  keySecret: string;
+}): boolean {
+  if (!input.paymentId || !input.orderId || !input.keySecret) return false;
+  const expected = createHmac("sha256", input.keySecret)
+    .update(`${input.orderId}|${input.paymentId}`, "utf8")
+    .digest("hex");
+  return equalHex(expected, input.signature);
+}
+
 export function verifyWebhookSignature(input: {
   rawBody: Buffer;
   signature: string;

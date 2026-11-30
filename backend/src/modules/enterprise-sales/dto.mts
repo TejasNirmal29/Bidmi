@@ -6,6 +6,8 @@ export const CreateEnterpriseInquiryDto = z.object({
   contactName: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
   phone: z.string().trim().max(40).optional().transform((value) => value || undefined),
+  selectedPlan: z.enum(["BASIC", "BUSINESS", "ENTERPRISE"]).default("ENTERPRISE"),
+  interval: z.enum(["MONTH", "YEAR"]).default("MONTH"),
   message: z.string().trim().min(10).max(2000),
 }).strict();
 

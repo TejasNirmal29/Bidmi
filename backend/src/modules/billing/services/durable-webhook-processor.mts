@@ -20,6 +20,13 @@ export class BillingWebhookQuarantineError extends Error {
   }
 }
 
+export class BillingWebhookReplayError extends Error {
+  constructor(readonly code: string, readonly statusCode = 409) {
+    super(code);
+    this.name = "BillingWebhookReplayError";
+  }
+}
+
 export interface PreparedBillingWebhookDecision {
   kind: "apply" | "quarantine";
   diagnosticsCode?: string;
@@ -33,6 +40,50 @@ export interface BillingWebhookEventHandler {
 
 export class PostgresBillingWebhookProcessor implements BillingWebhookProcessor {
   constructor(private readonly pool: Pool) {}
+
+  /** Requeues only an attributable historical upgrade cancellation; processing remains worker-owned. */
+  async requeueHistoricalSourceCancellation(input: { eventId: string; actorUserId: string; reason: string }) {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const selected = await client.query<{
+        id: string; organizationId: string | null; status: string; eventType: string; diagnosticsCode: string | null;
+        providerEventId: string; attemptCount: number; payload: Record<string, any>;
+      }>(`SELECT id,status::text AS status,"eventType",COALESCE("diagnosticsCode","lastErrorCode") AS "diagnosticsCode",
+          "providerEventId","attemptCount",payload
+        FROM billing_webhook_events WHERE id=$1 FOR UPDATE`, [input.eventId]);
+      const event = selected.rows[0];
+      if (!event) throw new BillingWebhookReplayError("WEBHOOK_EVENT_NOT_FOUND", 404);
+      const providerSubscriptionId = event.payload?.payload?.subscription?.entity?.id ?? event.payload?.subscription?.entity?.id;
+      if (event.status !== "QUARANTINED" || event.eventType !== "subscription.cancelled" ||
+          event.diagnosticsCode !== "INTERNAL_SUBSCRIPTION_NOT_FOUND" || typeof providerSubscriptionId !== "string" ||
+          !/^sub_[A-Za-z0-9]+$/.test(providerSubscriptionId)) {
+        throw new BillingWebhookReplayError("WEBHOOK_EVENT_NOT_ELIGIBLE_FOR_HISTORICAL_REPLAY");
+      }
+      if (event.attemptCount >= 8) throw new BillingWebhookReplayError("WEBHOOK_RETRY_LIMIT_REACHED", 422);
+      const attribution = await client.query<{ organizationId: string; operationId: string }>(`SELECT o."organizationId",o.id AS "operationId"
+        FROM billing_upgrade_synthetic_operations o
+        JOIN billing_upgrade_synthetic_provider_steps step ON step."operationId"=o.id AND step."organizationId"=o."organizationId"
+          AND step.step='SOURCE_CANCELLATION' AND step.request->>'sourceProviderSubscriptionId'=$1
+        WHERE o.status='COMPLETED' AND o."executionClass" IN ('RAZORPAY_ADAPTER_MOCK','RAZORPAY_TEST_MODE')
+        LIMIT 2`, [providerSubscriptionId]);
+      if (attribution.rowCount !== 1) throw new BillingWebhookReplayError("HISTORICAL_UPGRADE_ATTRIBUTION_NOT_UNIQUE");
+      const owner = attribution.rows[0]!;
+      const updated = await client.query(`UPDATE billing_webhook_events SET status='RECEIVED',"diagnosticsCode"=NULL,"lastErrorCode"=NULL,
+          "nextAttemptAt"=NULL,"leaseToken"=NULL,"leaseExpiresAt"=NULL,"updatedAt"=now()
+        WHERE id=$1 AND status='QUARANTINED' AND "attemptCount"=$2`, [event.id,event.attemptCount]);
+      if (updated.rowCount !== 1) throw new BillingWebhookReplayError("WEBHOOK_EVENT_CHANGED_CONCURRENTLY");
+      await client.query(`INSERT INTO billing_audit_logs (id,"organizationId","actorUserId",action,"entityType","entityId",details,"occurredAt")
+        VALUES ($1,$2,$3,'PLATFORM_BILLING_WEBHOOK_REQUEUED','BillingWebhookEvent',$4,$5::jsonb,now())`,
+      [randomUUID(),owner.organizationId,input.actorUserId,event.id,JSON.stringify({ providerEventId:event.providerEventId,
+        providerSubscriptionId, operationId:owner.operationId, priorDiagnostic:event.diagnosticsCode, reason:input.reason.trim() })]);
+      await client.query("COMMIT");
+      return { eventId:event.id,providerEventId:event.providerEventId,operationId:owner.operationId,status:"RECEIVED" as const };
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally { client.release(); }
+  }
 
   async enqueueVerifiedEvent(input: {
     providerEventId: string;

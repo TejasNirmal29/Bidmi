@@ -46,6 +46,7 @@ test("maps documented provider status and payment state explicitly", () => {
   assert.equal(mapRazorpaySubscriptionStatus("authenticated"), "ACTIVE");
   assert.equal(mapRazorpaySubscriptionStatus("halted"), "PAST_DUE");
   assert.equal(mapRazorpaySubscriptionStatus("cancelled"), "CANCELED");
+  assert.equal(mapRazorpaySubscriptionStatus("completed", new Date(Date.now() + 86_400_000)), "EXPIRED");
   assert.equal(mapRazorpaySubscriptionStatus("surprise"), null);
   assert.equal(normalizeRazorpayPaymentStatus("captured"), "captured");
   assert.equal(normalizeRazorpayPaymentStatus("mystery"), "unknown");
@@ -81,6 +82,7 @@ test("uses authenticated typed HTTP, retries safe GET once and never retries sub
   assert.equal(createBody.plan_id, "plan_test");
   assert.equal(createBody.total_count, 12);
   assert.equal(createBody.customer_notify, true);
+  assert.equal("start_at" in createBody, false);
   assert.equal("customer_id" in createBody, false);
 });
 
@@ -88,13 +90,75 @@ test("serializes approved monthly and annual cycle counts and rejects missing or
   const requests: Array<Record<string, unknown>> = [];
   const provider = new RazorpayHttpProvider(config, { baseUrl: "https://example.invalid/v1", fetch: async (_input, init) => {
     requests.push(JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>);
-    return Response.json({ id: `sub_test_${requests.length}`, status: "created" });
+    return Response.json({ id: `sub_test_${requests.length}`, status: "created", plan_id: requests.at(-1)?.plan_id, short_url: "https://rzp.io/i/test", start_at: requests.at(-1)?.start_at });
   } });
   await provider.createSubscription({ razorpayPlanId: "plan_month", totalCount: 12, idempotencyKey: "monthly-fixture" });
   await provider.createSubscription({ razorpayPlanId: "plan_year", totalCount: 1, idempotencyKey: "annual-fixture" });
   assert.deepEqual(requests.map((request) => [request.plan_id, request.total_count]), [["plan_month", 12], ["plan_year", 1]]);
   await assert.rejects(provider.createSubscription({ razorpayPlanId: "plan_month", totalCount: 0, idempotencyKey: "missing-count" }), /totalCount/);
   assert.equal(requests.length, 2);
+});
+
+test("reads and validates provider cycle and lifecycle timestamps", async () => {
+  const seconds = (value: string) => Math.floor(new Date(value).getTime() / 1000);
+  const provider = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async () => Response.json({
+      id: "sub_cycles", status: "active", plan_id: "plan_month", paid_count: 4, total_count: 12,
+      current_start: seconds("2026-11-01T00:00:00Z"), current_end: seconds("2026-12-01T00:00:00Z"),
+      charge_at: seconds("2026-12-01T00:00:00Z"), start_at: seconds("2026-08-01T00:00:00Z"),
+      ended_at: null,
+    }),
+  });
+  const snapshot = await provider.fetchSubscription("sub_cycles");
+  assert.equal(snapshot.paidCount, 4);
+  assert.equal(snapshot.totalCount, 12);
+  assert.equal(snapshot.chargeAt?.toISOString(), "2026-12-01T00:00:00.000Z");
+  assert.equal(snapshot.startAt?.toISOString(), "2026-08-01T00:00:00.000Z");
+  assert.equal(snapshot.endedAt, undefined);
+
+  const invalid = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async () => Response.json({ id: "sub_bad_counts", status: "active", plan_id: "plan_month", paid_count: 13, total_count: 12 }),
+  });
+  await assert.rejects(invalid.fetchSubscription("sub_bad_counts"), /paid_count exceeds total_count/);
+});
+
+test("creates future-start subscriptions without deprecated add-ons and reads hosted checkout URL", async () => {
+  let captured: Record<string, unknown> | undefined;
+  const startAt = new Date(Date.now() + 86_400_000);
+  const provider = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async (_input, init) => {
+      captured = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      return Response.json({ id: "sub_future", status: "created", plan_id: "plan_destination", start_at: captured.start_at, short_url: "https://rzp.io/i/sub_future" });
+    },
+  });
+  const result = await provider.createSubscription({
+    razorpayPlanId: "plan_destination",
+    totalCount: 12,
+    idempotencyKey: "op-future",
+    startAt,
+    notes: { bidmi_upgrade_operation_id: "op_1" },
+  });
+  assert.equal(result.subscriptionId, "sub_future");
+  assert.equal(result.planId, "plan_destination");
+  assert.equal(result.shortUrl, "https://rzp.io/i/sub_future");
+  assert.equal(result.startAt?.getTime(), Math.floor(startAt.getTime() / 1000) * 1000);
+  assert.equal(captured?.start_at, Math.floor(startAt.getTime() / 1000));
+  assert.equal("addons" in (captured ?? {}), false);
+});
+
+test("lists order payments through the order payments endpoint and preserves exact attribution fields", async () => {
+  const provider = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async () => Response.json({ items: [{ id: "pay_1", order_id: "order_1", status: "captured", amount: 2500, currency: "INR", captured: true, amount_refunded: 0, created_at: 1794264000 }] }),
+  });
+  const payments = await provider.fetchOrderPayments("order_1");
+  assert.deepEqual(payments[0], {
+    id: "pay_1", orderId: "order_1", status: "captured", amount: 2500, currency: "INR",
+    captured: true, amountRefunded: 0, createdAt: new Date(1794264000 * 1000), capturedAt: null,
+  });
 });
 
 test("reads the provider customer identifier only from the authorized subscription snapshot", async () => {
@@ -136,4 +200,38 @@ test("rejects provider creation without credentials and bounds list operations",
   assert.throws(() => new RazorpayHttpProvider(readRazorpayConfig({} as NodeJS.ProcessEnv)));
   const provider = new RazorpayHttpProvider(config, { fetch: async () => Response.json({ items: [] }) });
   await assert.rejects(provider.fetchSubscriptionPayments("sub_test", 101), RangeError);
+});
+
+test("fetches payment matching official Razorpay documented Payment entity schema", async () => {
+  // Official Razorpay Payments Entity: GET /payments/:id
+  // Defines status: "captured", created_at: epoch_seconds, captured: true. captured_at is omitted in docs.
+  const provider = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async () =>
+      Response.json({
+        id: "pay_doc_123",
+        entity: "payment",
+        amount: 50000,
+        currency: "INR",
+        status: "captured",
+        order_id: "order_doc_123",
+        invoice_id: null,
+        international: false,
+        method: "card",
+        amount_refunded: 0,
+        refund_status: null,
+        captured: true,
+        created_at: 1732147200, // 2024-11-20T23:00:00Z
+      }),
+  });
+
+  const payment = await provider.fetchPayment("pay_doc_123");
+  assert.equal(payment.id, "pay_doc_123");
+  assert.equal(payment.status, "captured");
+  assert.equal(payment.amount, 50000);
+  assert.equal(payment.currency, "INR");
+  assert.equal(payment.order_id, "order_doc_123");
+  assert.equal(payment.captured, true);
+  assert.deepEqual(payment.createdAt, new Date(1732147200 * 1000));
+  assert.equal(payment.capturedAt, null);
 });
