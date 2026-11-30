@@ -63,7 +63,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       throw new RazorpayReplacementUpgradeError("SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "Source subscription must be active with a future provider-confirmed period end");
     }
     if (input.expectedSourcePeriodEnd && (!Number.isFinite(input.expectedSourcePeriodEnd.getTime()) ||
-        source.currentPeriodEnd.getTime() !== input.expectedSourcePeriodEnd.getTime())) {
+        Math.floor(source.currentPeriodEnd.getTime() / 1000) !== Math.floor(input.expectedSourcePeriodEnd.getTime() / 1000))) {
       throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "Provider-confirmed source period end does not match the persisted upgrade quote");
     }
     try {
@@ -135,7 +135,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       if (order.amount !== amount || order.currency !== input.currency || order.status !== "created") {
         throw new RazorpayReplacementUpgradeError("ORDER_RESPONSE_MISMATCH", "Razorpay returned an order that does not match the persisted differential", true);
       }
-      if (!/^rzp_test_[A-Za-z0-9]+$/.test(this.keyId)) throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A public Test Mode Key ID is required to initialize hosted Checkout");
+      if (!/^rzp_test_[A-Za-z0-9_]+$/.test(this.keyId)) throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A public Test Mode Key ID is required to initialize hosted Checkout");
       return {
         orderId: order.id,
         amountMinor: order.amount,
