@@ -96,7 +96,7 @@ services:
     <<: *security-defaults
 
   migrate:
-    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
+    image: "${BACKEND_IMAGE_REF:?BACKEND_IMAGE_REF must pin the immutable release digest}"
     restart: "no"
     profiles: ["migrate"]
     env_file:
@@ -151,7 +151,7 @@ services:
     <<: *security-defaults
 
   backend:
-    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
+    image: "${BACKEND_IMAGE_REF:?BACKEND_IMAGE_REF must pin the immutable release digest}"
     restart: unless-stopped
     env_file:
       - .env.production
@@ -202,7 +202,7 @@ services:
   # Opt-in only: enable after rotating the exposed SMTP credential and recording
   # EMAIL_OUTBOX_SMTP_APPROVAL_REF in the secret manager.
   email_outbox_worker:
-    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-backend:${APP_VERSION:-latest}"
+    image: "${BACKEND_IMAGE_REF:?BACKEND_IMAGE_REF must pin the immutable release digest}"
     profiles: ["email-outbox"]
     restart: unless-stopped
     stop_grace_period: 10s
@@ -239,7 +239,7 @@ services:
     <<: *security-defaults
 
   frontend:
-    image: "ghcr.io/${GITHUB_REPOSITORY_OWNER:?GITHUB_REPOSITORY_OWNER is required}/bidmi-frontend:${APP_VERSION:-latest}"
+    image: "${FRONTEND_IMAGE_REF:?FRONTEND_IMAGE_REF must pin the immutable release digest}"
     restart: unless-stopped
     user: "101:101"
     volumes:
@@ -295,6 +295,7 @@ services:
       - ${DATA_ROOT:-/mnt/racca-data/bidmi}/backups:/backups
       - ${DATA_ROOT:-/mnt/racca-data/bidmi}/uploads:/uploads:ro
       - ./scripts/run-backup.sh:/run-backup.sh:ro
+      - ./scripts/verify-backup-artifacts.sh:/verify-backup-artifacts.sh:ro
       - ./scripts/backup-scheduler.sh:/backup-scheduler.sh:ro
     networks:
       - backend_net

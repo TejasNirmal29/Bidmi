@@ -83,6 +83,18 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   assert.equal((quote.snapshot as any).sourcePlanCode, "BASIC");
   assert.equal((quote.snapshot as any).destinationPlanCode, "BUSINESS");
   assert.ok(Number.isSafeInteger((quote.snapshot as any).payableMinor));
+  const quotedDestination = await pool.query<{ id: string; code: string; interval: string; currency: string; amountMinor: number; isApproved: boolean }>(
+    `SELECT price.id,plan.code,price.interval::text AS interval,price.currency,price."amountMinor",price."isApproved"
+     FROM billing_upgrade_synthetic_quotes quote
+     JOIN plan_prices price ON price.id=quote."destinationPlanPriceId"
+     JOIN plans plan ON plan.id=price."planId"
+     WHERE quote.id=$1 AND quote."organizationId"=$2`, [quote.id, orgId]);
+  assert.equal(quotedDestination.rowCount, 1);
+  assert.equal(quotedDestination.rows[0]!.code, "BUSINESS");
+  assert.equal(quotedDestination.rows[0]!.interval, "MONTH");
+  assert.equal(quotedDestination.rows[0]!.currency, "INR");
+  assert.equal(quotedDestination.rows[0]!.isApproved, true);
+  assert.equal(Number(quotedDestination.rows[0]!.amountMinor), Number((quote.snapshot as any).destinationPriceMinor));
   const quoteKey = `bound-${orgId}`;
   const boundQuote = await api("/subscription/upgrade/synthetic/quote", "POST", { destinationPlanCode: "BUSINESS" }, quoteKey);
   assert.equal(await apiStatus("/subscription/upgrade/synthetic/quote", { destinationPlanCode: "ENTERPRISE" }, quoteKey), 409,
@@ -141,13 +153,15 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   const row = persisted.rows[0];
   assert.equal(row.operations, 1); assert.equal(row.syntheticPayments, 1); assert.equal(row.paymentTransactions, 1);
   assert.equal(row.consumedCredits, 1); assert.equal(row.collectionSteps, 1); assert.equal(row.invoices, 1); assert.equal(row.history, 1); assert.equal(row.invoiceJobs, 1);
-  assert.equal(row.status, "COMPLETED"); assert.equal(row.executionClass, "SYNTHETIC_ONLY"); assert.equal(row.planPriceId, businessPriceId);
+  assert.equal(row.status, "COMPLETED"); assert.equal(row.executionClass, "SYNTHETIC_ONLY");
+  assert.equal(row.planPriceId, quotedDestination.rows[0]!.id,
+    "the completed subscription must use the exact approved destination price captured by its immutable quote");
   assert.equal(row.razorpaySubscriptionId, first.replacementSubscriptionId); assert.equal(row.version, 8);
   assert.equal(new Date(row.currentPeriodStart).getTime(), periodStart.getTime()); assert.equal(new Date(row.currentPeriodEnd).getTime(), periodEnd.getTime());
   await assert.rejects(pool.query(`UPDATE billing_upgrade_synthetic_consents SET "consentVersion"='tampered' WHERE "quoteId"=$1`, [quote.id]), /immutable/);
   await assert.rejects(pool.query(`DELETE FROM billing_upgrade_synthetic_invoice_ledger WHERE "operationId"=$1`, [first.operationId]), /immutable/);
   await assert.rejects(pool.query(`UPDATE subscription_history SET reason='tampered' WHERE "subscriptionId"=$1 AND source='SYNTHETIC_UPGRADE'`, [subId]), /immutable/);
-  assert.equal(await hasCompletedSyntheticUpgradeEntitlement(pool, orgId, subId, businessPriceId), true,
+  assert.equal(await hasCompletedSyntheticUpgradeEntitlement(pool, orgId, subId, quotedDestination.rows[0]!.id), true,
     "only the completed synthetic operation, exact destination price, captured differential and consumed credit prove synthetic entitlement");
 
   const foreignOrgId = randomUUID(); const foreignUserId = randomUUID();

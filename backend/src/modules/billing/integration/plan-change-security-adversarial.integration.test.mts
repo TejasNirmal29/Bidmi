@@ -676,6 +676,7 @@ test("Plan change adversarial security regression suite: P0 verification matrix"
   };
   const concurrentSig = createHmac("sha256", keySecret).update(`${authConcurrent.providerOrder?.id}|${payConcurrent}`).digest("hex");
 
+  const providerCallsBeforeConcurrent = updateSubscriptionCallCount;
   const [resA, resB] = await Promise.allSettled([
     executionService.confirmPaymentAndExecute({
       organizationId: orgConcurrent.orgId,
@@ -691,15 +692,35 @@ test("Plan change adversarial security regression suite: P0 verification matrix"
     }),
   ]);
 
-  // Both promises settle cleanly: one completes, and the other replays or completes due to row locks
-  assert.ok(resA.status === "fulfilled");
-  assert.ok(resB.status === "fulfilled");
-  const valueA = (resA as PromiseFulfilledResult<any>).value;
-  const valueB = (resB as PromiseFulfilledResult<any>).value;
-  assert.equal(valueA.status, "COMPLETED");
-  assert.equal(valueB.status, "COMPLETED");
-  // One of them should be marked replayed
-  assert.ok(valueA.replayed || valueB.replayed);
+  // A concurrent caller may receive the explicit live-lease conflict while the
+  // owning request completes. That is a safe outcome, not a lost payment: only
+  // one provider update is allowed and the operation remains recoverable.
+  const concurrentResults = [resA, resB];
+  const successfulConcurrentResults = concurrentResults.filter((result) => result.status === "fulfilled") as PromiseFulfilledResult<any>[];
+  const rejectedConcurrentResults = concurrentResults.filter((result) => result.status === "rejected") as PromiseRejectedResult[];
+  assert.ok(successfulConcurrentResults.length >= 1);
+  assert.ok(successfulConcurrentResults.every((result) => result.value.status === "COMPLETED"));
+  assert.ok(rejectedConcurrentResults.every((result) => result.reason instanceof PlanChangeExecutionError
+    && result.reason.statusCode === 409
+    && result.reason.message === "Payment verification is already being processed; refresh status after reconciliation"));
+  if (successfulConcurrentResults.length === 2) {
+    assert.ok(successfulConcurrentResults.some((result) => result.value.replayed));
+  }
+  assert.equal(updateSubscriptionCallCount, providerCallsBeforeConcurrent + 1,
+    "concurrent confirmations must dispatch exactly one provider subscription update");
+  const concurrentLedger = await db.query<{ requestStatus: string; operationStatus: string; paymentCount: number }>(
+    `SELECT request.status AS "requestStatus", operation.status AS "operationStatus",
+       (SELECT count(*)::int FROM payment_transactions WHERE "organizationId"=$1 AND "razorpayPaymentId"=$2) AS "paymentCount"
+     FROM subscription_plan_change_requests request
+     JOIN plan_change_payment_operations operation ON operation."planChangeRequestId"=request.id
+     WHERE request.id=$3 AND request."organizationId"=$1 AND operation.id=$4`,
+    [orgConcurrent.orgId, payConcurrent, reqConcurrent.id, authConcurrent.operationId],
+  );
+  assert.equal(concurrentLedger.rowCount, 1);
+  assert.equal(concurrentLedger.rows[0]!.requestStatus, "COMPLETED");
+  assert.equal(concurrentLedger.rows[0]!.operationStatus, "COMPLETED");
+  assert.equal(concurrentLedger.rows[0]!.paymentCount, 1,
+    "concurrent confirmations must persist exactly one successful payment transaction");
 
   // =========================================================================
   // NEGATIVE TEST 17: Withdrawn request execution rejection (Phase 1)

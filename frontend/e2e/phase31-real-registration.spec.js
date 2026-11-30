@@ -91,11 +91,11 @@ test("disposable registration delivers verification through the outbox, creates 
   expect((await accessAfterTrial.json()).data.hasBillingAccess).toBe(true);
   expect(trialPlan.planCode ?? trialPlan.code).toBe("BASIC");
   expect(plansData.checkoutAvailable).toBe(false);
-  const upgradeInfoButton = page.getByRole("button", { name: /Upgrade to Full Plan/ });
+  const upgradeInfoButton = page.getByRole("button", { name: "View paid plans" });
   await expect(upgradeInfoButton).toHaveCount(1);
   await expect(upgradeInfoButton).toBeVisible();
   await expect(upgradeInfoButton).toBeEnabled();
-  await expect(upgradeInfoButton).toHaveText("Upgrade to Full Plan");
+  await expect(upgradeInfoButton).toHaveText("View paid plans");
   const planSection = page.getByText("2. Available plans and pricing", { exact: true });
   const actionPosts = [];
   page.on("request", (request) => {
