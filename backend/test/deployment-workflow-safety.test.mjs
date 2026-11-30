@@ -97,3 +97,10 @@ test("production deployment verifies backup artifacts and never restores a full 
   assert.doesNotMatch(migrationFailure, /sh scripts\/restore-backup\.sh|bash \.\/scripts\/restore-backup\.sh/);
   assert.match(migrationFailure, /Reconcile migration state and newer writes/);
 });
+
+test("Linux isolated test runners receive the installed PostgreSQL 16 binary directory explicitly", async () => {
+  const prCi = await readFile(path.resolve(backendTestDir, "../../.github/workflows/pr-ci.yml"), "utf8");
+  assert.match(prCi, /apt-get install --yes postgresql-16[\s\S]*PG_BIN="\/usr\/lib\/postgresql\/16\/bin"/);
+  assert.equal((prCi.match(/BIDMI_TEST_POSTGRES_BIN: \/usr\/lib\/postgresql\/16\/bin/g) ?? []).length, 2,
+    "both isolated backend and Playwright runners must use the installed PostgreSQL binaries explicitly");
+});
