@@ -545,7 +545,9 @@ test("Platform Admin saves independent tier Vendors and prices; Buyer selection 
       expect(pdfResponse.headers()["content-type"]).toContain("application/pdf");
       const pdfPath = testInfo.outputPath(`${po.poCode.replace(/[^a-zA-Z0-9-]/g, "-")}.pdf`);
       await writeFile(pdfPath, await pdfResponse.body());
-      const pdfText = execFileSync("pdftotext", ["-layout", pdfPath, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
+      // Layout mode places adjacent amount columns between words in labels,
+      // making valid PDF text appear as "GST not 3,300.00 calculated".
+      const pdfText = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
       expect(pdfText).toContain(poData.vendor.tradingName);
       expect(pdfText).toContain(line.itemName);
       expect(pdfText).toContain(String(line.quantity));
@@ -828,7 +830,7 @@ test("L3 selection creates Vendor-specific POs with its own prices and no Procur
       expect(Buffer.from(await exportedPdf.body())).toEqual(pdfBuffer);
       const pdfPath = testInfo.outputPath(`${po.poCode.replace(/[^a-zA-Z0-9-]/g, "-")}-issued.pdf`);
       await writeFile(pdfPath, pdfBuffer);
-      const pdfText = execFileSync("pdftotext", ["-layout", pdfPath, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
+      const pdfText = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
       expect(pdfText).toContain(vendorName);
       expect(pdfText).toContain(line.itemName);
       expect(pdfText).toContain(String(line.quantity));
