@@ -33,6 +33,16 @@ test("deployment carries explicit Razorpay Test Mode credentials but keeps billi
   assert.match(renderer, /BILLING_ENTITLEMENT_BRIDGE_ENABLED.*false/);
   assert.match(validator, /BILLING_MODE must be disabled or test/);
   assert.match(validator, /BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED/);
+});
+
+test("production deploy job requires explicit workflow_dispatch on main with confirmation", async () => {
+  const workflow = await readFile(workflowPath, "utf8");
+  assert.match(workflow, /confirm_production_deploy:/);
+  assert.match(
+    workflow,
+    /if:\s*github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'/,
+  );
+});
   assert.match(validator, /Test Mode requires valid Razorpay Test Mode key and account identifiers/);
 });
 

@@ -11,6 +11,11 @@ on:
         default: "false"
         type: choice
         options: ["false", "true"]
+      confirm_production_deploy:
+        description: "Type DEPLOY_PRODUCTION to authorize production deployment"
+        required: true
+        default: "CANCEL"
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -149,7 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: build
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'DEPLOY_PRODUCTION'
     environment: production
 
     steps:
