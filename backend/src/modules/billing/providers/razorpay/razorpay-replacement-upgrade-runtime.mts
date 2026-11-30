@@ -4,6 +4,7 @@ import type { ReplacementPaymentLookupPort } from "../../services/replacement-pa
 import { ReplacementUpgradeCoordinatorService, type ReplacementProviderPort } from "../../services/replacement-upgrade-coordinator.service.mts";
 import { readRazorpayConfig } from "./config.mts";
 import { isLocalTestSandbox } from "../../domain/test-sandbox-policy.mts";
+import { isRazorpayCheckoutKeyId } from "../../domain/razorpay-key-id-policy.mts";
 import { RazorpayHttpProvider } from "./razorpay-provider.mts";
 import { RazorpayReplacementUpgradeProvider } from "./razorpay-replacement-upgrade-provider.mts";
 
@@ -21,7 +22,7 @@ export function isRazorpayAdapterMockExecutionConfigured(env: NodeJS.ProcessEnv 
       env.BILLING_PROVIDER_MODE === "razorpay_live") return false;
   const keyId = env.RAZORPAY_KEY_ID?.trim() ?? "";
   const keySecret = env.RAZORPAY_KEY_SECRET?.trim() ?? "";
-  if (!/^rzp_test_[A-Za-z0-9_]+$/.test(keyId) || !keySecret) return false;
+  if (!isRazorpayCheckoutKeyId(keyId, "LOCAL_SYNTHETIC_TEST") || !keySecret) return false;
   try {
     const url = new URL(env.BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL ?? "");
     return url.protocol === "http:" && loopbackHosts.has(url.hostname) && Boolean(url.port) && !url.username && !url.password && !url.search && !url.hash;
@@ -39,13 +40,14 @@ export function createRazorpayAdapterMockProvider(env: NodeJS.ProcessEnv = proce
     return fetch(input, { ...init, redirect: "error" });
   };
   const client = new RazorpayHttpProvider(config, { baseUrl, fetch: localOnlyFetch });
-  return new RazorpayReplacementUpgradeProvider(client, config.keySecret!, config.keyId!, true);
+  return new RazorpayReplacementUpgradeProvider(client, config.keySecret!, config.keyId!, true, "LOCAL_SYNTHETIC_TEST");
 }
 
 export function isRazorpayReplacementUpgradeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const approval = env.BILLING_RAZORPAY_REPLACEMENT_UPGRADE_APPROVAL_REF?.trim();
   return env.BILLING_RAZORPAY_REPLACEMENT_UPGRADE_ENABLED === "true" && Boolean(approval) &&
-    env.NODE_ENV !== "production" && env.BILLING_MODE === "test" && env.BILLING_PROVIDER_MODE !== "razorpay_live";
+    env.NODE_ENV !== "production" && env.BILLING_MODE === "test" && env.BILLING_PROVIDER_MODE !== "razorpay_live" &&
+    isRazorpayCheckoutKeyId(env.RAZORPAY_KEY_ID ?? "", "EXTERNAL_TEST");
 }
 
 export interface RazorpayReplacementCoordinatorDependencies {

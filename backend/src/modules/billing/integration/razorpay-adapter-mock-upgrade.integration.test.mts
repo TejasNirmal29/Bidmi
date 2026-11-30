@@ -64,7 +64,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   });
   providerServer.listen(0, "127.0.0.1"); await new Promise<void>((r) => providerServer!.once("listening", r));
   const providerAddress = providerServer.address(); assert.ok(providerAddress && typeof providerAddress !== "string");
-  Object.assign(process.env, { NODE_ENV: "test", JWT_SECRET: `jwt-${randomUUID()}-secret`, BILLING_MODE: "mock", RAZORPAY_KEY_ID: "rzp_test_localmock",
+  Object.assign(process.env, { NODE_ENV: "test", JWT_SECRET: `jwt-${randomUUID()}-secret`, BILLING_MODE: "mock", RAZORPAY_KEY_ID: "rzp_test_local_mock",
     RAZORPAY_KEY_SECRET: secret, BIDMI_RAZORPAY_ADAPTER_MOCK_ENABLED: "true", BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL: `http://127.0.0.1:${providerAddress.port}/v1`,
     BIDMI_RAZORPAY_ADAPTER_MOCK_WEBHOOK_SECRET: webhookSecret });
   for (const key of ["BILLING_PROVIDER_MODE", "BILLING_RAZORPAY_REPLACEMENT_UPGRADE_ENABLED", "BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED", "BILLING_PLAN_CHANGE_EXECUTION_ENABLED"]) delete process.env[key];

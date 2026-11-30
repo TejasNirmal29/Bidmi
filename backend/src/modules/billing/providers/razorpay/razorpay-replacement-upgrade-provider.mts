@@ -1,5 +1,6 @@
 import { verifyCheckoutSignature, verifyOrderSignature } from "./signatures.mts";
-import type { RazorpayHttpProvider, RazorpaySubscriptionInvoice, RazorpayPayment } from "./razorpay-provider.mts";
+import { normalizeRazorpayTimestampToUnixSeconds, type RazorpayHttpProvider, type RazorpaySubscriptionInvoice, type RazorpayPayment } from "./razorpay-provider.mts";
+import { isRazorpayCheckoutKeyId, type RazorpayTestKeyContext } from "../../domain/razorpay-key-id-policy.mts";
 import type { ReplacementProviderPort } from "../../services/replacement-upgrade-coordinator.service.mts";
 
 export class RazorpayReplacementUpgradeError extends Error {
@@ -36,6 +37,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     private readonly keySecret: string,
     private readonly keyId = "",
     private readonly enabled = false,
+    private readonly checkoutKeyContext: RazorpayTestKeyContext = "EXTERNAL_TEST",
   ) {}
 
   private requireEnabled(): void {
@@ -58,12 +60,13 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     if (!/^plan_[A-Za-z0-9]+$/.test(input.destinationPlanId)) throw new TypeError("A valid Razorpay destination plan ID is required");
 
     const source = await this.client.fetchSubscription(input.sourceProviderSubscriptionId);
-    if (source.subscriptionId !== input.sourceProviderSubscriptionId || source.status !== "active" ||
-        !source.currentPeriodEnd || !Number.isFinite(source.currentPeriodEnd.getTime()) || source.currentPeriodEnd.getTime() <= Date.now()) {
+    const sourcePeriodEndSeconds = normalizeRazorpayTimestampToUnixSeconds(source.currentPeriodEnd);
+    if (source.subscriptionId !== input.sourceProviderSubscriptionId || source.status !== "active" || !source.currentPeriodEnd ||
+        sourcePeriodEndSeconds === null || sourcePeriodEndSeconds <= Math.floor(Date.now() / 1000)) {
       throw new RazorpayReplacementUpgradeError("SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "Source subscription must be active with a future provider-confirmed period end");
     }
-    if (input.expectedSourcePeriodEnd && (!Number.isFinite(input.expectedSourcePeriodEnd.getTime()) ||
-        Math.floor(source.currentPeriodEnd.getTime() / 1000) !== Math.floor(input.expectedSourcePeriodEnd.getTime() / 1000))) {
+    if (input.expectedSourcePeriodEnd !== undefined &&
+        sourcePeriodEndSeconds !== normalizeRazorpayTimestampToUnixSeconds(input.expectedSourcePeriodEnd)) {
       throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "Provider-confirmed source period end does not match the persisted upgrade quote");
     }
     try {
@@ -113,6 +116,10 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     receipt: string;
   }): Promise<{ orderId: string; amountMinor: number; currency: string; checkout: { key: string; order_id: string; amount: number; currency: string } }> {
     this.requireEnabled();
+    // Validate before creating an Order so an invalid/wrong-mode key cannot leave an orphan provider object.
+    if (!isRazorpayCheckoutKeyId(this.keyId, this.checkoutKeyContext)) {
+      throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A checkout key for the configured Test Mode execution is required");
+    }
     if (input.replacementSubscriptionId) requireProviderId(input.replacementSubscriptionId, "sub");
     const amount = requirePositiveMinor(input.amountMinor);
     if (!input.operationId.trim() || !input.organizationId.trim() || !/^[a-f0-9]{64}$/i.test(input.quoteFingerprint)) throw new TypeError("Persisted operation, tenant and quote fingerprint are required");
@@ -135,7 +142,6 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       if (order.amount !== amount || order.currency !== input.currency || order.status !== "created") {
         throw new RazorpayReplacementUpgradeError("ORDER_RESPONSE_MISMATCH", "Razorpay returned an order that does not match the persisted differential", true);
       }
-      if (!/^rzp_test_[A-Za-z0-9_]+$/.test(this.keyId)) throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A public Test Mode Key ID is required to initialize hosted Checkout");
       return {
         orderId: order.id,
         amountMinor: order.amount,
