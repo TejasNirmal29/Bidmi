@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 export const EmailTemplateSchema = z.enum([
   "REGISTRATION_VERIFICATION", "TRIAL_EXPIRED", "SUBSCRIPTION_ACTIVATED",
   "RENEWAL_SUCCEEDED", "PAYMENT_FAILED", "SUBSCRIPTION_CANCELED", "SUBSCRIPTION_EXPIRED",
-  "PURCHASE_ORDER_ISSUED",
+  "PURCHASE_ORDER_ISSUED", "ENTERPRISE_INQUIRY_RECEIVED",
 ]);
 const recipientSchema = z.string().trim().max(254).email().transform((value) => value.toLowerCase());
 export type EmailOutboxTransaction = Prisma.TransactionClient;
@@ -38,10 +38,11 @@ const LEASE_SECONDS = 60;
 export async function processEmailOutboxBatch(
   transport: EmailTransport,
   limit = 20,
-  db: PrismaClient = prismaUnscoped,
+  client?: PrismaClient,
   options: { idempotencyKeys?: readonly string[] } = {},
 ): Promise<{ claimed: number; sent: number; retried: number; failed: number }> {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("limit must be 1..100");
+  const db = client ?? prismaUnscoped;
   const idempotencyKeys = options.idempotencyKeys?.length ? [...options.idempotencyKeys] : null;
   const claimToken = randomUUID();
   const jobs = await db.$transaction(async (tx) => tx.$queryRaw<Array<{ id: string; recipient: string; template: string; payload: Record<string, unknown>; attempts: number }>>`

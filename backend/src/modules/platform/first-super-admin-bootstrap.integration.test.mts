@@ -104,7 +104,9 @@ test("first Platform Super Admin bootstrap is one-time, identity-bound, audited,
     await assert.rejects(run(), /already been consumed/);
   });
 
-  await t.test("normal Platform login requires MFA setup; invalid MFA is rejected and valid enrollment authorizes the account", async () => {
+  await t.test("normal Platform login requires MFA setup; invalid MFA is rejected and valid enrollment authorizes the account", async (subT) => {
+    subT.mock.timers.enable({ apis: ["Date"], now: 1_700_000_015_000 });
+    try {
     const setupLogin = await authService.platformLogin({ email: authorization.approvedIdentity.email, password: "SyntheticPass9!Only" }, {});
     assert.equal((setupLogin as any).mfaSetupRequired, true);
     const setup = await authService.initMfaSetup({ mfaToken: (setupLogin as any).mfaToken, actorType: "PLATFORM" });
@@ -129,5 +131,8 @@ test("first Platform Super Admin bootstrap is one-time, identity-bound, audited,
     assert.equal(buyerRes.code, 403);
     const finalState = await prisma.user.findFirst({ where: { email: authorization.approvedIdentity.email, role: UserRole.PLATFORM_SUPER_ADMIN, organizationId: null }, select: { mfaEnabled: true, role: true, organizationId: true } });
     assert.deepEqual(finalState, { mfaEnabled: true, role: UserRole.PLATFORM_SUPER_ADMIN, organizationId: null });
+    } finally {
+      subT.mock.timers.reset();
+    }
   });
 });

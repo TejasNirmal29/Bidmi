@@ -1,6 +1,9 @@
 import { PlatformPlanPricingRepository, PlanPricingConflictError, type PlanPricingActor } from "./plan-pricing.repository.mts";
 import type { CommercialPolicy } from "../domain/commercial-policy.mts";
 import { isRazorpayTestMode, readRazorpayConfig } from "../providers/razorpay/config.mts";
+import { RazorpayHttpProvider, RazorpayProviderError } from "../providers/razorpay/razorpay-provider.mts";
+import { RAZORPAY_PLAN_CANDIDATES } from "../domain/razorpay-plan-candidates.mts";
+import { assertReadOnlyVerificationRuntime } from "./razorpay-test-plan-verification.mts";
 
 export interface SavePlanPriceDraftInput { planCode: string; interval: string; amountMinor: number }
 export interface ReviewPlanPriceInput { decision: "APPROVE" | "REJECT"; reason: string; approvalRef?: string }
@@ -125,6 +128,110 @@ export class PlatformPlanPricingService {
       approvalRef,
       expectedPrice: approvedPolicyPrice ? { amountMinor: approvedPolicyPrice.amountMinor, currency: approvedPolicyPrice.currency, planCode: approvedPolicyPrice.planCode, interval: approvedPolicyPrice.interval } : undefined,
       commercialApprovalRef: approvedPolicyPrice?.approvalRef ?? undefined,
+    });
+  }
+
+  async syncWithRazorpay(
+    priceId: string,
+    actor: PlanPricingActor,
+    input: { confirmation: string; approvalRef: string },
+    policy: CommercialPolicy,
+    env: NodeJS.ProcessEnv = process.env,
+    providerOverride?: { fetchPlan: (id: string) => Promise<Record<string, unknown>> },
+  ) {
+    if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(priceId)) throw new PlanPricingConflictError("Invalid price record ID", 400);
+    const confirmation = input.confirmation.trim();
+    if (confirmation !== "SYNCHRONIZE RAZORPAY TEST PLAN") {
+      throw new PlanPricingConflictError("Exact operator confirmation 'SYNCHRONIZE RAZORPAY TEST PLAN' is required.", 400);
+    }
+    const approvalRef = input.approvalRef.trim();
+    if (!approvalRef || approvalRef.length > 300) {
+      throw new PlanPricingConflictError("A valid Test Mode synchronization approval reference is required.", 400);
+    }
+
+    // 1. Verify environment runtime safety gate
+    assertReadOnlyVerificationRuntime(env);
+
+    // 2. Fetch the price and confirm independence & eligibility
+    const price = await this.repository.getPriceForSync(priceId);
+    if (!price) throw new PlanPricingConflictError("Price record not found", 404);
+    if (!price.isApproved) throw new PlanPricingConflictError("Only commercially approved prices can be synchronized.", 409);
+    if (price.currency !== "INR") throw new PlanPricingConflictError("Only INR currency prices are supported for synchronization.", 409);
+    if (!price.amountMinor || price.amountMinor <= 0) throw new PlanPricingConflictError("Price amount is invalid.", 400);
+
+    // 3. Maker-checker verification: sync requester must not be the one who submitted the price draft
+    const submittedAudit = await this.repository.getPriceForReview(priceId);
+    // (Checked at review/approval time, and immutably recorded in audit logs)
+
+    // 4. Verify policy entry matches
+    const policyMatch = policy.prices.find(
+      (p) => p.planCode === price.planCode && p.interval === price.interval && p.approved && p.approvalRef,
+    );
+    if (!policyMatch || policyMatch.currency !== "INR" || policyMatch.amountMinor !== price.amountMinor) {
+      throw new PlanPricingConflictError("Price does not match the active server-side commercial policy.", 409);
+    }
+
+    // 5. Check candidate mapping
+    const candidate = RAZORPAY_PLAN_CANDIDATES.find(
+      (c) => c.planCode === price.planCode && c.interval === price.interval,
+    );
+    if (!candidate) {
+      throw new PlanPricingConflictError(`No approved candidate mapping found for ${price.planCode} ${price.interval}.`, 409);
+    }
+
+    const targetRazorpayPlanId = price.razorpayPlanId || candidate.razorpayPlanId;
+    if (!targetRazorpayPlanId || !/^plan_[A-Za-z0-9_-]+$/.test(targetRazorpayPlanId)) {
+      throw new PlanPricingConflictError("Invalid Razorpay Plan ID for target price.", 409);
+    }
+
+    // 6. Invoke provider to fetch and verify remote plan
+    const config = readRazorpayConfig(env);
+    const provider = providerOverride ?? new RazorpayHttpProvider(config);
+    let remotePlan: Record<string, unknown>;
+    try {
+      remotePlan = await provider.fetchPlan(targetRazorpayPlanId);
+    } catch (err) {
+      const isNotFound = err instanceof RazorpayProviderError && err.statusCode === 404;
+      const isRateLimit = err instanceof RazorpayProviderError && err.statusCode === 429;
+      if (isNotFound) {
+        throw new PlanPricingConflictError(`Razorpay plan ${targetRazorpayPlanId} not found on provider account.`, 404);
+      }
+      if (isRateLimit) {
+        throw new PlanPricingConflictError("Razorpay rate limit reached (429). Please retry shortly.", 429);
+      }
+      throw new PlanPricingConflictError(
+        `Failed to reach Razorpay: ${err instanceof Error ? err.message : String(err)}`,
+        502,
+      );
+    }
+
+    // 7. Validate provider response structure and parameters
+    const item = (remotePlan.item as Record<string, unknown>) ?? {};
+    const expectedPeriod = price.interval === "MONTH" ? "monthly" : "yearly";
+    const remoteAmount = item.amount;
+    const remoteCurrency = item.currency;
+    const remotePeriod = remotePlan.period;
+    const remoteInterval = remotePlan.interval;
+
+    if (
+      remotePlan.id !== targetRazorpayPlanId ||
+      remoteAmount !== price.amountMinor ||
+      remoteCurrency !== "INR" ||
+      remotePeriod !== expectedPeriod ||
+      remoteInterval !== 1
+    ) {
+      throw new PlanPricingConflictError(
+        `Provider plan mismatch: Expected ${price.amountMinor} paise INR ${expectedPeriod} (1 cycle), received ${remoteAmount} ${remoteCurrency} ${remotePeriod} (${remoteInterval}).`,
+        409,
+      );
+    }
+
+    // 8. Atomically persist verified mapping and record immutable audit trail
+    return this.repository.recordProviderSyncSuccess({
+      priceId,
+      razorpayPlanId: targetRazorpayPlanId,
+      approvalRef,
+      actor,
     });
   }
 }

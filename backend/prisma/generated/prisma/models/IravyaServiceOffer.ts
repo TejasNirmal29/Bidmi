@@ -47,6 +47,8 @@ export type IravyaServiceOfferMinAggregateOutputType = {
   validUntil: Date | null
   proposalUrl: string | null
   publicName: string | null
+  showToCustomer: boolean | null
+  privateNote: string | null
   receivedAt: Date | null
 }
 
@@ -63,6 +65,8 @@ export type IravyaServiceOfferMaxAggregateOutputType = {
   validUntil: Date | null
   proposalUrl: string | null
   publicName: string | null
+  showToCustomer: boolean | null
+  privateNote: string | null
   receivedAt: Date | null
 }
 
@@ -79,6 +83,8 @@ export type IravyaServiceOfferCountAggregateOutputType = {
   validUntil: number
   proposalUrl: number
   publicName: number
+  showToCustomer: number
+  privateNote: number
   receivedAt: number
   _all: number
 }
@@ -105,6 +111,8 @@ export type IravyaServiceOfferMinAggregateInputType = {
   validUntil?: true
   proposalUrl?: true
   publicName?: true
+  showToCustomer?: true
+  privateNote?: true
   receivedAt?: true
 }
 
@@ -121,6 +129,8 @@ export type IravyaServiceOfferMaxAggregateInputType = {
   validUntil?: true
   proposalUrl?: true
   publicName?: true
+  showToCustomer?: true
+  privateNote?: true
   receivedAt?: true
 }
 
@@ -137,6 +147,8 @@ export type IravyaServiceOfferCountAggregateInputType = {
   validUntil?: true
   proposalUrl?: true
   publicName?: true
+  showToCustomer?: true
+  privateNote?: true
   receivedAt?: true
   _all?: true
 }
@@ -240,6 +252,8 @@ export type IravyaServiceOfferGroupByOutputType = {
   validUntil: Date | null
   proposalUrl: string | null
   publicName: string | null
+  showToCustomer: boolean
+  privateNote: string | null
   receivedAt: Date
   _count: IravyaServiceOfferCountAggregateOutputType | null
   _avg: IravyaServiceOfferAvgAggregateOutputType | null
@@ -279,6 +293,8 @@ export type IravyaServiceOfferWhereInput = {
   validUntil?: Prisma.DateTimeNullableFilter<"IravyaServiceOffer"> | Date | string | null
   proposalUrl?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
   publicName?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
+  showToCustomer?: Prisma.BoolFilter<"IravyaServiceOffer"> | boolean
+  privateNote?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
   receivedAt?: Prisma.DateTimeFilter<"IravyaServiceOffer"> | Date | string
   request?: Prisma.XOR<Prisma.IravyaServiceRequestScalarRelationFilter, Prisma.IravyaServiceRequestWhereInput>
 }
@@ -296,6 +312,8 @@ export type IravyaServiceOfferOrderByWithRelationInput = {
   validUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   proposalUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   publicName?: Prisma.SortOrderInput | Prisma.SortOrder
+  showToCustomer?: Prisma.SortOrder
+  privateNote?: Prisma.SortOrderInput | Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   request?: Prisma.IravyaServiceRequestOrderByWithRelationInput
 }
@@ -317,6 +335,8 @@ export type IravyaServiceOfferWhereUniqueInput = Prisma.AtLeast<{
   validUntil?: Prisma.DateTimeNullableFilter<"IravyaServiceOffer"> | Date | string | null
   proposalUrl?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
   publicName?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
+  showToCustomer?: Prisma.BoolFilter<"IravyaServiceOffer"> | boolean
+  privateNote?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
   receivedAt?: Prisma.DateTimeFilter<"IravyaServiceOffer"> | Date | string
   request?: Prisma.XOR<Prisma.IravyaServiceRequestScalarRelationFilter, Prisma.IravyaServiceRequestWhereInput>
 }, "id" | "requestId_tier">
@@ -334,6 +354,8 @@ export type IravyaServiceOfferOrderByWithAggregationInput = {
   validUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   proposalUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   publicName?: Prisma.SortOrderInput | Prisma.SortOrder
+  showToCustomer?: Prisma.SortOrder
+  privateNote?: Prisma.SortOrderInput | Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
   _count?: Prisma.IravyaServiceOfferCountOrderByAggregateInput
   _avg?: Prisma.IravyaServiceOfferAvgOrderByAggregateInput
@@ -358,6 +380,8 @@ export type IravyaServiceOfferScalarWhereWithAggregatesInput = {
   validUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"IravyaServiceOffer"> | Date | string | null
   proposalUrl?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceOffer"> | string | null
   publicName?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceOffer"> | string | null
+  showToCustomer?: Prisma.BoolWithAggregatesFilter<"IravyaServiceOffer"> | boolean
+  privateNote?: Prisma.StringNullableWithAggregatesFilter<"IravyaServiceOffer"> | string | null
   receivedAt?: Prisma.DateTimeWithAggregatesFilter<"IravyaServiceOffer"> | Date | string
 }
 
@@ -373,6 +397,8 @@ export type IravyaServiceOfferCreateInput = {
   validUntil?: Date | string | null
   proposalUrl?: string | null
   publicName?: string | null
+  showToCustomer?: boolean
+  privateNote?: string | null
   receivedAt?: Date | string
   request: Prisma.IravyaServiceRequestCreateNestedOneWithoutOffersInput
 }
@@ -390,6 +416,8 @@ export type IravyaServiceOfferUncheckedCreateInput = {
   validUntil?: Date | string | null
   proposalUrl?: string | null
   publicName?: string | null
+  showToCustomer?: boolean
+  privateNote?: string | null
   receivedAt?: Date | string
 }
 
@@ -405,6 +433,8 @@ export type IravyaServiceOfferUpdateInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   request?: Prisma.IravyaServiceRequestUpdateOneRequiredWithoutOffersNestedInput
 }
@@ -422,6 +452,8 @@ export type IravyaServiceOfferUncheckedUpdateInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -438,6 +470,8 @@ export type IravyaServiceOfferCreateManyInput = {
   validUntil?: Date | string | null
   proposalUrl?: string | null
   publicName?: string | null
+  showToCustomer?: boolean
+  privateNote?: string | null
   receivedAt?: Date | string
 }
 
@@ -453,6 +487,8 @@ export type IravyaServiceOfferUpdateManyMutationInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -469,6 +505,8 @@ export type IravyaServiceOfferUncheckedUpdateManyInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -500,6 +538,8 @@ export type IravyaServiceOfferCountOrderByAggregateInput = {
   validUntil?: Prisma.SortOrder
   proposalUrl?: Prisma.SortOrder
   publicName?: Prisma.SortOrder
+  showToCustomer?: Prisma.SortOrder
+  privateNote?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
 }
 
@@ -520,6 +560,8 @@ export type IravyaServiceOfferMaxOrderByAggregateInput = {
   validUntil?: Prisma.SortOrder
   proposalUrl?: Prisma.SortOrder
   publicName?: Prisma.SortOrder
+  showToCustomer?: Prisma.SortOrder
+  privateNote?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
 }
 
@@ -536,6 +578,8 @@ export type IravyaServiceOfferMinOrderByAggregateInput = {
   validUntil?: Prisma.SortOrder
   proposalUrl?: Prisma.SortOrder
   publicName?: Prisma.SortOrder
+  showToCustomer?: Prisma.SortOrder
+  privateNote?: Prisma.SortOrder
   receivedAt?: Prisma.SortOrder
 }
 
@@ -585,10 +629,6 @@ export type IravyaServiceOfferUncheckedUpdateManyWithoutRequestNestedInput = {
   deleteMany?: Prisma.IravyaServiceOfferScalarWhereInput | Prisma.IravyaServiceOfferScalarWhereInput[]
 }
 
-export type EnumIravyaOfferTierFieldUpdateOperationsInput = {
-  set?: $Enums.IravyaOfferTier
-}
-
 export type IravyaServiceOfferCreateWithoutRequestInput = {
   id?: string
   tier: $Enums.IravyaOfferTier
@@ -601,6 +641,8 @@ export type IravyaServiceOfferCreateWithoutRequestInput = {
   validUntil?: Date | string | null
   proposalUrl?: string | null
   publicName?: string | null
+  showToCustomer?: boolean
+  privateNote?: string | null
   receivedAt?: Date | string
 }
 
@@ -616,6 +658,8 @@ export type IravyaServiceOfferUncheckedCreateWithoutRequestInput = {
   validUntil?: Date | string | null
   proposalUrl?: string | null
   publicName?: string | null
+  showToCustomer?: boolean
+  privateNote?: string | null
   receivedAt?: Date | string
 }
 
@@ -661,6 +705,8 @@ export type IravyaServiceOfferScalarWhereInput = {
   validUntil?: Prisma.DateTimeNullableFilter<"IravyaServiceOffer"> | Date | string | null
   proposalUrl?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
   publicName?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
+  showToCustomer?: Prisma.BoolFilter<"IravyaServiceOffer"> | boolean
+  privateNote?: Prisma.StringNullableFilter<"IravyaServiceOffer"> | string | null
   receivedAt?: Prisma.DateTimeFilter<"IravyaServiceOffer"> | Date | string
 }
 
@@ -676,6 +722,8 @@ export type IravyaServiceOfferCreateManyRequestInput = {
   validUntil?: Date | string | null
   proposalUrl?: string | null
   publicName?: string | null
+  showToCustomer?: boolean
+  privateNote?: string | null
   receivedAt?: Date | string
 }
 
@@ -691,6 +739,8 @@ export type IravyaServiceOfferUpdateWithoutRequestInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -706,6 +756,8 @@ export type IravyaServiceOfferUncheckedUpdateWithoutRequestInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -721,6 +773,8 @@ export type IravyaServiceOfferUncheckedUpdateManyWithoutRequestInput = {
   validUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   proposalUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   publicName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  showToCustomer?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  privateNote?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   receivedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -739,6 +793,8 @@ export type IravyaServiceOfferSelect<ExtArgs extends runtime.Types.Extensions.In
   validUntil?: boolean
   proposalUrl?: boolean
   publicName?: boolean
+  showToCustomer?: boolean
+  privateNote?: boolean
   receivedAt?: boolean
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceOffer"]>
@@ -756,6 +812,8 @@ export type IravyaServiceOfferSelectCreateManyAndReturn<ExtArgs extends runtime.
   validUntil?: boolean
   proposalUrl?: boolean
   publicName?: boolean
+  showToCustomer?: boolean
+  privateNote?: boolean
   receivedAt?: boolean
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceOffer"]>
@@ -773,6 +831,8 @@ export type IravyaServiceOfferSelectUpdateManyAndReturn<ExtArgs extends runtime.
   validUntil?: boolean
   proposalUrl?: boolean
   publicName?: boolean
+  showToCustomer?: boolean
+  privateNote?: boolean
   receivedAt?: boolean
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["iravyaServiceOffer"]>
@@ -790,10 +850,12 @@ export type IravyaServiceOfferSelectScalar = {
   validUntil?: boolean
   proposalUrl?: boolean
   publicName?: boolean
+  showToCustomer?: boolean
+  privateNote?: boolean
   receivedAt?: boolean
 }
 
-export type IravyaServiceOfferOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "requestId" | "tier" | "price" | "currency" | "serviceDetails" | "followUpDetails" | "responseTarget" | "exclusions" | "validUntil" | "proposalUrl" | "publicName" | "receivedAt", ExtArgs["result"]["iravyaServiceOffer"]>
+export type IravyaServiceOfferOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "requestId" | "tier" | "price" | "currency" | "serviceDetails" | "followUpDetails" | "responseTarget" | "exclusions" | "validUntil" | "proposalUrl" | "publicName" | "showToCustomer" | "privateNote" | "receivedAt", ExtArgs["result"]["iravyaServiceOffer"]>
 export type IravyaServiceOfferInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   request?: boolean | Prisma.IravyaServiceRequestDefaultArgs<ExtArgs>
 }
@@ -822,6 +884,8 @@ export type $IravyaServiceOfferPayload<ExtArgs extends runtime.Types.Extensions.
     validUntil: Date | null
     proposalUrl: string | null
     publicName: string | null
+    showToCustomer: boolean
+    privateNote: string | null
     receivedAt: Date
   }, ExtArgs["result"]["iravyaServiceOffer"]>
   composites: {}
@@ -1259,6 +1323,8 @@ export interface IravyaServiceOfferFieldRefs {
   readonly validUntil: Prisma.FieldRef<"IravyaServiceOffer", 'DateTime'>
   readonly proposalUrl: Prisma.FieldRef<"IravyaServiceOffer", 'String'>
   readonly publicName: Prisma.FieldRef<"IravyaServiceOffer", 'String'>
+  readonly showToCustomer: Prisma.FieldRef<"IravyaServiceOffer", 'Boolean'>
+  readonly privateNote: Prisma.FieldRef<"IravyaServiceOffer", 'String'>
   readonly receivedAt: Prisma.FieldRef<"IravyaServiceOffer", 'DateTime'>
 }
     

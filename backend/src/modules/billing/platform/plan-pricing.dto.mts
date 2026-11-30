@@ -25,9 +25,15 @@ export const LinkPlanPriceProviderDto = z.object({
   approvalRef: z.string().trim().min(1).max(300),
 }).strict();
 
+export const SyncRazorpayPlanDto = z.object({
+  confirmation: z.string().trim(),
+  approvalRef: z.string().trim().min(1).max(300),
+}).strict();
+
 export const PlanPriceIdParams = z.object({ priceId: z.string().uuid() }).strict();
 
 export type SavePlanPriceDraftDtoType = z.infer<typeof SavePlanPriceDraftDto>;
 export type SubmitPlanPriceApprovalDtoType = z.infer<typeof SubmitPlanPriceApprovalDto>;
 export type ReviewPlanPriceDtoType = z.infer<typeof ReviewPlanPriceDto>;
 export type LinkPlanPriceProviderDtoType = z.infer<typeof LinkPlanPriceProviderDto>;
+export type SyncRazorpayPlanDtoType = z.infer<typeof SyncRazorpayPlanDto>;

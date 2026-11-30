@@ -1,5 +1,6 @@
 # Environment files — NEVER commit real values
 .env
+.env.*
 .env.local
 .env.production
 .env.staging

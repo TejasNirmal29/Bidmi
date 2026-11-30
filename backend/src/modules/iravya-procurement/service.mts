@@ -13,6 +13,8 @@ import { AUDIT, type AuditAction } from "@/constants/main.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import type { ConfigureSubscriptionDtoType, CreateRequestDtoType, PlatformSaveOffersDtoType, UpdateRequestDtoType, VendorSubmitSourcingQuoteDtoType } from "./validation.mts";
 import { effectiveSubscriptionStatus, offerTiersForSubscription } from "./subscriptionSyncPolicy.mts";
+import { resolveActiveProcurementSubscription } from "./coreProcurementResolver.mts";
+import { getIndiaCalendarMonthStart } from "./billing-period.mts";
 import { evaluateItemVendorQuotes as calculateVendorQuoteRanks } from "./vendor-quote-evaluation.mts";
 import { hasSelectableBuyerOfferTier } from "./offer-selection-readiness.mts";
 
@@ -75,11 +77,10 @@ const requestInclude = {
 };
 
 async function activeSubscription(organizationId: string) {
-  // Subscription rows are provisioned only through the protected platform
-  // management path. Buyer feature access must never create an implicit trial.
-  const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
-  const now = new Date();
-  if (!subscription || effectiveSubscriptionStatus(subscription, now) !== "ACTIVE") {
+  // Subscription is evaluated against authoritative Core billing records first,
+  // falling back safely to legacy IravyaProcurementSubscription records.
+  const subscription = await resolveActiveProcurementSubscription(organizationId);
+  if (!subscription) {
     throw new AppError("Iravya Procurement is not active for this organization", 403);
   }
   return subscription;
@@ -122,7 +123,7 @@ function assertAttachmentsOwned(attachments: Array<{ fileUrl: string }>, actor: 
 async function toRequest(id: string, organizationId: string) {
   const [row, subscription] = await Promise.all([
     prisma.iravyaServiceRequest.findFirst({ where: { id, organizationId }, include: requestInclude }),
-    prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId }, select: { tier: true, allowVendorNameVisibility: true } }),
+    resolveActiveProcurementSubscription(organizationId),
   ]);
   if (!row) throw new AppError("Service request not found", 404);
   const eligibleTiers = new Set(offerTiersForSubscription(subscription?.tier ?? IravyaProcurementTier.TRIAL));
@@ -202,9 +203,7 @@ async function submitRequestWithQuota(id: string, actor: JWTPayload) {
   }
   const subscription = await activeSubscription(organizationId);
   await assertCatalogSelection(request.industry, request.items, subscription.catalogIndustries, true);
-  const periodStart = new Date();
-  periodStart.setDate(1);
-  periodStart.setHours(0, 0, 0, 0);
+  const periodStart = getIndiaCalendarMonthStart(new Date());
   const submitted = await prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:iravya-request-quota`}))`;
     if (subscription.monthlyRequestLimit != null) {
@@ -226,24 +225,15 @@ async function submitRequestWithQuota(id: string, actor: JWTPayload) {
 
 export const iravyaProcurementService = {
   async getSubscription(organizationId: string) {
+    const active = await resolveActiveProcurementSubscription(organizationId);
+    if (active) return active;
     return prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
   },
 
   async getSubscriptionSummary(organizationId: string) {
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({
-      where: { organizationId },
-      select: {
-        status: true,
-        tier: true,
-        monthlyRequestLimit: true,
-        catalogIndustries: true,
-        defaultIndustry: true,
-        startsAt: true,
-        endsAt: true,
-      },
-    });
+    const subscription = await resolveActiveProcurementSubscription(organizationId);
     const now = new Date();
-    const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const periodStart = getIndiaCalendarMonthStart(now);
     const requestsUsedThisMonth = await prisma.iravyaServiceRequest.count({
       where: {
         organizationId,
@@ -254,7 +244,7 @@ export const iravyaProcurementService = {
     const monthlyRequestLimit = subscription?.monthlyRequestLimit ?? null;
 
     return {
-      status: subscription ? effectiveSubscriptionStatus(subscription, now) : "NOT_CONFIGURED",
+      status: subscription ? subscription.status : "NOT_CONFIGURED",
       tier: subscription?.tier ?? null,
       monthlyRequestLimit,
       requestsUsedThisMonth,
@@ -269,11 +259,9 @@ export const iravyaProcurementService = {
   async getConfig(organizationId: string) {
     // This is a read endpoint: a missing/inactive subscription must not create
     // or renew a trial as a side effect of loading the Buyer portal.
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
+    const subscription = await resolveActiveProcurementSubscription(organizationId);
     if (!subscription) {
-      const periodStart = new Date();
-      periodStart.setDate(1);
-      periodStart.setHours(0, 0, 0, 0);
+      const periodStart = getIndiaCalendarMonthStart(new Date());
       const requestsUsedThisMonth = await prisma.iravyaServiceRequest.count({
         where: { organizationId, submittedAt: { gte: periodStart }, status: { not: IravyaRequestStatus.DRAFT } },
       });
@@ -291,9 +279,7 @@ export const iravyaProcurementService = {
       select: { name: true, sortOrder: true, categories: { where: { isActive: true }, select: { name: true, sortOrder: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }] } },
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     });
-    const periodStart = new Date();
-    periodStart.setDate(1);
-    periodStart.setHours(0, 0, 0, 0);
+    const periodStart = getIndiaCalendarMonthStart(new Date());
     const requestsUsedThisMonth = await prisma.iravyaServiceRequest.count({
       where: { organizationId, submittedAt: { gte: periodStart }, status: { not: IravyaRequestStatus.DRAFT } },
     });
@@ -767,10 +753,7 @@ export const iravyaProcurementService = {
       include: { vendor: { select: { id: true, vendorCode: true, tradingName: true, primaryEmail: true, status: true } }, quoteRevisions: { orderBy: { revisionNumber: "desc" } } },
       orderBy: { invitedAt: "asc" },
     })));
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({
-      where: { organizationId: request.organizationId },
-      select: { tier: true, allowVendorNameVisibility: true },
-    });
+    const subscription = await resolveActiveProcurementSubscription(request.organizationId);
     const files = await prisma.iravyaServiceOfferAttachment.findMany({ where: { requestId: id } });
     const quoteTiers = ["L1", "L2", "L3"].filter((tier) => request.items.length > 0 && request.items.every((item) => item.tierOffers.some((offer) => offer.tier === tier)));
     return {
@@ -828,8 +811,8 @@ export const iravyaProcurementService = {
     if (!offerPreparationStatuses.has(request.status)) {
       throw new AppError("Offers can only be prepared after company approval", 409);
     }
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId } });
-    if (!subscription || effectiveSubscriptionStatus(subscription, new Date()) !== "ACTIVE") throw new AppError("Customer subscription is inactive", 403);
+    const subscription = await resolveActiveProcurementSubscription(request.organizationId);
+    if (!subscription) throw new AppError("Customer subscription is inactive", 403);
     const eligible = new Set<IravyaOfferTier>(offerTiersForSubscription(subscription.tier));
     if (payload.items.some((item) => item.offers.some((offer) => !eligible.has(offer.tier as IravyaOfferTier)))) throw new AppError("One or more service tiers are not included in this customer's subscription", 403);
     if (payload.items.some((entry) => !request.items.some((item) => entry.itemId === item.id))) throw new AppError("The offer includes an item outside this request", 400);
@@ -892,8 +875,8 @@ export const iravyaProcurementService = {
     const updated = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${request.organizationId}:iravya-subscription-sync`}))`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`iravya-offer-request:${id}`}))`;
-      const latestSubscription = await tx.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId } });
-      if (!latestSubscription || effectiveSubscriptionStatus(latestSubscription, new Date()) !== "ACTIVE") {
+      const latestSubscription = await resolveActiveProcurementSubscription(request.organizationId, new Date());
+      if (!latestSubscription) {
         throw new AppError("Customer subscription is inactive", 403);
       }
       const latestEligible = new Set<IravyaOfferTier>(offerTiersForSubscription(latestSubscription.tier));
@@ -1024,8 +1007,8 @@ export const iravyaProcurementService = {
   async savePlatformOfferAttachment(requestId: string, tier: IravyaOfferTier, file: Express.Multer.File) {
     const request = await prisma.iravyaServiceRequest.findUnique({ where: { id: requestId }, select: { id: true, organizationId: true, status: true, availableOfferTiers: true } });
     if (!request) throw new AppError("Service request not found", 404);
-    const subscription = await prisma.iravyaProcurementSubscription.findUnique({ where: { organizationId: request.organizationId }, select: { tier: true, status: true, startsAt: true, endsAt: true } });
-    if (!subscription || effectiveSubscriptionStatus(subscription, new Date()) !== "ACTIVE" || subscription.tier === IravyaProcurementTier.TRIAL) {
+    const subscription = await resolveActiveProcurementSubscription(request.organizationId, new Date());
+    if (!subscription || subscription.tier === "TRIAL") {
       throw new AppError("Customer-ready files are available on active paid Iravya Procurement plans only", 403);
     }
     const eligible = offerTiersForSubscription(subscription.tier);
@@ -1123,9 +1106,9 @@ export const iravyaProcurementService = {
     const selection = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:iravya-subscription-sync`}))`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`iravya-offer-request:${id}`}))`;
-      const subscription = await tx.iravyaProcurementSubscription.findUnique({ where: { organizationId } });
       const now = new Date();
-      if (!subscription || subscription.status !== "ACTIVE" || subscription.startsAt > now || (subscription.endsAt && subscription.endsAt < now)) {
+      const subscription = await resolveActiveProcurementSubscription(organizationId, now);
+      if (!subscription) {
         throw new AppError("Iravya Procurement is not active for this organization", 403);
       }
       if (!offerTiersForSubscription(subscription.tier).includes(tier)) {

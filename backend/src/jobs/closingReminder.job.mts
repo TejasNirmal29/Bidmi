@@ -7,6 +7,7 @@ import { vendorBidUrl, vendorLoginUrl } from "@/lib/portalUrl.mts";
 import { notifyFire } from "@/modules/shared/lib/side-effects.mts";
 import { vendorMemberRepository } from "@/modules/shared/repositories/vendor-member.repository.mts";
 import MailService from "@/utils/mailer.mts";
+import { organizationCanReceiveClosingReminders } from "@/jobs/closingReminder.entitlement.mts";
 import {
   CLAIM_STALE_MS,
   pendingReminderWhere,
@@ -117,7 +118,9 @@ async function markClosingReminderSent(
  * advisory lock (separate from permanent sentAt) so a crash mid-SMTP can reclaim
  * after CLAIM_STALE_MS. Permanent sentAt is written only after successful send
  * or a permanent skip (no address). Failed SMTP clears the claim for retry.
- * Skips soft-deleted orgs and plans without featureReminders.
+ * Skips soft-deleted orgs and organizations whose effective subscription/trial
+ * does not include reminders. The assigned base plan can differ after billing
+ * enforcement or an upgrade, so it is not an entitlement source here.
  */
 export async function processClosingReminders(): Promise<number> {
   if (_isRunning) {
@@ -135,17 +138,12 @@ export async function processClosingReminders(): Promise<number> {
     await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(${CRON_LOCK_ID})`;
 
-      const candidates = await tx.rfq.findMany({
+      const fetchCandidatePage = (skip: number) => tx.rfq.findMany({
         where: {
           status: "OPEN",
           submissionDeadline: { gt: now, lte: windowEnd },
-          organization: {
-            deletedAt: null,
-            plan: { featureReminders: true },
-          },
-          invitedVendors: {
-            some: pendingWhere,
-          },
+          organization: { deletedAt: null },
+          invitedVendors: { some: pendingWhere },
         },
         select: {
           id: true,
@@ -153,111 +151,105 @@ export async function processClosingReminders(): Promise<number> {
           title: true,
           organizationId: true,
           submissionDeadline: true,
-          organization: {
-            select: {
-              name: true,
-              slug: true,
-              submissionReminderLeadHours: true,
-            },
-          },
+          organization: { select: { name: true, slug: true, submissionReminderLeadHours: true } },
           invitedVendors: {
             where: pendingWhere,
             select: {
               vendorId: true,
-              vendor: {
-                select: {
-                  id: true,
-                  tradingName: true,
-                  primaryEmail: true,
-                  secondaryEmail: true,
-                  status: true,
-                  members: {
-                    select: {
-                      user: { select: { email: true, name: true } },
-                    },
-                  },
-                },
-              },
+              vendor: { select: { id: true, tradingName: true, primaryEmail: true, secondaryEmail: true, status: true, members: { select: { user: { select: { email: true, name: true } } } } } },
             },
           },
-          quotations: {
-            where: { status: { in: ["SUBMITTED", "REVISED"] } },
-            select: { vendorId: true },
-          },
+          quotations: { where: { status: { in: ["SUBMITTED", "REVISED"] } }, select: { vendorId: true } },
         },
         take: CANDIDATE_FETCH,
-        orderBy: { submissionDeadline: "asc" },
+        skip,
+        orderBy: [{ submissionDeadline: "asc" }, { id: "asc" }],
       });
+      let offset = 0;
+      let page = await fetchCandidatePage(offset);
+      const reminderEntitlement = new Map<string, boolean>();
+      while (page.length) {
+        const organizationIds = [...new Set(page.map((rfq) => rfq.organizationId))];
+        await Promise.all(organizationIds.map(async (organizationId) => {
+          if (!reminderEntitlement.has(organizationId)) {
+            reminderEntitlement.set(organizationId, await organizationCanReceiveClosingReminders(organizationId));
+          }
+        }));
 
-      for (const rfq of candidates) {
-        if (batches.length >= BATCH_SIZE) break;
-        if (!rfq.submissionDeadline) continue;
+        for (const rfq of page) {
+          if (batches.length >= BATCH_SIZE) break;
+          if (!reminderEntitlement.get(rfq.organizationId)) continue;
+          if (!rfq.submissionDeadline) continue;
 
-        const leadHours = resolveLeadHours(
-          rfq.organization.submissionReminderLeadHours,
-        );
-        const remindAfter = new Date(
-          rfq.submissionDeadline.getTime() - leadHours * 3_600_000,
-        );
-        if (now < remindAfter) continue;
+          const leadHours = resolveLeadHours(
+            rfq.organization.submissionReminderLeadHours,
+          );
+          const remindAfter = new Date(
+            rfq.submissionDeadline.getTime() - leadHours * 3_600_000,
+          );
+          if (now < remindAfter) continue;
 
-        const alreadyQuoted = new Set(
-          rfq.quotations.map((q) => q.vendorId).filter(Boolean) as string[],
-        );
+          const alreadyQuoted = new Set(
+            rfq.quotations.map((q) => q.vendorId).filter(Boolean) as string[],
+          );
 
-        const pendingRows = rfq.invitedVendors.filter(
-          (row) =>
-            row.vendor &&
-            (row.vendor.status === "ACTIVE" ||
-              row.vendor.status === "PENDING") &&
-            !alreadyQuoted.has(row.vendorId),
-        );
+          const pendingRows = rfq.invitedVendors.filter(
+            (row) =>
+              row.vendor &&
+              (row.vendor.status === "ACTIVE" ||
+                row.vendor.status === "PENDING") &&
+              !alreadyQuoted.has(row.vendorId),
+          );
 
         // Everyone already quoted (or no eligible vendors): mark permanently
         // sent so this RFQ is not scanned again.
-        if (!pendingRows.length) {
+          if (!pendingRows.length) {
+            await tx.rfqVendor.updateMany({
+              where: {
+                rfqId: rfq.id,
+                closingReminderSentAt: null,
+              },
+              data: {
+                closingReminderSentAt: now,
+                closingReminderClaimedAt: null,
+              },
+            });
+            continue;
+          }
+
+          const vendorIds = pendingRows.map((p) => p.vendorId);
+        // Soft-claim under the lock so concurrent workers do not double-send.
+        // Cleared on SMTP failure; reclaimed after CLAIM_STALE_MS on crash.
           await tx.rfqVendor.updateMany({
             where: {
               rfqId: rfq.id,
-              closingReminderSentAt: null,
+              vendorId: { in: vendorIds },
+              ...pendingWhere,
             },
-            data: {
-              closingReminderSentAt: now,
-              closingReminderClaimedAt: null,
-            },
+            data: { closingReminderClaimedAt: now },
           });
-          continue;
-        }
 
-        const vendorIds = pendingRows.map((p) => p.vendorId);
-        // Soft-claim under the lock so concurrent workers do not double-send.
-        // Cleared on SMTP failure; reclaimed after CLAIM_STALE_MS on crash.
-        await tx.rfqVendor.updateMany({
-          where: {
+          batches.push({
+            organizationId: rfq.organizationId,
             rfqId: rfq.id,
-            vendorId: { in: vendorIds },
-            ...pendingWhere,
-          },
-          data: { closingReminderClaimedAt: now },
-        });
-
-        batches.push({
-          organizationId: rfq.organizationId,
-          rfqId: rfq.id,
-          rfqCode: rfq.rfqCode,
-          rfqTitle: rfq.title,
-          organizationName: rfq.organization.name,
-          organizationSlug: rfq.organization.slug,
-          submissionDeadline: rfq.submissionDeadline,
-          vendors: pendingRows.map((row) => ({
-            vendorId: row.vendorId,
-            tradingName: row.vendor!.tradingName,
-            primaryEmail: row.vendor!.primaryEmail,
-            secondaryEmail: row.vendor!.secondaryEmail,
-            memberEmails: row.vendor!.members.map((m) => m.user?.email),
-            memberName: row.vendor!.members[0]?.user?.name ?? null,
-          })),
-        });
+            rfqCode: rfq.rfqCode,
+            rfqTitle: rfq.title,
+            organizationName: rfq.organization.name,
+            organizationSlug: rfq.organization.slug,
+            submissionDeadline: rfq.submissionDeadline,
+            vendors: pendingRows.map((row) => ({
+              vendorId: row.vendorId,
+              tradingName: row.vendor!.tradingName,
+              primaryEmail: row.vendor!.primaryEmail,
+              secondaryEmail: row.vendor!.secondaryEmail,
+              memberEmails: row.vendor!.members.map((m) => m.user?.email),
+              memberName: row.vendor!.members[0]?.user?.name ?? null,
+            })),
+          });
+        }
+        if (batches.length >= BATCH_SIZE || page.length < CANDIDATE_FETCH) break;
+        offset += page.length;
+        page = await fetchCandidatePage(offset);
       }
     });
 

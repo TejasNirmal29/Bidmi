@@ -18,6 +18,8 @@ export interface CheckoutVerificationTarget {
   status: BillingSubscriptionStatus;
   amountMinor: number;
   currency: string;
+  planCode?: string;
+  interval?: "MONTH" | "YEAR";
 }
 
 export interface CheckoutVerificationRepository {
@@ -60,6 +62,7 @@ export class CheckoutVerificationService {
     private readonly entitlementActivator?: VerifiedEntitlementActivator,
     private readonly invoiceIssuanceEnabled = false,
     private readonly persistVerifiedEvidence = true,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   async verify(input: { organizationId: string; actorUserId: string; paymentId: string; subscriptionId: string; signature: string }) {
@@ -105,11 +108,29 @@ export class CheckoutVerificationService {
     if (normalizedPaymentStatus === "captured" && (!payment.createdAt || !Number.isFinite(payment.createdAt.getTime()))) {
       throw new CheckoutVerificationError(409, "Provider payment timestamp is unavailable; paid access remains pending");
     }
-    const status = mapRazorpaySubscriptionStatus(providerSubscription.status);
+    let status = mapRazorpaySubscriptionStatus(providerSubscription.status, providerSubscription.currentPeriodEnd);
+    if (providerSubscription.status.toLowerCase() === "completed" &&
+      normalizedPaymentStatus === "captured" &&
+      providerSubscription.currentPeriodEnd && providerSubscription.currentPeriodEnd.getTime() > this.now().getTime()) {
+      const expectedCycles = target.interval ? this.commercialPolicy.subscriptionTerm.cycleCounts[target.interval] : null;
+      if (expectedCycles != null && providerSubscription.paidCount === expectedCycles && providerSubscription.totalCount === expectedCycles) {
+        status = "ACTIVE";
+      }
+    }
     if (!status) throw new CheckoutVerificationError(409, "Provider returned an unsupported subscription state");
     if (providerSubscription.currentPeriodStart && providerSubscription.currentPeriodEnd &&
       providerSubscription.currentPeriodStart.getTime() >= providerSubscription.currentPeriodEnd.getTime()) {
       throw new CheckoutVerificationError(409, "Provider returned an invalid subscription period");
+    }
+    if (normalizedPaymentStatus === "captured") {
+      const periodStart = providerSubscription.currentPeriodStart;
+      const periodEnd = providerSubscription.currentPeriodEnd;
+      if (!periodStart || !periodEnd || payment.createdAt! < periodStart || payment.createdAt! > periodEnd || periodEnd <= this.now()) {
+        throw new CheckoutVerificationError(409, "Captured payment is not within a current authoritative provider period");
+      }
+    }
+    if (providerSubscription.status.toLowerCase() === "completed" && normalizedPaymentStatus !== "captured") {
+      status = target.status === "ACTIVE" ? "ACTIVE" : "EXPIRED";
     }
 
     if (!this.persistVerifiedEvidence) {
@@ -124,9 +145,16 @@ export class CheckoutVerificationService {
     try {
       const result = await this.repository.applyVerified({ target, actorUserId: input.actorUserId, providerStatus: status, providerSubscription, payment, commercialPolicy: this.commercialPolicy, invoiceIssuanceEnabled: this.invoiceIssuanceEnabled });
       const { paymentTransactionId, ...verificationResult } = result;
-      if (!this.entitlementActivator) return { ...verificationResult, entitlementActivation: { status: "NOT_CONFIGURED" as const } };
-      if (result.status !== "ACTIVE" || result.paymentStatus !== "SUCCEEDED") return { ...verificationResult, entitlementActivation: { status: "NOT_ELIGIBLE" as const } };
-      if (!providerSubscription.currentPeriodEnd || providerSubscription.currentPeriodEnd.getTime() <= Date.now()) {
+      if (normalizedPaymentStatus !== "captured") {
+        const paymentStatus = normalizedPaymentStatus === "failed" ? "FAILED" : normalizedPaymentStatus === "refunded" ? "REFUNDED" : "PENDING";
+        return { ...verificationResult, paymentStatus, entitlementActivation: { status: "NOT_ELIGIBLE" as const } };
+      }
+      if (result.paymentStatus !== "SUCCEEDED") {
+        throw new CheckoutVerificationError(503, "Captured payment evidence is not durably confirmed yet; retry verification");
+      }
+      if (result.status !== "ACTIVE") return { ...verificationResult, paymentStatus: "PENDING" as const, entitlementActivation: { status: "NOT_ELIGIBLE" as const } };
+      if (!this.entitlementActivator) return { ...verificationResult, paymentStatus: "PENDING" as const, entitlementActivation: { status: "NOT_CONFIGURED" as const } };
+      if (!providerSubscription.currentPeriodEnd || providerSubscription.currentPeriodEnd.getTime() <= this.now().getTime()) {
         return { ...verificationResult, entitlementActivation: { status: "BLOCKED" as const, blockers: ["verified active provider billing period is unavailable"] } };
       }
       try {
@@ -144,11 +172,15 @@ export class CheckoutVerificationService {
         return { ...verificationResult, entitlementActivation: { status: "ACTIVATED" as const, replayed: activation.replayed } };
       } catch (error) {
         if (error instanceof EntitlementActivationBlockedError) {
-          return { ...verificationResult, entitlementActivation: { status: "BLOCKED" as const, blockers: error.blockers } };
+          return { ...verificationResult, paymentStatus: "PENDING" as const, entitlementActivation: { status: "BLOCKED" as const, blockers: error.blockers } };
         }
         throw new CheckoutVerificationError(503, "Verified payment was saved but approved plan activation needs retry or reconciliation");
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof CheckoutVerificationError) throw error;
+      if (error instanceof Error && error.message.includes("attached to another")) {
+        throw new CheckoutVerificationError(409, "Provider payment is already attached to a different organization or subscription");
+      }
       throw new CheckoutVerificationError(503, "Verified checkout could not be saved; retry verification or wait for provider reconciliation");
     }
   }
@@ -164,18 +196,22 @@ export class RazorpayApiPaymentReconciliationService {
     },
     private readonly commercialPolicy: CommercialPolicy,
     private readonly localTestSandboxEnabled = false,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async reconcile(input: { organizationId: string; actorUserId: string; subscriptionId: string; expectedPlanId: string }) {
+  async reconcile(input: { organizationId: string; actorUserId: string; subscriptionId: string; paymentId: string }) {
     if (!this.localTestSandboxEnabled || localTestSandboxPolicyBlockers(this.commercialPolicy).length > 0) {
       throw new CheckoutVerificationError(403, "Operator API reconciliation is available only under the validated isolated Test Sandbox policy");
     }
     const target = await this.repository.findTarget(input.organizationId, input.subscriptionId);
     if (!target) throw new CheckoutVerificationError(404, "Existing subscription was not found for this organization");
-    if (!(target.status === "PENDING_AUTHORIZATION" || target.status === "ACTIVE") ||
-        target.amountMinor !== 1_180_000 || target.currency !== "INR" || target.razorpayPlanId !== input.expectedPlanId ||
-        target.razorpayPlanId !== "plan_Tvc4oiPXLmRGAv") {
-      throw new CheckoutVerificationError(409, "Existing subscription is outside the approved BASIC Monthly reconciliation scope");
+    const mapping = this.commercialPolicy.prices.find((price) =>
+      price.approved && price.planCode === target.planCode && price.interval === target.interval &&
+      price.razorpayPlanId === target.razorpayPlanId);
+    if (!(target.status === "PENDING_AUTHORIZATION" || target.status === "ACTIVE" || target.status === "EXPIRED") ||
+        !mapping || target.amountMinor !== mapping.amountMinor || target.currency !== mapping.currency ||
+        !target.razorpayPlanId || target.providerCreationVerified !== true) {
+      throw new CheckoutVerificationError(409, "Subscription is outside the approved tenant-owned reconciliation mapping");
     }
 
     let providerSubscription: RazorpaySubscriptionSnapshot;
@@ -188,13 +224,14 @@ export class RazorpayApiPaymentReconciliationService {
     } catch {
       throw new CheckoutVerificationError(503, "Authenticated Razorpay evidence could not be read; no billing state was changed");
     }
-    if (target.providerCreationVerified !== true || providerSubscription.subscriptionId !== target.providerSubscriptionId ||
-        providerSubscription.planId !== target.razorpayPlanId || providerSubscription.status !== "active" ||
+    if (providerSubscription.subscriptionId !== target.providerSubscriptionId ||
+        providerSubscription.planId !== target.razorpayPlanId || !["active", "completed"].includes(providerSubscription.status.toLowerCase()) ||
         (target.providerCustomerId != null && providerSubscription.providerCustomerId !== target.providerCustomerId)) {
       throw new CheckoutVerificationError(409, "Provider subscription, plan, customer, or tenant-owned creation operation did not match the local billing record");
     }
-    const paidInvoices = invoices.filter((invoice) => invoice.subscriptionId === input.subscriptionId && invoice.status === "paid" && invoice.paymentId);
-    if (paidInvoices.length !== 1) throw new CheckoutVerificationError(409, "Exactly one linked paid provider invoice is required for this reconciliation");
+    const matchingInvoices = invoices.filter((invoice) => invoice.subscriptionId === input.subscriptionId && invoice.paymentId === input.paymentId);
+    const paidInvoices = matchingInvoices.filter((invoice) => invoice.status === "paid");
+    if (paidInvoices.length !== 1 || matchingInvoices.length !== 1) throw new CheckoutVerificationError(409, "Exactly one unambiguous linked provider invoice is required for this reconciliation");
     const invoice = paidInvoices[0]!;
     if (invoice.amount !== target.amountMinor || invoice.amountPaid !== target.amountMinor || invoice.currency !== target.currency || !invoice.paidAt) {
       throw new CheckoutVerificationError(409, "Linked provider invoice amount, currency, or paid timestamp does not match the approved price");
@@ -210,10 +247,14 @@ export class RazorpayApiPaymentReconciliationService {
     }
     const periodStart = providerSubscription.currentPeriodStart;
     const periodEnd = providerSubscription.currentPeriodEnd;
-    if (!periodStart || !periodEnd || periodStart >= periodEnd || payment.createdAt < periodStart || payment.createdAt > periodEnd || periodEnd <= new Date()) {
+    if (!periodStart || !periodEnd || periodStart >= periodEnd || payment.createdAt < periodStart || payment.createdAt > periodEnd || periodEnd <= this.now()) {
       throw new CheckoutVerificationError(409, "Provider billing period is invalid, expired, or does not contain the captured payment");
     }
-    const status = mapRazorpaySubscriptionStatus(providerSubscription.status);
+    const expectedCycles = target.interval ? this.commercialPolicy.subscriptionTerm.cycleCounts[target.interval] : null;
+    const completedPaidCyclesMatch = expectedCycles != null && providerSubscription.paidCount === expectedCycles && providerSubscription.totalCount === expectedCycles;
+    const status = providerSubscription.status.toLowerCase() === "completed" && periodEnd > this.now() && completedPaidCyclesMatch
+      ? "ACTIVE"
+      : mapRazorpaySubscriptionStatus(providerSubscription.status, providerSubscription.currentPeriodEnd);
     if (status !== "ACTIVE") throw new CheckoutVerificationError(409, "Provider subscription status is not eligible for activation");
 
     try {

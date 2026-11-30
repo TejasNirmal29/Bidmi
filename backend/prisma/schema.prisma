@@ -483,6 +483,12 @@ model Organization {
   billingAuditLogs          BillingAuditLog[]
   billingProviderOperations BillingProviderOperation[]
   planChangeRequests        SubscriptionPlanChangeRequest[]
+  planChangePaymentOperations PlanChangePaymentOperation[]
+  billingUpgradeQuotes     BillingUpgradeQuote[]
+  billingUpgradeAttributions BillingUpgradeSourceAttribution[]
+  billingUpgradeCreditReservations BillingUpgradeCreditReservation[]
+  billingUpgradeExecutionOperations BillingUpgradeExecutionOperation[]
+  billingUpgradeAuditEvents BillingUpgradeAuditEvent[]
 
   @@index([status])
   @@index([planId])
@@ -1923,6 +1929,9 @@ model PlanPrice {
   subscriptions      OrganizationSubscription[]
   changeRequestsFrom SubscriptionPlanChangeRequest[] @relation("PlanChangeFromPrice")
   changeRequestsTo   SubscriptionPlanChangeRequest[] @relation("PlanChangeToPrice")
+  planChangePaymentOperations PlanChangePaymentOperation[]
+  upgradeQuotesFrom BillingUpgradeQuote[] @relation("UpgradeQuoteSourcePrice")
+  upgradeQuotesTo   BillingUpgradeQuote[] @relation("UpgradeQuoteTargetPrice")
 
   @@unique([planId, interval, version])
   @@index([isApproved, effectiveFrom, effectiveUntil])
@@ -1942,6 +1951,14 @@ model OrganizationSubscription {
   providerStatusEventAt DateTime? @db.Timestamptz(6)
   currentPeriodStart     DateTime?                 @db.Timestamptz(3)
   currentPeriodEnd       DateTime?                 @db.Timestamptz(3)
+  providerPaidCount      Int?
+  providerTotalCount     Int?
+  providerChargeAt       DateTime?                 @db.Timestamptz(3)
+  providerStartAt        DateTime?                 @db.Timestamptz(3)
+  providerEndedAt        DateTime?                 @db.Timestamptz(3)
+  providerSnapshotSubscriptionId String?
+  providerSnapshotEventAt DateTime?                @db.Timestamptz(6)
+  providerSnapshotVerifiedAt DateTime?             @db.Timestamptz(3)
   trialEndsAt            DateTime?                 @db.Timestamptz(3)
   cancelAtPeriodEnd      Boolean                   @default(false)
   version                Int                       @default(1)
@@ -1956,12 +1973,16 @@ model OrganizationSubscription {
   payments           PaymentTransaction[]
   invoices           BillingInvoice[]
   planChangeRequests SubscriptionPlanChangeRequest[]
+  planChangePaymentOperations PlanChangePaymentOperation[]
+  billingUpgradeQuotes BillingUpgradeQuote[]
+  billingUpgradeExecutionOperations BillingUpgradeExecutionOperation[]
 
   @@unique([organizationId, idempotencyKey])
   @@unique([id, organizationId])
   @@unique([organizationId], where: raw("status IN ('TRIALING', 'PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')"), map: "organization_subscriptions_one_current_per_org")
   @@index([organizationId, status])
   @@index([status, currentPeriodEnd])
+  @@index([providerSnapshotVerifiedAt])
   @@map("organization_subscriptions")
 }
 
@@ -1973,6 +1994,7 @@ model TrialCatalogEntry {
   version                Int
   planId                 String
   durationDays           Int
+  monthlyRequestLimit    Int?
   perOrganizationLimit   Int      @default(1)
   paymentMethodRequired  Boolean  @default(false)
   postExpiryBehavior     String   @default("SUSPEND")
@@ -2004,6 +2026,10 @@ model SubscriptionPlanChangeRequest {
   requestedByUserId String
   idempotencyKey    String
   status            String   @default("REQUESTED")
+  leaseToken        String?
+  leaseExpiresAt    DateTime?
+  fencingGeneration Int      @default(0)
+  mutationDispatchedAt DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -2011,10 +2037,259 @@ model SubscriptionPlanChangeRequest {
   subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "subscription_plan_change_requests_subscription_org_fkey")
   fromPrice    PlanPrice                @relation("PlanChangeFromPrice", fields: [fromPlanPriceId], references: [id], onDelete: Restrict)
   toPrice      PlanPrice                @relation("PlanChangeToPrice", fields: [toPlanPriceId], references: [id], onDelete: Restrict)
+  paymentOperations PlanChangePaymentOperation[]
+  upgradeQuotes BillingUpgradeQuote[]
 
   @@unique([organizationId, idempotencyKey], map: "subscription_plan_change_requests_organizationId_idempotencyKey")
+  @@unique([id, organizationId], map: "subscription_plan_change_requests_id_organizationId_key")
   @@index([organizationId, status, createdAt], map: "subscription_plan_change_requests_organizationId_status_created")
+  @@index([status, leaseExpiresAt], map: "subscription_plan_change_requests_downgrade_lease_idx")
   @@map("subscription_plan_change_requests")
+}
+
+/// Immutable, non-authoritative upgrade preview snapshot. This first schema
+/// version is deliberately constrained to demonstration/non-chargeable values.
+model BillingUpgradeQuote {
+  id                       String   @id @default(uuid(7))
+  organizationId           String
+  subscriptionId           String
+  planChangeRequestId      String?
+  sourcePlanPriceId        String
+  destinationPlanPriceId   String
+  idempotencyKey           String
+  requestFingerprint       String
+  policyVersion            String
+  catalogVersion           String
+  currency                 String   @default("INR")
+  sourcePeriodStart        DateTime @db.Timestamptz(3)
+  sourcePeriodEnd          DateTime @db.Timestamptz(3)
+  quotedAt                 DateTime @db.Timestamptz(3)
+  expiresAt                DateTime @db.Timestamptz(3)
+  sourcePaidAmountMinor    Int
+  sourceUnusedValueMinor   Int
+  destinationPeriodMinor  Int
+  destinationRemainderMinor Int
+  proposedDifferenceMinor  Int
+  proposedPayableMinor     Int
+  taxBasis                 String   @default("UNRESOLVED")
+  snapshot                 Json
+  authoritative            Boolean  @default(false)
+  chargeable               Boolean  @default(false)
+  status                   String   @default("DEMONSTRATION")
+  createdAt                DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_quotes_subscription_org_fkey")
+  planChangeRequest SubscriptionPlanChangeRequest? @relation(fields: [planChangeRequestId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_quotes_request_org_fkey")
+  sourcePrice PlanPrice @relation("UpgradeQuoteSourcePrice", fields: [sourcePlanPriceId], references: [id], onDelete: Restrict)
+  destinationPrice PlanPrice @relation("UpgradeQuoteTargetPrice", fields: [destinationPlanPriceId], references: [id], onDelete: Restrict)
+  attributions BillingUpgradeSourceAttribution[]
+  reservations BillingUpgradeCreditReservation[]
+  executionOperations BillingUpgradeExecutionOperation[]
+  auditEvents BillingUpgradeAuditEvent[]
+
+  @@unique([id, organizationId], map: "billing_upgrade_quotes_id_org_key")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_quotes_org_idempotency_key")
+  @@index([organizationId, subscriptionId, createdAt], map: "billing_upgrade_quotes_org_subscription_idx")
+  @@index([status, expiresAt], map: "billing_upgrade_quotes_status_expiry_idx")
+  @@map("billing_upgrade_quotes")
+}
+
+/// Snapshot of a payment's independently verified attribution to a quote.
+/// Rows are append-only; only trusted backend verification may create them.
+model BillingUpgradeSourceAttribution {
+  id                    String   @id @default(uuid(7))
+  organizationId        String
+  quoteId               String
+  paymentTransactionId  String
+  eligibleAmountMinor   Int
+  currency              String
+  capturedAt            DateTime @db.Timestamptz(6)
+  evidenceSource        String
+  evidenceSnapshot      Json
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  quote BillingUpgradeQuote @relation(fields: [quoteId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_attribution_quote_org_fkey")
+  payment PaymentTransaction @relation(fields: [paymentTransactionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_attribution_payment_org_fkey")
+  reservations BillingUpgradeCreditReservation[]
+  executionOperations BillingUpgradeExecutionOperation[]
+
+  @@unique([id, organizationId], map: "billing_upgrade_attributions_id_org_key")
+  @@unique([quoteId, paymentTransactionId], map: "billing_upgrade_attributions_quote_payment_key")
+  @@unique([paymentTransactionId], map: "billing_upgrade_attributions_payment_single_credit_key")
+  @@index([organizationId, paymentTransactionId], map: "billing_upgrade_attributions_org_payment_idx")
+  @@map("billing_upgrade_source_attributions")
+}
+
+/// At most one live/consumed reservation can claim a source attribution.
+/// Released reservations remain in history; a later quote may reserve again.
+model BillingUpgradeCreditReservation {
+  id                String   @id @default(uuid(7))
+  organizationId    String
+  quoteId           String
+  sourceAttributionId String
+  idempotencyKey    String
+  amountMinor       Int
+  currency          String
+  status            String   @default("RESERVED")
+  reservedAt        DateTime @default(now()) @db.Timestamptz(3)
+  consumedAt        DateTime? @db.Timestamptz(3)
+  releasedAt        DateTime? @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  quote BillingUpgradeQuote @relation(fields: [quoteId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_reservations_quote_org_fkey")
+  sourceAttribution BillingUpgradeSourceAttribution @relation(fields: [sourceAttributionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_reservations_attribution_org_fkey")
+  executionOperations BillingUpgradeExecutionOperation[]
+
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_reservations_org_idempotency_key")
+  @@index([organizationId, quoteId, status], map: "billing_upgrade_reservations_org_quote_status_idx")
+  @@map("billing_upgrade_credit_reservations")
+}
+
+/// Append-only audit trail for quote, evidence, reservation and future execution transitions.
+model BillingUpgradeAuditEvent {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  quoteId        String?
+  eventType      String
+  actorUserId    String?
+  idempotencyKey String   @unique(map: "billing_upgrade_audit_idempotency_key")
+  details        Json
+  occurredAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  quote BillingUpgradeQuote? @relation(fields: [quoteId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_audit_quote_org_fkey")
+
+  @@index([organizationId, occurredAt], map: "billing_upgrade_audit_org_time_idx")
+  @@index([quoteId, occurredAt], map: "billing_upgrade_audit_quote_time_idx")
+  @@map("billing_upgrade_audit_events")
+}
+
+/// Durable, tenant-bound workflow journal. PREPARATION_ONLY is the only
+/// state currently allowed by application policy; financial execution remains disabled.
+model BillingUpgradeExecutionOperation {
+  id                           String   @id
+  organizationId               String
+  subscriptionId               String
+  quoteId                      String?
+  idempotencyKey               String
+  operationFingerprint         String
+  workflow                     String   @default("REPLACEMENT")
+  status                       String   @default("PREPARATION_ONLY")
+  sourceProviderSubscriptionId String
+  replacementProviderSubscriptionId String?
+  sourcePlanId                 String
+  destinationPlanId            String
+  paymentMethod                String   @default("UNKNOWN")
+  sourceAttributionId          String?
+  creditReservationId          String?
+  consentVersion               String
+  consentFingerprint           String
+  consentSnapshot              Json
+  policyVersion                String
+  amountMinor                  Int?
+  currency                     String?
+  differentialOrderId          String?
+  differentialPaymentId        String?
+  replacementIdempotencyKey    String?
+  oldCancellationOperationId   String?
+  leaseToken                   String?
+  leaseExpiresAt               DateTime? @db.Timestamptz(6)
+  fencingGeneration            BigInt   @default(0)
+  stateVersion                 Int      @default(0)
+  mutationDispatchedAt         DateTime? @db.Timestamptz(6)
+  replacementAuthorizedAt      DateTime? @db.Timestamptz(6)
+  oldCancellationConfirmedAt   DateTime? @db.Timestamptz(6)
+  invoiceState                 String   @default("NOT_REQUESTED")
+  invoiceId                    String?
+  entitlementActivatedAt       DateTime? @db.Timestamptz(6)
+  nextRetryAt                  DateTime? @db.Timestamptz(6)
+  attemptCount                 Int      @default(0)
+  lastErrorCode                String?
+  createdAt                    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt                    DateTime @default(now()) @db.Timestamptz(6)
+  completedAt                  DateTime? @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_execution_operation_subscription_org_fkey")
+  quote BillingUpgradeQuote? @relation(fields: [quoteId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_execution_operation_quote_org_fkey")
+  sourceAttribution BillingUpgradeSourceAttribution? @relation(fields: [sourceAttributionId, organizationId], references: [id, organizationId], onDelete: Restrict, map: "billing_upgrade_execution_operation_attribution_org_fkey")
+  creditReservation BillingUpgradeCreditReservation? @relation(fields: [creditReservationId], references: [id], onDelete: Restrict, map: "billing_upgrade_execution_operation_credit_fkey")
+  providerSteps BillingUpgradeProviderStep[]
+
+  @@unique([id, organizationId], map: "billing_upgrade_execution_operation_scope_key")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_execution_operation_idempotency_key")
+  @@index([status, nextRetryAt, leaseExpiresAt], map: "billing_upgrade_execution_recovery_idx")
+  @@index([organizationId, subscriptionId, createdAt], map: "billing_upgrade_execution_org_subscription_idx")
+  @@map("billing_upgrade_execution_operations")
+}
+
+/// Durable intent and verified outcome for each individual external mutation.
+/// Existing intents are reconciled through provider reads, never blindly replayed.
+model BillingUpgradeProviderStep {
+  id                 String   @id
+  organizationId     String
+  operationId        String
+  step               String
+  idempotencyKey     String
+  requestFingerprint String
+  status             String   @default("INTENT_COMMITTED")
+  providerObjectId   String?
+  responseFingerprint String?
+  responseSnapshot   Json?
+  errorCode          String?
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @default(now()) @db.Timestamptz(6)
+  confirmedAt        DateTime? @db.Timestamptz(6)
+
+  operation BillingUpgradeExecutionOperation @relation(fields: [operationId, organizationId], references: [id, organizationId], onDelete: Restrict, onUpdate: Cascade, map: "billing_upgrade_provider_steps_scope_fkey")
+
+  @@unique([operationId, step], map: "billing_upgrade_provider_steps_operation_step_key")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_provider_steps_org_idempotency_key")
+  @@index([organizationId, status, updatedAt], map: "billing_upgrade_provider_steps_reconcile_idx")
+  @@map("billing_upgrade_provider_steps")
+}
+
+model PlanChangePaymentOperation {
+  id                     String   @id @default(uuid(7))
+  organizationId         String
+  planChangeRequestId    String
+  subscriptionId         String
+  planPriceId            String
+  amountMinor            Int
+  currency               String   @default("INR")
+  providerOrderId        String?  @unique(map: "plan_change_payment_operations_provider_order_key")
+  providerSubscriptionId String?
+  idempotencyKey         String
+  status                 String   @default("AUTHORIZATION_PENDING")
+  paymentId              String?  @unique(map: "plan_change_payment_operations_payment_unique")
+  providerSignature      String?
+  failureReason          String?
+  expiresAt              DateTime
+  attemptCount           Int      @default(0)
+  lastAttemptAt          DateTime?
+  nextAttemptAt          DateTime?
+  leaseToken             String?
+  leaseExpiresAt         DateTime?
+  fencingGeneration      Int      @default(0)
+  captureProvenAt        DateTime?
+  captureEvidenceSource  String?
+  mutationDispatchedAt   DateTime?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  organization Organization                  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  request      SubscriptionPlanChangeRequest @relation(fields: [planChangeRequestId], references: [id], onDelete: Restrict)
+  subscription OrganizationSubscription      @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  planPrice    PlanPrice                     @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, idempotencyKey], map: "plan_change_payment_operations_org_idempotency_key")
+  @@index([planChangeRequestId, status], map: "plan_change_payment_operations_request_status_idx")
+  @@index([status, expiresAt], map: "plan_change_payment_operations_status_expires_idx")
+  @@index([status, nextAttemptAt, leaseExpiresAt], map: "plan_change_payment_operations_reconcile_idx")
+  @@map("plan_change_payment_operations")
 }
 
 model SubscriptionHistory {
@@ -2045,6 +2320,7 @@ model PaymentTransaction {
   currency          String               @default("INR")
   status            BillingPaymentStatus @default(PENDING)
   providerCreatedAt DateTime? @db.Timestamptz(6)
+  providerCapturedAt DateTime? @db.Timestamptz(6)
   providerPayload   Json?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
@@ -2053,12 +2329,40 @@ model PaymentTransaction {
   subscription OrganizationSubscription @relation(fields: [subscriptionId, organizationId], references: [id, organizationId], onDelete: Restrict)
   invoice      BillingInvoice?
   invoiceReconciliationJob BillingInvoiceReconciliationJob?
+  upgradeAttributions BillingUpgradeSourceAttribution[]
+  billingContext BillingPaymentContext?
 
   @@unique([organizationId, idempotencyKey])
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
   @@index([subscriptionId, status])
   @@map("payment_transactions")
+}
+
+/// Immutable payment-time attribution. The provider payload remains appendable provider evidence;
+/// this snapshot is the authoritative historical billing context used for invoice reconciliation.
+model BillingPaymentContext {
+  paymentId             String   @id
+  organizationId        String
+  purpose               String
+  executionClass        String
+  providerPaymentId     String
+  providerSubscriptionId String?
+  providerOrderId       String?
+  providerPlanId        String?
+  planPriceId           String?
+  servicePeriodStart    DateTime? @db.Timestamptz(6)
+  servicePeriodEnd      DateTime? @db.Timestamptz(6)
+  snapshot              Json
+  snapshotFingerprint   String
+  source                String
+  createdAt             DateTime @default(now()) @db.Timestamptz(6)
+
+  payment PaymentTransaction @relation(fields: [paymentId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([paymentId, organizationId])
+  @@index([organizationId, providerSubscriptionId, createdAt])
+  @@map("billing_payment_contexts")
 }
 
 model BillingInvoice {
@@ -2074,12 +2378,12 @@ model BillingInvoice {
   totalMinor      Int
   taxBreakdown    Json?
   billingSnapshot Json
-  issuedAt        DateTime?
-  createdAt       DateTime             @default(now())
+  issuedAt        DateTime?            @db.Timestamptz(3)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
   documentStorageKey String?
   documentSha256     String?
   issuanceLeaseToken String?
-  issuanceLeaseExpiresAt DateTime?
+  issuanceLeaseExpiresAt DateTime?     @db.Timestamptz(3)
   issuanceAttemptCount Int                  @default(0)
   issuanceErrorCode    String?
 
@@ -2167,7 +2471,7 @@ model WebhookEvent {
   leaseExpiresAt    DateTime?
   nextAttemptAt     DateTime?
   lastAttemptAt     DateTime?
-  providerCreatedAt DateTime?
+  providerCreatedAt DateTime?         @db.Timestamptz(6)
   receivedAt        DateTime             @default(now())
   processedAt       DateTime?
   updatedAt         DateTime             @updatedAt
@@ -2238,4 +2542,188 @@ model ReconciliationRun {
 
   @@index([status, startedAt])
   @@map("reconciliation_runs")
+}
+
+/// Disposable-test-only quote model. This is distinct from the permanently
+/// non-authoritative BillingUpgradeQuote demonstration ledger.
+model BillingUpgradeSyntheticQuote {
+  id                       String   @id
+  organizationId           String
+  subscriptionId           String
+  sourcePlanPriceId        String
+  destinationPlanPriceId   String
+  sourcePaymentTransactionId String
+  sourcePaymentProviderId  String
+  sourceCapturedAt         DateTime @db.Timestamptz(6)
+  sourcePaidMinor          Int
+  sourceCreditMinor        Int
+  destinationPriceMinor    Int
+  destinationRemainderMinor Int
+  payableMinor             Int
+  currency                 String
+  periodStart              DateTime @db.Timestamptz(6)
+  periodEnd                DateTime @db.Timestamptz(6)
+  renewalAt                DateTime @db.Timestamptz(6)
+  remainingCycles          Int
+  quoteFingerprint         String
+  policyVersion            String
+  executionClass           String
+  idempotencyKey           String
+  expiresAt                DateTime @db.Timestamptz(6)
+  snapshot                 Json
+  createdAt                DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, organizationId], map: "billing_upgrade_synthetic_quote_scope_unique")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_synthetic_quote_idempotency_idx")
+  @@index([organizationId, subscriptionId, createdAt(sort: Desc)], map: "billing_upgrade_synthetic_quote_lookup_idx")
+  @@map("billing_upgrade_synthetic_quotes")
+}
+
+model BillingUpgradeSyntheticConsent {
+  id                String   @id
+  organizationId    String
+  quoteId           String
+  actorUserId       String
+  quoteFingerprint  String
+  consentVersion    String
+  consentSnapshot   Json
+  consentedAt       DateTime @db.Timestamptz(6)
+  idempotencyKey    String
+
+  @@unique([organizationId, quoteId], map: "billing_upgrade_synthetic_consent_quote_unique")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_synthetic_consent_idempotency_unique")
+  @@map("billing_upgrade_synthetic_consents")
+}
+
+model BillingUpgradeSyntheticOperation {
+  id                         String    @id
+  organizationId             String
+  quoteId                    String
+  subscriptionId             String
+  actorUserId                String
+  status                     String
+  executionClass             String
+  idempotencyKey             String
+  expectedSubscriptionVersion Int
+  replacementSubscriptionId  String?
+  orderId                    String?
+  reservationId              String?
+  paymentId                  String?
+  invoiceId                  String?
+  leaseToken                 String?
+  leaseExpiresAt             DateTime? @db.Timestamptz(6)
+  fencingGeneration          BigInt    @default(0)
+  lastErrorCode              String?
+  createdAt                  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt                  DateTime  @default(now()) @db.Timestamptz(6)
+  completedAt                DateTime? @db.Timestamptz(6)
+
+  @@unique([organizationId, quoteId], map: "billing_upgrade_synthetic_operation_quote_unique")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_synthetic_operation_idempotency_unique")
+  @@index([status, leaseExpiresAt, createdAt], map: "billing_upgrade_synthetic_operation_recovery_idx")
+  @@map("billing_upgrade_synthetic_operations")
+}
+
+model BillingUpgradeSyntheticCreditReservation {
+  id                       String    @id
+  organizationId           String
+  quoteId                  String
+  operationId              String    @unique(map: "billing_upgrade_synthetic_credit_operation_unique")
+  sourcePaymentTransactionId String
+  amountMinor              Int
+  currency                 String
+  status                   String
+  createdAt                DateTime  @default(now()) @db.Timestamptz(6)
+  consumedAt               DateTime? @db.Timestamptz(6)
+  releasedAt               DateTime? @db.Timestamptz(6)
+
+  @@map("billing_upgrade_synthetic_credit_reservations")
+}
+
+model BillingUpgradeSyntheticProviderStep {
+  id             String    @id
+  organizationId String
+  operationId   String
+  step           String
+  idempotencyKey String
+  status         String
+  request        Json
+  response       Json?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  confirmedAt    DateTime? @db.Timestamptz(6)
+
+  @@unique([operationId, step], map: "billing_upgrade_synthetic_step_once_idx")
+  @@unique([organizationId, idempotencyKey], map: "billing_upgrade_synthetic_step_idempotency_idx")
+  @@map("billing_upgrade_synthetic_provider_steps")
+}
+
+model BillingUpgradeSyntheticPayment {
+  id              String   @id
+  organizationId  String
+  operationId     String   @unique(map: "billing_upgrade_synthetic_payment_operation_unique")
+  quoteId         String
+  amountMinor     Int
+  currency        String
+  status          String
+  capturedAt      DateTime @db.Timestamptz(6)
+  providerPaymentId String
+  syntheticOnly   Boolean
+
+  @@map("billing_upgrade_synthetic_payments")
+}
+
+model BillingUpgradeSyntheticInvoiceOutbox {
+  id             String    @id
+  organizationId String
+  operationId   String    @unique(map: "billing_upgrade_synthetic_invoice_operation_unique")
+  invoiceId      String    @unique(map: "billing_upgrade_synthetic_invoice_id_unique")
+  idempotencyKey String    @unique(map: "billing_upgrade_synthetic_invoice_idempotency_unique")
+  status         String
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now()) @db.Timestamptz(6)
+  lastErrorCode  String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  completedAt    DateTime? @db.Timestamptz(6)
+
+  @@index([status, nextAttemptAt], map: "billing_upgrade_synthetic_invoice_retry_idx")
+  @@map("billing_upgrade_synthetic_invoice_outbox")
+}
+
+model BillingUpgradeSyntheticInvoiceLedger {
+  id             String   @id
+  organizationId String
+  operationId   String
+  invoiceId      String   @unique
+  paymentId      String?
+  amountMinor    Int
+  currency       String
+  documentHash   String
+  issuedAt       DateTime @db.Timestamptz(6)
+  syntheticOnly  Boolean
+  snapshot       Json
+
+  @@map("billing_upgrade_synthetic_invoice_ledger")
+}
+
+/// Signed Razorpay webhook inbox isolated from the external billing inbox and
+/// used only by the disposable local adapter policy.
+model BillingUpgradeRazorpayMockWebhookEvent {
+  id             String    @id
+  organizationId String
+  operationId    String?
+  providerEventId String  @unique(map: "billing_upgrade_razorpay_mock_event_provider_unique")
+  event          String
+  payloadHash    String
+  payload        Json
+  status         String
+  attempts       Int       @default(0)
+  availableAt    DateTime  @default(now()) @db.Timestamptz(6)
+  leaseToken     String?
+  leaseExpiresAt DateTime? @db.Timestamptz(6)
+  lastErrorCode  String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  processedAt    DateTime? @db.Timestamptz(6)
+
+  @@index([status, availableAt, createdAt], map: "billing_upgrade_razorpay_mock_event_retry_idx")
+  @@map("billing_upgrade_razorpay_mock_webhook_events")
 }

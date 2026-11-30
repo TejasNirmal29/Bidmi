@@ -2,7 +2,7 @@ import type { BillingSubscriptionStatus } from "../../domain/subscription-state.
 
 export type RazorpaySubscriptionStatus = "created" | "authenticated" | "active" | "pending" | "halted" | "cancelled" | "completed" | "unknown";
 
-export function mapRazorpaySubscriptionStatus(status: string): BillingSubscriptionStatus | null {
+export function mapRazorpaySubscriptionStatus(status: string, currentPeriodEnd?: Date | null): BillingSubscriptionStatus | null {
   switch (status.toLowerCase()) {
     case "created": return "PENDING_AUTHORIZATION";
     case "authenticated":
@@ -10,6 +10,8 @@ export function mapRazorpaySubscriptionStatus(status: string): BillingSubscripti
     case "pending":
     case "halted": return "PAST_DUE";
     case "cancelled": return "CANCELED";
+    // Completion is a lifecycle signal, not proof of a captured payment.
+    // Callers may retain an existing verified paid period after ledger checks.
     case "completed": return "EXPIRED";
     default: return null;
   }

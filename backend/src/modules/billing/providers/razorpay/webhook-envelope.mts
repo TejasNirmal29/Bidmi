@@ -3,6 +3,7 @@ import { verifyWebhookSignature } from "./signatures.mts";
 
 export const RAZORPAY_BILLING_EVENTS = new Set([
   "subscription.authenticated",
+  "subscription.updated",
   "subscription.activated",
   "subscription.charged",
   "subscription.pending",
@@ -12,6 +13,7 @@ export const RAZORPAY_BILLING_EVENTS = new Set([
   "payment.authorized",
   "payment.captured",
   "payment.failed",
+  "order.paid",
 ]);
 
 export interface VerifiedRazorpayEvent {

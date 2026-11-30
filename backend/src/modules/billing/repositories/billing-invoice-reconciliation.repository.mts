@@ -57,8 +57,34 @@ export class PostgresBillingInvoiceReconciliationRepository {
   }
 
   async listRecent(limit = 100) {
-    const result = await this.pool.query(`SELECT id,"organizationId","paymentId",application,status,"attemptCount","nextAttemptAt","lastErrorCode","completedAt","createdAt","updatedAt"
-      FROM billing_invoice_reconciliation_jobs ORDER BY "updatedAt" DESC,id LIMIT $1`, [Math.max(1, Math.min(limit, 500))]);
+    const result = await this.pool.query(`
+      SELECT j.id,j."organizationId",o.name AS "organizationName",o.slug AS "organizationSlug",
+        j."paymentId",pt."razorpayPaymentId" AS "providerPaymentId",pt."amountMinor",pt.currency,
+        pt."providerPayload"->>'invoice_id' AS "razorpayInvoiceId",
+        pt."providerPayload"->>'invoice_status' AS "razorpayInvoiceStatus",
+        pt."providerPayload"->>'invoice_short_url' AS "razorpayUrl",
+        p.code AS "planCode",p.name AS "planName",pp.interval::text AS interval,
+        i.id AS "invoiceId",i."invoiceNumber",i.status::text AS "invoiceStatus",
+        j.application,j.status,j."attemptCount",j."nextAttemptAt",j."lastErrorCode",j."completedAt",j."createdAt",j."updatedAt"
+      FROM billing_invoice_reconciliation_jobs j
+      LEFT JOIN organizations o ON o.id = j."organizationId"
+      LEFT JOIN payment_transactions pt ON pt.id = j."paymentId"
+      LEFT JOIN organization_subscriptions s ON s.id = pt."subscriptionId"
+      LEFT JOIN plan_prices pp ON pp.id = s."planPriceId"
+      LEFT JOIN plans p ON p.id = pp."planId"
+      LEFT JOIN billing_invoices i ON i."paymentId" = j."paymentId"
+      ORDER BY j."updatedAt" DESC,j.id LIMIT $1
+    `, [Math.max(1, Math.min(limit, 500))]);
     return result.rows;
+  }
+
+  async metrics() {
+    const result = await this.pool.query<{ status: string; count: string; oldestCreatedAt: Date | null }>(`
+      SELECT status,count(*)::text AS count,min("createdAt") AS "oldestCreatedAt"
+      FROM billing_invoice_reconciliation_jobs
+      WHERE status <> 'ISSUED'
+      GROUP BY status ORDER BY status
+    `);
+    return result.rows.map((row) => ({ status: row.status, count: Number(row.count), oldestCreatedAt: row.oldestCreatedAt }));
   }
 }

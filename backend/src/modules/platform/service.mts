@@ -16,6 +16,7 @@ import type {
   UpdateOrganizationDtoType,
   CreatePlanDtoType,
   UpdatePlanDtoType,
+  DuplicatePlanDtoType,
   CreatePlatformOperatorDtoType,
   UpdatePlatformOperatorDtoType,
   PlatformAuditQueryDtoType,
@@ -39,11 +40,16 @@ const PROCUREMENT_PLAN_DEFAULTS: Record<string, {
 async function listPlansWithBillingAndProcurement() {
   const plans = await prisma.plan.findMany({
     where: { isInternal: false },
+    include: {
+      _count: {
+        select: { organizations: true },
+      },
+    },
     orderBy: [{ sortOrder: "asc" }, { isActive: "desc" }, { code: "asc" }],
   });
   if (!plans.length) return plans;
   const ids = plans.map((plan) => plan.id);
-    const [entitlements, prices] = await Promise.all([
+  const [entitlements, prices] = await Promise.all([
     prisma.$queryRaw<Array<{ planId: string; enabled: boolean; tier: string; monthlyRequestLimit: number | null; catalogIndustries: string[]; allowVendorNameVisibility: boolean; offerTiers: string[] }>>`
       SELECT "planId", enabled, tier::text AS tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "offerTiers"
       FROM plan_procurement_entitlements WHERE "planId" = ANY(${ids}::text[])
@@ -59,6 +65,8 @@ async function listPlansWithBillingAndProcurement() {
   for (const price of prices) pricesByPlan.set(price.planId, [...(pricesByPlan.get(price.planId) ?? []), price]);
   return plans.map((plan) => ({
     ...plan,
+    subscribersCount: plan._count.organizations,
+    targetAudience: "Buyer",
     procurement: entitlementByPlan.get(plan.id) ?? {
       enabled: false,
       tier: PROCUREMENT_PLAN_DEFAULTS[plan.code]?.tier ?? "TRIAL",
@@ -288,6 +296,111 @@ class PlatformService {
     });
 
     return plan;
+  }
+
+  async duplicatePlan(
+    sourceCode: string,
+    dto: DuplicatePlanDtoType,
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    const normalizedSourceCode = sourceCode.toUpperCase();
+    const targetCode = dto.newCode.toUpperCase();
+
+    if (normalizedSourceCode === targetCode) {
+      throw new AppError("New plan code must be different from source plan code", 400);
+    }
+
+    const source = await prisma.plan.findUnique({
+      where: { code: normalizedSourceCode },
+    });
+    if (!source) throw new AppError("Source plan not found", 404);
+    if (source.isInternal) throw new AppError("Internal system plans cannot be duplicated", 403);
+
+    const exists = await prisma.plan.findUnique({ where: { code: targetCode } });
+    if (exists) throw new AppError("Target plan code already exists", 409);
+
+    const [sourceEntitlement] = await prisma.$queryRaw<Array<{
+      enabled: boolean;
+      tier: "TRIAL" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND";
+      monthlyRequestLimit: number | null;
+      catalogIndustries: string[];
+      allowVendorNameVisibility: boolean;
+      offerTiers: string[];
+    }>>`
+      SELECT enabled, tier::text AS tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "offerTiers"
+      FROM plan_procurement_entitlements WHERE "planId" = ${source.id}
+    `;
+
+    const duplicated = await prisma.$transaction(async (tx) => {
+      const created = await tx.plan.create({
+        data: {
+          code: targetCode,
+          name: dto.newName.trim(),
+          description: dto.description !== undefined ? dto.description : source.description,
+          supportTier: source.supportTier,
+          sortOrder: (source.sortOrder ?? 0) + 1,
+          maxVendors: source.maxVendors,
+          maxSuperAdmins: source.maxSuperAdmins,
+          maxEmployees: source.maxEmployees,
+          storageMb: source.storageMb,
+          featureVendorPortal: source.featureVendorPortal,
+          featureRfq: source.featureRfq,
+          featureBidSubmission: source.featureBidSubmission,
+          featureNegotiations: source.featureNegotiations,
+          featureBudget: source.featureBudget,
+          featurePurchaseOrders: source.featurePurchaseOrders,
+          featureApprovalWorkflow: source.featureApprovalWorkflow,
+          featureAdvancedAnalytics: source.featureAdvancedAnalytics,
+          featureEmailNotifications: source.featureEmailNotifications,
+          featureReminders: source.featureReminders,
+          featureAuditLogs: source.featureAuditLogs,
+          featureRbac: source.featureRbac,
+          featureMfa: source.featureMfa,
+          featureWhiteLabel: source.featureWhiteLabel,
+          publicationStatus: "DRAFT",
+          isDefault: false,
+          trialDurationDays: source.trialDurationDays,
+          salesAssisted: source.salesAssisted,
+          isActive: false,
+        },
+      });
+
+      const procurement = await savePlanProcurementSettings(tx, created.id, targetCode, sourceEntitlement ? {
+        enabled: sourceEntitlement.enabled,
+        tier: sourceEntitlement.tier,
+        monthlyRequestLimit: sourceEntitlement.monthlyRequestLimit,
+        catalogIndustries: sourceEntitlement.catalogIndustries,
+        allowVendorNameVisibility: sourceEntitlement.allowVendorNameVisibility,
+        offerTiers: sourceEntitlement.offerTiers as ("L1" | "L2" | "L3")[],
+      } : undefined);
+
+      return {
+        ...created,
+        subscribersCount: 0,
+        targetAudience: "Buyer",
+        procurement,
+        procurementOfferTiers: procurement.offerTiers,
+        prices: [],
+      };
+    });
+
+    void AuditService.log({
+      action: AUDIT.PLAN_CREATED,
+      entityType: "Plan",
+      entityId: duplicated.id,
+      performedByUserId: actor.sub,
+      organizationId: null,
+      description: `Plan duplicated from ${source.code}: ${duplicated.code}`,
+      changePayload: {
+        sourceCode: source.code,
+        code: duplicated.code,
+        name: duplicated.name,
+      },
+      ipAddress: ip,
+    });
+
+    return duplicated;
   }
 
   async getDashboard() {

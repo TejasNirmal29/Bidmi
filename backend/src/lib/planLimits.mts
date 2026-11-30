@@ -69,7 +69,7 @@ export async function loadOrgWithPlan(
 
 function remainingOf(limit: number | null, used: number): number | null {
   if (limit == null) return null;
-  return Math.max(0, limit - used);
+  return Math.max(0, Number((limit - used).toFixed(3)));
 }
 
 export async function withOrgQuotaLock<T>(
@@ -77,8 +77,19 @@ export async function withOrgQuotaLock<T>(
   quota: "vendors" | "employees" | "admins",
   fn: () => Promise<T>,
 ): Promise<T> {
+  return withOrgQuotaLocks(organizationId, [quota], fn);
+}
+
+export async function withOrgQuotaLocks<T>(
+  organizationId: string,
+  quotas: readonly ("vendors" | "employees" | "admins")[],
+  fn: () => Promise<T>,
+): Promise<T> {
+  const orderedQuotas = [...new Set(quotas)].sort();
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:${quota}`}))`;
+    for (const quota of orderedQuotas) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:${quota}`}))`;
+    }
     return fn();
   });
 }
@@ -212,7 +223,9 @@ export async function decrementStorageUsed(
 
 export function bytesToStorageMb(bytes: bigint | number): number {
   const b = typeof bytes === "bigint" ? bytes : BigInt(bytes);
-  return Number(b / BYTES_PER_MB);
+  const whole = b / BYTES_PER_MB;
+  const thousandths = (b % BYTES_PER_MB) * 1000n / BYTES_PER_MB;
+  return Number(whole) + Number(thousandths) / 1000;
 }
 
 export async function getPlanUsage(

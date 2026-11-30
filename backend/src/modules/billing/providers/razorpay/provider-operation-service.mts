@@ -16,6 +16,10 @@ export class RazorpaySubscriptionOperationService {
     private readonly providerMode: BillingProviderMode,
   ) {}
 
+  async requireSubscriptionAttachmentReconciliation(operationId: string): Promise<void> {
+    await this.store.requireSubscriptionAttachmentReconciliation(operationId, "PROVIDER_SUBSCRIPTION_CREATED_BUT_LOCAL_ATTACHMENT_FAILED");
+  }
+
   async createSubscription(input: { organizationId: string; razorpayPlanId: string; totalCount: number; idempotencyKey: string }): Promise<{ operationId: string; subscriptionId: string; status: string; replayed: boolean }> {
     const requestFingerprint = fingerprint({ planId: input.razorpayPlanId, totalCount: input.totalCount });
     const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
@@ -96,8 +100,8 @@ export class RazorpaySubscriptionOperationService {
 
     await this.store.markSubmitted(operation.id);
     try {
-      await this.provider.cancelSubscription(input.subscriptionId, input.atPeriodEnd);
-      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      const cancelSnapshot = await this.provider.cancelSubscription(input.subscriptionId, input.atPeriodEnd);
+      let snapshot = await this.provider.fetchSubscription(input.subscriptionId);
       if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
       // A successful HTTP response is not proof that Razorpay applied the
       // requested state. Keep the operation unresolved if read-back disagrees.

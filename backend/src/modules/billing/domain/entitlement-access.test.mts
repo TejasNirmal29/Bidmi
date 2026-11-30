@@ -41,6 +41,14 @@ test("enforced organizations require an approved effective plan and verified cur
   assert.equal(hasEffectiveBillingEntitlement(evidence({ organizationStatus: "SUSPENDED" }), APPROVED_TEST_COMMERCIAL_POLICY, now), false);
 });
 
+test("a completed, separately verified upgrade permits the destination paid period without misusing the differential as a full-price renewal", () => {
+  const upgraded = { ...evidence().subscription!, syntheticUpgradeVerified: true, successfulPayments: [] };
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: upgraded }), APPROVED_TEST_COMMERCIAL_POLICY, now), true);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...upgraded, providerSubscriptionId: null } }), APPROVED_TEST_COMMERCIAL_POLICY, now), false);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...upgraded, currentPeriodEnd: now } }), APPROVED_TEST_COMMERCIAL_POLICY, now), false);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...upgraded, syntheticUpgradeVerified: false } }), APPROVED_TEST_COMMERCIAL_POLICY, now), false);
+});
+
 test("trials require complete approved policy, an unexpired term, and configured payment method rules", () => {
   const trialPolicy = { ...APPROVED_TEST_COMMERCIAL_POLICY, trial: { ...APPROVED_TEST_COMMERCIAL_POLICY.trial, enabled: true, durationDays: 14, perOrganizationLimit: 1, paymentMethodRequired: true, postExpiryBehavior: "SUSPEND" as const } };
   const activeTrial = { ...evidence().subscription!, status: "TRIALING" as const, trialEndsAt: new Date("2026-01-12T00:00:00.000Z"), successfulPayments: [] };

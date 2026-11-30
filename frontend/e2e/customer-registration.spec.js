@@ -42,7 +42,7 @@ test("email verification completes once and directs the synthetic tenant to logi
   await page.goto(`/auth/verify-email#token=${"a".repeat(64)}`);
   await expect.poll(() => calls).toBe(1);
   await expect(page.getByRole("heading", { name: "Email verified" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Continue to login" })).toHaveAttribute("href", "/auth/buyer-login/synthetic-buyer");
+  await expect(page.getByRole("link", { name: /Sign in and view plans|Continue to login|Sign in/i })).toHaveAttribute("href", "/auth/buyer-login/synthetic-buyer");
   await expect(page).toHaveURL(/\/auth\/verify-email$/);
 });
 

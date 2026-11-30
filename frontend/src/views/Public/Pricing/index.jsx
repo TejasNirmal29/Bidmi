@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Alert, Button, Card, Col, Empty, Flex, Form, Grid, Input, Modal, Row, Segmented, Skeleton, Space, Tag, Typography, message } from "antd";
 import { CheckCircleFilled } from "@ant-design/icons";
-import { PLAN_FEATURE_DEFS, formatStorageFromMb } from "@config/planFeatures";
+import { CUSTOMER_PLAN_FEATURE_DEFS, formatStorageFromMb } from "@config/planFeatures";
 import { useCreateEnterpriseInquiryMutation, useGetBillingPlansQuery, useGetPublicBillingCatalogQuery } from "@redux/api/billingApi";
 import { formatSupportTier } from "@config/planFeatures";
 
@@ -142,7 +142,7 @@ export default function PublicPricing() {
                             <div><Text strong>Limits</Text><div>Vendors: {limit(plan.limits?.maxVendors)}</div><div>Super admins: {limit(plan.limits?.maxSuperAdmins, "Customized")}</div><div>Employees: {limit(plan.limits?.maxEmployees)}</div><div>Storage: {plan.limits?.storageMb == null ? "Customized" : formatStorageFromMb(plan.limits.storageMb)}</div><div>Support: {formatSupportTier(plan.supportTier)}</div></div>
                             <div aria-label={`${plan.name} included features`}>
                               <Text strong>Included features</Text>
-                              {PLAN_FEATURE_DEFS.map((feature) => {
+                              {CUSTOMER_PLAN_FEATURE_DEFS.map((feature) => {
                                 const included = plan.features?.[feature.key] === true;
                                 return <Flex key={feature.key} align="center" gap={8} style={{ paddingBlock: 3 }}><CheckCircleFilled style={{ color: included ? "#389e0d" : "#bfbfbf" }} /><Text type={included ? undefined : "secondary"}>{feature.label}</Text></Flex>;
                               })}

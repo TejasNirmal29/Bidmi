@@ -98,7 +98,7 @@ let status = 1;
 try {
   status = await run(initdb, ["-D", dataDirectory, "-U", user, "--auth-local=trust", "--auth-host=trust", "--encoding=UTF8", "--no-locale"]);
   if (status !== 0) throw new Error("initdb failed for fresh disposable cluster");
-  await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = ''\nport = ${port}\nlogging_collector = off\nlog_min_messages = warning\nbidmi.test_instance = '${instanceId}'\n`, { flag: "a" });
+  await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nlisten_addresses = '127.0.0.1'\nunix_socket_directories = ''\nport = ${port}\nlogging_collector = off\nlog_min_messages = warning\ntimezone = 'UTC'\nbidmi.test_instance = '${instanceId}'\n`, { flag: "a" });
   status = await run(pgctl, ["-D", dataDirectory, "-l", logFile, "-w", "-t", "30", "start"]);
   if (status !== 0) {
     const log = await readFile(logFile, "utf8").catch(() => "");
@@ -115,6 +115,10 @@ try {
   try {
     await admin.connect();
     await admin.query(`CREATE DATABASE "${databaseName}"`);
+    // Raw pg pools created directly by integration tests must use the same
+    // UTC session semantics as backend/src/lib/prisma.mts. PostgreSQL's
+    // timestamp-without-zone comparisons otherwise inherit the host locale.
+    await admin.query(`ALTER ROLE "${user}" SET timezone TO 'UTC'`);
   } finally {
     await admin.end().catch(() => {});
   }

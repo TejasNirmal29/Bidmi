@@ -59,7 +59,7 @@ export class PostgresBillingProviderOperationStore {
         const matching = await client.query<BillingProviderOperation>(`
           SELECT id,"organizationId",product,"operationType","idempotencyKey","providerMode","providerObjectId","targetProviderObjectId","requestFingerprint",state,"attemptCount","reconciliationStatus"
           FROM billing_provider_operations
-          WHERE "organizationId"=$1 AND product=$2::"BillingProduct" AND "operationType"=$3::"BillingProviderOperationType" AND "requestFingerprint"=$4
+          WHERE "organizationId"=$1 AND product=$2::"BillingProduct" AND "operationType"=$3::"BillingProviderOperationType" AND "requestFingerprint"=$4 AND state != 'FAILED'
           ORDER BY "createdAt" ASC LIMIT 1 FOR UPDATE
         `, [input.organizationId, input.product, input.operationType, input.requestFingerprint]);
         if (matching.rows[0]) {
@@ -122,6 +122,15 @@ export class PostgresBillingProviderOperationStore {
       UPDATE billing_provider_operations SET state='RECONCILIATION_REQUIRED',
         "reconciliationStatus"='OPERATOR_REQUIRED',"reconciliationNote"=$2,"updatedAt"=now()
       WHERE id=$1 AND "operationType"='SUBSCRIPTION_CANCEL' AND state='SUCCEEDED'
+    `, [id, note.slice(0, 300)]);
+    if (result.rowCount !== 1) throw new ProviderOperationReconciliationRequiredError(id);
+  }
+
+  async requireSubscriptionAttachmentReconciliation(id: string, note: string): Promise<void> {
+    const result = await this.pool.query(`
+      UPDATE billing_provider_operations SET state='RECONCILIATION_REQUIRED',
+        "reconciliationStatus"='OPERATOR_REQUIRED',"reconciliationNote"=$2,"updatedAt"=now()
+      WHERE id=$1 AND "operationType"='SUBSCRIPTION_CREATE' AND state='SUCCEEDED' AND "providerObjectId" IS NOT NULL
     `, [id, note.slice(0, 300)]);
     if (result.rowCount !== 1) throw new ProviderOperationReconciliationRequiredError(id);
   }

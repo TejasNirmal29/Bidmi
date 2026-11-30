@@ -13,12 +13,26 @@ export interface InvoicePaymentContext {
   organizationId: string;
   paymentId: string;
   providerPaymentId: string;
+  providerInvoiceId?: string | null;
+  providerInvoiceUrl?: string | null;
+  providerInvoiceStatus?: string | null;
   paymentAmountMinor: number;
   currency: string;
   subscriptionId: string;
   providerSubscriptionId: string;
+  providerOrderId?: string | null;
+  paymentPurpose: "PURCHASE" | "RENEWAL" | "UPGRADE" | "UNKNOWN";
+  executionClass: string;
+  historicalProfileVerified: boolean;
+  taxContext: { approvalRef: string; classification: string; placeOfSupplyCode: string; treatment: "IGST" | "CGST_SGST"; effectiveFrom: string; effectiveUntil: string | null } | null;
+  upgradeContext?: Record<string, unknown> | null;
+  servicePeriodStart?: Date | null;
+  servicePeriodEnd?: Date | null;
+  currentPeriodStart?: Date | null;
+  currentPeriodEnd?: Date | null;
   planPriceId: string;
   planCode: string;
+  planName?: string | null;
   interval: "MONTH" | "YEAR";
   priceVersion: number;
   priceAmountMinor: number;
@@ -30,6 +44,7 @@ export interface InvoicePaymentContext {
     state: string;
     postalCode: string;
     gstin: string | null;
+    historicalProfileVerified: boolean;
   };
 }
 
@@ -51,40 +66,60 @@ export class PostgresBillingInvoiceIssuanceRepository {
   constructor(private readonly pool: Pool) {}
 
   async findVerifiedPayment(organizationId: string, paymentId: string): Promise<InvoicePaymentContext | null> {
-    const result = await this.pool.query<InvoicePaymentContext & {
-      customerLegalName: string; customerAddress: string; customerCity: string;
-      customerState: string; customerPostalCode: string; customerGstin: string | null;
-    }>(`
+    const result = await this.pool.query<any>(`
       SELECT pt."organizationId",pt.id AS "paymentId",pt."razorpayPaymentId" AS "providerPaymentId",
+        c.snapshot->'payment'->>'providerInvoiceId' AS "providerInvoiceId",
+        c.snapshot->'payment'->>'providerInvoiceUrl' AS "providerInvoiceUrl",
+        c.snapshot->'payment'->>'providerInvoiceStatus' AS "providerInvoiceStatus",
         pt."amountMinor" AS "paymentAmountMinor",pt.currency,pt."subscriptionId",
-        s."razorpaySubscriptionId" AS "providerSubscriptionId",pp.id AS "planPriceId",p.code AS "planCode",
+        c."providerSubscriptionId",c."providerOrderId",c.purpose AS "paymentPurpose",c."executionClass",
+        c.snapshot->'organization'->>'historicalProfileVerified' AS "historicalProfileVerified",
+        c.snapshot->'taxContext' AS "taxContext",c.snapshot->'upgrade' AS "upgradeContext",
+        c."servicePeriodStart",c."servicePeriodEnd",
+        pp.id AS "planPriceId",p.code AS "planCode",p.name AS "planName",
         pp.interval::text AS interval,pp.version AS "priceVersion",pp."amountMinor" AS "priceAmountMinor",pp.currency AS "priceCurrency",
-        COALESCE(NULLIF(o."companyName",''),o.name) AS "customerLegalName",
-        COALESCE(o."companyAddress",'') AS "customerAddress",COALESCE(o."companyCity",'') AS "customerCity",
-        COALESCE(o."companyState",'') AS "customerState",COALESCE(o."companyPincode",'') AS "customerPostalCode",
-        o."companyGstNumber" AS "customerGstin"
+        c.snapshot->'organization'->>'legalName' AS "customerLegalName",
+        c.snapshot->'organization'->>'address' AS "customerAddress",c.snapshot->'organization'->>'city' AS "customerCity",
+        c.snapshot->'organization'->>'state' AS "customerState",c.snapshot->'organization'->>'postalCode' AS "customerPostalCode",
+        c.snapshot->'organization'->>'gstin' AS "customerGstin"
       FROM payment_transactions pt
       JOIN organization_subscriptions s ON s.id=pt."subscriptionId" AND s."organizationId"=pt."organizationId"
-      JOIN plan_prices pp ON pp.id=s."planPriceId"
+      JOIN billing_payment_contexts c ON c."paymentId"=pt.id AND c."organizationId"=pt."organizationId"
+      JOIN plan_prices pp ON pp.id=c."planPriceId"
       JOIN plans p ON p.id=pp."planId"
-      JOIN organizations o ON o.id=pt."organizationId" AND o."deletedAt" IS NULL
       WHERE pt.id=$1 AND pt."organizationId"=$2 AND pt.status='SUCCEEDED'
-        AND pt."razorpayPaymentId" IS NOT NULL AND s."razorpaySubscriptionId" IS NOT NULL
+        AND pt."razorpayPaymentId" IS NOT NULL AND c."providerSubscriptionId" IS NOT NULL
         AND pp."isApproved"=true AND pp."razorpayPlanId" IS NOT NULL
-        AND pt."providerPayload"->>'subscription_plan_id'=pp."razorpayPlanId"
+        AND c."providerPlanId"=pp."razorpayPlanId"
+        AND c."providerPaymentId"=pt."razorpayPaymentId"
+        AND c.snapshot->'payment'->>'capturedAmountMinor'=pt."amountMinor"::text
+        AND c.snapshot->'payment'->>'currency'=pt.currency
+        AND c.snapshot->'payment'->>'capturedAt' IS NOT NULL
+        AND c."servicePeriodStart" IS NOT NULL AND c."servicePeriodEnd" IS NOT NULL
+        AND c.snapshot->'payment'->>'purpose'=c.purpose
+        AND c.purpose IN ('PURCHASE','RENEWAL')
+        AND c.snapshot->'organization'->>'historicalProfileVerified'='true'
         AND pp."amountMinor"=pt."amountMinor" AND pp.currency=pt.currency
     `, [paymentId, organizationId]);
     const row = result.rows[0];
-    if (!row) return null;
+    if (!row) {
+      const paymentExists = await this.pool.query(`SELECT 1 FROM payment_transactions WHERE id=$1 AND "organizationId"=$2 AND status='SUCCEEDED'`, [paymentId, organizationId]);
+      if (paymentExists.rowCount) throw new Error("HISTORICAL_PAYMENT_CONTEXT_PENDING");
+      return null;
+    }
     return {
       ...row,
+      historicalProfileVerified: row.historicalProfileVerified === "true",
+      taxContext: row.taxContext && typeof row.taxContext === "object" ? row.taxContext : null,
+      upgradeContext: row.upgradeContext && typeof row.upgradeContext === "object" ? row.upgradeContext : null,
       customer: {
         legalName: row.customerLegalName,
-        address: row.customerAddress,
-        city: row.customerCity,
-        state: row.customerState,
-        postalCode: row.customerPostalCode,
+        address: row.customerAddress ?? "",
+        city: row.customerCity ?? "",
+        state: row.customerState ?? "",
+        postalCode: row.customerPostalCode ?? "",
         gstin: row.customerGstin,
+        historicalProfileVerified: row.historicalProfileVerified === "true",
       },
     } as InvoicePaymentContext;
   }
@@ -107,13 +142,15 @@ export class PostgresBillingInvoiceIssuanceRepository {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN");
-      const verified = await client.query<{ paymentStatus: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; priceId: string; priceAmountMinor: number; priceCurrency: string; approved: boolean; providerPaymentId: string | null; persistedProviderPlanId: string | null; providerPlanId: string | null }>(`
+      const verified = await client.query<{ paymentStatus: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; priceId: string; priceAmountMinor: number; priceCurrency: string; approved: boolean; providerPaymentId: string | null; persistedProviderPlanId: string | null; providerPlanId: string | null; contextPurpose: string; contextExecutionClass: string; contextSnapshot: Record<string, any> }>(`
         SELECT pt.status::text AS "paymentStatus",pt."organizationId",pt."subscriptionId",pt."amountMinor",pt.currency,
-          pt."razorpayPaymentId" AS "providerPaymentId",pt."providerPayload"->>'subscription_plan_id' AS "persistedProviderPlanId",
+          pt."razorpayPaymentId" AS "providerPaymentId",c."providerPlanId" AS "persistedProviderPlanId",
           pp."razorpayPlanId" AS "providerPlanId",pp.id AS "priceId",pp."amountMinor" AS "priceAmountMinor",pp.currency AS "priceCurrency",pp."isApproved" AS approved
+          ,c.purpose AS "contextPurpose",c."executionClass" AS "contextExecutionClass",c.snapshot AS "contextSnapshot"
         FROM payment_transactions pt
         JOIN organization_subscriptions s ON s.id=pt."subscriptionId" AND s."organizationId"=pt."organizationId"
-        JOIN plan_prices pp ON pp.id=s."planPriceId"
+        JOIN billing_payment_contexts c ON c."paymentId"=pt.id AND c."organizationId"=pt."organizationId"
+        JOIN plan_prices pp ON pp.id=c."planPriceId"
         WHERE pt.id=$1 AND pt."organizationId"=$2 AND s.id=$3 AND pp.id=$4
         FOR UPDATE OF pt,s
       `, [input.context.paymentId, input.context.organizationId, input.context.subscriptionId, input.context.planPriceId]);
@@ -121,7 +158,9 @@ export class PostgresBillingInvoiceIssuanceRepository {
       if (!row || row.paymentStatus !== "SUCCEEDED" || row.organizationId !== input.context.organizationId ||
         row.subscriptionId !== input.context.subscriptionId || row.amountMinor !== input.totalMinor || row.amountMinor !== row.priceAmountMinor ||
         row.currency !== input.context.currency || row.currency !== row.priceCurrency || row.providerPaymentId !== input.context.providerPaymentId ||
-        !row.providerPlanId || row.persistedProviderPlanId !== row.providerPlanId || !row.approved) {
+        !row.providerPlanId || row.persistedProviderPlanId !== row.providerPlanId || !row.approved || row.contextPurpose !== input.context.paymentPurpose ||
+        row.contextExecutionClass !== input.context.executionClass || row.contextSnapshot?.payment?.capturedAmountMinor !== row.amountMinor ||
+        row.contextSnapshot?.payment?.currency !== row.currency || row.contextSnapshot?.organization?.historicalProfileVerified !== true) {
         throw new BillingInvoiceConflictError("Only a matching persisted successful BID MI subscription payment can be invoiced");
       }
       const prior = await client.query<{ id: string; organizationId: string; subscriptionId: string; invoiceNumber: string | null; status: string; billingSnapshot: Record<string, unknown>; totalMinor: number }>(`

@@ -9,7 +9,7 @@ export class PostgresSubscriptionCancellationRepository implements SubscriptionC
 
   async find(organizationId: string, subscriptionId?: string): Promise<CancellationTarget | null> {
     const result = await this.database.query<CancellationTarget>(`
-      SELECT id,"organizationId",status,version,"razorpaySubscriptionId","currentPeriodEnd","cancelAtPeriodEnd"
+      SELECT id,"organizationId",status,version,"razorpaySubscriptionId","currentPeriodEnd","cancelAtPeriodEnd","providerStatus"
       FROM organization_subscriptions
       WHERE "organizationId"=$1 ${subscriptionId ? 'AND id=$2' : "AND status IN ('TRIALING','PENDING_AUTHORIZATION','ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION')"}
       ORDER BY "createdAt" DESC LIMIT 1

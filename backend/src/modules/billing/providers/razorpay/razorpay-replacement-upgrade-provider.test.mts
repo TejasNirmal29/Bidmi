@@ -1,0 +1,168 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
+import type { RazorpayHttpProvider } from "./razorpay-provider.mts";
+import { RazorpayReplacementUpgradeProvider, RazorpayReplacementUpgradeError } from "./razorpay-replacement-upgrade-provider.mts";
+import { isRazorpayAdapterMockExecutionConfigured, isRazorpayReplacementUpgradeEnabled } from "./razorpay-replacement-upgrade-runtime.mts";
+
+const periodEnd = new Date(Date.now() + 10 * 86_400_000);
+const payment = {
+  id: "pay_1", status: "captured", amount: 5000, currency: "INR", captured: true,
+  order_id: "order_1", createdAt: new Date(Date.now() - 1000), capturedAt: null,
+  amount_refunded: 0,
+} as const;
+
+function makeClient(overrides: Partial<RazorpayHttpProvider> = {}): RazorpayHttpProvider {
+  return {
+    async fetchSubscription(subscriptionId: string) {
+      return {
+        subscriptionId,
+        status: "active",
+        planId: subscriptionId === "sub_new" ? "plan_dest" : "plan_source",
+        currentPeriodStart: new Date(Date.now() - 10_000),
+        currentPeriodEnd: periodEnd,
+      };
+    },
+    async createSubscription(input: { razorpayPlanId: string; startAt?: Date }) {
+      return { subscriptionId: "sub_new", status: "created", planId: input.razorpayPlanId, startAt: input.startAt ?? null, shortUrl: "https://rzp.io/i/sub_new" };
+    },
+    async fetchSubscriptionInvoices() { return []; },
+    async fetchInvoice() { throw new Error("not expected"); },
+    async fetchPayment() { return payment as any; },
+    async fetchOrder() { return { id: "order_1", amount: 5000, currency: "INR", status: "paid", notes: {
+      bidmi_upgrade_operation_id: "op_1", bidmi_organization_ref: "org_1", bidmi_collection_kind: "upgrade_differential",
+      bidmi_replacement_subscription_id: "sub_new", bidmi_quote_fingerprint: "a".repeat(64),
+    } }; },
+    async fetchOrderPayments() { return [{ id: "pay_1", orderId: "order_1", status: "captured", amount: 5000, currency: "INR", captured: true, amountRefunded: 0, createdAt: payment.createdAt, capturedAt: null }]; },
+    async createOrder(input: { amount: number; currency: string }) { return { id: "order_1", amount: input.amount, currency: input.currency, status: "created" }; },
+    async cancelSubscription(subscriptionId: string) { return { subscriptionId, status: "active", planId: "plan_source", cancelAtCycleEnd: true }; },
+    ...overrides,
+  } as unknown as RazorpayHttpProvider;
+}
+
+test("replacement provider is disabled by default and ignores generic Test Checkout approval", () => {
+  assert.equal(isRazorpayReplacementUpgradeEnabled({
+    BILLING_MODE: "test", BILLING_PROVIDER_MODE: "razorpay_test",
+    BILLING_RAZORPAY_TEST_APPROVED: "true", BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED: "true",
+  } as NodeJS.ProcessEnv), false);
+  const dedicatedApproval = {
+    BILLING_MODE: "test", BILLING_PROVIDER_MODE: "razorpay_test",
+    BILLING_RAZORPAY_REPLACEMENT_UPGRADE_ENABLED: "true",
+    BILLING_RAZORPAY_REPLACEMENT_UPGRADE_APPROVAL_REF: "local-test-only",
+  } as NodeJS.ProcessEnv;
+  assert.equal(isRazorpayReplacementUpgradeEnabled(dedicatedApproval), true);
+  assert.equal(isRazorpayReplacementUpgradeEnabled({ ...dedicatedApproval, NODE_ENV: "production" }), false);
+  assert.equal(isRazorpayReplacementUpgradeEnabled({ ...dedicatedApproval, BILLING_MODE: "live", BILLING_PROVIDER_MODE: "razorpay_live" }), false);
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient(), "secret");
+  return assert.rejects(provider.createReplacementSubscription({
+    operationId: "op_1", idempotencyKey: "idem", organizationId: "org_1", sourceProviderSubscriptionId: "sub_old",
+    destinationPlanId: "plan_dest", totalCount: 12,
+  }), (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.code === "REPLACEMENT_PROVIDER_DISABLED");
+});
+
+test("adapter mock execution requires the disposable local policy and rejects real execution flags or non-loopback origins", () => {
+  const allowed={NODE_ENV:"test",BIDMI_TEST_TARGET_KIND:"DISPOSABLE_POSTGRES_CLUSTER",BIDMI_RAZORPAY_ADAPTER_MOCK_ENABLED:"true",
+    BILLING_MODE:"mock",RAZORPAY_KEY_ID:"rzp_test_local",RAZORPAY_KEY_SECRET:"local-secret",BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL:"http://127.0.0.1:43123/v1"} as NodeJS.ProcessEnv;
+  assert.equal(isRazorpayAdapterMockExecutionConfigured(allowed),true);
+  assert.equal(isRazorpayAdapterMockExecutionConfigured({...allowed,NODE_ENV:"production"}),false);
+  assert.equal(isRazorpayAdapterMockExecutionConfigured({...allowed,BILLING_MODE:"test"}),false);
+  assert.equal(isRazorpayAdapterMockExecutionConfigured({...allowed,BILLING_RAZORPAY_REPLACEMENT_UPGRADE_ENABLED:"true"}),false);
+  assert.equal(isRazorpayAdapterMockExecutionConfigured({...allowed,BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED:"true"}),false);
+  assert.equal(isRazorpayAdapterMockExecutionConfigured({...allowed,BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL:"https://api.razorpay.com/v1"}),false);
+});
+
+test("creates a future-start destination at source period end and provides hosted subscription checkout", async () => {
+  let createArgs: any;
+  const client = makeClient({
+    async createSubscription(input: any) {
+      createArgs = input;
+      return { subscriptionId: "sub_new", status: "created", planId: input.razorpayPlanId, startAt: input.startAt, shortUrl: "https://rzp.io/i/sub_new" };
+    },
+  });
+  const provider = new RazorpayReplacementUpgradeProvider(client, "secret", "rzp_test_fixture", true);
+  const result = await provider.createReplacementSubscription({
+    operationId: "op_1", idempotencyKey: "idem_1", organizationId: "org_1", sourceProviderSubscriptionId: "sub_old",
+    destinationPlanId: "plan_dest", totalCount: 12, expectedSourcePeriodEnd: periodEnd,
+  });
+  assert.equal(result.replacementSubscriptionId, "sub_new");
+  assert.equal(result.shortUrl, "https://rzp.io/i/sub_new");
+  assert.equal(createArgs.startAt.getTime(), periodEnd.getTime());
+  assert.equal(createArgs.notes.bidmi_organization_ref, "org_1");
+  assert.equal(createArgs.notes.bidmi_upgrade_operation_id, "op_1");
+});
+
+test("a source period end different from the immutable quote blocks replacement creation", async () => {
+  let createCalls=0;
+  const provider=new RazorpayReplacementUpgradeProvider(makeClient({async createSubscription(input:any) {
+    createCalls++; return {subscriptionId:"sub_new",status:"created",planId:input.razorpayPlanId,startAt:input.startAt,shortUrl:null};
+  }}),"secret","rzp_test_fixture",true);
+  await assert.rejects(provider.createReplacementSubscription({operationId:"op_period",idempotencyKey:"idem",organizationId:"org_1",
+    sourceProviderSubscriptionId:"sub_old",destinationPlanId:"plan_dest",totalCount:12,expectedSourcePeriodEnd:new Date(periodEnd.getTime()+1000)}),
+    (error:unknown)=>error instanceof RazorpayReplacementUpgradeError&&error.code==="SOURCE_PERIOD_MISMATCH");
+  assert.equal(createCalls,0);
+});
+
+test("mandate authorization is not returned as differential payment evidence", async () => {
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({
+    async fetchSubscription(subscriptionId: string) { return { subscriptionId, status: "authenticated", planId: "plan_dest" }; },
+  }), "secret", "rzp_test_fixture", true);
+  assert.deepEqual(await provider.verifyMandateAuthorization({ operationId: "op_1", replacementSubscriptionId: "sub_new" }), { authorized: true, paymentId: null });
+});
+
+test("differential Order is bound to tenant and operation; checkout HMAC and fetched captured payment are both required", async () => {
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient(), "secret", "rzp_test_fixture", true);
+  const order = await provider.createDifferentialOrder({
+    operationId: "op_1", organizationId: "org_1", replacementSubscriptionId: "sub_new", amountMinor: 5000,
+    currency: "INR", quoteFingerprint: "a".repeat(64), receipt: "upgrade_op_1",
+  });
+  assert.deepEqual(order, { orderId: "order_1", amountMinor: 5000, currency: "INR", checkout: { key: "rzp_test_fixture", order_id: "order_1", amount: 5000, currency: "INR" } });
+  const signature = createHmac("sha256", "secret").update("order_1|pay_1").digest("hex");
+  await assert.rejects(provider.verifyDifferentialPayment({
+    operationId: "op_1", organizationId: "org_1", persistedOrderId: "order_1", replacementSubscriptionId: "sub_new", expectedDestinationPlanId: "plan_dest", quoteFingerprint: "a".repeat(64), paymentId: "pay_1", signature: "0".repeat(64), amountMinor: 5000, currency: "INR",
+  }), /signature/i);
+  const verified = await provider.verifyDifferentialPayment({
+    operationId: "op_1", organizationId: "org_1", persistedOrderId: "order_1", replacementSubscriptionId: "sub_new", expectedDestinationPlanId: "plan_dest", quoteFingerprint: "a".repeat(64), paymentId: "pay_1", signature, amountMinor: 5000, currency: "INR",
+  });
+  assert.equal(verified.payment.id, "pay_1");
+  assert.equal(verified.payment.order_id, "order_1");
+});
+
+test("payment mismatch and ambiguous create fail closed without retry", async () => {
+  const wrongAmount = new RazorpayReplacementUpgradeProvider(makeClient({
+    async fetchPayment() { return { ...payment, amount: 4999 } as any; },
+  }), "secret", "rzp_test_fixture", true);
+  const signature = createHmac("sha256", "secret").update("order_1|pay_1").digest("hex");
+  await assert.rejects(wrongAmount.verifyDifferentialPayment({
+    operationId: "op_1", organizationId: "org_1", persistedOrderId: "order_1", replacementSubscriptionId: "sub_new", expectedDestinationPlanId: "plan_dest", quoteFingerprint: "a".repeat(64), paymentId: "pay_1", signature, amountMinor: 5000, currency: "INR",
+  }), (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.code === "PAYMENT_ATTRIBUTION_MISMATCH");
+
+  const unknownRefundState=new RazorpayReplacementUpgradeProvider(makeClient({async fetchPayment() {
+    const {amount_refunded:_omitted,...unverified}=payment; return unverified as any;
+  }}),"secret","rzp_test_fixture",true);
+  await assert.rejects(unknownRefundState.verifyDifferentialPayment({operationId:"op_1",organizationId:"org_1",persistedOrderId:"order_1",
+    replacementSubscriptionId:"sub_new",expectedDestinationPlanId:"plan_dest",quoteFingerprint:"a".repeat(64),paymentId:"pay_1",
+    signature:createHmac("sha256","secret").update("order_1|pay_1").digest("hex"),amountMinor:5000,currency:"INR"}),
+    (error:unknown)=>error instanceof RazorpayReplacementUpgradeError&&error.code==="PAYMENT_ATTRIBUTION_MISMATCH");
+
+  let createCalls = 0;
+  const ambiguous = new RazorpayReplacementUpgradeProvider(makeClient({
+    async createSubscription() { createCalls += 1; throw new Error("timeout after request dispatch"); },
+  }), "secret", "rzp_test_fixture", true);
+  await assert.rejects(ambiguous.createReplacementSubscription({
+    operationId: "op_2", idempotencyKey: "idem", organizationId: "org_1", sourceProviderSubscriptionId: "sub_old",
+    destinationPlanId: "plan_dest", totalCount: 12,
+  }), (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.ambiguous);
+  assert.equal(createCalls, 1, "ambiguous subscription create must never be blindly retried");
+});
+
+test("source cancellation is scheduled at period end and retains paid access", async () => {
+  let atPeriodEnd: boolean | undefined;
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({
+    async cancelSubscription(subscriptionId: string, value: boolean) {
+      atPeriodEnd = value;
+      return { subscriptionId, status: "active", planId: "plan_source", cancelAtCycleEnd: true };
+    },
+  }), "secret", "rzp_test_fixture", true);
+  assert.deepEqual(await provider.cancelOldSubscription({ operationId: "op_1", idempotencyKey: "cancel_1", oldSubscriptionId: "sub_old" }), { cancelled: true });
+  assert.equal(atPeriodEnd, true);
+});

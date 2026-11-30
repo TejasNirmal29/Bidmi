@@ -27,6 +27,7 @@ test("approved-price plan-change requests persist idempotently without changing 
   const customer = randomUUID();
   const subscription = randomUUID();
   const rejectionSubscription = randomUUID();
+  const paymentOperationId = randomUUID();
   const rejectionCustomer = randomUUID();
   const providerPlanId = `plan_${suffix}`;
   const sourceProviderPlanId = `plan_source_${suffix}`;
@@ -41,13 +42,14 @@ test("approved-price plan-change requests persist idempotently without changing 
     ],
   };
   try {
-    await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Current fixture plan',$3),($4,$5,'Target fixture plan',$3)`,
+    const effectiveFrom = new Date(now.getTime() - 86_400_000);
+    await pool.query(`INSERT INTO plans (id,code,name,"isActive","isInternal","updatedAt") VALUES ($1,$2,'Current fixture plan',true,false,$3),($4,$5,'Target fixture plan',true,false,$3)`,
       [sourcePlan, sourceCode, now, targetPlan, targetCode]);
     await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEnforced","updatedAt") VALUES ($1,'Change request fixture',$2,$3,true,$4)`,
       [org, `change-request-${suffix}`, sourcePlan, now]);
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
     await pool.query(`INSERT INTO plan_prices (id,"planId",interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,'MONTH','INR',100,true,$3,$4,$4),($5,$6,'MONTH','INR',100,true,$7,$4,$4)`,
-      [sourcePrice, sourcePlan, sourceProviderPlanId, now, targetPrice, targetPlan, providerPlanId]);
+      [sourcePrice, sourcePlan, sourceProviderPlanId, effectiveFrom, targetPrice, targetPlan, providerPlanId]);
     await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"updatedAt") VALUES ($1,$2,$3,$4,$5,'ACTIVE',1,$6)`,
       [subscription, org, customer, sourcePrice, `active-${suffix}`, now]);
     await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEnforced","updatedAt") VALUES ($1,'Change rejection fixture',$2,$3,true,$4)`,
@@ -63,7 +65,24 @@ test("approved-price plan-change requests persist idempotently without changing 
     assert.equal(first.status, "REQUESTED");
     assert.equal(concurrentReplay.id, first.id);
     assert.equal([first.replayed, concurrentReplay.replayed].filter(Boolean).length, 1);
-    assert.equal((await requestService.getPending(org))?.id, first.id);
+    await pool.query(`INSERT INTO plan_change_payment_operations
+      (id,"organizationId","planChangeRequestId","subscriptionId","planPriceId","amountMinor",currency,"idempotencyKey",status,"expiresAt","attemptCount","nextAttemptAt")
+      VALUES ($1,$2,$3,$4,$5,100,'INR',$6,'AUTHORIZATION_PENDING',$7,3,$8)`,
+    [paymentOperationId, org, first.id, subscription, targetPrice, `operation-${suffix}`, new Date(now.getTime() + 60_000), new Date(now.getTime() + 30_000)]);
+    const pendingWithOperation = await requestService.getPending(org);
+    assert.equal(pendingWithOperation?.id, first.id);
+    assert.deepEqual(pendingWithOperation?.paymentOperation, {
+      status: "AUTHORIZATION_PENDING",
+      authorizationAvailable: true,
+    });
+    assert.deepEqual((await requestService.getLatest(org))?.paymentOperation, pendingWithOperation?.paymentOperation);
+    assert.equal(await requestService.getPending(rejectionOrg), null, "another tenant cannot read this request or operation status");
+    await pool.query(`UPDATE plan_change_payment_operations SET status='RECONCILIATION_REQUIRED' WHERE id=$1 AND "organizationId"=$2`, [paymentOperationId, org]);
+    assert.deepEqual((await requestService.getPending(org))?.paymentOperation, {
+      status: "RECONCILIATION_REQUIRED",
+      authorizationAvailable: false,
+    }, "a reconciliation state cannot be mistaken for a retryable payment authorization");
+    await pool.query(`DELETE FROM plan_change_payment_operations WHERE id=$1 AND "organizationId"=$2`, [paymentOperationId, org]);
     await assert.rejects(() => requestService.request({ ...input, idempotencyKey: `different-${suffix}` }),
       (error: unknown) => error instanceof PlanChangeRequestError && error.statusCode === 409);
 
@@ -147,6 +166,7 @@ test("approved-price plan-change requests persist idempotently without changing 
       [rejectedRequest.id, "REJECTED", 100, "INR"],
     ].sort());
   } finally {
+    await pool.query(`DELETE FROM plan_change_payment_operations WHERE id=$1 AND "organizationId"=$2`, [paymentOperationId, org]);
     await pool.query(`DELETE FROM billing_audit_logs WHERE "organizationId"=ANY($1::text[])`, [[org, rejectionOrg]]);
     await pool.query(`DELETE FROM subscription_plan_change_requests WHERE "organizationId"=ANY($1::text[])`, [[org, rejectionOrg]]);
     await pool.query(`DELETE FROM organization_subscriptions WHERE id=$1 AND "organizationId"=$2`, [subscription, org]);

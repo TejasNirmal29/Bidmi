@@ -1,5 +1,7 @@
 # Local disposable PostgreSQL, logs, and synthetic authentication credentials
 .phase14-local/
+/.stage-c1-pg/
+/backend/.env.stage-c1
 /.phase*-pg-*/
 /.phase*-pg.*.log
 /data/uploads/

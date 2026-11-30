@@ -15,16 +15,19 @@ import { PrivateInvoiceDocumentStore } from "./private-invoice-document-store.mt
 
 const policy: ApprovedBillingInvoicePolicy = {
   tax: { approved: true, decisionRef: "FIN-TAX-APPROVAL-60", pricingMode: "INCLUSIVE", rateBasisPoints: 1_800, taxRateSource: "FIN-TAX-SOURCE-60", complianceReference: "TAX-COMPLIANCE-60" },
-  invoice: { approved: true, decisionRef: "FIN-INVOICE-APPROVAL-60", issuer: "BID MI billing entity", authoritativeDocument: "APPLICATION", numberingPolicy: "SERIES-APPROVAL-60", complianceReference: "INVOICE-COMPLIANCE-60" },
+  invoice: { approved: true, decisionRef: "FIN-INVOICE-APPROVAL-60", issuer: "BID MI billing entity", authoritativeDocument: "APPLICATION", numberingPolicy: "SERIES-APPROVAL-60", complianceReference: "INVOICE-COMPLIANCE-60", allowNonLegalTestDocuments: true },
   supplier: { legalName: "BID MI synthetic supplier", address: "Test address", stateCode: "29", gstin: "29ABCDE1234F1Z5" },
 };
 
 function context(overrides: Partial<InvoicePaymentContext> = {}): InvoicePaymentContext {
   return {
     organizationId: "org-synthetic-a", paymentId: "payment-row-a", providerPaymentId: "pay_synthetic_a",
+    paymentPurpose: "PURCHASE", executionClass: "SYNTHETIC_ONLY", historicalProfileVerified: true,
+    taxContext: { approvalRef: "LOCAL-TAX-APPROVAL", classification: "SYNTHETIC_SERVICE", placeOfSupplyCode: "29", treatment: "CGST_SGST", effectiveFrom: "2026-01-01T00:00:00.000Z", effectiveUntil: null },
     paymentAmountMinor: 1_180_000, currency: "INR", subscriptionId: "subscription-a", providerSubscriptionId: "sub_synthetic_a",
     planPriceId: "price-version-a", planCode: "BASIC", interval: "MONTH", priceVersion: 1, priceAmountMinor: 1_180_000,
-    priceCurrency: "INR", customer: { legalName: "Buyer Synthetic Ltd", address: "Buyer Road 1", city: "Bengaluru", state: "Karnataka", postalCode: "560001", gstin: "29AACCB1234C1Z1" },
+    priceCurrency: "INR", servicePeriodStart: new Date("2026-11-01T00:00:00.000Z"), servicePeriodEnd: new Date("2026-12-01T00:00:00.000Z"),
+    customer: { legalName: "Buyer Synthetic Ltd", address: "Buyer Road 1", city: "Bengaluru", state: "Karnataka", postalCode: "560001", gstin: "29AACCB1234C1Z1", historicalProfileVerified: true },
     ...overrides,
   };
 }

@@ -32,6 +32,9 @@ const reviewedLossyMigrations = new Set([
   "20261018120000_iravya_offer_attachment_publish_state",
   "20261030130000_dynamic_plan_catalog",
   "20261109170000_billing_period_utc_timestamps",
+  "20261110120000_basic_30_day_trial_plan",
+  "20261118120000_billing_invoice_timestamptz",
+  "20261122140000_webhook_provider_timestamp_utc",
 ]);
 
 function removeSqlComments(sql) {
@@ -42,7 +45,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 103, "the audited chain currently contains 103 migrations; update the audit on chain change");
+  assert.equal(names.length, 124, "the audited chain currently contains 124 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");
@@ -51,6 +54,9 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   assert.ok(names.includes("20261103150000_billing_provider_state_fence"), "the additive provider state fencing migration must remain in the audited chain");
   assert.ok(names.includes("20261108120000_allow_approved_unlinked_billing_price"), "approved-but-unlinked price support must remain in the audited chain");
   assert.ok(names.includes("20261109170000_billing_period_utc_timestamps"), "UTC billing periods must remain in the audited chain");
+  assert.ok(names.includes("20261110120000_basic_30_day_trial_plan"), "the additive BASIC trial catalog update must remain in the audited chain");
+  assert.ok(names.includes("20261118120000_billing_invoice_timestamptz"), "invoice timestamp conversion must remain in the audited chain");
+  assert.ok(names.includes("20261122140000_webhook_provider_timestamp_utc"), "webhook provider timestamp conversion must remain in the audited chain");
   assert.deepEqual(names, [...names].sort(), "Prisma migration directory order must remain chronological and deterministic");
   const lock = await readFile(path.join(migrationsPath, "migration_lock.toml"), "utf8");
   assert.match(lock, /provider\s*=\s*"postgresql"/);

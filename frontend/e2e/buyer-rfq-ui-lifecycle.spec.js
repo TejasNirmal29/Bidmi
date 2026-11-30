@@ -7,7 +7,7 @@ if (!backendBase) throw new Error("BIDMI_E2E_BACKEND_URL is required for isolate
 const fixturePath = path.resolve(process.env.PHASE14_FIXTURE_FILE ?? "../.phase14-local/phase14-test-accounts.json");
 const fixtures = JSON.parse(await readFile(fixturePath, "utf8"));
 
-test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticated UI", async ({ page, browser }) => {
+test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticated UI", async ({ page, browser }, testInfo) => {
   test.setTimeout(300_000);
   const procurement = fixtures.phase19ProcurementRuns?.[Number(process.env.PHASE19_FIXTURE_INDEX ?? 0)] ?? fixtures.phase18Procurement;
   const vendorPage = await browser.newPage();
@@ -143,6 +143,7 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await expect(page.getByText(/published|bidding is open/i).first()).toBeVisible({ timeout: 30_000 });
   const published = await verify();
   expect(published.status).toBe("OPEN");
+  await page.screenshot({ path: testInfo.outputPath("buyer-rfq-published.png"), fullPage: true });
   await page.reload();
   await expect(page.getByRole("button", { name: /Publish (and|&) open bidding|Publish now/i })).toHaveCount(0);
   expect((await verify()).status).toBe("OPEN");
@@ -203,6 +204,7 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await expect(submitQuotation).toBeEnabled({ timeout: 30_000 });
   await submitQuotation.click();
   await expect(vendorPage.getByRole("button", { name: "Submit revision" })).toBeVisible({ timeout: 30_000 });
+  await vendorPage.screenshot({ path: testInfo.outputPath("vendor-quotation-submitted.png"), fullPage: true });
   const quotations = await readOnly(page, auth, `/bid/rfqs/${rfqId}/quotations`);
   const quoteRows = Array.isArray(quotations) ? quotations : quotations.data;
   const submittedQuote = quoteRows?.find((quote) => quote.status === "SUBMITTED");
@@ -313,6 +315,7 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await expect(vendorPage.getByRole("button", { name: "Acknowledge order" })).toBeVisible();
   await vendorPage.getByRole("button", { name: "Acknowledge order" }).click();
   await expect(vendorPage.getByText(/Purchase order acknowledged/i)).toBeVisible({ timeout: 20_000 });
+  await vendorPage.screenshot({ path: testInfo.outputPath("vendor-po-acknowledged.png"), fullPage: true });
   const vendorOrders = await readOnly(vendorPage, vendorToken, "/bid/vendor/purchase-orders");
   const vendorOrderRows = Array.isArray(vendorOrders) ? vendorOrders : vendorOrders.data;
   expect(vendorOrderRows?.find((order) => order.id === poId)?.status).toBe("ACKNOWLEDGED");

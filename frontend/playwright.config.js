@@ -11,7 +11,13 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${process.env.BIDMI_E2E_PORT ?? "51001"}`,
     browserName: "chromium",
-    launchOptions: { timeout: 15_000, ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}) },
+    launchOptions: {
+      timeout: 15_000,
+      ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
+      ...(process.env.BIDMI_PLAYWRIGHT_BLOCK_EXTERNAL === "1"
+        ? { args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"] }
+        : {}),
+    },
     actionTimeout: 15_000,
     navigationTimeout: 60_000,
     screenshot: "only-on-failure",

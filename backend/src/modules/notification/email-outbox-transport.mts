@@ -3,6 +3,12 @@ import type { EmailTransport } from "./email-outbox.mts";
 
 const registrationPayload = z.object({ name: z.string().trim().min(1).max(200), verificationUrl: z.string().url(), expiresInHours: z.number().int().positive().max(168) }).strict();
 const billingLifecycleTemplate = z.enum(["TRIAL_EXPIRED", "SUBSCRIPTION_ACTIVATED", "RENEWAL_SUCCEEDED", "PAYMENT_FAILED", "SUBSCRIPTION_CANCELED", "SUBSCRIPTION_EXPIRED"]);
+const enterpriseInquiryPayload = z.object({
+  inquiryId: z.string().uuid(), organization: z.string().trim().min(2).max(160),
+  contactName: z.string().trim().min(2).max(120), email: z.string().email().max(254),
+  phone: z.string().max(40).nullable(), selectedPlan: z.enum(["BASIC", "BUSINESS", "ENTERPRISE"]),
+  interval: z.enum(["MONTH", "YEAR"]), inquiryUrl: z.string().url(), submittedAt: z.string().datetime(),
+}).strict();
 const purchaseOrderBase = z.object({
   poId: z.string().uuid(), poCode: z.string().trim().min(1).max(40), vendorName: z.string().trim().min(1).max(200),
   organizationName: z.string().trim().max(200).optional(), rfqCode: z.string().trim().max(80), rfqTitle: z.string().trim().max(200),
@@ -17,6 +23,7 @@ export interface OutboxMailSender {
   sendRegistrationVerificationEmail(input: { to: string; name: string; verificationUrl: string; expiresInHours: number }): Promise<void>;
   sendBillingLifecycleEmail(input: { to: string; template: "TRIAL_EXPIRED" | "SUBSCRIPTION_ACTIVATED" | "RENEWAL_SUCCEEDED" | "PAYMENT_FAILED" | "SUBSCRIPTION_CANCELED" | "SUBSCRIPTION_EXPIRED" }): Promise<void>;
   sendPurchaseOrderIssuedEmail(input: { to: string; poCode: string; vendorName: string; organizationName?: string; rfqCode: string; rfqTitle: string; amountLabel: string; portalUrl?: string; origin?: "IRAVYA" | "LIVE" | "LEGACY"; attachments?: Array<{ filename: string; content: Buffer; contentType: string }> }): Promise<void>;
+  sendEnterpriseInquiryNotification(input: { to: string; inquiryId: string; organization: string; contactName: string; email: string; phone: string | null; selectedPlan: "BASIC" | "BUSINESS" | "ENTERPRISE"; interval: "MONTH" | "YEAR"; inquiryUrl: string; submittedAt: string }): Promise<void>;
 }
 
 /** Maps only known outbox templates to mailer methods; payloads are never logged. */
@@ -45,6 +52,14 @@ export function createEmailOutboxTransport(sender: OutboxMailSender): EmailTrans
       if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(url.hostname))) throw new TypeError("Purchase order link must use HTTPS except on loopback");
       if (url.username || url.password) throw new TypeError("Purchase order link cannot contain credentials");
       await sender.sendPurchaseOrderIssuedEmail({ to, ...parsed });
+      return;
+    }
+    if (template === "ENTERPRISE_INQUIRY_RECEIVED") {
+      const parsed = enterpriseInquiryPayload.parse(payload);
+      const url = new URL(parsed.inquiryUrl);
+      if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost", "127.0.0.1", "::1"].includes(url.hostname))) throw new TypeError("Enterprise inquiry link must use HTTPS except on loopback");
+      if (url.username || url.password) throw new TypeError("Enterprise inquiry link cannot contain credentials");
+      await sender.sendEnterpriseInquiryNotification({ to, ...parsed });
       return;
     }
     const lifecycleTemplate = billingLifecycleTemplate.safeParse(template);

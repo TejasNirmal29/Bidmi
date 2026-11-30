@@ -1,0 +1,9 @@
+# Razorpay Webhook Security
+
+The router consumes `application/json` as a bounded raw `Buffer`, verifies `X-Razorpay-Signature` against the exact bytes, and only then decodes JSON. It requires a syntactically constrained `X-Razorpay-Event-Id`, accepts only the documented billing event allowlist, and passes verified data to `BillingWebhookProcessor`. The inbox adapter must enforce a unique provider/event ID and atomically persist the event before returning success. Duplicate events return a safe success response; storage failures return 503 so the provider can retry. Invalid signatures, malformed payloads, missing IDs, unsupported event types, and oversized bodies are rejected without logging payload or secrets.
+
+The helper accepts a current and previous webhook secret for rotation and compares HMAC-SHA256 values using Node's timing-safe primitive. Secret values are environment-only and never included in logs or fixtures. Browser callback signatures are separately verified using the server-held key secret and provider identifiers; browser status fields are never trusted.
+
+The router is not mounted in `app.mts` until the durable inbox store exists and middleware ordering is verified. The application currently parses JSON globally before its routes, so mounting after that middleware would violate the raw-before-JSON boundary. Production mounting must precede global JSON parsing, after request logging/rate limiting, with a strict route-specific body limit. The required event ID header must be confirmed against the active Razorpay webhook contract before deployment.
+
+Tests cover valid, invalid, rotated, altered-body, malformed/unsupported, oversized, duplicate, and storage-failure requests through an in-memory processor. They do not establish persistent replay protection; that remains blocked on isolated database verification.

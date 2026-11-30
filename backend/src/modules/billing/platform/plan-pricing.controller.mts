@@ -4,7 +4,7 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import HttpResponse from "@/utils/response.mts";
 import { PlatformPlanPricingService } from "./plan-pricing.service.mts";
 import { PlanPricingConflictError } from "./plan-pricing.repository.mts";
-import type { LinkPlanPriceProviderDtoType, ReviewPlanPriceDtoType, SavePlanPriceDraftDtoType, SubmitPlanPriceApprovalDtoType } from "./plan-pricing.dto.mts";
+import type { LinkPlanPriceProviderDtoType, ReviewPlanPriceDtoType, SavePlanPriceDraftDtoType, SubmitPlanPriceApprovalDtoType, SyncRazorpayPlanDtoType } from "./plan-pricing.dto.mts";
 import { PENDING_COMMERCIAL_POLICY } from "../domain/commercial-policy.mts";
 import { readCommercialPolicy } from "../domain/commercial-policy-runtime.mts";
 
@@ -50,6 +50,13 @@ export const planPricingController = {
       const body = req.body as LinkPlanPriceProviderDtoType;
       return HttpResponse.ok(res, await service.linkProviderPlan(String(req.params.priceId), actorFor(req), body, policyOrPending(), process.env),
         "Local Razorpay Test Mode mapping saved; independent provider verification is still required.");
+    } catch (error) { return rethrow(error); }
+  },
+  syncRazorpay: async (req: Request, res: Response) => {
+    try {
+      const body = req.body as SyncRazorpayPlanDtoType;
+      const result = await service.syncWithRazorpay(String(req.params.priceId), actorFor(req), body, policyOrPending(), process.env);
+      return HttpResponse.ok(res, result, "Plan price synchronized with Razorpay Test Mode successfully.");
     } catch (error) { return rethrow(error); }
   },
 };

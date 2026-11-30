@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import type { CommercialPolicy } from "../domain/commercial-policy.mts";
+import {
+  PlanChangeExecutionError,
+  PlanChangeExecutionService,
+} from "./plan-change-execution.service.mts";
 
 export class PlanChangeRequestError extends Error {
   constructor(readonly statusCode: number, message: string) {
@@ -111,49 +115,89 @@ export class PlanChangeRequestService {
   }
 
   async getPending(organizationId: string) {
-    const rows = await prisma.$queryRaw<Array<{ id: string; status: string; currentPlanCode: string; currentInterval: string; targetPlanCode: string; targetInterval: string; amountMinor: number; currency: string; createdAt: Date }>>`
+    const rows = await prisma.$queryRaw<Array<{
+      id: string; status: string; currentPlanCode: string; currentInterval: string; targetPlanCode: string;
+      targetInterval: string; amountMinor: number; currency: string; createdAt: Date;
+      operationStatus: string | null; operationAuthorizationAvailable: boolean;
+    }>>`
       SELECT request.id,request.status,current_plan.code AS "currentPlanCode",current_price.interval::text AS "currentInterval",
         target_plan.code AS "targetPlanCode",target_price.interval::text AS "targetInterval",
-        target_price."amountMinor",target_price.currency,request."createdAt"
+        target_price."amountMinor",target_price.currency,request."createdAt",
+        operation.status AS "operationStatus",
+        COALESCE(operation.status='AUTHORIZATION_PENDING' AND operation."expiresAt">CURRENT_TIMESTAMP,FALSE) AS "operationAuthorizationAvailable"
       FROM subscription_plan_change_requests request
       JOIN plan_prices current_price ON current_price.id=request."fromPlanPriceId"
       JOIN plans current_plan ON current_plan.id=current_price."planId"
       JOIN plan_prices target_price ON target_price.id=request."toPlanPriceId"
       JOIN plans target_plan ON target_plan.id=target_price."planId"
+      LEFT JOIN LATERAL (
+        SELECT op.status,op."expiresAt"
+        FROM plan_change_payment_operations op
+        WHERE op."organizationId"=request."organizationId" AND op."planChangeRequestId"=request.id
+        ORDER BY op."createdAt" DESC,op.id DESC LIMIT 1
+      ) operation ON TRUE
       WHERE request."organizationId"=${organizationId} AND request.status IN ('REQUESTED','APPROVED','PROCESSING')
       ORDER BY request."createdAt" DESC LIMIT 1
     `;
-    return rows[0] ?? null;
+    return rows[0] ? withBuyerOperationStatus(rows[0]) : null;
   }
 
   async getLatest(organizationId: string) {
-    const rows = await prisma.$queryRaw<Array<{ id: string; status: string; currentPlanCode: string; currentInterval: string; targetPlanCode: string; targetInterval: string; amountMinor: number; currency: string; createdAt: Date }>>`
+    const rows = await prisma.$queryRaw<Array<{
+      id: string; status: string; currentPlanCode: string; currentInterval: string; targetPlanCode: string;
+      targetInterval: string; amountMinor: number; currency: string; createdAt: Date;
+      operationStatus: string | null; operationAuthorizationAvailable: boolean;
+    }>>`
       SELECT request.id,request.status,current_plan.code AS "currentPlanCode",current_price.interval::text AS "currentInterval",
         target_plan.code AS "targetPlanCode",target_price.interval::text AS "targetInterval",
-        target_price."amountMinor",target_price.currency,request."createdAt"
+        target_price."amountMinor",target_price.currency,request."createdAt",
+        operation.status AS "operationStatus",
+        COALESCE(operation.status='AUTHORIZATION_PENDING' AND operation."expiresAt">CURRENT_TIMESTAMP,FALSE) AS "operationAuthorizationAvailable"
       FROM subscription_plan_change_requests request
       JOIN plan_prices current_price ON current_price.id=request."fromPlanPriceId"
       JOIN plans current_plan ON current_plan.id=current_price."planId"
       JOIN plan_prices target_price ON target_price.id=request."toPlanPriceId"
       JOIN plans target_plan ON target_plan.id=target_price."planId"
+      LEFT JOIN LATERAL (
+        SELECT op.status,op."expiresAt"
+        FROM plan_change_payment_operations op
+        WHERE op."organizationId"=request."organizationId" AND op."planChangeRequestId"=request.id
+        ORDER BY op."createdAt" DESC,op.id DESC LIMIT 1
+      ) operation ON TRUE
       WHERE request."organizationId"=${organizationId}
       ORDER BY request."createdAt" DESC,request.id DESC LIMIT 1
     `;
-    return rows[0] ?? null;
+    return rows[0] ? withBuyerOperationStatus(rows[0]) : null;
   }
 
-  async withdraw(organizationId: string, requestId: string) {
-    const updated = await prisma.$queryRaw<Array<{ id: string }>>`
-      UPDATE subscription_plan_change_requests SET status='WITHDRAWN',"updatedAt"=CURRENT_TIMESTAMP
-      WHERE id=${requestId} AND "organizationId"=${organizationId} AND status='REQUESTED'
-      RETURNING id
-    `;
-    if (updated.length) return { id: requestId, withdrawn: true, replayed: false };
-    const current = await prisma.$queryRaw<Array<{ status: string }>>`
-      SELECT status FROM subscription_plan_change_requests WHERE id=${requestId} AND "organizationId"=${organizationId} LIMIT 1
-    `;
-    if (!current.length) throw new PlanChangeRequestError(404, "Plan change request was not found");
-    if (current[0]!.status === "WITHDRAWN") return { id: requestId, withdrawn: true, replayed: true };
-    throw new PlanChangeRequestError(409, "Plan change request can no longer be withdrawn");
+  async withdraw(organizationId: string, requestId: string, actorUserId = "system") {
+    try {
+      const res = await new PlanChangeExecutionService().cancel({
+        organizationId,
+        requestId,
+        actorUserId,
+        reason: "Buyer withdrawal",
+      });
+      return { id: requestId, withdrawn: true, replayed: (res as any).replayed ?? false };
+    } catch (err) {
+      if (err instanceof PlanChangeExecutionError) {
+        throw new PlanChangeRequestError(err.statusCode, err.message);
+      }
+      throw err;
+    }
   }
+}
+
+function withBuyerOperationStatus<T extends {
+  operationStatus: string | null;
+  operationAuthorizationAvailable: boolean;
+}>(row: T) {
+  const { operationStatus, operationAuthorizationAvailable, ...change } = row;
+  return {
+    ...change,
+    paymentOperation: operationStatus === null ? null : {
+      status: operationStatus,
+      authorizationAvailable: operationAuthorizationAvailable,
+    },
+  };
 }

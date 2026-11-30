@@ -20,6 +20,7 @@ import {
   waitForClosingReminderJobIdle,
 } from "@/jobs/closingReminder.job.mts";
 import { startBillingTrialExpiryJob, stopBillingTrialExpiryJob, waitForBillingTrialExpiryJobIdle } from "@/jobs/billingTrialExpiry.job.mts";
+import { startScheduledPlanChangeJob, stopScheduledPlanChangeJob, waitForScheduledPlanChangeJobIdle } from "@/jobs/scheduledPlanChange.job.mts";
 import { initRealtimeServer } from "@/modules/realtime/index.mts";
 import { validateProductionEnv } from "@/lib/env.mts";
 import { resolveCorsOrigin } from "@/lib/corsOrigin.mts";
@@ -39,6 +40,17 @@ import { readCommercialPolicy } from "@/modules/billing/domain/commercial-policy
 import type { RazorpayHttpProvider } from "@/modules/billing/providers/razorpay/razorpay-provider.mts";
 import { PostgresBillingInvoiceReconciliationRepository } from "@/modules/billing/repositories/billing-invoice-reconciliation.repository.mts";
 import { isLocalTestSandbox } from "@/modules/billing/domain/test-sandbox-policy.mts";
+import { PlanChangeReconciliationWorker } from "@/modules/billing/services/plan-change-reconciliation.worker.mts";
+import { isPlanChangeExecutionEnabled } from "@/modules/billing/services/plan-change-execution.service.mts";
+import { readRazorpayConfig } from "@/modules/billing/providers/razorpay/config.mts";
+import { createConfiguredRazorpayProvider } from "@/modules/billing/providers/razorpay/local-fake-provider-runtime.mts";
+import { createSyntheticUpgradeInvoiceWorker } from "@/modules/billing/services/synthetic-upgrade-invoice.worker.mts";
+import { isSyntheticUpgradeExecutionConfigured } from "@/modules/billing/services/synthetic-upgrade-vertical-slice.service.mts";
+import { createRazorpayAdapterMockProvider, isRazorpayAdapterMockExecutionConfigured } from "@/modules/billing/providers/razorpay/razorpay-replacement-upgrade-runtime.mts";
+import { mountRazorpayAdapterMockWebhook } from "@/modules/billing/providers/razorpay/razorpay-adapter-mock-webhook.mts";
+import { RazorpayAdapterMockUpgradeService } from "@/modules/billing/services/razorpay-adapter-mock-upgrade.service.mts";
+import { createRazorpayAdapterMockUpgradeWorker } from "@/modules/billing/services/razorpay-adapter-mock-upgrade.worker.mts";
+import { createExternalTestRazorpayUpgradeProvider } from "@/modules/billing/services/razorpay-external-test-upgrade.service.mts";
 
 const env = process.env.NODE_ENV ?? "development";
 const isRuntimeSecureEnv = env !== "development";
@@ -64,6 +76,9 @@ const billingInvoiceRuntime = readBillingInvoiceRuntimeConfiguration();
 if (process.env.BILLING_INVOICE_INTEGRATION_ENABLED === "true" && !billingInvoiceRuntime.enabled) {
   console.error("[billing-invoice] integration remains disabled; missing approved configuration:", billingInvoiceRuntime.blockers);
 }
+if (process.env.BILLING_MODE === "live" && !billingInvoiceRuntime.enabled) {
+  throw new Error(`Live billing cannot start without invoice processing and Finance compliance readiness: ${billingInvoiceRuntime.blockers.join("; ")}`);
+}
 const billingInvoiceReconciliationRepository = new PostgresBillingInvoiceReconciliationRepository(pool);
 const billingInvoiceWorker = billingInvoiceRuntime.enabled
   ? new BillingInvoiceReconciliationWorker(
@@ -72,16 +87,52 @@ const billingInvoiceWorker = billingInvoiceRuntime.enabled
       (code) => console.error("[billing-invoice-worker] reconciliation requires retry or policy review", { code }),
     )
   : undefined;
+const externalUpgradeProvider = createExternalTestRazorpayUpgradeProvider(process.env);
 const billingWebhookInbox = razorpayWebhookRuntime.enabled ? new PostgresBillingWebhookProcessor(pool) : undefined;
 const billingWebhookWorker = razorpayWebhookRuntime.enabled
   ? new DurableBillingWebhookWorker(
       billingWebhookInbox!,
-      new RazorpayBillingWebhookSynchronizer(razorpayWebhookRuntime.provider as RazorpayHttpProvider, () => readCommercialPolicy(), billingInvoiceRuntime.enabled, localTestSandbox),
+      new RazorpayBillingWebhookSynchronizer(
+        razorpayWebhookRuntime.provider as RazorpayHttpProvider,
+        () => readCommercialPolicy(),
+        billingInvoiceRuntime.enabled,
+        localTestSandbox,
+        () => new Date(),
+        externalUpgradeProvider
+          ? (event) => new RazorpayAdapterMockUpgradeService(pool, externalUpgradeProvider, true, undefined, "RAZORPAY_TEST_MODE").handleCoreWebhookOrderEvent(event)
+          : undefined,
+        externalUpgradeProvider
+          ? (client, event, providerState) => new RazorpayAdapterMockUpgradeService(pool, externalUpgradeProvider, true, undefined, "RAZORPAY_TEST_MODE")
+              .handleHistoricalSubscriptionEvent(client, event, providerState)
+          : undefined,
+      ),
       {
         onFailure: () => console.error("[billing-webhook-worker] Batch failed; eligible inbox rows will be retried by lease/retry policy."),
         onBatch: (totals) => console.info("[billing-webhook-worker] batch complete", totals),
       },
     )
+  : undefined;
+
+const planChangeConfig = (() => {
+  try { return readRazorpayConfig(); } catch { return null; }
+})();
+const isPlanChangeWorkerEligible = isPlanChangeExecutionEnabled() && Boolean(planChangeConfig?.enabled) && planChangeConfig?.billingMode !== "disabled";
+const planChangeReconciliationWorker = isPlanChangeWorkerEligible
+  ? new PlanChangeReconciliationWorker(
+      createConfiguredRazorpayProvider(planChangeConfig!),
+      planChangeConfig!.keySecret,
+    )
+  : undefined;
+const syntheticUpgradeEnabled = isSyntheticUpgradeExecutionConfigured();
+const syntheticUpgradeInvoiceWorker = syntheticUpgradeEnabled
+  ? createSyntheticUpgradeInvoiceWorker(pool, true)
+  : undefined;
+const razorpayAdapterMockEnabled = isRazorpayAdapterMockExecutionConfigured(process.env);
+const razorpayAdapterMockService = razorpayAdapterMockEnabled
+  ? new RazorpayAdapterMockUpgradeService(pool, createRazorpayAdapterMockProvider(process.env), true)
+  : undefined;
+const razorpayAdapterMockUpgradeWorker = razorpayAdapterMockService
+  ? createRazorpayAdapterMockUpgradeWorker(razorpayAdapterMockService, true)
   : undefined;
 
 if (isRuntimeSecureEnv) {
@@ -142,6 +193,19 @@ if (razorpayWebhookRuntime.enabled && billingWebhookInbox) {
   await assertBillingWebhookPersistenceReady(pool);
   mountRazorpayWebhookRoute(app, razorpayWebhookRuntime, billingWebhookInbox, `${Appconfig.PREFIX.V1}/billing/webhooks/razorpay`);
   console.log("[billing] Razorpay test-mode webhook ingress enabled.");
+} else {
+  app.use(`${Appconfig.PREFIX.V1}/billing/webhooks/razorpay`, (_req, res) =>
+    res.status(404).json({ success: false, message: "Webhook endpoint is not enabled" }),
+  );
+}
+
+if (razorpayAdapterMockEnabled) {
+  mountRazorpayAdapterMockWebhook(app, `${Appconfig.PREFIX.V1}/billing/webhooks/razorpay-upgrade-mock`);
+  console.log("[billing] Disposable Razorpay adapter mock webhook ingress enabled.");
+} else {
+  app.use(`${Appconfig.PREFIX.V1}/billing/webhooks/razorpay-upgrade-mock`, (_req, res) =>
+    res.status(404).json({ success: false, message: "Razorpay adapter mock webhook is disabled" }),
+  );
 }
 
 app.use(express.json({
@@ -184,11 +248,23 @@ app.get(
       res.status(503).json({ success: false, message: "Service unhealthy" });
       return;
     }
+    const invoiceMetrics = await billingInvoiceReconciliationRepository.metrics();
+    const invoiceWorkerHealth = billingInvoiceWorker?.health() ?? { running: false, ready: false, lastBatchAt: null, totals: null };
+    if (process.env.BILLING_MODE === "live" && !invoiceWorkerHealth.ready) {
+      res.status(503).json({ success: false, message: "Service unhealthy" });
+      return;
+    }
 
     HttpResponse.ok(res, {
       status: "ok",
       ...(billingWebhookWorker ? { billingWebhookWorker: "ready" } : {}),
-      billingInvoiceWorker: billingInvoiceWorker?.health().running ? "ready" : "disabled",
+      billingInvoiceWorker: {
+        status: invoiceWorkerHealth.ready ? "ready" : billingInvoiceRuntime.enabled ? "starting_or_unhealthy" : "blocked_or_disabled",
+        lastBatchAt: invoiceWorkerHealth.lastBatchAt,
+        totals: invoiceWorkerHealth.totals,
+        backlog: invoiceMetrics,
+        blockers: billingInvoiceRuntime.enabled ? [] : billingInvoiceRuntime.blockers,
+      },
     }, "API & Database healthy");
   },
 );
@@ -236,12 +312,18 @@ const onServerListening = async () => {
   startPriceRevisionExpiryJob();
   startClosingReminderJob();
   startBillingTrialExpiryJob();
+  startScheduledPlanChangeJob();
   billingWebhookWorker?.start();
   billingInvoiceWorker?.start();
+  planChangeReconciliationWorker?.start();
+  syntheticUpgradeInvoiceWorker?.start();
+  razorpayAdapterMockUpgradeWorker?.start();
 };
 const server = listenHost
   ? app.listen(Number(PORT), listenHost, onServerListening)
   : app.listen(PORT, onServerListening);
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Graceful shutdown
@@ -288,10 +370,17 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
       console.warn("[billing-webhook-worker] Shutdown interrupted an in-flight batch; database leases will allow safe recovery.");
     }
     await billingInvoiceWorker?.stop();
+    await syntheticUpgradeInvoiceWorker?.stop();
+    await razorpayAdapterMockUpgradeWorker?.stop();
+    const planChangeDrained = await planChangeReconciliationWorker?.stop(2_500);
+    if (planChangeDrained === false) {
+      console.warn("[plan-change-worker] Shutdown interrupted an in-flight reconciliation pass; database leases will allow safe recovery.");
+    }
     stopBiddingTimerJob();
     stopPriceRevisionExpiryJob();
     stopClosingReminderJob();
     stopBillingTrialExpiryJob();
+    stopScheduledPlanChangeJob();
     console.log("[system] Cron jobs stopped.");
 
     // Step 1b — Drain in-flight ticks (bounded; force-exit still at 8s).
@@ -300,6 +389,7 @@ async function handleGracefulShutdown(signal: string): Promise<void> {
       waitForPriceRevisionExpiryJobIdle(3_000),
       waitForClosingReminderJobIdle(3_000),
       waitForBillingTrialExpiryJobIdle(3_000),
+      waitForScheduledPlanChangeJobIdle(3_000),
     ]);
     console.log("[system] Cron jobs idle.");
 
@@ -356,4 +446,5 @@ process.on("uncaughtException", (err) => {
   process.exit(1);
 });
 
+export { planChangeReconciliationWorker, syntheticUpgradeInvoiceWorker, razorpayAdapterMockUpgradeWorker, server, handleGracefulShutdown };
 export default app;

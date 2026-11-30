@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Alert, Button, Card, Descriptions, Empty, Input, InputNumber, Modal, Select, Space, Table, Tag, Typography } from "antd";
-import { CheckOutlined, CloseOutlined, EditOutlined, LinkOutlined, ReloadOutlined, SendOutlined } from "@ant-design/icons";
+import { CheckOutlined, CloseOutlined, EditOutlined, LinkOutlined, ReloadOutlined, SendOutlined, SyncOutlined } from "@ant-design/icons";
 import { PLAN_FEATURE_DEFS, formatStorageFromMb, formatSupportTier } from "@config/planFeatures";
-import { useDecidePlatformBillingPriceDraftMutation, useGetPlatformBillingPricesQuery, useLinkPlatformBillingProviderPlanMutation, useSavePlatformBillingPriceDraftMutation, useSubmitPlatformBillingPriceDraftMutation } from "@redux/api/platformApi";
+import { useDecidePlatformBillingPriceDraftMutation, useGetPlatformBillingPricesQuery, useLinkPlatformBillingProviderPlanMutation, useSavePlatformBillingPriceDraftMutation, useSubmitPlatformBillingPriceDraftMutation, useSyncPlatformBillingRazorpayPlanMutation } from "@redux/api/platformApi";
 
 const { Text, Paragraph } = Typography;
 
@@ -35,6 +35,7 @@ export default function DraftPricingPanel() {
   const [submitDraft, submitState] = useSubmitPlatformBillingPriceDraftMutation();
   const [decideDraft, decisionState] = useDecidePlatformBillingPriceDraftMutation();
   const [linkProviderPlan, linkState] = useLinkPlatformBillingProviderPlanMutation();
+  const [syncRazorpayPlan, syncState] = useSyncPlatformBillingRazorpayPlanMutation();
   const [editing, setEditing] = useState(null);
   const [amountRupees, setAmountRupees] = useState(null);
   const [submitting, setSubmitting] = useState(null);
@@ -47,6 +48,9 @@ export default function DraftPricingPanel() {
   const [linking, setLinking] = useState(null);
   const [providerPlanId, setProviderPlanId] = useState("");
   const [providerApprovalRef, setProviderApprovalRef] = useState("");
+  const [syncing, setSyncing] = useState(null);
+  const [syncConfirmation, setSyncConfirmation] = useState("");
+  const [syncApprovalRef, setSyncApprovalRef] = useState("");
   const plans = catalog.data?.plans ?? [];
 
   const rows = useMemo(() => plans.flatMap((plan) => plan.proposals.map((proposal) => ({
@@ -112,6 +116,23 @@ export default function DraftPricingPanel() {
     } catch (error) { setActionError(mutationErrorMessage(error, "The local provider mapping could not be saved.")); }
   }
 
+  async function handleSyncRazorpay() {
+    if (!syncing || syncConfirmation.trim() !== "SYNCHRONIZE RAZORPAY TEST PLAN" || !syncApprovalRef.trim()) return;
+    setActionError("");
+    try {
+      await syncRazorpayPlan({
+        priceId: syncing.priceId,
+        confirmation: syncConfirmation.trim(),
+        approvalRef: syncApprovalRef.trim(),
+      }).unwrap();
+      setSyncing(null);
+      setSyncConfirmation("");
+      setSyncApprovalRef("");
+    } catch (error) {
+      setActionError(mutationErrorMessage(error, "Razorpay plan synchronization failed."));
+    }
+  }
+
   const pricingColumns = [
     { title: "Plan", key: "plan", render: (_, row) => <Space direction="vertical" size={2}><Text strong>{row.plan.label} · {row.proposal.interval === "MONTH" ? "Monthly" : "Annual"}</Text><Text type="secondary">{row.plan.code} · {row.plan.summary}</Text></Space> },
     { title: "Current proposal", key: "proposal", render: (_, row) => {
@@ -137,7 +158,15 @@ export default function DraftPricingPanel() {
           <Button type="primary" icon={<CheckOutlined />} onClick={() => { setReviewing({ priceId: draft.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}`, commercialApprovalRef: row.proposal.commercialApprovalRef }); setReviewDecision("APPROVE"); setApprovalRef(row.proposal.commercialApprovalRef ?? ""); setReviewReason(""); setActionError(""); }}>Review price</Button>
           <Button danger icon={<CloseOutlined />} onClick={() => { setReviewing({ priceId: draft.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}` }); setReviewDecision("REJECT"); setApprovalRef(""); setReviewReason(""); setActionError(""); }}>Reject</Button>
         </> : null}
-        {approved?.status === "APPROVED_UNLINKED" ? <Button icon={<LinkOutlined />} onClick={() => { setLinking({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}`, expectedProviderPlanId: row.proposal.expectedProviderPlanId }); setProviderPlanId(row.proposal.expectedProviderPlanId ?? ""); setProviderApprovalRef(""); setActionError(""); }}>Link Test Mode Plan</Button> : null}
+        {approved?.status === "APPROVED_UNLINKED" ? (
+          <>
+            <Button icon={<LinkOutlined />} onClick={() => { setLinking({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}`, expectedProviderPlanId: row.proposal.expectedProviderPlanId }); setProviderPlanId(row.proposal.expectedProviderPlanId ?? ""); setProviderApprovalRef(""); setActionError(""); }}>Link Test Mode Plan</Button>
+            <Button type="primary" icon={<SyncOutlined />} onClick={() => { setSyncing({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}` }); setSyncConfirmation(""); setSyncApprovalRef(row.proposal.commercialApprovalRef ?? ""); setActionError(""); }}>Synchronize Razorpay</Button>
+          </>
+        ) : null}
+        {approved?.status === "LINKED_UNVERIFIED" ? (
+          <Button icon={<SyncOutlined />} onClick={() => { setSyncing({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}` }); setSyncConfirmation(""); setSyncApprovalRef(row.proposal.commercialApprovalRef ?? ""); setActionError(""); }}>Re-verify with Razorpay</Button>
+        ) : null}
       </Space>;
     } },
   ];
@@ -187,6 +216,16 @@ export default function DraftPricingPanel() {
           <Text type="secondary">Approved candidate: {linking.expectedProviderPlanId || "No approved mapping loaded"}</Text>
           <Input aria-label="Razorpay Test Mode Plan ID" value={providerPlanId} onChange={(event) => setProviderPlanId(event.target.value)} />
           <Input aria-label="External verification authorization reference" value={providerApprovalRef} onChange={(event) => setProviderApprovalRef(event.target.value)} placeholder="Must match the configured owner authorization reference" />
+        </Space> : null}
+      </Modal>
+      <Modal title={`Synchronize ${syncing?.label ?? "plan price"} with Razorpay Test Mode`} open={Boolean(syncing)} onCancel={() => setSyncing(null)} onOk={handleSyncRazorpay} confirmLoading={syncState.isLoading} okText="Synchronize with Razorpay" okButtonProps={{ disabled: syncConfirmation.trim() !== "SYNCHRONIZE RAZORPAY TEST PLAN" || !syncApprovalRef.trim() }} destroyOnClose>
+        {syncing ? <Space direction="vertical" style={{ width: "100%" }} size={12}>
+          <Alert type="warning" showIcon message="Active Provider Verification Gate" description="This contacts the authorized Razorpay Test Mode account to verify plan ID, currency (INR), amount, interval, and period. An immutable audit record will be written upon success." />
+          <Text strong>Type exact phrase to authorize:</Text>
+          <Text code>SYNCHRONIZE RAZORPAY TEST PLAN</Text>
+          <Input aria-label="Confirmation phrase" value={syncConfirmation} onChange={(e) => setSyncConfirmation(e.target.value)} placeholder="SYNCHRONIZE RAZORPAY TEST PLAN" />
+          <Text strong>Owner / Commercial Approval Reference:</Text>
+          <Input aria-label="Approval reference" value={syncApprovalRef} onChange={(e) => setSyncApprovalRef(e.target.value)} placeholder="e.g. docs/billing/..." />
         </Space> : null}
       </Modal>
     </Space>

@@ -51,6 +51,23 @@ export interface CoreCheckoutProvider {
     totalCount: number;
     idempotencyKey: string;
   }): Promise<{ operationId: string; subscriptionId: string; status: string; replayed: boolean }>;
+  requireSubscriptionAttachmentReconciliation?(operationId: string): Promise<void>;
+}
+
+export interface CoreCheckoutExternalTestGuard {
+  reserveSourceSubscription(input: {
+    organizationId: string;
+    razorpayPlanId: string;
+    amountMinor: number;
+    idempotencyKey: string;
+  }): Promise<unknown>;
+  reserveDifferentialOrder?(input: {
+    organizationId: string;
+    amountMinor: number;
+    idempotencyKey: string;
+  }): Promise<unknown>;
+  recordCheckoutAttempt?(input: { organizationId: string; idempotencyKey: string }): Promise<unknown>;
+  reserveCancellationAttempt?(input: { organizationId: string; idempotencyKey: string }): Promise<unknown>;
 }
 
 export interface CoreCheckoutInput {
@@ -74,6 +91,10 @@ export class CoreCheckoutService {
     private readonly manualTestCheckoutEnabled: () => Promise<boolean> = async () => true,
     private readonly taxInvoicePathReady = false,
     private readonly localTestSandbox = false,
+    private readonly enterpriseSelfServiceTestEnabled = false,
+    private readonly annualSandboxTestEnabled = false,
+    private readonly externalTestExperimentEnabled = false,
+    private readonly externalTestGuard?: CoreCheckoutExternalTestGuard,
   ) {}
 
   async createCheckout(input: CoreCheckoutInput) {
@@ -85,7 +106,9 @@ export class CoreCheckoutService {
     if (input.actor.buyerPermission !== "PROCUREMENT_ADMIN") {
       throw new CoreCheckoutError(403, "Organization billing administrator permission is required");
     }
-    if (input.planCode === "ENTERPRISE" && this.policy.enterpriseSelfService.enabled !== true) {
+    const enterpriseCheckoutAllowed = this.policy.enterpriseSelfService.enabled === true ||
+      (this.localTestSandbox && this.enterpriseSelfServiceTestEnabled);
+    if (input.planCode === "ENTERPRISE" && !enterpriseCheckoutAllowed) {
       throw new CoreCheckoutError(409, "Enterprise subscriptions are available through contact sales only");
     }
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) {
@@ -94,8 +117,18 @@ export class CoreCheckoutService {
     if (this.localTestSandbox) {
       const sandboxBlockers = localTestSandboxPolicyBlockers(this.policy);
       if (sandboxBlockers.length) throw new CoreCheckoutError(409, `Local Test Sandbox policy is invalid: ${sandboxBlockers.join("; ")}`);
-      if (input.planCode !== "BASIC" || input.interval !== "MONTH") {
-        throw new CoreCheckoutError(409, "This isolated sandbox checkout is limited to BASIC Monthly");
+      const sandboxPlanAllowed =
+        (["BASIC", "BUSINESS"].includes(input.planCode) && (input.interval === "MONTH" || (this.annualSandboxTestEnabled && input.interval === "YEAR"))) ||
+        (this.enterpriseSelfServiceTestEnabled && input.planCode === "ENTERPRISE" && ["MONTH", "YEAR"].includes(input.interval));
+      if (!sandboxPlanAllowed) {
+        throw new CoreCheckoutError(
+          409,
+          this.enterpriseSelfServiceTestEnabled && this.annualSandboxTestEnabled
+            ? "This isolated sandbox checkout is limited to approved BASIC, BUSINESS, and ENTERPRISE Monthly/Annual plans"
+            : this.enterpriseSelfServiceTestEnabled
+              ? "This isolated sandbox checkout is limited to BASIC/BUSINESS Monthly or ENTERPRISE Monthly/Annual"
+              : "This isolated sandbox checkout is limited to BASIC or BUSINESS Monthly",
+        );
       }
     } else {
       try {
@@ -165,19 +198,47 @@ export class CoreCheckoutService {
       throw new CoreCheckoutError(409, "The checkout request is not awaiting provider authorization");
     }
 
+    if (this.externalTestExperimentEnabled) {
+      if (!this.externalTestGuard) {
+        throw new CoreCheckoutError(503, "External Test Mode source purchase guard is unavailable");
+      }
+      try {
+        await this.externalTestGuard.reserveSourceSubscription({
+          organizationId,
+          razorpayPlanId: target.razorpayPlanId,
+          amountMinor: policyPrice.amountMinor,
+          idempotencyKey: input.idempotencyKey,
+        });
+      } catch (error) {
+        const statusCode = typeof (error as { statusCode?: unknown })?.statusCode === "number"
+          ? (error as { statusCode: number }).statusCode
+          : 409;
+        const message = error instanceof Error ? error.message : "External Test Mode exposure reservation failed";
+        throw new CoreCheckoutError(statusCode, message);
+      }
+    }
+
     // The provider operation ledger prevents an automatic repeat after an
     // ambiguous POST; callers must reconcile unresolved operations first.
+    // Keep the local subscription and its history on every failure. The provider
+    // operation service distinguishes definite rejection from ambiguity and
+    // blocks duplicate POSTs until an unresolved operation is reconciled.
     const providerSubscription = await this.provider.createSubscription({
       organizationId,
       razorpayPlanId: target.razorpayPlanId,
       totalCount,
       idempotencyKey: input.idempotencyKey,
     });
-    await this.repository.attachProviderSubscription({
-      organizationId,
-      subscriptionId: pending.id,
-      providerSubscriptionId: providerSubscription.subscriptionId,
-    });
+    try {
+      await this.repository.attachProviderSubscription({
+        organizationId,
+        subscriptionId: pending.id,
+        providerSubscriptionId: providerSubscription.subscriptionId,
+      });
+    } catch (attachmentError) {
+      await this.provider.requireSubscriptionAttachmentReconciliation?.(providerSubscription.operationId).catch(() => undefined);
+      throw attachmentError;
+    }
 
     // No amount, organization ID, provider plan ID, or internal entitlement is
     // returned. Authorization alone does not activate the internal subscription.

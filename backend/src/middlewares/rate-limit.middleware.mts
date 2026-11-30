@@ -25,6 +25,7 @@ export const authRateLimit = rateLimit({
   max: AUTH_RATE_LIMIT_MAX,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === "test" || Boolean(process.env.BIDMI_LOCAL_BILLING_FAKE_PORT),
   handler: rateLimitHandler,
 });
 

@@ -29,7 +29,6 @@ export class PostgresEntitlementActivationRepository implements EntitlementActiv
         await client.query("COMMIT");
         return { previousPlanId: details.previousPlanId ?? organization.planId, newPlanId: details.newPlanId ?? organization.planId, replayed: true };
       }
-      if (organization.planId !== input.expectedCurrentPlanId) throw new Error("Organization plan changed since entitlement activation was reviewed");
       const evidence = await client.query<{ targetPlanId: string }>(`
         SELECT pp."planId" AS "targetPlanId"
         FROM organization_subscriptions s
@@ -46,6 +45,11 @@ export class PostgresEntitlementActivationRepository implements EntitlementActiv
       `, [input.subscriptionId, input.organizationId, input.paymentTransactionId]);
       const target = evidence.rows[0];
       if (!target) throw new Error("Effective subscription and trusted captured payment evidence are required");
+      if (organization.planId === target.targetPlanId) {
+        await client.query("COMMIT");
+        return { previousPlanId: organization.planId, newPlanId: target.targetPlanId, replayed: true };
+      }
+      if (organization.planId !== input.expectedCurrentPlanId) throw new Error("Organization plan changed since entitlement activation was reviewed");
       const updated = await client.query<{ planId: string }>(`
         UPDATE organizations SET "planId"=$2,"updatedAt"=now()
         WHERE id=$1 AND "planId"=$3 AND status='ACTIVE' AND "deletedAt" IS NULL

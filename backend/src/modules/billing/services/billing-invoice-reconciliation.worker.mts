@@ -4,7 +4,7 @@ import type { InvoiceReconciliationJob, PostgresBillingInvoiceReconciliationRepo
 const POLICY_CODES = new Set([
   "TAX_POLICY_PENDING", "INVOICE_POLICY_PENDING", "SUPPLIER_TAX_IDENTITY_PENDING",
   "TAX_JURISDICTION_POLICY_PENDING", "TAX_JURISDICTION_PENDING",
-  "INVOICE_NUMBER_POLICY_PENDING", "INVOICE_NUMBER_FORMAT_INVALID",
+  "INVOICE_NUMBER_POLICY_PENDING", "INVOICE_NUMBER_FORMAT_INVALID", "HISTORICAL_PAYMENT_CONTEXT_PENDING", "UPGRADE_INVOICE_WORKFLOW_REQUIRED", "NON_LIVE_PAYMENT_LEGAL_INVOICE_BLOCKED",
 ]);
 
 export interface InvoiceReconciliationIssuer {
@@ -15,13 +15,16 @@ export class BillingInvoiceReconciliationWorker {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private stopped = true;
   private inFlight: Promise<void> | undefined;
+  private lastBatchAt: Date | null = null;
+  private lastFailureAt: Date | null = null;
+  private totals = { claimed: 0, issued: 0, retried: 0, policyBlocked: 0 };
   constructor(
     private readonly repository: PostgresBillingInvoiceReconciliationRepository,
     private readonly issuer: InvoiceReconciliationIssuer,
     private readonly onFailure: (code: string) => void = () => undefined,
   ) {}
 
-  health() { return { running: !this.stopped }; }
+  health() { return { running: !this.stopped, ready: !this.stopped && this.lastBatchAt !== null && (!this.lastFailureAt || this.lastBatchAt >= this.lastFailureAt), lastBatchAt: this.lastBatchAt, totals: { ...this.totals } }; }
 
   start(): void {
     if (!this.stopped) return;
@@ -40,8 +43,10 @@ export class BillingInvoiceReconciliationWorker {
     if (this.stopped) return;
     this.timer = setTimeout(() => {
       this.inFlight = this.runOnce().then((totals) => {
+        this.lastBatchAt = new Date();
+        this.totals = { claimed: this.totals.claimed + totals.claimed, issued: this.totals.issued + totals.issued, retried: this.totals.retried + totals.retried, policyBlocked: this.totals.policyBlocked + totals.policyBlocked };
         if (totals.claimed) console.info("[billing-invoice-worker] batch complete", totals);
-      }).catch(() => this.onFailure("INVOICE_WORKER_BATCH_FAILED")).finally(() => {
+      }).catch(() => { this.lastFailureAt = new Date(); this.onFailure("INVOICE_WORKER_BATCH_FAILED"); }).finally(() => {
         this.inFlight = undefined;
         this.schedule(5_000);
       });

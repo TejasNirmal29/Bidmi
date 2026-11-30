@@ -1,5 +1,20 @@
 import React, { useState } from "react";
-import { Button, Form, Input, Typography, message } from "antd";
+import { Button, Form, Input, Select, Typography, message } from "antd";
+
+const ORGANIZATION_TYPE_OPTIONS = [
+  { value: "Manufacturing", label: "Manufacturing" },
+  { value: "Construction & Infrastructure", label: "Construction & Infrastructure" },
+  { value: "IT & Software Services", label: "IT & Software Services" },
+  { value: "Healthcare & Pharma", label: "Healthcare & Pharma" },
+  { value: "Retail & E-Commerce", label: "Retail & E-Commerce" },
+  { value: "Logistics & Supply Chain", label: "Logistics & Supply Chain" },
+  { value: "Energy & Utilities", label: "Energy & Utilities" },
+  { value: "Automotive & Engineering", label: "Automotive & Engineering" },
+  { value: "FMCG & Food Processing", label: "FMCG & Food Processing" },
+  { value: "Education & Research", label: "Education & Research" },
+  { value: "Government / Public Sector", label: "Government / Public Sector" },
+  { value: "Other", label: "Other" },
+];
 import { Link, useNavigate } from "react-router-dom";
 import AuthPageShell from "@layouts/AuthPageShell";
 import Services from "@services";
@@ -56,7 +71,7 @@ export default function BuyerRegister() {
           <Input autoCapitalize="none" maxLength={60} />
         </Form.Item>
         <Form.Item label="Organization type (optional)" name="companyType" rules={[{ max: 80 }]}>
-          <Input maxLength={80} />
+          <Select allowClear showSearch placeholder="Select organization type" options={ORGANIZATION_TYPE_OPTIONS} />
         </Form.Item>
         <Form.Item label="Password" name="password" extra="At least 8 characters with uppercase, lowercase, number and symbol." rules={[{ required: true }, { min: 8 }, { max: 72 }, { pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/, message: "Use uppercase, lowercase, a number and a symbol." }]}>
           <Input.Password autoComplete="new-password" />

@@ -46,6 +46,21 @@ test("manual operation detail never selects provider IDs or raw payload", async 
   assert.match(database.calls[0]!.sql, /b\.product='BIDMI_CORE'/);
 });
 
+test("Platform Billing separates local subscription state from matching stored provider snapshot", async () => {
+  const database = createRecordingPool();
+  const repository = new PlatformBillingRepository(database as never);
+  await repository.listSubscriptions({ limit: 20, offset: 0 });
+  await repository.getSubscriptionDetail("subscription-id");
+  const queries = [database.calls[0]!.sql, database.calls[2]!.sql];
+  for (const sql of queries) {
+    assert.match(sql, /AS "providerStatus"/);
+    assert.match(sql, /AS "providerChargeAt"/);
+    assert.match(sql, /AS "providerSnapshotVerifiedAt"/);
+    assert.match(sql, /providerSnapshotSubscriptionId"=s\."razorpaySubscriptionId"/);
+  }
+  assert.doesNotMatch(database.calls[0]!.sql, /providerSnapshotSubscriptionId"<>/);
+});
+
 test("Platform Billing audit includes global plan pricing decisions without exposing audit payloads", async () => {
   const database = createRecordingPool();
   const repository = new PlatformBillingRepository(database as never);

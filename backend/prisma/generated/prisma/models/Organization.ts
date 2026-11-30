@@ -47,9 +47,12 @@ export type OrganizationMinAggregateOutputType = {
   name: string | null
   slug: string | null
   status: $Enums.OrganizationStatus | null
+  isIravyaVendorTenant: boolean | null
+  billingEnforced: boolean | null
   planId: string | null
   storageUsedBytes: bigint | null
   companyName: string | null
+  companyType: string | null
   companyWebsite: string | null
   companyAddress: string | null
   companyCity: string | null
@@ -58,6 +61,7 @@ export type OrganizationMinAggregateOutputType = {
   companyPhone: string | null
   companyGstNumber: string | null
   companyContactName: string | null
+  billingEmail: string | null
   companyLogoUrl: string | null
   poLetterheadUrl: string | null
   poFooterImageUrl: string | null
@@ -86,9 +90,12 @@ export type OrganizationMaxAggregateOutputType = {
   name: string | null
   slug: string | null
   status: $Enums.OrganizationStatus | null
+  isIravyaVendorTenant: boolean | null
+  billingEnforced: boolean | null
   planId: string | null
   storageUsedBytes: bigint | null
   companyName: string | null
+  companyType: string | null
   companyWebsite: string | null
   companyAddress: string | null
   companyCity: string | null
@@ -97,6 +104,7 @@ export type OrganizationMaxAggregateOutputType = {
   companyPhone: string | null
   companyGstNumber: string | null
   companyContactName: string | null
+  billingEmail: string | null
   companyLogoUrl: string | null
   poLetterheadUrl: string | null
   poFooterImageUrl: string | null
@@ -125,9 +133,12 @@ export type OrganizationCountAggregateOutputType = {
   name: number
   slug: number
   status: number
+  isIravyaVendorTenant: number
+  billingEnforced: number
   planId: number
   storageUsedBytes: number
   companyName: number
+  companyType: number
   companyWebsite: number
   companyAddress: number
   companyCity: number
@@ -136,6 +147,7 @@ export type OrganizationCountAggregateOutputType = {
   companyPhone: number
   companyGstNumber: number
   companyContactName: number
+  billingEmail: number
   companyLogoUrl: number
   poLetterheadUrl: number
   poFooterImageUrl: number
@@ -185,9 +197,12 @@ export type OrganizationMinAggregateInputType = {
   name?: true
   slug?: true
   status?: true
+  isIravyaVendorTenant?: true
+  billingEnforced?: true
   planId?: true
   storageUsedBytes?: true
   companyName?: true
+  companyType?: true
   companyWebsite?: true
   companyAddress?: true
   companyCity?: true
@@ -196,6 +211,7 @@ export type OrganizationMinAggregateInputType = {
   companyPhone?: true
   companyGstNumber?: true
   companyContactName?: true
+  billingEmail?: true
   companyLogoUrl?: true
   poLetterheadUrl?: true
   poFooterImageUrl?: true
@@ -224,9 +240,12 @@ export type OrganizationMaxAggregateInputType = {
   name?: true
   slug?: true
   status?: true
+  isIravyaVendorTenant?: true
+  billingEnforced?: true
   planId?: true
   storageUsedBytes?: true
   companyName?: true
+  companyType?: true
   companyWebsite?: true
   companyAddress?: true
   companyCity?: true
@@ -235,6 +254,7 @@ export type OrganizationMaxAggregateInputType = {
   companyPhone?: true
   companyGstNumber?: true
   companyContactName?: true
+  billingEmail?: true
   companyLogoUrl?: true
   poLetterheadUrl?: true
   poFooterImageUrl?: true
@@ -263,9 +283,12 @@ export type OrganizationCountAggregateInputType = {
   name?: true
   slug?: true
   status?: true
+  isIravyaVendorTenant?: true
+  billingEnforced?: true
   planId?: true
   storageUsedBytes?: true
   companyName?: true
+  companyType?: true
   companyWebsite?: true
   companyAddress?: true
   companyCity?: true
@@ -274,6 +297,7 @@ export type OrganizationCountAggregateInputType = {
   companyPhone?: true
   companyGstNumber?: true
   companyContactName?: true
+  billingEmail?: true
   companyLogoUrl?: true
   poLetterheadUrl?: true
   poFooterImageUrl?: true
@@ -392,9 +416,12 @@ export type OrganizationGroupByOutputType = {
   name: string
   slug: string
   status: $Enums.OrganizationStatus
+  isIravyaVendorTenant: boolean
+  billingEnforced: boolean
   planId: string
   storageUsedBytes: bigint
   companyName: string
+  companyType: string | null
   companyWebsite: string | null
   companyAddress: string | null
   companyCity: string | null
@@ -403,6 +430,7 @@ export type OrganizationGroupByOutputType = {
   companyPhone: string | null
   companyGstNumber: string | null
   companyContactName: string | null
+  billingEmail: string | null
   companyLogoUrl: string | null
   poLetterheadUrl: string | null
   poFooterImageUrl: string | null
@@ -457,9 +485,12 @@ export type OrganizationWhereInput = {
   name?: Prisma.StringFilter<"Organization"> | string
   slug?: Prisma.StringFilter<"Organization"> | string
   status?: Prisma.EnumOrganizationStatusFilter<"Organization"> | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFilter<"Organization"> | boolean
+  billingEnforced?: Prisma.BoolFilter<"Organization"> | boolean
   planId?: Prisma.StringFilter<"Organization"> | string
   storageUsedBytes?: Prisma.BigIntFilter<"Organization"> | bigint | number
   companyName?: Prisma.StringFilter<"Organization"> | string
+  companyType?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyWebsite?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyAddress?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyCity?: Prisma.StringNullableFilter<"Organization"> | string | null
@@ -468,6 +499,7 @@ export type OrganizationWhereInput = {
   companyPhone?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyGstNumber?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyContactName?: Prisma.StringNullableFilter<"Organization"> | string | null
+  billingEmail?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyLogoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poLetterheadUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poFooterImageUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
@@ -501,12 +533,28 @@ export type OrganizationWhereInput = {
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  emailOutbox?: Prisma.EmailOutboxListRelationFilter
   entityCounters?: Prisma.EntityCounterListRelationFilter
   departmentBudgets?: Prisma.DepartmentBudgetListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
   iravyaSubscription?: Prisma.XOR<Prisma.IravyaProcurementSubscriptionNullableScalarRelationFilter, Prisma.IravyaProcurementSubscriptionWhereInput> | null
   iravyaRequests?: Prisma.IravyaServiceRequestListRelationFilter
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxListRelationFilter
+  billingCustomer?: Prisma.XOR<Prisma.BillingCustomerNullableScalarRelationFilter, Prisma.BillingCustomerWhereInput> | null
+  billingSubscriptions?: Prisma.OrganizationSubscriptionListRelationFilter
+  paymentTransactions?: Prisma.PaymentTransactionListRelationFilter
+  billingInvoices?: Prisma.BillingInvoiceListRelationFilter
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobListRelationFilter
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyListRelationFilter
+  billingAuditLogs?: Prisma.BillingAuditLogListRelationFilter
+  billingProviderOperations?: Prisma.BillingProviderOperationListRelationFilter
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestListRelationFilter
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationListRelationFilter
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteListRelationFilter
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionListRelationFilter
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationListRelationFilter
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationListRelationFilter
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventListRelationFilter
 }
 
 export type OrganizationOrderByWithRelationInput = {
@@ -514,9 +562,12 @@ export type OrganizationOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  isIravyaVendorTenant?: Prisma.SortOrder
+  billingEnforced?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyType?: Prisma.SortOrderInput | Prisma.SortOrder
   companyWebsite?: Prisma.SortOrderInput | Prisma.SortOrder
   companyAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   companyCity?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -525,6 +576,7 @@ export type OrganizationOrderByWithRelationInput = {
   companyPhone?: Prisma.SortOrderInput | Prisma.SortOrder
   companyGstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   companyContactName?: Prisma.SortOrderInput | Prisma.SortOrder
+  billingEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -558,12 +610,28 @@ export type OrganizationOrderByWithRelationInput = {
   purchaseOrders?: Prisma.PurchaseOrderOrderByRelationAggregateInput
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
+  emailOutbox?: Prisma.EmailOutboxOrderByRelationAggregateInput
   entityCounters?: Prisma.EntityCounterOrderByRelationAggregateInput
   departmentBudgets?: Prisma.DepartmentBudgetOrderByRelationAggregateInput
   budgetTransactions?: Prisma.BudgetTransactionOrderByRelationAggregateInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionOrderByWithRelationInput
   iravyaRequests?: Prisma.IravyaServiceRequestOrderByRelationAggregateInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxOrderByRelationAggregateInput
+  billingCustomer?: Prisma.BillingCustomerOrderByWithRelationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionOrderByRelationAggregateInput
+  paymentTransactions?: Prisma.PaymentTransactionOrderByRelationAggregateInput
+  billingInvoices?: Prisma.BillingInvoiceOrderByRelationAggregateInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobOrderByRelationAggregateInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyOrderByRelationAggregateInput
+  billingAuditLogs?: Prisma.BillingAuditLogOrderByRelationAggregateInput
+  billingProviderOperations?: Prisma.BillingProviderOperationOrderByRelationAggregateInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestOrderByRelationAggregateInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationOrderByRelationAggregateInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteOrderByRelationAggregateInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionOrderByRelationAggregateInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationOrderByRelationAggregateInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationOrderByRelationAggregateInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventOrderByRelationAggregateInput
 }
 
 export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
@@ -574,9 +642,12 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.OrganizationWhereInput | Prisma.OrganizationWhereInput[]
   name?: Prisma.StringFilter<"Organization"> | string
   status?: Prisma.EnumOrganizationStatusFilter<"Organization"> | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFilter<"Organization"> | boolean
+  billingEnforced?: Prisma.BoolFilter<"Organization"> | boolean
   planId?: Prisma.StringFilter<"Organization"> | string
   storageUsedBytes?: Prisma.BigIntFilter<"Organization"> | bigint | number
   companyName?: Prisma.StringFilter<"Organization"> | string
+  companyType?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyWebsite?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyAddress?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyCity?: Prisma.StringNullableFilter<"Organization"> | string | null
@@ -585,6 +656,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   companyPhone?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyGstNumber?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyContactName?: Prisma.StringNullableFilter<"Organization"> | string | null
+  billingEmail?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyLogoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poLetterheadUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poFooterImageUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
@@ -618,12 +690,28 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   purchaseOrders?: Prisma.PurchaseOrderListRelationFilter
   auditLogs?: Prisma.AuditLogListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
+  emailOutbox?: Prisma.EmailOutboxListRelationFilter
   entityCounters?: Prisma.EntityCounterListRelationFilter
   departmentBudgets?: Prisma.DepartmentBudgetListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
   iravyaSubscription?: Prisma.XOR<Prisma.IravyaProcurementSubscriptionNullableScalarRelationFilter, Prisma.IravyaProcurementSubscriptionWhereInput> | null
   iravyaRequests?: Prisma.IravyaServiceRequestListRelationFilter
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxListRelationFilter
+  billingCustomer?: Prisma.XOR<Prisma.BillingCustomerNullableScalarRelationFilter, Prisma.BillingCustomerWhereInput> | null
+  billingSubscriptions?: Prisma.OrganizationSubscriptionListRelationFilter
+  paymentTransactions?: Prisma.PaymentTransactionListRelationFilter
+  billingInvoices?: Prisma.BillingInvoiceListRelationFilter
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobListRelationFilter
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyListRelationFilter
+  billingAuditLogs?: Prisma.BillingAuditLogListRelationFilter
+  billingProviderOperations?: Prisma.BillingProviderOperationListRelationFilter
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestListRelationFilter
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationListRelationFilter
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteListRelationFilter
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionListRelationFilter
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationListRelationFilter
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationListRelationFilter
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventListRelationFilter
 }, "id" | "slug">
 
 export type OrganizationOrderByWithAggregationInput = {
@@ -631,9 +719,12 @@ export type OrganizationOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  isIravyaVendorTenant?: Prisma.SortOrder
+  billingEnforced?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyType?: Prisma.SortOrderInput | Prisma.SortOrder
   companyWebsite?: Prisma.SortOrderInput | Prisma.SortOrder
   companyAddress?: Prisma.SortOrderInput | Prisma.SortOrder
   companyCity?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -642,6 +733,7 @@ export type OrganizationOrderByWithAggregationInput = {
   companyPhone?: Prisma.SortOrderInput | Prisma.SortOrder
   companyGstNumber?: Prisma.SortOrderInput | Prisma.SortOrder
   companyContactName?: Prisma.SortOrderInput | Prisma.SortOrder
+  billingEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -681,9 +773,12 @@ export type OrganizationScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"Organization"> | string
   slug?: Prisma.StringWithAggregatesFilter<"Organization"> | string
   status?: Prisma.EnumOrganizationStatusWithAggregatesFilter<"Organization"> | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
+  billingEnforced?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
   planId?: Prisma.StringWithAggregatesFilter<"Organization"> | string
   storageUsedBytes?: Prisma.BigIntWithAggregatesFilter<"Organization"> | bigint | number
   companyName?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  companyType?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   companyWebsite?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   companyAddress?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   companyCity?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
@@ -692,6 +787,7 @@ export type OrganizationScalarWhereWithAggregatesInput = {
   companyPhone?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   companyGstNumber?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   companyContactName?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
+  billingEmail?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   companyLogoUrl?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   poLetterheadUrl?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   poFooterImageUrl?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
@@ -723,8 +819,11 @@ export type OrganizationCreateInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -733,6 +832,7 @@ export type OrganizationCreateInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -766,12 +866,28 @@ export type OrganizationCreateInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateInput = {
@@ -779,9 +895,12 @@ export type OrganizationUncheckedCreateInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -790,6 +909,7 @@ export type OrganizationUncheckedCreateInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -822,12 +942,28 @@ export type OrganizationUncheckedCreateInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUpdateInput = {
@@ -835,8 +971,11 @@ export type OrganizationUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -845,6 +984,7 @@ export type OrganizationUpdateInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -878,12 +1018,28 @@ export type OrganizationUpdateInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateInput = {
@@ -891,9 +1047,12 @@ export type OrganizationUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -902,6 +1061,7 @@ export type OrganizationUncheckedUpdateInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -934,12 +1094,28 @@ export type OrganizationUncheckedUpdateInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateManyInput = {
@@ -947,9 +1123,12 @@ export type OrganizationCreateManyInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -958,6 +1137,7 @@ export type OrganizationCreateManyInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -989,8 +1169,11 @@ export type OrganizationUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -999,6 +1182,7 @@ export type OrganizationUpdateManyMutationInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1030,9 +1214,12 @@ export type OrganizationUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1041,6 +1228,7 @@ export type OrganizationUncheckedUpdateManyInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1077,22 +1265,17 @@ export type OrganizationOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
-export type StringNullableListFilter<$PrismaModel = never> = {
-  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
-  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
-  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
-  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
-  isEmpty?: boolean
-}
-
 export type OrganizationCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  isIravyaVendorTenant?: Prisma.SortOrder
+  billingEnforced?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyType?: Prisma.SortOrder
   companyWebsite?: Prisma.SortOrder
   companyAddress?: Prisma.SortOrder
   companyCity?: Prisma.SortOrder
@@ -1101,6 +1284,7 @@ export type OrganizationCountOrderByAggregateInput = {
   companyPhone?: Prisma.SortOrder
   companyGstNumber?: Prisma.SortOrder
   companyContactName?: Prisma.SortOrder
+  billingEmail?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrder
@@ -1140,9 +1324,12 @@ export type OrganizationMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  isIravyaVendorTenant?: Prisma.SortOrder
+  billingEnforced?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyType?: Prisma.SortOrder
   companyWebsite?: Prisma.SortOrder
   companyAddress?: Prisma.SortOrder
   companyCity?: Prisma.SortOrder
@@ -1151,6 +1338,7 @@ export type OrganizationMaxOrderByAggregateInput = {
   companyPhone?: Prisma.SortOrder
   companyGstNumber?: Prisma.SortOrder
   companyContactName?: Prisma.SortOrder
+  billingEmail?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrder
@@ -1179,9 +1367,12 @@ export type OrganizationMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   slug?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  isIravyaVendorTenant?: Prisma.SortOrder
+  billingEnforced?: Prisma.SortOrder
   planId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   companyName?: Prisma.SortOrder
+  companyType?: Prisma.SortOrder
   companyWebsite?: Prisma.SortOrder
   companyAddress?: Prisma.SortOrder
   companyCity?: Prisma.SortOrder
@@ -1190,6 +1381,7 @@ export type OrganizationMinOrderByAggregateInput = {
   companyPhone?: Prisma.SortOrder
   companyGstNumber?: Prisma.SortOrder
   companyContactName?: Prisma.SortOrder
+  billingEmail?: Prisma.SortOrder
   companyLogoUrl?: Prisma.SortOrder
   poLetterheadUrl?: Prisma.SortOrder
   poFooterImageUrl?: Prisma.SortOrder
@@ -1475,6 +1667,22 @@ export type OrganizationUpdateOneWithoutNotificationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutNotificationsInput, Prisma.OrganizationUpdateWithoutNotificationsInput>, Prisma.OrganizationUncheckedUpdateWithoutNotificationsInput>
 }
 
+export type OrganizationCreateNestedOneWithoutEmailOutboxInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutEmailOutboxInput, Prisma.OrganizationUncheckedCreateWithoutEmailOutboxInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutEmailOutboxInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneWithoutEmailOutboxNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutEmailOutboxInput, Prisma.OrganizationUncheckedCreateWithoutEmailOutboxInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutEmailOutboxInput
+  upsert?: Prisma.OrganizationUpsertWithoutEmailOutboxInput
+  disconnect?: Prisma.OrganizationWhereInput | boolean
+  delete?: Prisma.OrganizationWhereInput | boolean
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutEmailOutboxInput, Prisma.OrganizationUpdateWithoutEmailOutboxInput>, Prisma.OrganizationUncheckedUpdateWithoutEmailOutboxInput>
+}
+
 export type OrganizationCreateNestedOneWithoutEntityCountersInput = {
   create?: Prisma.XOR<Prisma.OrganizationCreateWithoutEntityCountersInput, Prisma.OrganizationUncheckedCreateWithoutEntityCountersInput>
   connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutEntityCountersInput
@@ -1517,13 +1725,226 @@ export type OrganizationUpdateOneRequiredWithoutBudgetTransactionsNestedInput = 
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBudgetTransactionsInput, Prisma.OrganizationUpdateWithoutBudgetTransactionsInput>, Prisma.OrganizationUncheckedUpdateWithoutBudgetTransactionsInput>
 }
 
+export type OrganizationCreateNestedOneWithoutBillingCustomerInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingCustomerInput, Prisma.OrganizationUncheckedCreateWithoutBillingCustomerInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingCustomerInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingCustomerNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingCustomerInput, Prisma.OrganizationUncheckedCreateWithoutBillingCustomerInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingCustomerInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingCustomerInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingCustomerInput, Prisma.OrganizationUpdateWithoutBillingCustomerInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingCustomerInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingSubscriptionsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingSubscriptionsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingSubscriptionsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingSubscriptionsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingSubscriptionsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingSubscriptionsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingSubscriptionsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingSubscriptionsInput, Prisma.OrganizationUpdateWithoutBillingSubscriptionsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutPlanChangeRequestsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangeRequestsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangeRequestsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPlanChangeRequestsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutPlanChangeRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangeRequestsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangeRequestsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPlanChangeRequestsInput
+  upsert?: Prisma.OrganizationUpsertWithoutPlanChangeRequestsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPlanChangeRequestsInput, Prisma.OrganizationUpdateWithoutPlanChangeRequestsInput>, Prisma.OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingUpgradeQuotesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeQuotesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingUpgradeQuotesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeQuotesInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingUpgradeQuotesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUpdateWithoutBillingUpgradeQuotesInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingUpgradeAttributionsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeAttributionsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingUpgradeAttributionsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeAttributionsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingUpgradeAttributionsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUpdateWithoutBillingUpgradeAttributionsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingUpgradeCreditReservationsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeCreditReservationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingUpgradeCreditReservationsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeCreditReservationsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingUpgradeCreditReservationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingUpgradeAuditEventsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeAuditEventsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingUpgradeAuditEventsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeAuditEventsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingUpgradeAuditEventsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUpdateWithoutBillingUpgradeAuditEventsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingUpgradeExecutionOperationsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeExecutionOperationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingUpgradeExecutionOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingUpgradeExecutionOperationsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingUpgradeExecutionOperationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutPlanChangePaymentOperationsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPlanChangePaymentOperationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutPlanChangePaymentOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPlanChangePaymentOperationsInput
+  upsert?: Prisma.OrganizationUpsertWithoutPlanChangePaymentOperationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUpdateWithoutPlanChangePaymentOperationsInput>, Prisma.OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutPaymentTransactionsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPaymentTransactionsInput, Prisma.OrganizationUncheckedCreateWithoutPaymentTransactionsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPaymentTransactionsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutPaymentTransactionsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutPaymentTransactionsInput, Prisma.OrganizationUncheckedCreateWithoutPaymentTransactionsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutPaymentTransactionsInput
+  upsert?: Prisma.OrganizationUpsertWithoutPaymentTransactionsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutPaymentTransactionsInput, Prisma.OrganizationUpdateWithoutPaymentTransactionsInput>, Prisma.OrganizationUncheckedUpdateWithoutPaymentTransactionsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingInvoicesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoicesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingInvoicesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingInvoicesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoicesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingInvoicesInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingInvoicesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingInvoicesInput, Prisma.OrganizationUpdateWithoutBillingInvoicesInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingInvoicesInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingInvoiceReconciliationJobsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingInvoiceReconciliationJobsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingInvoiceReconciliationJobsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingInvoiceReconciliationJobsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingInvoiceReconciliationJobsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingTaxJurisdictionPoliciesInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingTaxJurisdictionPoliciesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingTaxJurisdictionPoliciesNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingTaxJurisdictionPoliciesInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingTaxJurisdictionPoliciesInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingProviderOperationsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingProviderOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingProviderOperationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingProviderOperationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingProviderOperationsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingProviderOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingProviderOperationsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingProviderOperationsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingProviderOperationsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingProviderOperationsInput, Prisma.OrganizationUpdateWithoutBillingProviderOperationsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput>
+}
+
+export type OrganizationCreateNestedOneWithoutBillingAuditLogsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingAuditLogsInput, Prisma.OrganizationUncheckedCreateWithoutBillingAuditLogsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingAuditLogsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutBillingAuditLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingAuditLogsInput, Prisma.OrganizationUncheckedCreateWithoutBillingAuditLogsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingAuditLogsInput
+  upsert?: Prisma.OrganizationUpsertWithoutBillingAuditLogsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingAuditLogsInput, Prisma.OrganizationUpdateWithoutBillingAuditLogsInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingAuditLogsInput>
+}
+
 export type OrganizationCreateWithoutPlanInput = {
   id?: string
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -1532,6 +1953,7 @@ export type OrganizationCreateWithoutPlanInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -1564,12 +1986,28 @@ export type OrganizationCreateWithoutPlanInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPlanInput = {
@@ -1577,8 +2015,11 @@ export type OrganizationUncheckedCreateWithoutPlanInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -1587,6 +2028,7 @@ export type OrganizationUncheckedCreateWithoutPlanInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -1619,12 +2061,28 @@ export type OrganizationUncheckedCreateWithoutPlanInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPlanInput = {
@@ -1661,9 +2119,12 @@ export type OrganizationScalarWhereInput = {
   name?: Prisma.StringFilter<"Organization"> | string
   slug?: Prisma.StringFilter<"Organization"> | string
   status?: Prisma.EnumOrganizationStatusFilter<"Organization"> | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFilter<"Organization"> | boolean
+  billingEnforced?: Prisma.BoolFilter<"Organization"> | boolean
   planId?: Prisma.StringFilter<"Organization"> | string
   storageUsedBytes?: Prisma.BigIntFilter<"Organization"> | bigint | number
   companyName?: Prisma.StringFilter<"Organization"> | string
+  companyType?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyWebsite?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyAddress?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyCity?: Prisma.StringNullableFilter<"Organization"> | string | null
@@ -1672,6 +2133,7 @@ export type OrganizationScalarWhereInput = {
   companyPhone?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyGstNumber?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyContactName?: Prisma.StringNullableFilter<"Organization"> | string | null
+  billingEmail?: Prisma.StringNullableFilter<"Organization"> | string | null
   companyLogoUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poLetterheadUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poFooterImageUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
@@ -1703,8 +2165,11 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -1713,6 +2178,7 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -1746,11 +2212,27 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
@@ -1758,9 +2240,12 @@ export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -1769,6 +2254,7 @@ export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -1801,11 +2287,27 @@ export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutIravyaSubscriptionInput = {
@@ -1829,8 +2331,11 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1839,6 +2344,7 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1872,11 +2378,27 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
@@ -1884,9 +2406,12 @@ export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1895,6 +2420,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1927,11 +2453,27 @@ export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
@@ -1939,8 +2481,11 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -1949,6 +2494,7 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -1982,11 +2528,27 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
@@ -1994,9 +2556,12 @@ export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2005,6 +2570,7 @@ export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2037,11 +2603,27 @@ export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutIravyaSyncOutboxInput = {
@@ -2065,8 +2647,11 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2075,6 +2660,7 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2108,11 +2694,27 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
@@ -2120,9 +2722,12 @@ export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2131,6 +2736,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2163,11 +2769,27 @@ export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutIravyaRequestsInput = {
@@ -2175,8 +2797,11 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2185,6 +2810,7 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2218,11 +2844,27 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
@@ -2230,9 +2872,12 @@ export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2241,6 +2886,7 @@ export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2273,11 +2919,27 @@ export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutIravyaRequestsInput = {
@@ -2301,8 +2963,11 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2311,6 +2976,7 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2344,11 +3010,27 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
@@ -2356,9 +3038,12 @@ export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2367,6 +3052,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2399,11 +3085,27 @@ export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutUsersInput = {
@@ -2411,8 +3113,11 @@ export type OrganizationCreateWithoutUsersInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2421,6 +3126,7 @@ export type OrganizationCreateWithoutUsersInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2453,12 +3159,28 @@ export type OrganizationCreateWithoutUsersInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutUsersInput = {
@@ -2466,9 +3188,12 @@ export type OrganizationUncheckedCreateWithoutUsersInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2477,6 +3202,7 @@ export type OrganizationUncheckedCreateWithoutUsersInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2508,12 +3234,28 @@ export type OrganizationUncheckedCreateWithoutUsersInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutUsersInput = {
@@ -2537,8 +3279,11 @@ export type OrganizationUpdateWithoutUsersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2547,6 +3292,7 @@ export type OrganizationUpdateWithoutUsersInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2579,12 +3325,28 @@ export type OrganizationUpdateWithoutUsersInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutUsersInput = {
@@ -2592,9 +3354,12 @@ export type OrganizationUncheckedUpdateWithoutUsersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2603,6 +3368,7 @@ export type OrganizationUncheckedUpdateWithoutUsersInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2634,12 +3400,28 @@ export type OrganizationUncheckedUpdateWithoutUsersInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutVendorsInput = {
@@ -2647,8 +3429,11 @@ export type OrganizationCreateWithoutVendorsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2657,6 +3442,7 @@ export type OrganizationCreateWithoutVendorsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2689,12 +3475,28 @@ export type OrganizationCreateWithoutVendorsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutVendorsInput = {
@@ -2702,9 +3504,12 @@ export type OrganizationUncheckedCreateWithoutVendorsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2713,6 +3518,7 @@ export type OrganizationUncheckedCreateWithoutVendorsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2744,12 +3550,28 @@ export type OrganizationUncheckedCreateWithoutVendorsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutVendorsInput = {
@@ -2773,8 +3595,11 @@ export type OrganizationUpdateWithoutVendorsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2783,6 +3608,7 @@ export type OrganizationUpdateWithoutVendorsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2815,12 +3641,28 @@ export type OrganizationUpdateWithoutVendorsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutVendorsInput = {
@@ -2828,9 +3670,12 @@ export type OrganizationUncheckedUpdateWithoutVendorsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2839,6 +3684,7 @@ export type OrganizationUncheckedUpdateWithoutVendorsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -2870,12 +3716,28 @@ export type OrganizationUncheckedUpdateWithoutVendorsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutRfqsInput = {
@@ -2883,8 +3745,11 @@ export type OrganizationCreateWithoutRfqsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2893,6 +3758,7 @@ export type OrganizationCreateWithoutRfqsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2925,12 +3791,28 @@ export type OrganizationCreateWithoutRfqsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutRfqsInput = {
@@ -2938,9 +3820,12 @@ export type OrganizationUncheckedCreateWithoutRfqsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -2949,6 +3834,7 @@ export type OrganizationUncheckedCreateWithoutRfqsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -2980,12 +3866,28 @@ export type OrganizationUncheckedCreateWithoutRfqsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutRfqsInput = {
@@ -3009,8 +3911,11 @@ export type OrganizationUpdateWithoutRfqsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3019,6 +3924,7 @@ export type OrganizationUpdateWithoutRfqsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3051,12 +3957,28 @@ export type OrganizationUpdateWithoutRfqsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutRfqsInput = {
@@ -3064,9 +3986,12 @@ export type OrganizationUncheckedUpdateWithoutRfqsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3075,6 +4000,7 @@ export type OrganizationUncheckedUpdateWithoutRfqsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3106,12 +4032,28 @@ export type OrganizationUncheckedUpdateWithoutRfqsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutQuotationsInput = {
@@ -3119,8 +4061,11 @@ export type OrganizationCreateWithoutQuotationsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3129,6 +4074,7 @@ export type OrganizationCreateWithoutQuotationsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3161,12 +4107,28 @@ export type OrganizationCreateWithoutQuotationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutQuotationsInput = {
@@ -3174,9 +4136,12 @@ export type OrganizationUncheckedCreateWithoutQuotationsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3185,6 +4150,7 @@ export type OrganizationUncheckedCreateWithoutQuotationsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3216,12 +4182,28 @@ export type OrganizationUncheckedCreateWithoutQuotationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutQuotationsInput = {
@@ -3245,8 +4227,11 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3255,6 +4240,7 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3287,12 +4273,28 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
@@ -3300,9 +4302,12 @@ export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3311,6 +4316,7 @@ export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3342,12 +4348,28 @@ export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutNegotiationsInput = {
@@ -3355,8 +4377,11 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3365,6 +4390,7 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3397,12 +4423,28 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
@@ -3410,9 +4452,12 @@ export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3421,6 +4466,7 @@ export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3452,12 +4498,28 @@ export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutNegotiationsInput = {
@@ -3481,8 +4543,11 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3491,6 +4556,7 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3523,12 +4589,28 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
@@ -3536,9 +4618,12 @@ export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3547,6 +4632,7 @@ export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3578,12 +4664,28 @@ export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutPurchaseOrdersInput = {
@@ -3591,8 +4693,11 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3601,6 +4706,7 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3633,12 +4739,28 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
@@ -3646,9 +4768,12 @@ export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3657,6 +4782,7 @@ export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3688,12 +4814,28 @@ export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutPurchaseOrdersInput = {
@@ -3717,8 +4859,11 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3727,6 +4872,7 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3759,12 +4905,28 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
@@ -3772,9 +4934,12 @@ export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3783,6 +4948,7 @@ export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3814,12 +4980,28 @@ export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutAuditLogsInput = {
@@ -3827,8 +5009,11 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3837,6 +5022,7 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3869,12 +5055,28 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
@@ -3882,9 +5084,12 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -3893,6 +5098,7 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -3924,12 +5130,28 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutAuditLogsInput = {
@@ -3953,8 +5175,11 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3963,6 +5188,7 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -3995,12 +5221,28 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
@@ -4008,9 +5250,12 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4019,6 +5264,7 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4050,12 +5296,28 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutNotificationsInput = {
@@ -4063,8 +5325,11 @@ export type OrganizationCreateWithoutNotificationsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4073,6 +5338,7 @@ export type OrganizationCreateWithoutNotificationsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4105,12 +5371,28 @@ export type OrganizationCreateWithoutNotificationsInput = {
   negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutNotificationsInput = {
@@ -4118,9 +5400,12 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4129,6 +5414,7 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4160,12 +5446,28 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutNotificationsInput = {
@@ -4189,8 +5491,11 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4199,6 +5504,7 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4231,12 +5537,28 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
@@ -4244,9 +5566,12 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4255,6 +5580,7 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4286,21 +5612,40 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
-export type OrganizationCreateWithoutEntityCountersInput = {
+export type OrganizationCreateWithoutEmailOutboxInput = {
   id?: string
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4309,6 +5654,7 @@ export type OrganizationCreateWithoutEntityCountersInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4342,21 +5688,40 @@ export type OrganizationCreateWithoutEntityCountersInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
-export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
+export type OrganizationUncheckedCreateWithoutEmailOutboxInput = {
   id?: string
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4365,6 +5730,7 @@ export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4397,11 +5763,343 @@ export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutEmailOutboxInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutEmailOutboxInput, Prisma.OrganizationUncheckedCreateWithoutEmailOutboxInput>
+}
+
+export type OrganizationUpsertWithoutEmailOutboxInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutEmailOutboxInput, Prisma.OrganizationUncheckedUpdateWithoutEmailOutboxInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutEmailOutboxInput, Prisma.OrganizationUncheckedCreateWithoutEmailOutboxInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutEmailOutboxInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutEmailOutboxInput, Prisma.OrganizationUncheckedUpdateWithoutEmailOutboxInput>
+}
+
+export type OrganizationUpdateWithoutEmailOutboxInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutEmailOutboxInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutEntityCountersInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutEntityCountersInput = {
@@ -4425,8 +6123,11 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4435,6 +6136,7 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4468,11 +6170,27 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
@@ -4480,9 +6198,12 @@ export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4491,6 +6212,7 @@ export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4523,11 +6245,27 @@ export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutDepartmentBudgetsInput = {
@@ -4535,8 +6273,11 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4545,6 +6286,7 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4578,11 +6320,27 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
@@ -4590,9 +6348,12 @@ export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4601,6 +6362,7 @@ export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4633,11 +6395,27 @@ export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutDepartmentBudgetsInput = {
@@ -4661,8 +6439,11 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4671,6 +6452,7 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4704,11 +6486,27 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
@@ -4716,9 +6514,12 @@ export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4727,6 +6528,7 @@ export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4759,11 +6561,27 @@ export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationCreateWithoutBudgetTransactionsInput = {
@@ -4771,8 +6589,11 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4781,6 +6602,7 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4814,11 +6636,27 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
@@ -4826,9 +6664,12 @@ export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId: string
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -4837,6 +6678,7 @@ export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -4869,11 +6711,27 @@ export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
 }
 
 export type OrganizationCreateOrConnectWithoutBudgetTransactionsInput = {
@@ -4897,8 +6755,11 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4907,6 +6768,7 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4940,11 +6802,27 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
@@ -4952,9 +6830,12 @@ export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4963,6 +6844,7 @@ export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -4995,20 +6877,39 @@ export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
-export type OrganizationCreateManyPlanInput = {
+export type OrganizationCreateWithoutBillingCustomerInput = {
   id?: string
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   storageUsedBytes?: bigint | number
   companyName?: string
+  companyType?: string | null
   companyWebsite?: string | null
   companyAddress?: string | null
   companyCity?: string | null
@@ -5017,6 +6918,4747 @@ export type OrganizationCreateManyPlanInput = {
   companyPhone?: string | null
   companyGstNumber?: string | null
   companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingCustomerInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingCustomerInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingCustomerInput, Prisma.OrganizationUncheckedCreateWithoutBillingCustomerInput>
+}
+
+export type OrganizationUpsertWithoutBillingCustomerInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingCustomerInput, Prisma.OrganizationUncheckedUpdateWithoutBillingCustomerInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingCustomerInput, Prisma.OrganizationUncheckedCreateWithoutBillingCustomerInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingCustomerInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingCustomerInput, Prisma.OrganizationUncheckedUpdateWithoutBillingCustomerInput>
+}
+
+export type OrganizationUpdateWithoutBillingCustomerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingCustomerInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingSubscriptionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingSubscriptionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingSubscriptionsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingSubscriptionsInput>
+}
+
+export type OrganizationUpsertWithoutBillingSubscriptionsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingSubscriptionsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingSubscriptionsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput>
+}
+
+export type OrganizationUpdateWithoutBillingSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutPlanChangeRequestsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutPlanChangeRequestsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutPlanChangeRequestsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangeRequestsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangeRequestsInput>
+}
+
+export type OrganizationUpsertWithoutPlanChangeRequestsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutPlanChangeRequestsInput, Prisma.OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangeRequestsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangeRequestsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutPlanChangeRequestsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutPlanChangeRequestsInput, Prisma.OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput>
+}
+
+export type OrganizationUpdateWithoutPlanChangeRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingUpgradeQuotesInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingUpgradeQuotesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput>
+}
+
+export type OrganizationUpsertWithoutBillingUpgradeQuotesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingUpgradeQuotesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeQuotesInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput>
+}
+
+export type OrganizationUpdateWithoutBillingUpgradeQuotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingUpgradeAttributionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingUpgradeAttributionsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput>
+}
+
+export type OrganizationUpsertWithoutBillingUpgradeAttributionsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingUpgradeAttributionsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeAttributionsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput>
+}
+
+export type OrganizationUpdateWithoutBillingUpgradeAttributionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingUpgradeCreditReservationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingUpgradeCreditReservationsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsInput>
+}
+
+export type OrganizationUpsertWithoutBillingUpgradeCreditReservationsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingUpgradeCreditReservationsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsInput>
+}
+
+export type OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingUpgradeAuditEventsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingUpgradeAuditEventsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput>
+}
+
+export type OrganizationUpsertWithoutBillingUpgradeAuditEventsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingUpgradeAuditEventsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeAuditEventsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput>
+}
+
+export type OrganizationUpdateWithoutBillingUpgradeAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingUpgradeExecutionOperationsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsInput>
+}
+
+export type OrganizationUpsertWithoutBillingUpgradeExecutionOperationsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingUpgradeExecutionOperationsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsInput>
+}
+
+export type OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutPlanChangePaymentOperationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutPlanChangePaymentOperationsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput>
+}
+
+export type OrganizationUpsertWithoutPlanChangePaymentOperationsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutPlanChangePaymentOperationsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutPlanChangePaymentOperationsInput, Prisma.OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput>
+}
+
+export type OrganizationUpdateWithoutPlanChangePaymentOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutPaymentTransactionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutPaymentTransactionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutPaymentTransactionsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPaymentTransactionsInput, Prisma.OrganizationUncheckedCreateWithoutPaymentTransactionsInput>
+}
+
+export type OrganizationUpsertWithoutPaymentTransactionsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutPaymentTransactionsInput, Prisma.OrganizationUncheckedUpdateWithoutPaymentTransactionsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutPaymentTransactionsInput, Prisma.OrganizationUncheckedCreateWithoutPaymentTransactionsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutPaymentTransactionsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutPaymentTransactionsInput, Prisma.OrganizationUncheckedUpdateWithoutPaymentTransactionsInput>
+}
+
+export type OrganizationUpdateWithoutPaymentTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutPaymentTransactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingInvoicesInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingInvoicesInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingInvoicesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoicesInput>
+}
+
+export type OrganizationUpsertWithoutBillingInvoicesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingInvoicesInput, Prisma.OrganizationUncheckedUpdateWithoutBillingInvoicesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoicesInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoicesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingInvoicesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingInvoicesInput, Prisma.OrganizationUncheckedUpdateWithoutBillingInvoicesInput>
+}
+
+export type OrganizationUpdateWithoutBillingInvoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingInvoicesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingInvoiceReconciliationJobsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsInput>
+}
+
+export type OrganizationUpsertWithoutBillingInvoiceReconciliationJobsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingInvoiceReconciliationJobsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsInput>
+}
+
+export type OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingTaxJurisdictionPoliciesInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInput>
+}
+
+export type OrganizationUpsertWithoutBillingTaxJurisdictionPoliciesInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingTaxJurisdictionPoliciesInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput, Prisma.OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInput>
+}
+
+export type OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingProviderOperationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingProviderOperationsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingProviderOperationsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingProviderOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingProviderOperationsInput>
+}
+
+export type OrganizationUpsertWithoutBillingProviderOperationsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingProviderOperationsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingProviderOperationsInput, Prisma.OrganizationUncheckedCreateWithoutBillingProviderOperationsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingProviderOperationsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingProviderOperationsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput>
+}
+
+export type OrganizationUpdateWithoutBillingProviderOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutBillingAuditLogsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutBillingAuditLogsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  planId: string
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutBillingAuditLogsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingAuditLogsInput, Prisma.OrganizationUncheckedCreateWithoutBillingAuditLogsInput>
+}
+
+export type OrganizationUpsertWithoutBillingAuditLogsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingAuditLogsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingAuditLogsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingAuditLogsInput, Prisma.OrganizationUncheckedCreateWithoutBillingAuditLogsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutBillingAuditLogsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutBillingAuditLogsInput, Prisma.OrganizationUncheckedUpdateWithoutBillingAuditLogsInput>
+}
+
+export type OrganizationUpdateWithoutBillingAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutBillingAuditLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateManyPlanInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  storageUsedBytes?: bigint | number
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
   companyLogoUrl?: string | null
   poLetterheadUrl?: string | null
   poFooterImageUrl?: string | null
@@ -5048,8 +11690,11 @@ export type OrganizationUpdateWithoutPlanInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5058,6 +11703,7 @@ export type OrganizationUpdateWithoutPlanInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5090,12 +11736,28 @@ export type OrganizationUpdateWithoutPlanInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateWithoutPlanInput = {
@@ -5103,8 +11765,11 @@ export type OrganizationUncheckedUpdateWithoutPlanInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5113,6 +11778,7 @@ export type OrganizationUncheckedUpdateWithoutPlanInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5145,12 +11811,28 @@ export type OrganizationUncheckedUpdateWithoutPlanInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
   iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
 export type OrganizationUncheckedUpdateManyWithoutPlanInput = {
@@ -5158,8 +11840,11 @@ export type OrganizationUncheckedUpdateManyWithoutPlanInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   slug?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5168,6 +11853,7 @@ export type OrganizationUncheckedUpdateManyWithoutPlanInput = {
   companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -5208,11 +11894,26 @@ export type OrganizationCountOutputType = {
   purchaseOrders: number
   auditLogs: number
   notifications: number
+  emailOutbox: number
   entityCounters: number
   departmentBudgets: number
   budgetTransactions: number
   iravyaRequests: number
   iravyaSyncOutbox: number
+  billingSubscriptions: number
+  paymentTransactions: number
+  billingInvoices: number
+  billingInvoiceReconciliationJobs: number
+  billingTaxJurisdictionPolicies: number
+  billingAuditLogs: number
+  billingProviderOperations: number
+  planChangeRequests: number
+  planChangePaymentOperations: number
+  billingUpgradeQuotes: number
+  billingUpgradeAttributions: number
+  billingUpgradeCreditReservations: number
+  billingUpgradeExecutionOperations: number
+  billingUpgradeAuditEvents: number
 }
 
 export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5224,11 +11925,26 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   purchaseOrders?: boolean | OrganizationCountOutputTypeCountPurchaseOrdersArgs
   auditLogs?: boolean | OrganizationCountOutputTypeCountAuditLogsArgs
   notifications?: boolean | OrganizationCountOutputTypeCountNotificationsArgs
+  emailOutbox?: boolean | OrganizationCountOutputTypeCountEmailOutboxArgs
   entityCounters?: boolean | OrganizationCountOutputTypeCountEntityCountersArgs
   departmentBudgets?: boolean | OrganizationCountOutputTypeCountDepartmentBudgetsArgs
   budgetTransactions?: boolean | OrganizationCountOutputTypeCountBudgetTransactionsArgs
   iravyaRequests?: boolean | OrganizationCountOutputTypeCountIravyaRequestsArgs
   iravyaSyncOutbox?: boolean | OrganizationCountOutputTypeCountIravyaSyncOutboxArgs
+  billingSubscriptions?: boolean | OrganizationCountOutputTypeCountBillingSubscriptionsArgs
+  paymentTransactions?: boolean | OrganizationCountOutputTypeCountPaymentTransactionsArgs
+  billingInvoices?: boolean | OrganizationCountOutputTypeCountBillingInvoicesArgs
+  billingInvoiceReconciliationJobs?: boolean | OrganizationCountOutputTypeCountBillingInvoiceReconciliationJobsArgs
+  billingTaxJurisdictionPolicies?: boolean | OrganizationCountOutputTypeCountBillingTaxJurisdictionPoliciesArgs
+  billingAuditLogs?: boolean | OrganizationCountOutputTypeCountBillingAuditLogsArgs
+  billingProviderOperations?: boolean | OrganizationCountOutputTypeCountBillingProviderOperationsArgs
+  planChangeRequests?: boolean | OrganizationCountOutputTypeCountPlanChangeRequestsArgs
+  planChangePaymentOperations?: boolean | OrganizationCountOutputTypeCountPlanChangePaymentOperationsArgs
+  billingUpgradeQuotes?: boolean | OrganizationCountOutputTypeCountBillingUpgradeQuotesArgs
+  billingUpgradeAttributions?: boolean | OrganizationCountOutputTypeCountBillingUpgradeAttributionsArgs
+  billingUpgradeCreditReservations?: boolean | OrganizationCountOutputTypeCountBillingUpgradeCreditReservationsArgs
+  billingUpgradeExecutionOperations?: boolean | OrganizationCountOutputTypeCountBillingUpgradeExecutionOperationsArgs
+  billingUpgradeAuditEvents?: boolean | OrganizationCountOutputTypeCountBillingUpgradeAuditEventsArgs
 }
 
 /**
@@ -5300,6 +12016,13 @@ export type OrganizationCountOutputTypeCountNotificationsArgs<ExtArgs extends ru
 /**
  * OrganizationCountOutputType without action
  */
+export type OrganizationCountOutputTypeCountEmailOutboxArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.EmailOutboxWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
 export type OrganizationCountOutputTypeCountEntityCountersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.EntityCounterWhereInput
 }
@@ -5332,15 +12055,116 @@ export type OrganizationCountOutputTypeCountIravyaSyncOutboxArgs<ExtArgs extends
   where?: Prisma.IravyaProcurementSyncOutboxWhereInput
 }
 
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.OrganizationSubscriptionWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountPaymentTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PaymentTransactionWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingInvoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingInvoiceWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingInvoiceReconciliationJobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingInvoiceReconciliationJobWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingTaxJurisdictionPoliciesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingTaxJurisdictionPolicyWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingAuditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingAuditLogWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingProviderOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingProviderOperationWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountPlanChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SubscriptionPlanChangeRequestWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountPlanChangePaymentOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlanChangePaymentOperationWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingUpgradeQuotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingUpgradeQuoteWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingUpgradeAttributionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingUpgradeSourceAttributionWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingUpgradeCreditReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingUpgradeCreditReservationWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingUpgradeExecutionOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingUpgradeExecutionOperationWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountBillingUpgradeAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BillingUpgradeAuditEventWhereInput
+}
+
 
 export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   slug?: boolean
   status?: boolean
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId?: boolean
   storageUsedBytes?: boolean
   companyName?: boolean
+  companyType?: boolean
   companyWebsite?: boolean
   companyAddress?: boolean
   companyCity?: boolean
@@ -5349,6 +12173,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   companyPhone?: boolean
   companyGstNumber?: boolean
   companyContactName?: boolean
+  billingEmail?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -5382,12 +12207,28 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   purchaseOrders?: boolean | Prisma.Organization$purchaseOrdersArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Organization$auditLogsArgs<ExtArgs>
   notifications?: boolean | Prisma.Organization$notificationsArgs<ExtArgs>
+  emailOutbox?: boolean | Prisma.Organization$emailOutboxArgs<ExtArgs>
   entityCounters?: boolean | Prisma.Organization$entityCountersArgs<ExtArgs>
   departmentBudgets?: boolean | Prisma.Organization$departmentBudgetsArgs<ExtArgs>
   budgetTransactions?: boolean | Prisma.Organization$budgetTransactionsArgs<ExtArgs>
   iravyaSubscription?: boolean | Prisma.Organization$iravyaSubscriptionArgs<ExtArgs>
   iravyaRequests?: boolean | Prisma.Organization$iravyaRequestsArgs<ExtArgs>
   iravyaSyncOutbox?: boolean | Prisma.Organization$iravyaSyncOutboxArgs<ExtArgs>
+  billingCustomer?: boolean | Prisma.Organization$billingCustomerArgs<ExtArgs>
+  billingSubscriptions?: boolean | Prisma.Organization$billingSubscriptionsArgs<ExtArgs>
+  paymentTransactions?: boolean | Prisma.Organization$paymentTransactionsArgs<ExtArgs>
+  billingInvoices?: boolean | Prisma.Organization$billingInvoicesArgs<ExtArgs>
+  billingInvoiceReconciliationJobs?: boolean | Prisma.Organization$billingInvoiceReconciliationJobsArgs<ExtArgs>
+  billingTaxJurisdictionPolicies?: boolean | Prisma.Organization$billingTaxJurisdictionPoliciesArgs<ExtArgs>
+  billingAuditLogs?: boolean | Prisma.Organization$billingAuditLogsArgs<ExtArgs>
+  billingProviderOperations?: boolean | Prisma.Organization$billingProviderOperationsArgs<ExtArgs>
+  planChangeRequests?: boolean | Prisma.Organization$planChangeRequestsArgs<ExtArgs>
+  planChangePaymentOperations?: boolean | Prisma.Organization$planChangePaymentOperationsArgs<ExtArgs>
+  billingUpgradeQuotes?: boolean | Prisma.Organization$billingUpgradeQuotesArgs<ExtArgs>
+  billingUpgradeAttributions?: boolean | Prisma.Organization$billingUpgradeAttributionsArgs<ExtArgs>
+  billingUpgradeCreditReservations?: boolean | Prisma.Organization$billingUpgradeCreditReservationsArgs<ExtArgs>
+  billingUpgradeExecutionOperations?: boolean | Prisma.Organization$billingUpgradeExecutionOperationsArgs<ExtArgs>
+  billingUpgradeAuditEvents?: boolean | Prisma.Organization$billingUpgradeAuditEventsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
@@ -5396,9 +12237,12 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   name?: boolean
   slug?: boolean
   status?: boolean
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId?: boolean
   storageUsedBytes?: boolean
   companyName?: boolean
+  companyType?: boolean
   companyWebsite?: boolean
   companyAddress?: boolean
   companyCity?: boolean
@@ -5407,6 +12251,7 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   companyPhone?: boolean
   companyGstNumber?: boolean
   companyContactName?: boolean
+  billingEmail?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -5439,9 +12284,12 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   name?: boolean
   slug?: boolean
   status?: boolean
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId?: boolean
   storageUsedBytes?: boolean
   companyName?: boolean
+  companyType?: boolean
   companyWebsite?: boolean
   companyAddress?: boolean
   companyCity?: boolean
@@ -5450,6 +12298,7 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   companyPhone?: boolean
   companyGstNumber?: boolean
   companyContactName?: boolean
+  billingEmail?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -5482,9 +12331,12 @@ export type OrganizationSelectScalar = {
   name?: boolean
   slug?: boolean
   status?: boolean
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
   planId?: boolean
   storageUsedBytes?: boolean
   companyName?: boolean
+  companyType?: boolean
   companyWebsite?: boolean
   companyAddress?: boolean
   companyCity?: boolean
@@ -5493,6 +12345,7 @@ export type OrganizationSelectScalar = {
   companyPhone?: boolean
   companyGstNumber?: boolean
   companyContactName?: boolean
+  billingEmail?: boolean
   companyLogoUrl?: boolean
   poLetterheadUrl?: boolean
   poFooterImageUrl?: boolean
@@ -5519,7 +12372,7 @@ export type OrganizationSelectScalar = {
   deletionReason?: boolean
 }
 
-export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "status" | "planId" | "storageUsedBytes" | "companyName" | "companyWebsite" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "createdAt" | "updatedAt" | "deletedAt" | "deletionReason", ExtArgs["result"]["organization"]>
+export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "status" | "isIravyaVendorTenant" | "billingEnforced" | "planId" | "storageUsedBytes" | "companyName" | "companyType" | "companyWebsite" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "billingEmail" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "createdAt" | "updatedAt" | "deletedAt" | "deletionReason", ExtArgs["result"]["organization"]>
 export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
   users?: boolean | Prisma.Organization$usersArgs<ExtArgs>
@@ -5530,12 +12383,28 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   purchaseOrders?: boolean | Prisma.Organization$purchaseOrdersArgs<ExtArgs>
   auditLogs?: boolean | Prisma.Organization$auditLogsArgs<ExtArgs>
   notifications?: boolean | Prisma.Organization$notificationsArgs<ExtArgs>
+  emailOutbox?: boolean | Prisma.Organization$emailOutboxArgs<ExtArgs>
   entityCounters?: boolean | Prisma.Organization$entityCountersArgs<ExtArgs>
   departmentBudgets?: boolean | Prisma.Organization$departmentBudgetsArgs<ExtArgs>
   budgetTransactions?: boolean | Prisma.Organization$budgetTransactionsArgs<ExtArgs>
   iravyaSubscription?: boolean | Prisma.Organization$iravyaSubscriptionArgs<ExtArgs>
   iravyaRequests?: boolean | Prisma.Organization$iravyaRequestsArgs<ExtArgs>
   iravyaSyncOutbox?: boolean | Prisma.Organization$iravyaSyncOutboxArgs<ExtArgs>
+  billingCustomer?: boolean | Prisma.Organization$billingCustomerArgs<ExtArgs>
+  billingSubscriptions?: boolean | Prisma.Organization$billingSubscriptionsArgs<ExtArgs>
+  paymentTransactions?: boolean | Prisma.Organization$paymentTransactionsArgs<ExtArgs>
+  billingInvoices?: boolean | Prisma.Organization$billingInvoicesArgs<ExtArgs>
+  billingInvoiceReconciliationJobs?: boolean | Prisma.Organization$billingInvoiceReconciliationJobsArgs<ExtArgs>
+  billingTaxJurisdictionPolicies?: boolean | Prisma.Organization$billingTaxJurisdictionPoliciesArgs<ExtArgs>
+  billingAuditLogs?: boolean | Prisma.Organization$billingAuditLogsArgs<ExtArgs>
+  billingProviderOperations?: boolean | Prisma.Organization$billingProviderOperationsArgs<ExtArgs>
+  planChangeRequests?: boolean | Prisma.Organization$planChangeRequestsArgs<ExtArgs>
+  planChangePaymentOperations?: boolean | Prisma.Organization$planChangePaymentOperationsArgs<ExtArgs>
+  billingUpgradeQuotes?: boolean | Prisma.Organization$billingUpgradeQuotesArgs<ExtArgs>
+  billingUpgradeAttributions?: boolean | Prisma.Organization$billingUpgradeAttributionsArgs<ExtArgs>
+  billingUpgradeCreditReservations?: boolean | Prisma.Organization$billingUpgradeCreditReservationsArgs<ExtArgs>
+  billingUpgradeExecutionOperations?: boolean | Prisma.Organization$billingUpgradeExecutionOperationsArgs<ExtArgs>
+  billingUpgradeAuditEvents?: boolean | Prisma.Organization$billingUpgradeAuditEventsArgs<ExtArgs>
   _count?: boolean | Prisma.OrganizationCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5557,21 +12426,40 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     purchaseOrders: Prisma.$PurchaseOrderPayload<ExtArgs>[]
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
+    emailOutbox: Prisma.$EmailOutboxPayload<ExtArgs>[]
     entityCounters: Prisma.$EntityCounterPayload<ExtArgs>[]
     departmentBudgets: Prisma.$DepartmentBudgetPayload<ExtArgs>[]
     budgetTransactions: Prisma.$BudgetTransactionPayload<ExtArgs>[]
     iravyaSubscription: Prisma.$IravyaProcurementSubscriptionPayload<ExtArgs> | null
     iravyaRequests: Prisma.$IravyaServiceRequestPayload<ExtArgs>[]
     iravyaSyncOutbox: Prisma.$IravyaProcurementSyncOutboxPayload<ExtArgs>[]
+    billingCustomer: Prisma.$BillingCustomerPayload<ExtArgs> | null
+    billingSubscriptions: Prisma.$OrganizationSubscriptionPayload<ExtArgs>[]
+    paymentTransactions: Prisma.$PaymentTransactionPayload<ExtArgs>[]
+    billingInvoices: Prisma.$BillingInvoicePayload<ExtArgs>[]
+    billingInvoiceReconciliationJobs: Prisma.$BillingInvoiceReconciliationJobPayload<ExtArgs>[]
+    billingTaxJurisdictionPolicies: Prisma.$BillingTaxJurisdictionPolicyPayload<ExtArgs>[]
+    billingAuditLogs: Prisma.$BillingAuditLogPayload<ExtArgs>[]
+    billingProviderOperations: Prisma.$BillingProviderOperationPayload<ExtArgs>[]
+    planChangeRequests: Prisma.$SubscriptionPlanChangeRequestPayload<ExtArgs>[]
+    planChangePaymentOperations: Prisma.$PlanChangePaymentOperationPayload<ExtArgs>[]
+    billingUpgradeQuotes: Prisma.$BillingUpgradeQuotePayload<ExtArgs>[]
+    billingUpgradeAttributions: Prisma.$BillingUpgradeSourceAttributionPayload<ExtArgs>[]
+    billingUpgradeCreditReservations: Prisma.$BillingUpgradeCreditReservationPayload<ExtArgs>[]
+    billingUpgradeExecutionOperations: Prisma.$BillingUpgradeExecutionOperationPayload<ExtArgs>[]
+    billingUpgradeAuditEvents: Prisma.$BillingUpgradeAuditEventPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
     slug: string
     status: $Enums.OrganizationStatus
+    isIravyaVendorTenant: boolean
+    billingEnforced: boolean
     planId: string
     storageUsedBytes: bigint
     companyName: string
+    companyType: string | null
     companyWebsite: string | null
     companyAddress: string | null
     companyCity: string | null
@@ -5580,6 +12468,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     companyPhone: string | null
     companyGstNumber: string | null
     companyContactName: string | null
+    billingEmail: string | null
     companyLogoUrl: string | null
     poLetterheadUrl: string | null
     poFooterImageUrl: string | null
@@ -6010,12 +12899,28 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   purchaseOrders<T extends Prisma.Organization$purchaseOrdersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$purchaseOrdersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PurchaseOrderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   auditLogs<T extends Prisma.Organization$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Organization$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  emailOutbox<T extends Prisma.Organization$emailOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$emailOutboxArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailOutboxPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   entityCounters<T extends Prisma.Organization$entityCountersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$entityCountersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EntityCounterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   departmentBudgets<T extends Prisma.Organization$departmentBudgetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$departmentBudgetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentBudgetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   budgetTransactions<T extends Prisma.Organization$budgetTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$budgetTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   iravyaSubscription<T extends Prisma.Organization$iravyaSubscriptionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$iravyaSubscriptionArgs<ExtArgs>>): Prisma.Prisma__IravyaProcurementSubscriptionClient<runtime.Types.Result.GetResult<Prisma.$IravyaProcurementSubscriptionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   iravyaRequests<T extends Prisma.Organization$iravyaRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$iravyaRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaServiceRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   iravyaSyncOutbox<T extends Prisma.Organization$iravyaSyncOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$iravyaSyncOutboxArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaProcurementSyncOutboxPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingCustomer<T extends Prisma.Organization$billingCustomerArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingCustomerArgs<ExtArgs>>): Prisma.Prisma__BillingCustomerClient<runtime.Types.Result.GetResult<Prisma.$BillingCustomerPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  billingSubscriptions<T extends Prisma.Organization$billingSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  paymentTransactions<T extends Prisma.Organization$paymentTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$paymentTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PaymentTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingInvoices<T extends Prisma.Organization$billingInvoicesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingInvoicesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingInvoicePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingInvoiceReconciliationJobs<T extends Prisma.Organization$billingInvoiceReconciliationJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingInvoiceReconciliationJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingInvoiceReconciliationJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingTaxJurisdictionPolicies<T extends Prisma.Organization$billingTaxJurisdictionPoliciesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingTaxJurisdictionPoliciesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingTaxJurisdictionPolicyPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingAuditLogs<T extends Prisma.Organization$billingAuditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingAuditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingAuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingProviderOperations<T extends Prisma.Organization$billingProviderOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingProviderOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingProviderOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  planChangeRequests<T extends Prisma.Organization$planChangeRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$planChangeRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SubscriptionPlanChangeRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  planChangePaymentOperations<T extends Prisma.Organization$planChangePaymentOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$planChangePaymentOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlanChangePaymentOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingUpgradeQuotes<T extends Prisma.Organization$billingUpgradeQuotesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingUpgradeQuotesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingUpgradeQuotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingUpgradeAttributions<T extends Prisma.Organization$billingUpgradeAttributionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingUpgradeAttributionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingUpgradeSourceAttributionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingUpgradeCreditReservations<T extends Prisma.Organization$billingUpgradeCreditReservationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingUpgradeCreditReservationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingUpgradeCreditReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingUpgradeExecutionOperations<T extends Prisma.Organization$billingUpgradeExecutionOperationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingUpgradeExecutionOperationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingUpgradeExecutionOperationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  billingUpgradeAuditEvents<T extends Prisma.Organization$billingUpgradeAuditEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$billingUpgradeAuditEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BillingUpgradeAuditEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6049,9 +12954,12 @@ export interface OrganizationFieldRefs {
   readonly name: Prisma.FieldRef<"Organization", 'String'>
   readonly slug: Prisma.FieldRef<"Organization", 'String'>
   readonly status: Prisma.FieldRef<"Organization", 'OrganizationStatus'>
+  readonly isIravyaVendorTenant: Prisma.FieldRef<"Organization", 'Boolean'>
+  readonly billingEnforced: Prisma.FieldRef<"Organization", 'Boolean'>
   readonly planId: Prisma.FieldRef<"Organization", 'String'>
   readonly storageUsedBytes: Prisma.FieldRef<"Organization", 'BigInt'>
   readonly companyName: Prisma.FieldRef<"Organization", 'String'>
+  readonly companyType: Prisma.FieldRef<"Organization", 'String'>
   readonly companyWebsite: Prisma.FieldRef<"Organization", 'String'>
   readonly companyAddress: Prisma.FieldRef<"Organization", 'String'>
   readonly companyCity: Prisma.FieldRef<"Organization", 'String'>
@@ -6060,6 +12968,7 @@ export interface OrganizationFieldRefs {
   readonly companyPhone: Prisma.FieldRef<"Organization", 'String'>
   readonly companyGstNumber: Prisma.FieldRef<"Organization", 'String'>
   readonly companyContactName: Prisma.FieldRef<"Organization", 'String'>
+  readonly billingEmail: Prisma.FieldRef<"Organization", 'String'>
   readonly companyLogoUrl: Prisma.FieldRef<"Organization", 'String'>
   readonly poLetterheadUrl: Prisma.FieldRef<"Organization", 'String'>
   readonly poFooterImageUrl: Prisma.FieldRef<"Organization", 'String'>
@@ -6677,6 +13586,30 @@ export type Organization$notificationsArgs<ExtArgs extends runtime.Types.Extensi
 }
 
 /**
+ * Organization.emailOutbox
+ */
+export type Organization$emailOutboxArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the EmailOutbox
+   */
+  select?: Prisma.EmailOutboxSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the EmailOutbox
+   */
+  omit?: Prisma.EmailOutboxOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.EmailOutboxInclude<ExtArgs> | null
+  where?: Prisma.EmailOutboxWhereInput
+  orderBy?: Prisma.EmailOutboxOrderByWithRelationInput | Prisma.EmailOutboxOrderByWithRelationInput[]
+  cursor?: Prisma.EmailOutboxWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.EmailOutboxScalarFieldEnum | Prisma.EmailOutboxScalarFieldEnum[]
+}
+
+/**
  * Organization.entityCounters
  */
 export type Organization$entityCountersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -6813,6 +13746,361 @@ export type Organization$iravyaSyncOutboxArgs<ExtArgs extends runtime.Types.Exte
   take?: number
   skip?: number
   distinct?: Prisma.IravyaProcurementSyncOutboxScalarFieldEnum | Prisma.IravyaProcurementSyncOutboxScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingCustomer
+ */
+export type Organization$billingCustomerArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingCustomer
+   */
+  select?: Prisma.BillingCustomerSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingCustomer
+   */
+  omit?: Prisma.BillingCustomerOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingCustomerInclude<ExtArgs> | null
+  where?: Prisma.BillingCustomerWhereInput
+}
+
+/**
+ * Organization.billingSubscriptions
+ */
+export type Organization$billingSubscriptionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OrganizationSubscription
+   */
+  select?: Prisma.OrganizationSubscriptionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the OrganizationSubscription
+   */
+  omit?: Prisma.OrganizationSubscriptionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.OrganizationSubscriptionInclude<ExtArgs> | null
+  where?: Prisma.OrganizationSubscriptionWhereInput
+  orderBy?: Prisma.OrganizationSubscriptionOrderByWithRelationInput | Prisma.OrganizationSubscriptionOrderByWithRelationInput[]
+  cursor?: Prisma.OrganizationSubscriptionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.OrganizationSubscriptionScalarFieldEnum | Prisma.OrganizationSubscriptionScalarFieldEnum[]
+}
+
+/**
+ * Organization.paymentTransactions
+ */
+export type Organization$paymentTransactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PaymentTransaction
+   */
+  select?: Prisma.PaymentTransactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PaymentTransaction
+   */
+  omit?: Prisma.PaymentTransactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PaymentTransactionInclude<ExtArgs> | null
+  where?: Prisma.PaymentTransactionWhereInput
+  orderBy?: Prisma.PaymentTransactionOrderByWithRelationInput | Prisma.PaymentTransactionOrderByWithRelationInput[]
+  cursor?: Prisma.PaymentTransactionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PaymentTransactionScalarFieldEnum | Prisma.PaymentTransactionScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingInvoices
+ */
+export type Organization$billingInvoicesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingInvoice
+   */
+  select?: Prisma.BillingInvoiceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingInvoice
+   */
+  omit?: Prisma.BillingInvoiceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingInvoiceInclude<ExtArgs> | null
+  where?: Prisma.BillingInvoiceWhereInput
+  orderBy?: Prisma.BillingInvoiceOrderByWithRelationInput | Prisma.BillingInvoiceOrderByWithRelationInput[]
+  cursor?: Prisma.BillingInvoiceWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingInvoiceScalarFieldEnum | Prisma.BillingInvoiceScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingInvoiceReconciliationJobs
+ */
+export type Organization$billingInvoiceReconciliationJobsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingInvoiceReconciliationJob
+   */
+  select?: Prisma.BillingInvoiceReconciliationJobSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingInvoiceReconciliationJob
+   */
+  omit?: Prisma.BillingInvoiceReconciliationJobOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingInvoiceReconciliationJobInclude<ExtArgs> | null
+  where?: Prisma.BillingInvoiceReconciliationJobWhereInput
+  orderBy?: Prisma.BillingInvoiceReconciliationJobOrderByWithRelationInput | Prisma.BillingInvoiceReconciliationJobOrderByWithRelationInput[]
+  cursor?: Prisma.BillingInvoiceReconciliationJobWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingInvoiceReconciliationJobScalarFieldEnum | Prisma.BillingInvoiceReconciliationJobScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingTaxJurisdictionPolicies
+ */
+export type Organization$billingTaxJurisdictionPoliciesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingTaxJurisdictionPolicy
+   */
+  select?: Prisma.BillingTaxJurisdictionPolicySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingTaxJurisdictionPolicy
+   */
+  omit?: Prisma.BillingTaxJurisdictionPolicyOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingTaxJurisdictionPolicyInclude<ExtArgs> | null
+  where?: Prisma.BillingTaxJurisdictionPolicyWhereInput
+  orderBy?: Prisma.BillingTaxJurisdictionPolicyOrderByWithRelationInput | Prisma.BillingTaxJurisdictionPolicyOrderByWithRelationInput[]
+  cursor?: Prisma.BillingTaxJurisdictionPolicyWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingTaxJurisdictionPolicyScalarFieldEnum | Prisma.BillingTaxJurisdictionPolicyScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingAuditLogs
+ */
+export type Organization$billingAuditLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingAuditLog
+   */
+  select?: Prisma.BillingAuditLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingAuditLog
+   */
+  omit?: Prisma.BillingAuditLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingAuditLogInclude<ExtArgs> | null
+  where?: Prisma.BillingAuditLogWhereInput
+  orderBy?: Prisma.BillingAuditLogOrderByWithRelationInput | Prisma.BillingAuditLogOrderByWithRelationInput[]
+  cursor?: Prisma.BillingAuditLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingAuditLogScalarFieldEnum | Prisma.BillingAuditLogScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingProviderOperations
+ */
+export type Organization$billingProviderOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingProviderOperation
+   */
+  select?: Prisma.BillingProviderOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingProviderOperation
+   */
+  omit?: Prisma.BillingProviderOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingProviderOperationInclude<ExtArgs> | null
+  where?: Prisma.BillingProviderOperationWhereInput
+  orderBy?: Prisma.BillingProviderOperationOrderByWithRelationInput | Prisma.BillingProviderOperationOrderByWithRelationInput[]
+  cursor?: Prisma.BillingProviderOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingProviderOperationScalarFieldEnum | Prisma.BillingProviderOperationScalarFieldEnum[]
+}
+
+/**
+ * Organization.planChangeRequests
+ */
+export type Organization$planChangeRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the SubscriptionPlanChangeRequest
+   */
+  select?: Prisma.SubscriptionPlanChangeRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the SubscriptionPlanChangeRequest
+   */
+  omit?: Prisma.SubscriptionPlanChangeRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SubscriptionPlanChangeRequestInclude<ExtArgs> | null
+  where?: Prisma.SubscriptionPlanChangeRequestWhereInput
+  orderBy?: Prisma.SubscriptionPlanChangeRequestOrderByWithRelationInput | Prisma.SubscriptionPlanChangeRequestOrderByWithRelationInput[]
+  cursor?: Prisma.SubscriptionPlanChangeRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SubscriptionPlanChangeRequestScalarFieldEnum | Prisma.SubscriptionPlanChangeRequestScalarFieldEnum[]
+}
+
+/**
+ * Organization.planChangePaymentOperations
+ */
+export type Organization$planChangePaymentOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlanChangePaymentOperation
+   */
+  select?: Prisma.PlanChangePaymentOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlanChangePaymentOperation
+   */
+  omit?: Prisma.PlanChangePaymentOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlanChangePaymentOperationInclude<ExtArgs> | null
+  where?: Prisma.PlanChangePaymentOperationWhereInput
+  orderBy?: Prisma.PlanChangePaymentOperationOrderByWithRelationInput | Prisma.PlanChangePaymentOperationOrderByWithRelationInput[]
+  cursor?: Prisma.PlanChangePaymentOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlanChangePaymentOperationScalarFieldEnum | Prisma.PlanChangePaymentOperationScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingUpgradeQuotes
+ */
+export type Organization$billingUpgradeQuotesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingUpgradeQuote
+   */
+  select?: Prisma.BillingUpgradeQuoteSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingUpgradeQuote
+   */
+  omit?: Prisma.BillingUpgradeQuoteOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingUpgradeQuoteInclude<ExtArgs> | null
+  where?: Prisma.BillingUpgradeQuoteWhereInput
+  orderBy?: Prisma.BillingUpgradeQuoteOrderByWithRelationInput | Prisma.BillingUpgradeQuoteOrderByWithRelationInput[]
+  cursor?: Prisma.BillingUpgradeQuoteWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingUpgradeQuoteScalarFieldEnum | Prisma.BillingUpgradeQuoteScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingUpgradeAttributions
+ */
+export type Organization$billingUpgradeAttributionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingUpgradeSourceAttribution
+   */
+  select?: Prisma.BillingUpgradeSourceAttributionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingUpgradeSourceAttribution
+   */
+  omit?: Prisma.BillingUpgradeSourceAttributionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingUpgradeSourceAttributionInclude<ExtArgs> | null
+  where?: Prisma.BillingUpgradeSourceAttributionWhereInput
+  orderBy?: Prisma.BillingUpgradeSourceAttributionOrderByWithRelationInput | Prisma.BillingUpgradeSourceAttributionOrderByWithRelationInput[]
+  cursor?: Prisma.BillingUpgradeSourceAttributionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingUpgradeSourceAttributionScalarFieldEnum | Prisma.BillingUpgradeSourceAttributionScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingUpgradeCreditReservations
+ */
+export type Organization$billingUpgradeCreditReservationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingUpgradeCreditReservation
+   */
+  select?: Prisma.BillingUpgradeCreditReservationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingUpgradeCreditReservation
+   */
+  omit?: Prisma.BillingUpgradeCreditReservationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingUpgradeCreditReservationInclude<ExtArgs> | null
+  where?: Prisma.BillingUpgradeCreditReservationWhereInput
+  orderBy?: Prisma.BillingUpgradeCreditReservationOrderByWithRelationInput | Prisma.BillingUpgradeCreditReservationOrderByWithRelationInput[]
+  cursor?: Prisma.BillingUpgradeCreditReservationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingUpgradeCreditReservationScalarFieldEnum | Prisma.BillingUpgradeCreditReservationScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingUpgradeExecutionOperations
+ */
+export type Organization$billingUpgradeExecutionOperationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingUpgradeExecutionOperation
+   */
+  select?: Prisma.BillingUpgradeExecutionOperationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingUpgradeExecutionOperation
+   */
+  omit?: Prisma.BillingUpgradeExecutionOperationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingUpgradeExecutionOperationInclude<ExtArgs> | null
+  where?: Prisma.BillingUpgradeExecutionOperationWhereInput
+  orderBy?: Prisma.BillingUpgradeExecutionOperationOrderByWithRelationInput | Prisma.BillingUpgradeExecutionOperationOrderByWithRelationInput[]
+  cursor?: Prisma.BillingUpgradeExecutionOperationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingUpgradeExecutionOperationScalarFieldEnum | Prisma.BillingUpgradeExecutionOperationScalarFieldEnum[]
+}
+
+/**
+ * Organization.billingUpgradeAuditEvents
+ */
+export type Organization$billingUpgradeAuditEventsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the BillingUpgradeAuditEvent
+   */
+  select?: Prisma.BillingUpgradeAuditEventSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the BillingUpgradeAuditEvent
+   */
+  omit?: Prisma.BillingUpgradeAuditEventOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BillingUpgradeAuditEventInclude<ExtArgs> | null
+  where?: Prisma.BillingUpgradeAuditEventWhereInput
+  orderBy?: Prisma.BillingUpgradeAuditEventOrderByWithRelationInput | Prisma.BillingUpgradeAuditEventOrderByWithRelationInput[]
+  cursor?: Prisma.BillingUpgradeAuditEventWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BillingUpgradeAuditEventScalarFieldEnum | Prisma.BillingUpgradeAuditEventScalarFieldEnum[]
 }
 
 /**

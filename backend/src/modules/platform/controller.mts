@@ -12,6 +12,7 @@ import type {
   UpdateOrganizationDtoType,
   CreatePlanDtoType,
   UpdatePlanDtoType,
+  DuplicatePlanDtoType,
   CreatePlatformOperatorDtoType,
   UpdatePlatformOperatorDtoType,
   PlatformAuditQueryDtoType,
@@ -132,6 +133,16 @@ class PlatformController {
       req.ip,
     );
     HttpResponse.ok(res, plan, "Plan updated");
+  });
+
+  duplicatePlan = asyncHandler(async (req: Request, res: Response) => {
+    const plan = await platformService.duplicatePlan(
+      String(req.params.code),
+      req.body as DuplicatePlanDtoType,
+      (req as AuthRequest).user,
+      req.ip,
+    );
+    HttpResponse.created(res, plan, "Plan duplicated");
   });
 
   listOrganizations = asyncHandler(async (req: Request, res: Response) => {

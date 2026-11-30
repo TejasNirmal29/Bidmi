@@ -52,18 +52,29 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Plan: 'Plan',
+  PlanProcurementEntitlement: 'PlanProcurementEntitlement',
   Organization: 'Organization',
   IravyaProcurementSubscription: 'IravyaProcurementSubscription',
   IravyaProcurementSyncOutbox: 'IravyaProcurementSyncOutbox',
+  IravyaProcurementWebhookEvent: 'IravyaProcurementWebhookEvent',
   IravyaServiceRequest: 'IravyaServiceRequest',
   IravyaServiceRequestItem: 'IravyaServiceRequestItem',
+  IravyaServiceItemOffer: 'IravyaServiceItemOffer',
+  IravyaProcurementTaxRule: 'IravyaProcurementTaxRule',
+  IravyaVendorSourcing: 'IravyaVendorSourcing',
+  IravyaVendorQuoteRevision: 'IravyaVendorQuoteRevision',
   IravyaServiceRequestAttachment: 'IravyaServiceRequestAttachment',
   IravyaServiceOffer: 'IravyaServiceOffer',
   IravyaServiceMessage: 'IravyaServiceMessage',
   IravyaServiceOfferAttachment: 'IravyaServiceOfferAttachment',
   User: 'User',
+  CustomerRegistration: 'CustomerRegistration',
   UserSession: 'UserSession',
   Vendor: 'Vendor',
+  IravyaIndustryCatalog: 'IravyaIndustryCatalog',
+  IravyaProcurementCategory: 'IravyaProcurementCategory',
+  IravyaProcurementItem: 'IravyaProcurementItem',
+  IravyaVendorCategory: 'IravyaVendorCategory',
   VendorMember: 'VendorMember',
   VendorDocument: 'VendorDocument',
   VendorAddress: 'VendorAddress',
@@ -88,11 +99,44 @@ export const ModelName = {
   AuditLog: 'AuditLog',
   RfqActivityEvent: 'RfqActivityEvent',
   Notification: 'Notification',
+  EmailOutbox: 'EmailOutbox',
+  EnterpriseInquiry: 'EnterpriseInquiry',
   EntityCounter: 'EntityCounter',
   DepartmentBudget: 'DepartmentBudget',
   DepartmentBudgetLine: 'DepartmentBudgetLine',
   BudgetTransaction: 'BudgetTransaction',
-  IravyaProcurementWebhookEvent: 'IravyaProcurementWebhookEvent'
+  BillingCustomer: 'BillingCustomer',
+  PlanPrice: 'PlanPrice',
+  OrganizationSubscription: 'OrganizationSubscription',
+  TrialCatalogEntry: 'TrialCatalogEntry',
+  SubscriptionPlanChangeRequest: 'SubscriptionPlanChangeRequest',
+  BillingUpgradeQuote: 'BillingUpgradeQuote',
+  BillingUpgradeSourceAttribution: 'BillingUpgradeSourceAttribution',
+  BillingUpgradeCreditReservation: 'BillingUpgradeCreditReservation',
+  BillingUpgradeAuditEvent: 'BillingUpgradeAuditEvent',
+  BillingUpgradeExecutionOperation: 'BillingUpgradeExecutionOperation',
+  BillingUpgradeProviderStep: 'BillingUpgradeProviderStep',
+  PlanChangePaymentOperation: 'PlanChangePaymentOperation',
+  SubscriptionHistory: 'SubscriptionHistory',
+  PaymentTransaction: 'PaymentTransaction',
+  BillingPaymentContext: 'BillingPaymentContext',
+  BillingInvoice: 'BillingInvoice',
+  BillingInvoiceReconciliationJob: 'BillingInvoiceReconciliationJob',
+  BillingInvoiceNumberSeries: 'BillingInvoiceNumberSeries',
+  BillingTaxJurisdictionPolicy: 'BillingTaxJurisdictionPolicy',
+  WebhookEvent: 'WebhookEvent',
+  BillingProviderOperation: 'BillingProviderOperation',
+  BillingAuditLog: 'BillingAuditLog',
+  ReconciliationRun: 'ReconciliationRun',
+  BillingUpgradeSyntheticQuote: 'BillingUpgradeSyntheticQuote',
+  BillingUpgradeSyntheticConsent: 'BillingUpgradeSyntheticConsent',
+  BillingUpgradeSyntheticOperation: 'BillingUpgradeSyntheticOperation',
+  BillingUpgradeSyntheticCreditReservation: 'BillingUpgradeSyntheticCreditReservation',
+  BillingUpgradeSyntheticProviderStep: 'BillingUpgradeSyntheticProviderStep',
+  BillingUpgradeSyntheticPayment: 'BillingUpgradeSyntheticPayment',
+  BillingUpgradeSyntheticInvoiceOutbox: 'BillingUpgradeSyntheticInvoiceOutbox',
+  BillingUpgradeSyntheticInvoiceLedger: 'BillingUpgradeSyntheticInvoiceLedger',
+  BillingUpgradeRazorpayMockWebhookEvent: 'BillingUpgradeRazorpayMockWebhookEvent'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -137,6 +181,11 @@ export const PlanScalarFieldEnum = {
   featureMfa: 'featureMfa',
   featureWhiteLabel: 'featureWhiteLabel',
   isActive: 'isActive',
+  isInternal: 'isInternal',
+  publicationStatus: 'publicationStatus',
+  isDefault: 'isDefault',
+  trialDurationDays: 'trialDurationDays',
+  salesAssisted: 'salesAssisted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -144,14 +193,33 @@ export const PlanScalarFieldEnum = {
 export type PlanScalarFieldEnum = (typeof PlanScalarFieldEnum)[keyof typeof PlanScalarFieldEnum]
 
 
+export const PlanProcurementEntitlementScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  enabled: 'enabled',
+  tier: 'tier',
+  monthlyRequestLimit: 'monthlyRequestLimit',
+  catalogIndustries: 'catalogIndustries',
+  allowVendorNameVisibility: 'allowVendorNameVisibility',
+  offerTiers: 'offerTiers',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlanProcurementEntitlementScalarFieldEnum = (typeof PlanProcurementEntitlementScalarFieldEnum)[keyof typeof PlanProcurementEntitlementScalarFieldEnum]
+
+
 export const OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
   slug: 'slug',
   status: 'status',
+  isIravyaVendorTenant: 'isIravyaVendorTenant',
+  billingEnforced: 'billingEnforced',
   planId: 'planId',
   storageUsedBytes: 'storageUsedBytes',
   companyName: 'companyName',
+  companyType: 'companyType',
   companyWebsite: 'companyWebsite',
   companyAddress: 'companyAddress',
   companyCity: 'companyCity',
@@ -160,6 +228,7 @@ export const OrganizationScalarFieldEnum = {
   companyPhone: 'companyPhone',
   companyGstNumber: 'companyGstNumber',
   companyContactName: 'companyContactName',
+  billingEmail: 'billingEmail',
   companyLogoUrl: 'companyLogoUrl',
   poLetterheadUrl: 'poLetterheadUrl',
   poFooterImageUrl: 'poFooterImageUrl',
@@ -197,6 +266,7 @@ export const IravyaProcurementSubscriptionScalarFieldEnum = {
   monthlyRequestLimit: 'monthlyRequestLimit',
   catalogIndustries: 'catalogIndustries',
   defaultIndustry: 'defaultIndustry',
+  allowVendorNameVisibility: 'allowVendorNameVisibility',
   startsAt: 'startsAt',
   endsAt: 'endsAt',
   syncVersion: 'syncVersion',
@@ -223,6 +293,14 @@ export const IravyaProcurementSyncOutboxScalarFieldEnum = {
 } as const
 
 export type IravyaProcurementSyncOutboxScalarFieldEnum = (typeof IravyaProcurementSyncOutboxScalarFieldEnum)[keyof typeof IravyaProcurementSyncOutboxScalarFieldEnum]
+
+
+export const IravyaProcurementWebhookEventScalarFieldEnum = {
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaProcurementWebhookEventScalarFieldEnum = (typeof IravyaProcurementWebhookEventScalarFieldEnum)[keyof typeof IravyaProcurementWebhookEventScalarFieldEnum]
 
 
 export const IravyaServiceRequestScalarFieldEnum = {
@@ -266,10 +344,106 @@ export const IravyaServiceRequestItemScalarFieldEnum = {
   quantity: 'quantity',
   unit: 'unit',
   specification: 'specification',
+  supplierDescription: 'supplierDescription',
+  fulfillmentVendorId: 'fulfillmentVendorId',
+  vendorPurchaseUnitPrice: 'vendorPurchaseUnitPrice',
+  vendorPurchaseGstPercent: 'vendorPurchaseGstPercent',
+  vendorPurchaseCurrency: 'vendorPurchaseCurrency',
+  customerPriceIncludesGst: 'customerPriceIncludesGst',
   sortPosition: 'sortPosition'
 } as const
 
 export type IravyaServiceRequestItemScalarFieldEnum = (typeof IravyaServiceRequestItemScalarFieldEnum)[keyof typeof IravyaServiceRequestItemScalarFieldEnum]
+
+
+export const IravyaServiceItemOfferScalarFieldEnum = {
+  id: 'id',
+  requestItemId: 'requestItemId',
+  tier: 'tier',
+  price: 'price',
+  currency: 'currency',
+  sourceSourcingId: 'sourceSourcingId',
+  showVendorName: 'showVendorName',
+  vendorId: 'vendorId',
+  financialModel: 'financialModel',
+  gstInclusive: 'gstInclusive',
+  taxRuleId: 'taxRuleId',
+  receivedAt: 'receivedAt'
+} as const
+
+export type IravyaServiceItemOfferScalarFieldEnum = (typeof IravyaServiceItemOfferScalarFieldEnum)[keyof typeof IravyaServiceItemOfferScalarFieldEnum]
+
+
+export const IravyaProcurementTaxRuleScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  classification: 'classification',
+  label: 'label',
+  gstPercent: 'gstPercent',
+  isExempt: 'isExempt',
+  status: 'status',
+  approvalReference: 'approvalReference',
+  effectiveFrom: 'effectiveFrom',
+  effectiveUntil: 'effectiveUntil',
+  createdByUserId: 'createdByUserId',
+  approvedByUserId: 'approvedByUserId',
+  approvedAt: 'approvedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementTaxRuleScalarFieldEnum = (typeof IravyaProcurementTaxRuleScalarFieldEnum)[keyof typeof IravyaProcurementTaxRuleScalarFieldEnum]
+
+
+export const IravyaVendorSourcingScalarFieldEnum = {
+  id: 'id',
+  requestItemId: 'requestItemId',
+  vendorId: 'vendorId',
+  invitedByUserId: 'invitedByUserId',
+  status: 'status',
+  unitPrice: 'unitPrice',
+  quantityOffered: 'quantityOffered',
+  discountAmount: 'discountAmount',
+  shippingAmount: 'shippingAmount',
+  gstPercent: 'gstPercent',
+  currency: 'currency',
+  productDetails: 'productDetails',
+  leadTimeDays: 'leadTimeDays',
+  deliveryDate: 'deliveryDate',
+  validUntil: 'validUntil',
+  revisionNumber: 'revisionNumber',
+  vendorNote: 'vendorNote',
+  attachments: 'attachments',
+  invitedAt: 'invitedAt',
+  submittedAt: 'submittedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaVendorSourcingScalarFieldEnum = (typeof IravyaVendorSourcingScalarFieldEnum)[keyof typeof IravyaVendorSourcingScalarFieldEnum]
+
+
+export const IravyaVendorQuoteRevisionScalarFieldEnum = {
+  id: 'id',
+  sourcingId: 'sourcingId',
+  revisionNumber: 'revisionNumber',
+  unitPrice: 'unitPrice',
+  quantityOffered: 'quantityOffered',
+  discountAmount: 'discountAmount',
+  shippingAmount: 'shippingAmount',
+  gstPercent: 'gstPercent',
+  currency: 'currency',
+  productDetails: 'productDetails',
+  leadTimeDays: 'leadTimeDays',
+  deliveryDate: 'deliveryDate',
+  validUntil: 'validUntil',
+  vendorNote: 'vendorNote',
+  attachments: 'attachments',
+  submittedAt: 'submittedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaVendorQuoteRevisionScalarFieldEnum = (typeof IravyaVendorQuoteRevisionScalarFieldEnum)[keyof typeof IravyaVendorQuoteRevisionScalarFieldEnum]
 
 
 export const IravyaServiceRequestAttachmentScalarFieldEnum = {
@@ -297,6 +471,8 @@ export const IravyaServiceOfferScalarFieldEnum = {
   validUntil: 'validUntil',
   proposalUrl: 'proposalUrl',
   publicName: 'publicName',
+  showToCustomer: 'showToCustomer',
+  privateNote: 'privateNote',
   receivedAt: 'receivedAt'
 } as const
 
@@ -354,6 +530,25 @@ export const UserScalarFieldEnum = {
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const CustomerRegistrationScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  name: 'name',
+  passwordHash: 'passwordHash',
+  organizationName: 'organizationName',
+  organizationSlug: 'organizationSlug',
+  companyType: 'companyType',
+  tokenHash: 'tokenHash',
+  expiresAt: 'expiresAt',
+  verifiedAt: 'verifiedAt',
+  consumedAt: 'consumedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CustomerRegistrationScalarFieldEnum = (typeof CustomerRegistrationScalarFieldEnum)[keyof typeof CustomerRegistrationScalarFieldEnum]
 
 
 export const UserSessionScalarFieldEnum = {
@@ -417,6 +612,7 @@ export const VendorScalarFieldEnum = {
   cumulativePoValue: 'cumulativePoValue',
   totalPoCount: 'totalPoCount',
   status: 'status',
+  isIravyaProcurementOnly: 'isIravyaProcurementOnly',
   establishedYear: 'establishedYear',
   employeeCount: 'employeeCount',
   createdAt: 'createdAt',
@@ -424,6 +620,54 @@ export const VendorScalarFieldEnum = {
 } as const
 
 export type VendorScalarFieldEnum = (typeof VendorScalarFieldEnum)[keyof typeof VendorScalarFieldEnum]
+
+
+export const IravyaIndustryCatalogScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  isActive: 'isActive',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaIndustryCatalogScalarFieldEnum = (typeof IravyaIndustryCatalogScalarFieldEnum)[keyof typeof IravyaIndustryCatalogScalarFieldEnum]
+
+
+export const IravyaProcurementCategoryScalarFieldEnum = {
+  id: 'id',
+  catalogId: 'catalogId',
+  name: 'name',
+  isActive: 'isActive',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementCategoryScalarFieldEnum = (typeof IravyaProcurementCategoryScalarFieldEnum)[keyof typeof IravyaProcurementCategoryScalarFieldEnum]
+
+
+export const IravyaProcurementItemScalarFieldEnum = {
+  id: 'id',
+  categoryId: 'categoryId',
+  name: 'name',
+  isActive: 'isActive',
+  sortOrder: 'sortOrder',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type IravyaProcurementItemScalarFieldEnum = (typeof IravyaProcurementItemScalarFieldEnum)[keyof typeof IravyaProcurementItemScalarFieldEnum]
+
+
+export const IravyaVendorCategoryScalarFieldEnum = {
+  id: 'id',
+  vendorId: 'vendorId',
+  categoryId: 'categoryId',
+  createdAt: 'createdAt'
+} as const
+
+export type IravyaVendorCategoryScalarFieldEnum = (typeof IravyaVendorCategoryScalarFieldEnum)[keyof typeof IravyaVendorCategoryScalarFieldEnum]
 
 
 export const VendorMemberScalarFieldEnum = {
@@ -756,8 +1000,12 @@ export const PurchaseOrderScalarFieldEnum = {
   poCode: 'poCode',
   rfqId: 'rfqId',
   vendorId: 'vendorId',
+  vendorNameSnapshot: 'vendorNameSnapshot',
   organizationId: 'organizationId',
   origin: 'origin',
+  iravyaRequestId: 'iravyaRequestId',
+  iravyaSelectedTier: 'iravyaSelectedTier',
+  currency: 'currency',
   subtotalAmount: 'subtotalAmount',
   totalGstAmount: 'totalGstAmount',
   netPayableAmount: 'netPayableAmount',
@@ -818,7 +1066,11 @@ export const PurchaseOrderLineScalarFieldEnum = {
   gstPercent: 'gstPercent',
   discountPercent: 'discountPercent',
   lineTotal: 'lineTotal',
-  warrantyMonths: 'warrantyMonths'
+  warrantyMonths: 'warrantyMonths',
+  gstInclusive: 'gstInclusive',
+  taxClassification: 'taxClassification',
+  taxRuleCode: 'taxRuleCode',
+  isTaxExempt: 'isTaxExempt'
 } as const
 
 export type PurchaseOrderLineScalarFieldEnum = (typeof PurchaseOrderLineScalarFieldEnum)[keyof typeof PurchaseOrderLineScalarFieldEnum]
@@ -880,10 +1132,48 @@ export const NotificationScalarFieldEnum = {
   actionUrl: 'actionUrl',
   isRead: 'isRead',
   readAt: 'readAt',
-  createdAt: 'createdAt'
+  createdAt: 'createdAt',
+  dedupeKey: 'dedupeKey'
 } as const
 
 export type NotificationScalarFieldEnum = (typeof NotificationScalarFieldEnum)[keyof typeof NotificationScalarFieldEnum]
+
+
+export const EmailOutboxScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  recipient: 'recipient',
+  template: 'template',
+  payload: 'payload',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  attempts: 'attempts',
+  availableAt: 'availableAt',
+  lockedAt: 'lockedAt',
+  claimToken: 'claimToken',
+  sentAt: 'sentAt',
+  lastError: 'lastError',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EmailOutboxScalarFieldEnum = (typeof EmailOutboxScalarFieldEnum)[keyof typeof EmailOutboxScalarFieldEnum]
+
+
+export const EnterpriseInquiryScalarFieldEnum = {
+  id: 'id',
+  idempotencyKey: 'idempotencyKey',
+  organization: 'organization',
+  contactName: 'contactName',
+  email: 'email',
+  phone: 'phone',
+  message: 'message',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type EnterpriseInquiryScalarFieldEnum = (typeof EnterpriseInquiryScalarFieldEnum)[keyof typeof EnterpriseInquiryScalarFieldEnum]
 
 
 export const EntityCounterScalarFieldEnum = {
@@ -942,12 +1232,674 @@ export const BudgetTransactionScalarFieldEnum = {
 export type BudgetTransactionScalarFieldEnum = (typeof BudgetTransactionScalarFieldEnum)[keyof typeof BudgetTransactionScalarFieldEnum]
 
 
-export const IravyaProcurementWebhookEventScalarFieldEnum = {
+export const BillingCustomerScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  razorpayCustomerId: 'razorpayCustomerId',
+  contactEmail: 'contactEmail',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BillingCustomerScalarFieldEnum = (typeof BillingCustomerScalarFieldEnum)[keyof typeof BillingCustomerScalarFieldEnum]
+
+
+export const PlanPriceScalarFieldEnum = {
+  id: 'id',
+  planId: 'planId',
+  version: 'version',
+  interval: 'interval',
+  currency: 'currency',
+  amountMinor: 'amountMinor',
+  isApproved: 'isApproved',
+  razorpayPlanId: 'razorpayPlanId',
+  taxPolicy: 'taxPolicy',
+  effectiveFrom: 'effectiveFrom',
+  effectiveUntil: 'effectiveUntil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlanPriceScalarFieldEnum = (typeof PlanPriceScalarFieldEnum)[keyof typeof PlanPriceScalarFieldEnum]
+
+
+export const OrganizationSubscriptionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  billingCustomerId: 'billingCustomerId',
+  planPriceId: 'planPriceId',
+  trialCatalogEntryId: 'trialCatalogEntryId',
+  status: 'status',
   idempotencyKey: 'idempotencyKey',
+  razorpaySubscriptionId: 'razorpaySubscriptionId',
+  providerStatus: 'providerStatus',
+  providerStatusEventAt: 'providerStatusEventAt',
+  currentPeriodStart: 'currentPeriodStart',
+  currentPeriodEnd: 'currentPeriodEnd',
+  providerPaidCount: 'providerPaidCount',
+  providerTotalCount: 'providerTotalCount',
+  providerChargeAt: 'providerChargeAt',
+  providerStartAt: 'providerStartAt',
+  providerEndedAt: 'providerEndedAt',
+  providerSnapshotSubscriptionId: 'providerSnapshotSubscriptionId',
+  providerSnapshotEventAt: 'providerSnapshotEventAt',
+  providerSnapshotVerifiedAt: 'providerSnapshotVerifiedAt',
+  trialEndsAt: 'trialEndsAt',
+  cancelAtPeriodEnd: 'cancelAtPeriodEnd',
+  version: 'version',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type OrganizationSubscriptionScalarFieldEnum = (typeof OrganizationSubscriptionScalarFieldEnum)[keyof typeof OrganizationSubscriptionScalarFieldEnum]
+
+
+export const TrialCatalogEntryScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  version: 'version',
+  planId: 'planId',
+  durationDays: 'durationDays',
+  monthlyRequestLimit: 'monthlyRequestLimit',
+  perOrganizationLimit: 'perOrganizationLimit',
+  paymentMethodRequired: 'paymentMethodRequired',
+  postExpiryBehavior: 'postExpiryBehavior',
+  policyVersion: 'policyVersion',
+  trialDecisionRef: 'trialDecisionRef',
+  entitlementDecisionRef: 'entitlementDecisionRef',
+  catalogDecisionRef: 'catalogDecisionRef',
+  decouplingDecisionRef: 'decouplingDecisionRef',
+  effectiveFrom: 'effectiveFrom',
+  effectiveUntil: 'effectiveUntil',
+  enabled: 'enabled',
   createdAt: 'createdAt'
 } as const
 
-export type IravyaProcurementWebhookEventScalarFieldEnum = (typeof IravyaProcurementWebhookEventScalarFieldEnum)[keyof typeof IravyaProcurementWebhookEventScalarFieldEnum]
+export type TrialCatalogEntryScalarFieldEnum = (typeof TrialCatalogEntryScalarFieldEnum)[keyof typeof TrialCatalogEntryScalarFieldEnum]
+
+
+export const SubscriptionPlanChangeRequestScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  fromPlanPriceId: 'fromPlanPriceId',
+  toPlanPriceId: 'toPlanPriceId',
+  requestedByUserId: 'requestedByUserId',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  mutationDispatchedAt: 'mutationDispatchedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type SubscriptionPlanChangeRequestScalarFieldEnum = (typeof SubscriptionPlanChangeRequestScalarFieldEnum)[keyof typeof SubscriptionPlanChangeRequestScalarFieldEnum]
+
+
+export const BillingUpgradeQuoteScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  planChangeRequestId: 'planChangeRequestId',
+  sourcePlanPriceId: 'sourcePlanPriceId',
+  destinationPlanPriceId: 'destinationPlanPriceId',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  policyVersion: 'policyVersion',
+  catalogVersion: 'catalogVersion',
+  currency: 'currency',
+  sourcePeriodStart: 'sourcePeriodStart',
+  sourcePeriodEnd: 'sourcePeriodEnd',
+  quotedAt: 'quotedAt',
+  expiresAt: 'expiresAt',
+  sourcePaidAmountMinor: 'sourcePaidAmountMinor',
+  sourceUnusedValueMinor: 'sourceUnusedValueMinor',
+  destinationPeriodMinor: 'destinationPeriodMinor',
+  destinationRemainderMinor: 'destinationRemainderMinor',
+  proposedDifferenceMinor: 'proposedDifferenceMinor',
+  proposedPayableMinor: 'proposedPayableMinor',
+  taxBasis: 'taxBasis',
+  snapshot: 'snapshot',
+  authoritative: 'authoritative',
+  chargeable: 'chargeable',
+  status: 'status',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeQuoteScalarFieldEnum = (typeof BillingUpgradeQuoteScalarFieldEnum)[keyof typeof BillingUpgradeQuoteScalarFieldEnum]
+
+
+export const BillingUpgradeSourceAttributionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  paymentTransactionId: 'paymentTransactionId',
+  eligibleAmountMinor: 'eligibleAmountMinor',
+  currency: 'currency',
+  capturedAt: 'capturedAt',
+  evidenceSource: 'evidenceSource',
+  evidenceSnapshot: 'evidenceSnapshot',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeSourceAttributionScalarFieldEnum = (typeof BillingUpgradeSourceAttributionScalarFieldEnum)[keyof typeof BillingUpgradeSourceAttributionScalarFieldEnum]
+
+
+export const BillingUpgradeCreditReservationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  sourceAttributionId: 'sourceAttributionId',
+  idempotencyKey: 'idempotencyKey',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  reservedAt: 'reservedAt',
+  consumedAt: 'consumedAt',
+  releasedAt: 'releasedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeCreditReservationScalarFieldEnum = (typeof BillingUpgradeCreditReservationScalarFieldEnum)[keyof typeof BillingUpgradeCreditReservationScalarFieldEnum]
+
+
+export const BillingUpgradeAuditEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  eventType: 'eventType',
+  actorUserId: 'actorUserId',
+  idempotencyKey: 'idempotencyKey',
+  details: 'details',
+  occurredAt: 'occurredAt'
+} as const
+
+export type BillingUpgradeAuditEventScalarFieldEnum = (typeof BillingUpgradeAuditEventScalarFieldEnum)[keyof typeof BillingUpgradeAuditEventScalarFieldEnum]
+
+
+export const BillingUpgradeExecutionOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  quoteId: 'quoteId',
+  idempotencyKey: 'idempotencyKey',
+  operationFingerprint: 'operationFingerprint',
+  workflow: 'workflow',
+  status: 'status',
+  sourceProviderSubscriptionId: 'sourceProviderSubscriptionId',
+  replacementProviderSubscriptionId: 'replacementProviderSubscriptionId',
+  sourcePlanId: 'sourcePlanId',
+  destinationPlanId: 'destinationPlanId',
+  paymentMethod: 'paymentMethod',
+  sourceAttributionId: 'sourceAttributionId',
+  creditReservationId: 'creditReservationId',
+  consentVersion: 'consentVersion',
+  consentFingerprint: 'consentFingerprint',
+  consentSnapshot: 'consentSnapshot',
+  policyVersion: 'policyVersion',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  differentialOrderId: 'differentialOrderId',
+  differentialPaymentId: 'differentialPaymentId',
+  replacementIdempotencyKey: 'replacementIdempotencyKey',
+  oldCancellationOperationId: 'oldCancellationOperationId',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  stateVersion: 'stateVersion',
+  mutationDispatchedAt: 'mutationDispatchedAt',
+  replacementAuthorizedAt: 'replacementAuthorizedAt',
+  oldCancellationConfirmedAt: 'oldCancellationConfirmedAt',
+  invoiceState: 'invoiceState',
+  invoiceId: 'invoiceId',
+  entitlementActivatedAt: 'entitlementActivatedAt',
+  nextRetryAt: 'nextRetryAt',
+  attemptCount: 'attemptCount',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type BillingUpgradeExecutionOperationScalarFieldEnum = (typeof BillingUpgradeExecutionOperationScalarFieldEnum)[keyof typeof BillingUpgradeExecutionOperationScalarFieldEnum]
+
+
+export const BillingUpgradeProviderStepScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  step: 'step',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  status: 'status',
+  providerObjectId: 'providerObjectId',
+  responseFingerprint: 'responseFingerprint',
+  responseSnapshot: 'responseSnapshot',
+  errorCode: 'errorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type BillingUpgradeProviderStepScalarFieldEnum = (typeof BillingUpgradeProviderStepScalarFieldEnum)[keyof typeof BillingUpgradeProviderStepScalarFieldEnum]
+
+
+export const PlanChangePaymentOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  planChangeRequestId: 'planChangeRequestId',
+  subscriptionId: 'subscriptionId',
+  planPriceId: 'planPriceId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  providerOrderId: 'providerOrderId',
+  providerSubscriptionId: 'providerSubscriptionId',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  paymentId: 'paymentId',
+  providerSignature: 'providerSignature',
+  failureReason: 'failureReason',
+  expiresAt: 'expiresAt',
+  attemptCount: 'attemptCount',
+  lastAttemptAt: 'lastAttemptAt',
+  nextAttemptAt: 'nextAttemptAt',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  captureProvenAt: 'captureProvenAt',
+  captureEvidenceSource: 'captureEvidenceSource',
+  mutationDispatchedAt: 'mutationDispatchedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PlanChangePaymentOperationScalarFieldEnum = (typeof PlanChangePaymentOperationScalarFieldEnum)[keyof typeof PlanChangePaymentOperationScalarFieldEnum]
+
+
+export const SubscriptionHistoryScalarFieldEnum = {
+  id: 'id',
+  subscriptionId: 'subscriptionId',
+  idempotencyKey: 'idempotencyKey',
+  fromStatus: 'fromStatus',
+  toStatus: 'toStatus',
+  source: 'source',
+  reason: 'reason',
+  metadata: 'metadata',
+  occurredAt: 'occurredAt'
+} as const
+
+export type SubscriptionHistoryScalarFieldEnum = (typeof SubscriptionHistoryScalarFieldEnum)[keyof typeof SubscriptionHistoryScalarFieldEnum]
+
+
+export const PaymentTransactionScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  idempotencyKey: 'idempotencyKey',
+  razorpayPaymentId: 'razorpayPaymentId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  providerCreatedAt: 'providerCreatedAt',
+  providerCapturedAt: 'providerCapturedAt',
+  providerPayload: 'providerPayload',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type PaymentTransactionScalarFieldEnum = (typeof PaymentTransactionScalarFieldEnum)[keyof typeof PaymentTransactionScalarFieldEnum]
+
+
+export const BillingPaymentContextScalarFieldEnum = {
+  paymentId: 'paymentId',
+  organizationId: 'organizationId',
+  purpose: 'purpose',
+  executionClass: 'executionClass',
+  providerPaymentId: 'providerPaymentId',
+  providerSubscriptionId: 'providerSubscriptionId',
+  providerOrderId: 'providerOrderId',
+  providerPlanId: 'providerPlanId',
+  planPriceId: 'planPriceId',
+  servicePeriodStart: 'servicePeriodStart',
+  servicePeriodEnd: 'servicePeriodEnd',
+  snapshot: 'snapshot',
+  snapshotFingerprint: 'snapshotFingerprint',
+  source: 'source',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingPaymentContextScalarFieldEnum = (typeof BillingPaymentContextScalarFieldEnum)[keyof typeof BillingPaymentContextScalarFieldEnum]
+
+
+export const BillingInvoiceScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  paymentId: 'paymentId',
+  invoiceNumber: 'invoiceNumber',
+  status: 'status',
+  currency: 'currency',
+  subtotalMinor: 'subtotalMinor',
+  taxMinor: 'taxMinor',
+  totalMinor: 'totalMinor',
+  taxBreakdown: 'taxBreakdown',
+  billingSnapshot: 'billingSnapshot',
+  issuedAt: 'issuedAt',
+  createdAt: 'createdAt',
+  documentStorageKey: 'documentStorageKey',
+  documentSha256: 'documentSha256',
+  issuanceLeaseToken: 'issuanceLeaseToken',
+  issuanceLeaseExpiresAt: 'issuanceLeaseExpiresAt',
+  issuanceAttemptCount: 'issuanceAttemptCount',
+  issuanceErrorCode: 'issuanceErrorCode'
+} as const
+
+export type BillingInvoiceScalarFieldEnum = (typeof BillingInvoiceScalarFieldEnum)[keyof typeof BillingInvoiceScalarFieldEnum]
+
+
+export const BillingInvoiceReconciliationJobScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  paymentId: 'paymentId',
+  application: 'application',
+  status: 'status',
+  attemptCount: 'attemptCount',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  nextAttemptAt: 'nextAttemptAt',
+  lastErrorCode: 'lastErrorCode',
+  completedAt: 'completedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BillingInvoiceReconciliationJobScalarFieldEnum = (typeof BillingInvoiceReconciliationJobScalarFieldEnum)[keyof typeof BillingInvoiceReconciliationJobScalarFieldEnum]
+
+
+export const BillingInvoiceNumberSeriesScalarFieldEnum = {
+  id: 'id',
+  approvalRef: 'approvalRef',
+  prefix: 'prefix',
+  numberFormat: 'numberFormat',
+  nextValue: 'nextValue',
+  isApproved: 'isApproved',
+  effectiveFrom: 'effectiveFrom',
+  effectiveUntil: 'effectiveUntil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BillingInvoiceNumberSeriesScalarFieldEnum = (typeof BillingInvoiceNumberSeriesScalarFieldEnum)[keyof typeof BillingInvoiceNumberSeriesScalarFieldEnum]
+
+
+export const BillingTaxJurisdictionPolicyScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  approvalRef: 'approvalRef',
+  classification: 'classification',
+  placeOfSupplyCode: 'placeOfSupplyCode',
+  treatment: 'treatment',
+  isApproved: 'isApproved',
+  effectiveFrom: 'effectiveFrom',
+  effectiveUntil: 'effectiveUntil',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BillingTaxJurisdictionPolicyScalarFieldEnum = (typeof BillingTaxJurisdictionPolicyScalarFieldEnum)[keyof typeof BillingTaxJurisdictionPolicyScalarFieldEnum]
+
+
+export const WebhookEventScalarFieldEnum = {
+  id: 'id',
+  providerEventId: 'providerEventId',
+  eventType: 'eventType',
+  rawBodySha256: 'rawBodySha256',
+  payload: 'payload',
+  status: 'status',
+  attemptCount: 'attemptCount',
+  lastErrorCode: 'lastErrorCode',
+  diagnosticsCode: 'diagnosticsCode',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  nextAttemptAt: 'nextAttemptAt',
+  lastAttemptAt: 'lastAttemptAt',
+  providerCreatedAt: 'providerCreatedAt',
+  receivedAt: 'receivedAt',
+  processedAt: 'processedAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type WebhookEventScalarFieldEnum = (typeof WebhookEventScalarFieldEnum)[keyof typeof WebhookEventScalarFieldEnum]
+
+
+export const BillingProviderOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  product: 'product',
+  operationType: 'operationType',
+  idempotencyKey: 'idempotencyKey',
+  providerMode: 'providerMode',
+  providerObjectId: 'providerObjectId',
+  targetProviderObjectId: 'targetProviderObjectId',
+  requestFingerprint: 'requestFingerprint',
+  state: 'state',
+  attemptCount: 'attemptCount',
+  lastAttemptAt: 'lastAttemptAt',
+  nextAttemptAt: 'nextAttemptAt',
+  lastErrorCategory: 'lastErrorCategory',
+  reconciliationStatus: 'reconciliationStatus',
+  reconciliationNote: 'reconciliationNote',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BillingProviderOperationScalarFieldEnum = (typeof BillingProviderOperationScalarFieldEnum)[keyof typeof BillingProviderOperationScalarFieldEnum]
+
+
+export const BillingAuditLogScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  actorUserId: 'actorUserId',
+  action: 'action',
+  entityType: 'entityType',
+  entityId: 'entityId',
+  details: 'details',
+  occurredAt: 'occurredAt'
+} as const
+
+export type BillingAuditLogScalarFieldEnum = (typeof BillingAuditLogScalarFieldEnum)[keyof typeof BillingAuditLogScalarFieldEnum]
+
+
+export const ReconciliationRunScalarFieldEnum = {
+  id: 'id',
+  status: 'status',
+  scannedCount: 'scannedCount',
+  mismatchCount: 'mismatchCount',
+  failureCode: 'failureCode',
+  startedAt: 'startedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type ReconciliationRunScalarFieldEnum = (typeof ReconciliationRunScalarFieldEnum)[keyof typeof ReconciliationRunScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticQuoteScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  subscriptionId: 'subscriptionId',
+  sourcePlanPriceId: 'sourcePlanPriceId',
+  destinationPlanPriceId: 'destinationPlanPriceId',
+  sourcePaymentTransactionId: 'sourcePaymentTransactionId',
+  sourcePaymentProviderId: 'sourcePaymentProviderId',
+  sourceCapturedAt: 'sourceCapturedAt',
+  sourcePaidMinor: 'sourcePaidMinor',
+  sourceCreditMinor: 'sourceCreditMinor',
+  destinationPriceMinor: 'destinationPriceMinor',
+  destinationRemainderMinor: 'destinationRemainderMinor',
+  payableMinor: 'payableMinor',
+  currency: 'currency',
+  periodStart: 'periodStart',
+  periodEnd: 'periodEnd',
+  renewalAt: 'renewalAt',
+  remainingCycles: 'remainingCycles',
+  quoteFingerprint: 'quoteFingerprint',
+  policyVersion: 'policyVersion',
+  executionClass: 'executionClass',
+  idempotencyKey: 'idempotencyKey',
+  expiresAt: 'expiresAt',
+  snapshot: 'snapshot',
+  createdAt: 'createdAt'
+} as const
+
+export type BillingUpgradeSyntheticQuoteScalarFieldEnum = (typeof BillingUpgradeSyntheticQuoteScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticQuoteScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticConsentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  actorUserId: 'actorUserId',
+  quoteFingerprint: 'quoteFingerprint',
+  consentVersion: 'consentVersion',
+  consentSnapshot: 'consentSnapshot',
+  consentedAt: 'consentedAt',
+  idempotencyKey: 'idempotencyKey'
+} as const
+
+export type BillingUpgradeSyntheticConsentScalarFieldEnum = (typeof BillingUpgradeSyntheticConsentScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticConsentScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticOperationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  subscriptionId: 'subscriptionId',
+  actorUserId: 'actorUserId',
+  status: 'status',
+  executionClass: 'executionClass',
+  idempotencyKey: 'idempotencyKey',
+  expectedSubscriptionVersion: 'expectedSubscriptionVersion',
+  replacementSubscriptionId: 'replacementSubscriptionId',
+  orderId: 'orderId',
+  reservationId: 'reservationId',
+  paymentId: 'paymentId',
+  invoiceId: 'invoiceId',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  fencingGeneration: 'fencingGeneration',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type BillingUpgradeSyntheticOperationScalarFieldEnum = (typeof BillingUpgradeSyntheticOperationScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticOperationScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticCreditReservationScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  quoteId: 'quoteId',
+  operationId: 'operationId',
+  sourcePaymentTransactionId: 'sourcePaymentTransactionId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  createdAt: 'createdAt',
+  consumedAt: 'consumedAt',
+  releasedAt: 'releasedAt'
+} as const
+
+export type BillingUpgradeSyntheticCreditReservationScalarFieldEnum = (typeof BillingUpgradeSyntheticCreditReservationScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticCreditReservationScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticProviderStepScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  step: 'step',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  request: 'request',
+  response: 'response',
+  createdAt: 'createdAt',
+  confirmedAt: 'confirmedAt'
+} as const
+
+export type BillingUpgradeSyntheticProviderStepScalarFieldEnum = (typeof BillingUpgradeSyntheticProviderStepScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticProviderStepScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticPaymentScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  quoteId: 'quoteId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  status: 'status',
+  capturedAt: 'capturedAt',
+  providerPaymentId: 'providerPaymentId',
+  syntheticOnly: 'syntheticOnly'
+} as const
+
+export type BillingUpgradeSyntheticPaymentScalarFieldEnum = (typeof BillingUpgradeSyntheticPaymentScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticPaymentScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  invoiceId: 'invoiceId',
+  idempotencyKey: 'idempotencyKey',
+  status: 'status',
+  attempts: 'attempts',
+  nextAttemptAt: 'nextAttemptAt',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  completedAt: 'completedAt'
+} as const
+
+export type BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum = (typeof BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticInvoiceOutboxScalarFieldEnum]
+
+
+export const BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  invoiceId: 'invoiceId',
+  paymentId: 'paymentId',
+  amountMinor: 'amountMinor',
+  currency: 'currency',
+  documentHash: 'documentHash',
+  issuedAt: 'issuedAt',
+  syntheticOnly: 'syntheticOnly',
+  snapshot: 'snapshot'
+} as const
+
+export type BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum = (typeof BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum)[keyof typeof BillingUpgradeSyntheticInvoiceLedgerScalarFieldEnum]
+
+
+export const BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  operationId: 'operationId',
+  providerEventId: 'providerEventId',
+  event: 'event',
+  payloadHash: 'payloadHash',
+  payload: 'payload',
+  status: 'status',
+  attempts: 'attempts',
+  availableAt: 'availableAt',
+  leaseToken: 'leaseToken',
+  leaseExpiresAt: 'leaseExpiresAt',
+  lastErrorCode: 'lastErrorCode',
+  createdAt: 'createdAt',
+  processedAt: 'processedAt'
+} as const
+
+export type BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum = (typeof BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum)[keyof typeof BillingUpgradeRazorpayMockWebhookEventScalarFieldEnum]
 
 
 export const SortOrder = {

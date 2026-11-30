@@ -17,18 +17,21 @@ import {
   Table,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
 } from "antd";
-import { ReloadOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
+import { DownloadOutlined, LinkOutlined, ReloadOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import Constants from "@constants";
+import https from "@services/https";
 import {
   useGetPlatformBillingReadinessQuery,
   useGetPlatformBillingOperationQuery,
   useGetPlatformBillingSubscriptionQuery,
   useGetPlatformBillingSummaryQuery,
   useListPlatformBillingAuditQuery,
+  useListPlatformBillingInvoiceReconciliationQuery,
   useListPlatformBillingOperationsQuery,
   useListPlatformBillingOrganizationsQuery,
   useListPlatformBillingPaymentsQuery,
@@ -59,9 +62,9 @@ function formatMoney(amountMinor, currency) {
 
 function StatusTag({ value }) {
   const status = String(value ?? "UNKNOWN");
-  const color = ["ACTIVE", "SUCCEEDED", "RECONCILED"].includes(status) ? "green"
-    : ["PAST_DUE", "FAILED", "AMBIGUOUS", "QUARANTINED", "RECONCILIATION_REQUIRED", "PARTIAL"].includes(status) ? "red"
-      : ["PENDING", "PENDING_AUTHORIZATION", "PROCESSING", "RECEIVED", "RUNNING", "SUBMITTED", "RETRYING"].includes(status) ? "gold" : "default";
+  const color = ["ACTIVE", "SUCCEEDED", "RECONCILED", "ISSUED", "PAID"].includes(status.toUpperCase()) ? "green"
+    : ["PAST_DUE", "FAILED", "AMBIGUOUS", "QUARANTINED", "RECONCILIATION_REQUIRED", "PARTIAL", "POLICY_BLOCKED"].includes(status.toUpperCase()) ? "red"
+      : ["PENDING", "PENDING_AUTHORIZATION", "PROCESSING", "RECEIVED", "RUNNING", "SUBMITTED", "RETRYING", "RETRY"].includes(status.toUpperCase()) ? "gold" : "default";
   return <Tag color={color}>{status.replaceAll("_", " ")}</Tag>;
 }
 
@@ -90,12 +93,31 @@ export default function PlatformBilling() {
   const paymentsQuery = useListPlatformBillingPaymentsQuery(query, { skip: tab !== "payments" });
   const planChangeRequestsQuery = useListPlatformBillingPlanChangeRequestsQuery(query, { skip: tab !== "planChanges" });
   const webhooksQuery = useListPlatformBillingWebhooksQuery(query, { skip: tab !== "webhooks" });
+  const invoiceReconciliationQuery = useListPlatformBillingInvoiceReconciliationQuery({ limit: 50, offset: 0 }, { skip: tab !== "invoiceReconciliation" });
   const runsQuery = useListPlatformBillingReconciliationRunsQuery(query, { skip: tab !== "reconciliation" });
   const auditQuery = useListPlatformBillingAuditQuery(query, { skip: tab !== "audit" });
   const detailQuery = useGetPlatformBillingSubscriptionQuery(detailId, { skip: !detailId });
   const operationDetailQuery = useGetPlatformBillingOperationQuery(operationId, { skip: !operationId });
   const [reconcile, reconcileState] = useReconcilePlatformBillingMutation();
   const [decidePlanChange, decidePlanChangeState] = useDecidePlatformBillingPlanChangeRequestMutation();
+
+  async function downloadPlatformInvoice(invoiceId, invoiceNumber) {
+    try {
+      const response = await https.get(`/platform/billing/invoices/${encodeURIComponent(invoiceId)}/download`, { responseType: "blob" });
+      const BlobCtor = typeof window !== "undefined" && window.Blob ? window.Blob : globalThis.Blob;
+      const blob = new BlobCtor([response.data], { type: response.headers["content-type"] ?? "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `invoice-${invoiceNumber || invoiceId}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+    } catch {
+      // Errors are surfaced by the API layer without exposing internal storage paths.
+    }
+  }
 
   function setTabAndReset(value) {
     setTab(value);
@@ -110,11 +132,12 @@ export default function PlatformBilling() {
     payments: paymentsQuery,
     planChanges: planChangeRequestsQuery,
     webhooks: webhooksQuery,
+    invoiceReconciliation: invoiceReconciliationQuery,
     reconciliation: runsQuery,
     audit: auditQuery,
   }[tab];
   const result = activeQuery?.data;
-  const tableItems = result?.items ?? [];
+  const tableItems = Array.isArray(result) ? result : (result?.items ?? []);
   const columns = {
     organizations: [
       { title: "Organization", dataIndex: "name", key: "name" },
@@ -128,7 +151,8 @@ export default function PlatformBilling() {
     subscriptions: [
       { title: "Organization", dataIndex: "organizationName", key: "organizationName" },
       { title: "Plan", key: "plan", render: (_, row) => `${row.planName} (${row.planCode})` },
-      { title: "Status", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
+      { title: "Local subscription / access", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
+      { title: "Last provider status", dataIndex: "providerStatus", render: (value) => value ? <StatusTag value={value} /> : <Tag>Not verified</Tag> },
       { title: "Interval", dataIndex: "interval", render: (value) => value ?? "—" },
       { title: "Approved amount", key: "amount", render: (_, row) => formatMoney(row.amountMinor, row.currency) },
       { title: "Period ends", dataIndex: "currentPeriodEnd", render: formatDate },
@@ -149,11 +173,161 @@ export default function PlatformBilling() {
       { title: "Review", key: "review", render: (_, row) => <Button type="link" onClick={() => setOperationId(row.id)}>Details</Button> },
     ],
     payments: [
-      { title: "Organization", dataIndex: "organizationName" },
-      { title: "Amount", key: "amount", render: (_, row) => formatMoney(row.amountMinor, row.currency) },
-      { title: "Status", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
+      {
+        title: "Buyer organization",
+        key: "organization",
+        render: (_, row) => (
+          <Space direction="vertical" size={0}>
+            <Text strong>{row.organizationName}</Text>
+            <Text type="secondary" style={{ fontSize: 11 }}>{row.organizationSlug}</Text>
+          </Space>
+        ),
+      },
+      {
+        title: "Plan & interval",
+        key: "plan",
+        render: (_, row) => row.planName ? (
+          <Space direction="vertical" size={2}>
+            <Text>{row.planName} ({row.planCode})</Text>
+            <Tag color="purple" style={{ width: "fit-content" }}>{row.interval === "YEAR" ? "Annual" : row.interval === "MONTH" ? "Monthly" : "—"}</Tag>
+          </Space>
+        ) : "—",
+      },
+      {
+        title: "Amount & GST",
+        key: "amount",
+        render: (_, row) => (
+          <Space direction="vertical" size={0}>
+            <Text strong>{formatMoney(row.amountMinor, row.currency)}</Text>
+            {Number.isSafeInteger(row.invoiceSubtotalMinor) && Number.isSafeInteger(row.invoiceTaxMinor) ? (
+              <Text type="secondary" style={{ fontSize: 11 }}>
+                Base {formatMoney(row.invoiceSubtotalMinor, row.currency)} + GST {formatMoney(row.invoiceTaxMinor, row.currency)}
+              </Text>
+            ) : null}
+          </Space>
+        ),
+      },
+      {
+        title: "Payment",
+        key: "paymentStatus",
+        render: (_, row) => (
+          <Space direction="vertical" size={2}>
+            <StatusTag value={row.status} />
+            <Text code style={{ fontSize: 11 }}>{row.providerReference || "Not supplied"}</Text>
+          </Space>
+        ),
+      },
+      {
+        title: "Razorpay invoice",
+        key: "razorpayInvoice",
+        render: (_, row) => row.razorpayInvoiceId ? (
+          <Space direction="vertical" size={2}>
+            <Text code style={{ fontSize: 11 }}>{row.razorpayInvoiceId}</Text>
+            <Space size={4} wrap>
+              {row.razorpayInvoiceStatus ? <StatusTag value={row.razorpayInvoiceStatus} /> : null}
+              {row.razorpayUrl ? (
+                <Tooltip title="Razorpay hosted payment receipt (non-GST)">
+                  <Button size="small" type="link" style={{ padding: 0, height: "auto" }} icon={<LinkOutlined />} href={row.razorpayUrl} target="_blank" rel="noopener noreferrer">
+                    View Receipt ↗
+                  </Button>
+                </Tooltip>
+              ) : null}
+            </Space>
+          </Space>
+        ) : <Text type="secondary">Unavailable</Text>,
+      },
+      {
+        title: "BID MI invoice",
+        key: "invoice",
+        render: (_, row) => row.invoiceNumber ? (
+          <Space direction="vertical" size={2}>
+            <Text strong style={{ fontSize: 12 }}>{row.invoiceNumber}</Text>
+            <Space size={4} wrap>
+              <StatusTag value={row.invoiceStatus} />
+              {row.invoiceDocumentAvailable && row.invoiceId ? (
+                <Button size="small" type="link" style={{ padding: 0, height: "auto" }} icon={<DownloadOutlined />} onClick={() => downloadPlatformInvoice(row.invoiceId, row.invoiceNumber)}>
+                  Download PDF
+                </Button>
+              ) : null}
+            </Space>
+          </Space>
+        ) : row.reconciliationJobStatus ? (
+          <Space direction="vertical" size={2}>
+            <StatusTag value={row.reconciliationJobStatus} />
+            {row.reconciliationErrorCode ? <Text type="danger" style={{ fontSize: 11 }}>{row.reconciliationErrorCode}</Text> : null}
+          </Space>
+        ) : <Text type="secondary">None</Text>,
+      },
+      {
+        title: "Reconciliation",
+        key: "invoiceRecon",
+        render: (_, row) => row.reconciliationJobStatus ? (
+          <Space direction="vertical" size={2}>
+            <StatusTag value={row.reconciliationJobStatus} />
+            {row.reconciliationErrorCode ? <Text type="danger" style={{ fontSize: 11 }}>{row.reconciliationErrorCode}</Text> : null}
+          </Space>
+        ) : "—",
+      },
       { title: "Created", dataIndex: "createdAt", render: formatDate },
-      { title: "Transaction ref", dataIndex: "id", render: (value) => value.slice(0, 8) },
+    ],
+    invoiceReconciliation: [
+      {
+        title: "Buyer organization",
+        key: "org",
+        render: (_, row) => (
+          <Space direction="vertical" size={0}>
+            <Text strong>{row.organizationName ?? row.organizationId?.slice(0, 8)}</Text>
+            {row.organizationSlug ? <Text type="secondary" style={{ fontSize: 11 }}>{row.organizationSlug}</Text> : null}
+          </Space>
+        ),
+      },
+      {
+        title: "Plan & interval",
+        key: "plan",
+        render: (_, row) => row.planName ? `${row.planName} (${row.interval ?? "—"})` : "—",
+      },
+      {
+        title: "Payment ID",
+        dataIndex: "providerPaymentId",
+        render: (value, row) => <Text code style={{ fontSize: 11 }}>{value || row.paymentId?.slice(0, 8) || "—"}</Text>,
+      },
+      {
+        title: "Amount",
+        key: "amount",
+        render: (_, row) => formatMoney(row.amountMinor, row.currency),
+      },
+      {
+        title: "Razorpay invoice",
+        key: "rzpInv",
+        render: (_, row) => row.razorpayInvoiceId ? (
+          <Space size={4} wrap>
+            <Text code style={{ fontSize: 11 }}>{row.razorpayInvoiceId}</Text>
+            {row.razorpayUrl ? (
+              <Button size="small" type="link" style={{ padding: 0, height: "auto" }} icon={<LinkOutlined />} href={row.razorpayUrl} target="_blank" rel="noopener noreferrer">
+                View ↗
+              </Button>
+            ) : null}
+          </Space>
+        ) : <Text type="secondary">—</Text>,
+      },
+      {
+        title: "BID MI invoice",
+        key: "bidmiInv",
+        render: (_, row) => row.invoiceNumber ? (
+          <Space size={4} wrap>
+            <Tag color="green">{row.invoiceNumber}</Tag>
+            {row.invoiceId ? (
+              <Button size="small" type="link" style={{ padding: 0, height: "auto" }} icon={<DownloadOutlined />} onClick={() => downloadPlatformInvoice(row.invoiceId, row.invoiceNumber)}>
+                PDF
+              </Button>
+            ) : null}
+          </Space>
+        ) : <Text type="secondary">Pending</Text>,
+      },
+      { title: "Job status", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
+      { title: "Attempts", dataIndex: "attemptCount" },
+      { title: "Failure code", dataIndex: "lastErrorCode", render: (value) => value ? <Text type="danger" code style={{ fontSize: 11 }}>{value}</Text> : "—" },
+      { title: "Updated", dataIndex: "updatedAt", render: formatDate },
     ],
     planChanges: [
       { title: "Organization", dataIndex: "organizationName" },
@@ -240,7 +414,8 @@ export default function PlatformBilling() {
     { key: "subscriptions", label: "Core subscriptions" },
     { key: "organizations", label: "Customers and legacy plans" },
     { key: "operations", label: "Provider operations" },
-    { key: "payments", label: "Payments" },
+    { key: "payments", label: "Payments & invoices" },
+    { key: "invoiceReconciliation", label: "Invoice reconciliation" },
     { key: "planChanges", label: "Plan change requests" },
     { key: "webhooks", label: "Webhooks" },
     { key: "reconciliation", label: "Reconciliation" },
@@ -311,9 +486,13 @@ export default function PlatformBilling() {
             <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
               <Descriptions.Item label="Organization">{detailQuery.data.organizationName} ({detailQuery.data.organizationSlug})</Descriptions.Item>
               <Descriptions.Item label="Plan">{detailQuery.data.planName} · {detailQuery.data.planCode}</Descriptions.Item>
-              <Descriptions.Item label="Status"><StatusTag value={detailQuery.data.status} /></Descriptions.Item>
+              <Descriptions.Item label="Local subscription / access state"><StatusTag value={detailQuery.data.status} /></Descriptions.Item>
+              <Descriptions.Item label="Last stored provider state">{detailQuery.data.providerStatus ? <StatusTag value={detailQuery.data.providerStatus} /> : "No matching verified provider snapshot"}</Descriptions.Item>
               <Descriptions.Item label="Payment">{formatMoney(detailQuery.data.amountMinor, detailQuery.data.currency)} · {detailQuery.data.interval}</Descriptions.Item>
               <Descriptions.Item label="Current period">{formatDate(detailQuery.data.currentPeriodStart)} – {formatDate(detailQuery.data.currentPeriodEnd)}</Descriptions.Item>
+              <Descriptions.Item label="Next provider charge">{formatDate(detailQuery.data.providerChargeAt)}</Descriptions.Item>
+              <Descriptions.Item label="Provider cycles">{detailQuery.data.providerPaidCount == null && detailQuery.data.providerTotalCount == null ? "Not verified" : `${detailQuery.data.providerPaidCount ?? "—"} / ${detailQuery.data.providerTotalCount ?? "—"}`}</Descriptions.Item>
+              <Descriptions.Item label="Provider snapshot last verified">{formatDate(detailQuery.data.providerSnapshotVerifiedAt)}</Descriptions.Item>
               <Descriptions.Item label="Provider customer mapping">{detailQuery.data.providerCustomerMapped ? "Mapped" : "Missing"}</Descriptions.Item>
             </Descriptions>
             <Text strong>Subscription history</Text>

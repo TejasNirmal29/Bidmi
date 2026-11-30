@@ -7,6 +7,7 @@ let subscriptionWrites = 0;
 let requestCountReads = 0;
 
 const prismaMock = {
+  $queryRaw: async () => [],
   iravyaProcurementSubscription: {
     findUnique: async ({ where }: { where: { organizationId: string } }) => {
       subscriptionReads += 1;
@@ -28,6 +29,8 @@ const prismaMock = {
 
 mock.module("@/lib/prisma.mts", {
   namedExports: {
+    // Keep the Prisma module mock's named exports complete for orgContext.
+    pool: { query: async () => ({ rows: [] }) },
     prisma: prismaMock,
     prismaUnscoped: {
       ...prismaMock,

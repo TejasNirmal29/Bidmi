@@ -921,10 +921,6 @@ export type EnumQuotationStatusFieldUpdateOperationsInput = {
   set?: $Enums.QuotationStatus
 }
 
-export type NullableBoolFieldUpdateOperationsInput = {
-  set?: boolean | null
-}
-
 export type QuotationCreateNestedOneWithoutLinesInput = {
   create?: Prisma.XOR<Prisma.QuotationCreateWithoutLinesInput, Prisma.QuotationUncheckedCreateWithoutLinesInput>
   connectOrCreate?: Prisma.QuotationCreateOrConnectWithoutLinesInput

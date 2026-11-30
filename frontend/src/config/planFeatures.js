@@ -58,7 +58,7 @@ export const PLAN_FEATURE_DEFS = [
   },
   {
     key: "featureEmailNotifications",
-    label: "Email Notifications",
+    label: "Email Notifications (reserved; not plan-gated)",
     group: "Platform",
     baseline: true,
   },
@@ -76,7 +76,7 @@ export const PLAN_FEATURE_DEFS = [
   },
   {
     key: "featureRbac",
-    label: "Role-Based Access",
+    label: "RBAC plan flag (reserved; role checks apply to all plans)",
     group: "Security",
     baseline: true,
   },
@@ -93,6 +93,11 @@ export const PLAN_FEATURE_DEFS = [
     baseline: false,
   },
 ];
+
+/** Flags retained for compatibility and Platform administration, but not advertised as buyer entitlements. */
+export const CUSTOMER_PLAN_FEATURE_DEFS = PLAN_FEATURE_DEFS.filter(
+  ({ key }) => key !== "featureEmailNotifications" && key !== "featureRbac",
+);
 
 /** Session feature keys (JWT) ↔ plan boolean fields */
 export const SESSION_FEATURE_KEYS = [
@@ -119,7 +124,7 @@ export function formatSupportTier(tier) {
 
 /** Display helper: MB from API → human GB label */
 export function formatStorageFromMb(mb) {
-  if (mb == null) return "Customized";
+  if (mb == null) return "Unlimited Secure Storage";
   const gb = mb / 1024;
   if (gb >= 1024) return `${Math.round((gb / 1024) * 10) / 10} TB Secure Storage`;
   const rounded = Number.isInteger(gb) ? gb : Math.round(gb * 10) / 10;
@@ -149,7 +154,7 @@ export function planFeatureBullets(plan) {
     `Employees: ${formatLimit(plan.maxEmployees)}`,
   ];
 
-  for (const def of PLAN_FEATURE_DEFS) {
+  for (const def of CUSTOMER_PLAN_FEATURE_DEFS) {
     if (plan[def.key]) bullets.push(def.label);
   }
 

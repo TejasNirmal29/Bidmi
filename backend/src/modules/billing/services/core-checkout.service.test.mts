@@ -12,7 +12,7 @@ const target = {
   billingCustomerId: "billing-customer-internal-id",
 };
 
-function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitlementBridgeEnabled?: boolean; manualTestCheckoutEnabled?: () => Promise<boolean>; taxInvoicePathReady?: boolean; pendingError?: Error; expectedTotalCount?: number; target?: typeof target; localTestSandbox?: boolean } = {}) {
+function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitlementBridgeEnabled?: boolean; manualTestCheckoutEnabled?: () => Promise<boolean>; taxInvoicePathReady?: boolean; pendingError?: Error; providerError?: Error; attachError?: Error; expectedTotalCount?: number; target?: typeof target; localTestSandbox?: boolean; enterpriseSelfServiceTestEnabled?: boolean } = {}) {
   const calls = { resolve: 0, createPending: 0, attach: 0, provider: 0 };
   const checkoutTarget = options.target ?? target;
   const repo: CoreCheckoutRepository = {
@@ -33,6 +33,7 @@ function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitle
     },
     attachProviderSubscription: async (input) => {
       calls.attach += 1;
+      if (options.attachError) throw options.attachError;
       assert.equal(input.organizationId, actor.organizationId);
       assert.equal(input.subscriptionId, "internal-subscription-id");
       assert.equal(input.providerSubscriptionId, "sub_test_authorization");
@@ -48,6 +49,7 @@ function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitle
     {
       createSubscription: async (input) => {
         calls.provider += 1;
+        if (options.providerError) throw options.providerError;
         assert.equal(input.organizationId, actor.organizationId);
         assert.equal(input.razorpayPlanId, checkoutTarget.razorpayPlanId);
         assert.equal(input.totalCount, options.expectedTotalCount ?? 12);
@@ -58,9 +60,22 @@ function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitle
     options.manualTestCheckoutEnabled ?? (async () => true),
     options.taxInvoicePathReady ?? false,
     options.localTestSandbox ?? false,
+    options.enterpriseSelfServiceTestEnabled ?? false,
   );
   return { service, calls };
 }
+
+test("checkout preserves a pending subscription after an ambiguous provider timeout", async () => {
+  const { service, calls } = setup({ taxInvoicePathReady: true, providerError: new Error("NETWORK_OR_TIMEOUT") });
+  await assert.rejects(service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "ambiguous-timeout" }), /NETWORK_OR_TIMEOUT/);
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 0, provider: 1 });
+});
+
+test("checkout retains the pending local subscription when provider success cannot be attached", async () => {
+  const { service, calls } = setup({ taxInvoicePathReady: true, attachError: new Error("DATABASE_ATTACH_FAILED") });
+  await assert.rejects(service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "attach-failed" }), /DATABASE_ATTACH_FAILED/);
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
+});
 
 function localSandboxCommercialPolicy(): CommercialPolicy {
   const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
@@ -246,4 +261,190 @@ test("Platform Admin manual disable blocks checkout before persistence and provi
     (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 503 && /disabled for this environment/.test(error.message),
   );
   assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+});
+
+test("Enterprise self-service checkout in local Test Mode requires the explicit feature flag and preserves Monthly 12-cycle and Annual 1-cycle plans", async () => {
+  const policy = localSandboxCommercialPolicy();
+  const monthly = setup({
+    policy,
+    localTestSandbox: true,
+    enterpriseSelfServiceTestEnabled: true,
+    expectedTotalCount: 12,
+    target: { ...target, razorpayPlanId: "plan_TvcE02k1frJswL" },
+  });
+  const monthlyRes = await monthly.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "sandbox-ent-month-01" });
+  assert.equal(monthlyRes.status, "PENDING_AUTHORIZATION");
+  assert.equal(monthlyRes.subscriptionId, "sub_test_authorization");
+  assert.equal(monthlyRes.keyId, "rzp_test_public_key");
+  assert.equal(monthly.calls.provider, 1);
+
+  const annual = setup({
+    policy,
+    localTestSandbox: true,
+    enterpriseSelfServiceTestEnabled: true,
+    expectedTotalCount: 1,
+    target: { ...target, razorpayPlanId: "plan_TvcGQZNV9Ss9Nc" },
+  });
+  const annualRes = await annual.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "YEAR", idempotencyKey: "sandbox-ent-year-01" });
+  assert.equal(annualRes.status, "PENDING_AUTHORIZATION");
+  assert.equal(annual.calls.provider, 1);
+
+  const nonSandbox = setup({
+    policy: { ...APPROVED_TEST_COMMERCIAL_POLICY, enterpriseSelfService: { approved: true, decisionRef: "contact-sales-only", enabled: false } },
+    localTestSandbox: false,
+    taxInvoicePathReady: true,
+    enterpriseSelfServiceTestEnabled: true,
+    target: { ...target, razorpayPlanId: "plan_TvcE02k1frJswL" },
+  });
+  await assert.rejects(
+    nonSandbox.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "non-sandbox-ent-blocked" }),
+    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409 && /contact sales only/.test(error.message),
+  );
+  assert.equal(nonSandbox.calls.provider, 0);
+});
+
+test("Basic Annual and Business Annual 1-cycle plans work in local Test Mode only when annualSandboxTestEnabled is true", async () => {
+  const policy = localSandboxCommercialPolicy();
+  for (const [planCode, planId] of [["BASIC", "plan_Tvc75n4yVR7qjF"], ["BUSINESS", "plan_TvcBEI2cTJOFAs"]] as const) {
+    const enabled = new CoreCheckoutService(
+      {
+        resolveCheckoutTarget: async () => ({ billingCustomerId: "bc-1", planPriceId: `pp-${planCode}-year`, razorpayPlanId: planId, currency: "INR", amountMinor: planCode === "BASIC" ? 14_160_000 : 28_320_000 }),
+        createPendingSubscription: async () => ({ id: `sub-local-${planCode}`, status: "PENDING_AUTHORIZATION", version: 1, replayed: false }),
+        attachProviderSubscription: async () => {},
+      },
+      policy,
+      "razorpay_test",
+      true,
+      "LOCAL_TEST_SANDBOX_OWNER_AUTHORIZATION_ONLY",
+      "rzp_test_public_key",
+      {
+        createSubscription: async (input) => {
+          assert.equal(input.razorpayPlanId, planId);
+          assert.equal(input.totalCount, 1);
+          return { operationId: `op-${planCode}`, subscriptionId: `sub_test_${planCode}_year`, status: "created", replayed: false };
+        },
+        requireSubscriptionAttachmentReconciliation: async () => {},
+      },
+      true,
+      async () => true,
+      false,
+      true,
+      false,
+      true,
+    );
+    const res = await enabled.createCheckout({ actor, planCode, interval: "YEAR", idempotencyKey: `sandbox-${planCode}-year-01` });
+    assert.equal(res.status, "PENDING_AUTHORIZATION");
+    assert.equal(res.subscriptionId, `sub_test_${planCode}_year`);
+  }
+});
+
+test("CoreCheckoutService enforces external Test Mode exposure guard fail-closed before provider mutation", async () => {
+  const repo: CoreCheckoutRepository = {
+    resolveCheckoutTarget: async () => target,
+    createPendingSubscription: async () => ({ id: "sub-ext-1", status: "PENDING_AUTHORIZATION", version: 1, replayed: false }),
+    attachProviderSubscription: async () => {},
+  };
+
+  // Fail closed when externalTestExperimentEnabled=true but no guard is supplied
+  let providerCalls = 0;
+  const noGuard = new CoreCheckoutService(
+    repo,
+    APPROVED_TEST_COMMERCIAL_POLICY,
+    "razorpay_test",
+    true,
+    "phase3a-test-approval",
+    "rzp_test_public_key",
+    {
+      createSubscription: async () => {
+        providerCalls += 1;
+        return { operationId: "op-1", subscriptionId: "sub_test", status: "created", replayed: false };
+      },
+    },
+    true,
+    async () => true,
+    true,
+    false,
+    false,
+    false,
+    true,
+    undefined,
+  );
+  await assert.rejects(
+    noGuard.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "ext-no-guard" }),
+    (err: unknown) => err instanceof CoreCheckoutError && err.statusCode === 503,
+  );
+  assert.equal(providerCalls, 0);
+
+  // Guard rejects (e.g. expired manifest / unauthorized org / limit exceeded) -> provider never called
+  const rejectingGuard = {
+    reserveSourceSubscription: async () => {
+      throw Object.assign(new Error("EXPERIMENT_MAX_EXPOSURE_EXCEEDED"), { statusCode: 409 });
+    },
+  };
+  const blocked = new CoreCheckoutService(
+    repo,
+    APPROVED_TEST_COMMERCIAL_POLICY,
+    "razorpay_test",
+    true,
+    "phase3a-test-approval",
+    "rzp_test_public_key",
+    {
+      createSubscription: async () => {
+        providerCalls += 1;
+        return { operationId: "op-2", subscriptionId: "sub_test", status: "created", replayed: false };
+      },
+    },
+    true,
+    async () => true,
+    true,
+    false,
+    false,
+    false,
+    true,
+    rejectingGuard,
+  );
+  await assert.rejects(
+    blocked.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "ext-blocked" }),
+    (err: unknown) => err instanceof CoreCheckoutError && err.statusCode === 409 && /EXPERIMENT_MAX_EXPOSURE_EXCEEDED/.test(err.message),
+  );
+  assert.equal(providerCalls, 0);
+
+  // Guard approves and receives exact amountMinor + idempotencyKey before provider call
+  const reserved: Array<{ organizationId: string; razorpayPlanId: string; amountMinor: number; idempotencyKey: string }> = [];
+  const allowed = new CoreCheckoutService(
+    repo,
+    APPROVED_TEST_COMMERCIAL_POLICY,
+    "razorpay_test",
+    true,
+    "phase3a-test-approval",
+    "rzp_test_public_key",
+    {
+      createSubscription: async () => {
+        assert.equal(reserved.length, 1, "exposure must be reserved BEFORE provider.createSubscription");
+        providerCalls += 1;
+        return { operationId: "op-3", subscriptionId: "sub_test_ext", status: "created", replayed: false };
+      },
+    },
+    true,
+    async () => true,
+    true,
+    false,
+    false,
+    false,
+    true,
+    {
+      reserveSourceSubscription: async (input) => {
+        reserved.push(input);
+      },
+    },
+  );
+  const ok = await allowed.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "ext-ok-1" });
+  assert.equal(ok.subscriptionId, "sub_test_ext");
+  assert.equal(providerCalls, 1);
+  assert.deepEqual(reserved[0], {
+    organizationId: actor.organizationId,
+    razorpayPlanId: target.razorpayPlanId,
+    amountMinor: 100,
+    idempotencyKey: "ext-ok-1",
+  });
 });

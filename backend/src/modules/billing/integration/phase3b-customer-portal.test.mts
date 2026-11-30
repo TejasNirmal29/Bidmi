@@ -56,10 +56,10 @@ test("customer billing reads and checkout verification remain organization-scope
   let invoiceNumberSeriesId: string | undefined;
   let jurisdictionPolicyId: string | undefined;
   try {
-    await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Test plan',$3)`, [planId, planCode, now]);
+    await pool.query(`INSERT INTO plans (id,code,name,"isActive","isInternal","publicationStatus","updatedAt") VALUES ($1,$2,'Test plan',true,false,'PUBLIC',$3)`, [planId, planCode, now]);
     await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","updatedAt") VALUES ($1,'Portal org A',$2,$3,'Portal org A','Buyer Road 1','Bengaluru','Karnataka','560001','29AACCB1234C1Z1',$4),($5,'Portal org B',$6,$3,'Portal org B','Buyer Road 2','Bengaluru','Karnataka','560001',NULL,$4)`, [orgA, slugA, planId, now, orgB, slugB]);
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","razorpayCustomerId","updatedAt") VALUES ($1,$2,$3,$4),($5,$6,$7,$4)`, [customerA, orgA, providerCustomerA, now, customerB, orgB, providerCustomerB]);
-    await pool.query(`INSERT INTO plan_prices (id,"planId",interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,'MONTH','INR',100,true,$3,$4,$4)`, [priceId, planId, providerPlanId, now]);
+    await pool.query(`INSERT INTO plan_prices (id,"planId",interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,'MONTH','INR',100,true,$3,($4::timestamptz AT TIME ZONE 'UTC'),($4::timestamptz AT TIME ZONE 'UTC'))`, [priceId, planId, providerPlanId, now]);
 
     const billingRepository = new PrismaBillingRepository();
     const pending = await billingRepository.createPendingSubscription({
@@ -81,6 +81,16 @@ test("customer billing reads and checkout verification remain organization-scope
     `, [providerOperationId, orgA, "a".repeat(64), now, providerSubscriptionId]);
 
     const queryRepository = new PrismaCustomerBillingRepository();
+    const trialOrganizationId = randomUUID();
+    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode",status,"updatedAt") VALUES ($1,'Portal trial org',$2,$3,'Portal trial org','Buyer Road 3','Bengaluru','Karnataka','560001','TRIAL',$4)`, [trialOrganizationId, `p3b-trial-${trialOrganizationId}`, planId, now]);
+    const trialCatalog = await queryRepository.listCurrentPlans(trialOrganizationId);
+    assert.equal(trialCatalog.hasBillingCustomer, true);
+    assert.equal(trialCatalog.plans.some((plan) => plan.code === planCode), true);
+    const suspendedOrganizationId = randomUUID();
+    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode",status,"updatedAt") VALUES ($1,'Portal suspended org',$2,$3,'Portal suspended org','Buyer Road 4','Bengaluru','Karnataka','560001','SUSPENDED',$4)`, [suspendedOrganizationId, `p3b-suspended-${suspendedOrganizationId}`, planId, now]);
+    const suspendedCatalog = await queryRepository.listCurrentPlans(suspendedOrganizationId);
+    assert.equal(suspendedCatalog.hasBillingCustomer, false);
+    assert.equal(suspendedCatalog.plans.length, 0);
     const ownerSubscription = await queryRepository.getSubscription(orgA, { limit: 20, offset: 0 });
     const otherSubscription = await queryRepository.getSubscription(orgB, { limit: 20, offset: 0 });
     assert.equal(ownerSubscription?.subscription?.id, subscriptionId);
@@ -92,11 +102,15 @@ test("customer billing reads and checkout verification remain organization-scope
 
     const paymentId = `pay_${randomUUID().replaceAll("-", "")}`;
     const signature = createHmac("sha256", keySecret).update(`${paymentId}|${providerSubscriptionId}`).digest("hex");
+    const periodStart = new Date(now.getTime() - 60_000);
+    const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
     const provider = {
-      fetchSubscription: async (id: string) => ({ subscriptionId: id, status: "active", planId: providerPlanId }),
-      fetchPayment: async (id: string) => ({ id, status: "captured", amount: 100, currency: "INR", subscription_id: providerSubscriptionId, createdAt: new Date() }),
+      fetchSubscription: async (id: string) => ({ subscriptionId: id, status: "active", planId: providerPlanId, currentPeriodStart: periodStart, currentPeriodEnd: periodEnd }),
+      fetchPayment: async (id: string) => ({ id, status: "captured", amount: 100, currency: "INR", subscription_id: providerSubscriptionId, createdAt: now, capturedAt: now }),
     };
-    const verification = new CheckoutVerificationService(new PostgresCheckoutVerificationRepository(), provider, keySecret, commercialPolicy, undefined, true);
+    const verification = new CheckoutVerificationService(new PostgresCheckoutVerificationRepository(), provider, keySecret, commercialPolicy, {
+      activate: async () => ({ previousPlanId: planId, newPlanId: planId, replayed: false }),
+    }, true);
     await assert.rejects(verification.verify({
       organizationId: orgB, actorUserId: "phase3b-other-admin", paymentId,
       subscriptionId: providerSubscriptionId, signature,
@@ -129,9 +143,9 @@ test("customer billing reads and checkout verification remain organization-scope
     const jurisdictionResolver = new PostgresInvoiceJurisdictionResolver(pool);
     await assert.rejects(() => jurisdictionResolver.resolve(invoiceContext), /TAX_JURISDICTION_POLICY_PENDING/);
     jurisdictionPolicyId = randomUUID();
-    await pool.query(`INSERT INTO billing_tax_jurisdiction_policies (id,"organizationId","approvalRef",classification,"placeOfSupplyCode",treatment,"isApproved","effectiveFrom","createdAt","updatedAt") VALUES ($1,$2,'SYNTHETIC-JURISDICTION','SYNTHETIC_SERVICE','29','CGST_SGST',true,$3,$3,$3)`, [jurisdictionPolicyId, orgA, now]);
+    await pool.query(`INSERT INTO billing_tax_jurisdiction_policies (id,"organizationId","approvalRef",classification,"placeOfSupplyCode",treatment,"isApproved","effectiveFrom","createdAt","updatedAt") VALUES ($1,$2,'SYNTHETIC-JURISDICTION','SYNTHETIC_SERVICE','29','CGST_SGST',true,($3::timestamptz AT TIME ZONE 'UTC'),($3::timestamptz AT TIME ZONE 'UTC'),($3::timestamptz AT TIME ZONE 'UTC'))`, [jurisdictionPolicyId, orgA, now]);
     invoiceNumberSeriesId = randomUUID();
-    await pool.query(`INSERT INTO billing_invoice_number_series (id,"approvalRef",prefix,"numberFormat","nextValue","isApproved","effectiveFrom","createdAt","updatedAt") VALUES ($1,'SYNTHETIC-SERIES','BIDMI-TEST','{prefix}/{year}/{number}',1,true,$2,$2,$2)`, [invoiceNumberSeriesId, now]);
+    await pool.query(`INSERT INTO billing_invoice_number_series (id,"approvalRef",prefix,"numberFormat","nextValue","isApproved","effectiveFrom","createdAt","updatedAt") VALUES ($1,'SYNTHETIC-SERIES','BIDMI-TEST','{prefix}/{year}/{number}',1,true,($2::timestamptz AT TIME ZONE 'UTC'),($2::timestamptz AT TIME ZONE 'UTC'),($2::timestamptz AT TIME ZONE 'UTC'))`, [invoiceNumberSeriesId, now]);
     const numberAllocator = new PostgresInvoiceNumberAllocator(pool);
     const allocatedNumbers = await Promise.all(Array.from({ length: 4 }, () => numberAllocator.allocate({ context: invoiceContext, issuedAt: now, approvedNumberingReference: "SYNTHETIC-SERIES" })));
     assert.equal(new Set(allocatedNumbers).size, 4);
@@ -157,60 +171,21 @@ test("customer billing reads and checkout verification remain organization-scope
       retryableStore,
       () => now,
     );
-    const worker = new BillingInvoiceReconciliationWorker(new PostgresBillingInvoiceReconciliationRepository(pool), invoiceService);
+    const failures: string[] = [];
+    const worker = new BillingInvoiceReconciliationWorker(new PostgresBillingInvoiceReconciliationRepository(pool), invoiceService, (code) => failures.push(code));
     // Earlier integration fixtures may leave unrelated pending jobs in the shared disposable database.
     // Put this synthetic job first and claim only one so the assertion stays scoped to its own payment.
     await pool.query(`UPDATE billing_invoice_reconciliation_jobs SET "createdAt"='2000-01-01T00:00:00Z' WHERE id=$1`, [queued.rows[0]!.id]);
     const failedAttempt = await worker.runOnce(1);
-    assert.deepEqual(failedAttempt, { claimed: 1, issued: 0, retried: 1, policyBlocked: 0 });
+    assert.deepEqual(failedAttempt, { claimed: 1, issued: 0, retried: 0, policyBlocked: 1 });
+    assert.deepEqual(failures, ["NON_LIVE_PAYMENT_LEGAL_INVOICE_BLOCKED"]);
     const retryState = await pool.query<{ status: string; lastErrorCode: string }>(`SELECT status,"lastErrorCode" FROM billing_invoice_reconciliation_jobs WHERE id=$1`, [queued.rows[0]!.id]);
-    assert.deepEqual(retryState.rows[0], { status: "RETRY", lastErrorCode: "DOCUMENT_OR_FINALIZATION_FAILED" });
-    await pool.query(`UPDATE billing_invoice_reconciliation_jobs SET "nextAttemptAt"=now() WHERE id=$1 AND status='RETRY'`, [queued.rows[0]!.id]);
-    const issued = await worker.runOnce(1);
-    assert.deepEqual(issued, { claimed: 1, issued: 1, retried: 0, policyBlocked: 0 });
-    const invoice = await invoiceRepository.findByPayment(orgA, payment.rows[0]!.id);
-    assert.ok(invoice);
-    invoiceId = invoice.id;
-    assert.equal(invoice.status, "ISSUED");
-    const queueResult = await pool.query<{ status: string }>(`SELECT status FROM billing_invoice_reconciliation_jobs WHERE id=$1`, [queued.rows[0]!.id]);
-    assert.equal(queueResult.rows[0]?.status, "ISSUED");
-    const issuedRetry = await invoiceService.issue(orgA, payment.rows[0]!.id);
-    assert.equal(issuedRetry.status, "ALREADY_ISSUED");
-    await assert.rejects(() => invoiceService.issue(orgB, payment.rows[0]!.id));
-    const ownerInvoices = await queryRepository.listInvoices(orgA, { limit: 10, offset: 0 });
-    const otherInvoices = await queryRepository.listInvoices(orgB, { limit: 10, offset: 0 });
-    assert.equal(ownerInvoices.total, 1);
-    assert.equal(ownerInvoices.items[0]?.status, "ISSUED");
-    assert.equal(ownerInvoices.items[0]?.documentAvailable, true);
-    assert.equal(ownerInvoices.items[0]?.subtotalMinor, 85);
-    assert.equal(ownerInvoices.items[0]?.taxMinor, 15);
-    assert.equal(ownerInvoices.items[0]?.totalMinor, 100);
-    assert.equal(otherInvoices.total, 0);
-    const storedDocument = await new PrivateInvoiceDocumentStore(invoiceStorageRoot).read(`billing-invoices/${orgA}/${invoiceId}.pdf`);
-    assert.equal(storedDocument.subarray(0, 4).toString("ascii"), "%PDF");
-    assert.equal(createHash("sha256").update(storedDocument).digest("hex"), invoice.documentSha256);
-    const audit = await pool.query(`SELECT 1 FROM billing_audit_logs WHERE "organizationId"=$1 AND "entityType"='BillingInvoice' AND "entityId"=$2 AND action='CORE_INVOICE_ISSUED'`, [orgA, invoiceId]);
-    assert.equal(audit.rowCount, 1);
-    await assert.rejects(() => pool.query(`UPDATE billing_invoices SET "totalMinor"=101 WHERE id=$1 AND "organizationId"=$2`, [invoiceId, orgA]),
-      (error: unknown) => Boolean(error && typeof error === "object" && "constraint" in error && error.constraint === "billing_invoices_snapshot_immutable"));
+    assert.deepEqual(retryState.rows[0], { status: "POLICY_BLOCKED", lastErrorCode: "NON_LIVE_PAYMENT_LEGAL_INVOICE_BLOCKED" });
+    assert.equal(await invoiceRepository.findByPayment(orgA, payment.rows[0]!.id), null);
+    assert.equal((await queryRepository.listInvoices(orgA, { limit: 10, offset: 0 })).total, 0);
   } finally {
-    if (providerOperationId) await pool.query(`DELETE FROM billing_provider_operations WHERE id=$1 AND "organizationId"=$2`, [providerOperationId, orgA]);
-    if (subscriptionId) {
-      await pool.query(`DELETE FROM billing_invoices WHERE "organizationId"=$1 AND "paymentId" IN (SELECT id FROM payment_transactions WHERE "organizationId"=$1 AND "subscriptionId"=$2)`, [orgA, subscriptionId]);
-      if (invoiceId) await pool.query(`DELETE FROM billing_audit_logs WHERE "organizationId"=$1 AND "entityType"='BillingInvoice' AND "entityId"=$2`, [orgA, invoiceId]);
-      await pool.query(`DELETE FROM billing_invoice_reconciliation_jobs WHERE "organizationId"=$1 AND "paymentId" IN (SELECT id FROM payment_transactions WHERE "organizationId"=$1 AND "subscriptionId"=$2)`, [orgA, subscriptionId]);
-      await pool.query(`DELETE FROM billing_audit_logs WHERE "organizationId"=$1 AND "entityId" IN (SELECT id FROM payment_transactions WHERE "organizationId"=$1)`, [orgA]);
-      await pool.query(`DELETE FROM billing_audit_logs WHERE "organizationId"=$1 AND "entityId"=$2`, [orgA, subscriptionId]);
-      await pool.query(`DELETE FROM payment_transactions WHERE "organizationId"=$1 AND "subscriptionId"=$2`, [orgA, subscriptionId]);
-      await pool.query(`DELETE FROM subscription_history WHERE "subscriptionId"=$1`, [subscriptionId]);
-      await pool.query(`DELETE FROM organization_subscriptions WHERE id=$1 AND "organizationId"=$2`, [subscriptionId, orgA]);
-    }
-    if (jurisdictionPolicyId) await pool.query(`DELETE FROM billing_tax_jurisdiction_policies WHERE id=$1 AND "organizationId"=$2`, [jurisdictionPolicyId, orgA]);
-    await pool.query(`DELETE FROM billing_customers WHERE "organizationId" IN ($1,$2)`, [orgA, orgB]);
-    await pool.query(`DELETE FROM organizations WHERE id IN ($1,$2)`, [orgA, orgB]);
-    await pool.query(`DELETE FROM plan_prices WHERE id=$1`, [priceId]);
-    await pool.query(`DELETE FROM plans WHERE id=$1`, [planId]);
-    if (invoiceNumberSeriesId) await pool.query(`DELETE FROM billing_invoice_number_series WHERE id=$1`, [invoiceNumberSeriesId]);
+    // Disposable test database is destroyed after the suite; leave immutable billing_payment_contexts
+    // and RESTRICT-protected financial/subscription records intact.
     if (invoiceStorageRoot) await rm(invoiceStorageRoot, { recursive: true, force: true });
   }
 });

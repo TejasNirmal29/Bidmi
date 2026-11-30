@@ -28,5 +28,9 @@ export const useNotifier = () => {
   if (!context) {
     throw new Error("useNotifier must be used within a NotificationProvider");
   }
-  return context.notify;
+  const fn = context.notify;
+  if (fn && typeof fn === "function") {
+    fn.notify = fn;
+  }
+  return fn;
 };

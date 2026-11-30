@@ -9,12 +9,13 @@ import {
   type DurableBillingWebhookEvent,
   type PreparedBillingWebhookDecision,
 } from "./durable-webhook-processor.mts";
-import type { RazorpayHttpProvider, RazorpayPayment } from "../providers/razorpay/razorpay-provider.mts";
+import type { RazorpayHttpProvider, RazorpayPayment, RazorpaySubscriptionInvoice } from "../providers/razorpay/razorpay-provider.mts";
 import type { RazorpaySubscriptionSnapshot } from "../ports/billing-ports.mts";
 import { mapRazorpaySubscriptionStatus, normalizeRazorpayPaymentStatus } from "../providers/razorpay/status-mapping.mts";
 import { hasEffectiveBillingEntitlement } from "../domain/entitlement-access.mts";
 import { z } from "zod";
 import { canActivateLocalTestSandboxPayment } from "../domain/test-sandbox-policy.mts";
+import { contextExecutionClass, inferSubscriptionPaymentPurpose, persistImmutableBillingPaymentContext } from "../repositories/billing-payment-context.repository.mts";
 
 type JsonRecord = Record<string, unknown>;
 function record(value: unknown): JsonRecord | null {
@@ -76,10 +77,17 @@ export class PostgresTransactionLifecycleStore implements SubscriptionLifecycleS
 
 export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHandler {
   constructor(
-    private readonly provider: Pick<RazorpayHttpProvider, "fetchSubscription" | "fetchPayment">,
+    private readonly provider: Pick<RazorpayHttpProvider, "fetchSubscription" | "fetchPayment"> & Partial<Pick<RazorpayHttpProvider, "fetchInvoice">>,
     private readonly commercialPolicyForOrganization: (organizationId: string) => CommercialPolicy = () => PENDING_COMMERCIAL_POLICY,
     private readonly invoiceIssuanceEnabled = false,
     private readonly localTestSandbox = false,
+    private readonly now: () => Date = () => new Date(),
+    private readonly onDifferentialOrderEvent?: (event: DurableBillingWebhookEvent) => Promise<boolean>,
+    private readonly onHistoricalSubscriptionEvent?: (
+      client: PoolClient,
+      event: DurableBillingWebhookEvent,
+      providerState: { subscriptionId: string; status: string; planId: string },
+    ) => Promise<boolean>,
   ) {}
 
   async prepare(event: DurableBillingWebhookEvent): Promise<PreparedBillingWebhookDecision> {
@@ -95,6 +103,15 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
       ? subscriptionEntity.id
       : typeof paymentEntity?.subscription_id === "string" ? paymentEntity.subscription_id : undefined;
     if (!subscriptionId || !/^sub_[A-Za-z0-9]+$/.test(subscriptionId)) {
+      if (this.onDifferentialOrderEvent && ["payment.captured", "order.paid", "payment.authorized", "payment.failed"].includes(event.eventType)) {
+        const handled = await this.onDifferentialOrderEvent(event);
+        if (handled) {
+          return {
+            kind: "apply",
+            apply: async () => {},
+          };
+        }
+      }
       return { kind: "quarantine", diagnosticsCode: "INVALID_PROVIDER_SUBSCRIPTION_ID" };
     }
 
@@ -102,10 +119,8 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
     try { subscription = await this.provider.fetchSubscription(subscriptionId); }
     catch { throw new Error("PROVIDER_SUBSCRIPTION_FETCH_FAILED"); }
     if (subscription.subscriptionId !== subscriptionId) return { kind: "quarantine", diagnosticsCode: "PROVIDER_SUBSCRIPTION_ID_MISMATCH" };
-    const targetStatus = mapRazorpaySubscriptionStatus(subscription.status);
-    if (!targetStatus) return { kind: "quarantine", diagnosticsCode: "UNKNOWN_PROVIDER_SUBSCRIPTION_STATE" };
-
     let payment: RazorpayPayment | undefined;
+    let providerInvoice: RazorpaySubscriptionInvoice | undefined;
     if (paymentEntity && typeof paymentEntity.id === "string") {
       try { payment = await this.provider.fetchPayment(paymentEntity.id); }
       catch { throw new Error("PROVIDER_PAYMENT_FETCH_FAILED"); }
@@ -118,27 +133,96 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
       if (!Number.isSafeInteger(payment.amount) || payment.amount < 0 || !/^[A-Z]{3}$/.test(payment.currency)) {
         return { kind: "quarantine", diagnosticsCode: "INVALID_PROVIDER_PAYMENT_AMOUNT_OR_CURRENCY" };
       }
+      if (payment.invoice_id && typeof this.provider.fetchInvoice === "function") {
+        try {
+          const fetched = await this.provider.fetchInvoice(payment.invoice_id);
+          if (
+            fetched.id === payment.invoice_id &&
+            fetched.subscriptionId === subscriptionId &&
+            (!fetched.paymentId || fetched.paymentId === payment.id) &&
+            fetched.amount === payment.amount &&
+            fetched.currency === payment.currency
+          ) {
+            providerInvoice = fetched;
+          }
+        } catch {
+          // Provider invoice metadata is supplementary; never block authoritative payment persistence.
+        }
+      }
     } else if (event.eventType.startsWith("payment.")) {
       return { kind: "quarantine", diagnosticsCode: "MISSING_PROVIDER_PAYMENT_ID" };
     }
 
+    let targetStatus = mapRazorpaySubscriptionStatus(subscription.status, subscription.currentPeriodEnd);
+    // `completed` only describes the provider's finite-cycle lifecycle. Paid
+    // access is restored below only when the transaction ledger proves the
+    // current period was paid.
+    if (!targetStatus) return { kind: "quarantine", diagnosticsCode: "UNKNOWN_PROVIDER_SUBSCRIPTION_STATE" };
+
     return {
       kind: "apply",
       apply: async (client) => {
-        const internalRows = await client.query<{
+        let internalRows = await client.query<{
           id: string; organizationId: string; billingCustomerId: string; status: string; version: number; providerStatus: string | null;
           providerStatusEventAt: Date | null;
           currentPeriodStart: Date | null; currentPeriodEnd: Date | null;
+          interval: "MONTH" | "YEAR";
           amountMinor: number | null; currency: string; planPriceApproved: boolean; razorpayPlanId: string | null;
         }>(`
           SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",
-            pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId"
+            pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId",pp.interval::text AS interval
           FROM organization_subscriptions s
           JOIN plan_prices pp ON pp.id=s."planPriceId"
           WHERE s."razorpaySubscriptionId"=$1 FOR UPDATE OF s
         `, [subscriptionId]);
+        if (!internalRows.rows[0]) {
+          // Recover the narrow case where Razorpay's create response was
+          // verified and stored in the operation ledger but local attachment
+          // failed. Correlation is tenant + operation idempotency key + exact
+          // approved provider plan, never provider ID alone.
+          const recovery = await client.query<{ id: string; organizationId: string; operationId: string }>(`
+            SELECT s.id,s."organizationId",op.id AS "operationId"
+            FROM billing_provider_operations op
+            JOIN organization_subscriptions s ON s."organizationId"=op."organizationId" AND s."idempotencyKey"=op."idempotencyKey"
+            JOIN plan_prices pp ON pp.id=s."planPriceId"
+            WHERE op."providerObjectId"=$1 AND op.product='BIDMI_CORE' AND op."operationType"='SUBSCRIPTION_CREATE'
+              AND op.state IN ('SUCCEEDED','RECONCILIATION_REQUIRED') AND pp."isApproved"=true AND pp."razorpayPlanId"=$2
+              AND s."razorpaySubscriptionId" IS NULL AND s.status='PENDING_AUTHORIZATION'
+            FOR UPDATE OF op,s
+          `, [subscriptionId, subscription.planId]);
+          if (recovery.rows.length === 1) {
+            const recovered = recovery.rows[0]!;
+            await client.query(`UPDATE organization_subscriptions SET "razorpaySubscriptionId"=$2,"updatedAt"=now()
+              WHERE id=$1 AND "organizationId"=$3 AND "razorpaySubscriptionId" IS NULL`,
+            [recovered.id, subscriptionId, recovered.organizationId]);
+            await client.query(`INSERT INTO billing_audit_logs (id,"organizationId",action,"entityType","entityId",details,"occurredAt")
+              VALUES ($1,$2,'CORE_PROVIDER_SUBSCRIPTION_RECOVERED','OrganizationSubscription',$3,$4::jsonb,now())
+              ON CONFLICT DO NOTHING`,
+            [randomUUID(), recovered.organizationId, recovered.id, JSON.stringify({ providerEventId: event.providerEventId, providerOperationId: recovered.operationId, providerPlanId: subscription.planId })]);
+            await client.query(`UPDATE billing_provider_operations SET state='SUCCEEDED',"reconciliationStatus"='RECONCILED',
+              "reconciliationNote"='PROVIDER_SUBSCRIPTION_RECOVERED_FROM_WEBHOOK',"updatedAt"=now()
+              WHERE id=$1 AND state IN ('SUCCEEDED','RECONCILIATION_REQUIRED') AND "providerObjectId"=$2`, [recovered.operationId, subscriptionId]);
+            internalRows = await client.query(`
+              SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",
+                pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId",pp.interval::text AS interval
+              FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
+              WHERE s."razorpaySubscriptionId"=$1 FOR UPDATE OF s
+            `, [subscriptionId]);
+          }
+        }
         const internal = internalRows.rows[0];
-        if (!internal) throw new BillingWebhookQuarantineError("INTERNAL_SUBSCRIPTION_NOT_FOUND");
+        if (!internal) {
+          // A source subscription may have been replaced during an upgrade.
+          // Attribute its late lifecycle event to the durable upgrade history
+          // without applying it to the replacement subscription.
+          const attributed = await this.onHistoricalSubscriptionEvent?.(client, event, {
+            subscriptionId,
+            status: subscription.status,
+            planId: subscription.planId ?? "",
+          });
+          if (attributed) return;
+          throw new BillingWebhookQuarantineError("INTERNAL_SUBSCRIPTION_NOT_FOUND");
+        }
         if (!internal.razorpayPlanId || subscription.planId !== internal.razorpayPlanId) {
           throw new BillingWebhookQuarantineError("PROVIDER_PLAN_DOES_NOT_MATCH_BIDMI_PRICE");
         }
@@ -162,9 +246,10 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
             payment.amount !== internal.amountMinor || payment.currency !== internal.currency)) {
             throw new BillingWebhookQuarantineError("PAYMENT_DOES_NOT_MATCH_APPROVED_PLAN_PRICE");
           }
-          const persistedPayment = await this.persistPayment(client, internal, payment, subscription.planId!);
+          const persistedPayment = await this.persistPayment(client, internal, payment, subscription.planId!, providerInvoice,
+            event.eventType, subscription);
           persistedPaymentStatus = persistedPayment.status;
-          if (this.invoiceIssuanceEnabled && persistedPayment.status === "SUCCEEDED" && financeTaxInvoicePolicyBlockers(policy).length === 0) {
+          if (persistedPayment.status === "SUCCEEDED") {
             await client.query(`INSERT INTO billing_invoice_reconciliation_jobs
               (id,"organizationId","paymentId",application,status,"createdAt","updatedAt")
               VALUES ($1,$2,$3,'BIDMI_CORE','PENDING',now(),now()) ON CONFLICT ("paymentId") DO NOTHING`,
@@ -181,6 +266,15 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
         }
 
         let nextTarget = staleProviderState ? internal.status as typeof targetStatus : targetStatus;
+        const effectivePeriodEnd = subscription.currentPeriodEnd ?? internal.currentPeriodEnd;
+        if (event.eventType === "subscription.completed" && internal.status === "ACTIVE" && nextTarget === "EXPIRED" &&
+          effectivePeriodEnd && effectivePeriodEnd.getTime() > this.now().getTime()) {
+          // Preserve only a period that was already activated locally and is
+          // still backed by a verified captured payment. Provider completion
+          // by itself cannot activate a pending subscription or extend access.
+          const verifiedPaidPeriod = await this.hasVerifiedPaidAccess(client, internal.organizationId, internal.id, policy);
+          if (verifiedPaidPeriod) nextTarget = "ACTIVE";
+        }
         if (!staleProviderState && event.eventType === "payment.failed" &&
           ["ACTIVE", "PENDING_AUTHORIZATION"].includes(internal.status) && persistedPaymentStatus === "FAILED") {
           const currentPaidPeriod = internal.status === "ACTIVE" &&
@@ -219,6 +313,18 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
           nextTarget = internal.status as typeof targetStatus;
         }
 
+        if (!staleProviderState && nextTarget === "CANCELED") {
+          const activeUpgrade = await client.query(
+            `SELECT 1 FROM billing_upgrade_synthetic_operations
+             WHERE "organizationId"=$1 AND "subscriptionId"=$2
+               AND status IN ('PAYMENT_CAPTURED','CANCELLATION_PENDING','SOURCE_CANCELLED','COMPLETED')
+             LIMIT 1`,
+            [internal.organizationId, internal.id],
+          );
+          if (activeUpgrade.rowCount && activeUpgrade.rowCount > 0) {
+            nextTarget = internal.status as typeof targetStatus;
+          }
+        }
         let transitionResult: { status: string; version: number; replayed: boolean } | undefined;
         if (!staleProviderState) {
           const lifecycle = new SubscriptionLifecycleService(new PostgresTransactionLifecycleStore(client));
@@ -250,6 +356,25 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
           await client.query(`UPDATE organization_subscriptions SET "providerStatus"=$4,"providerStatusEventAt"=$2,"updatedAt"=now()
             WHERE id=$1 AND "organizationId"=$3 AND ("providerStatusEventAt" IS NULL OR "providerStatusEventAt"<=$2)`,
           [internal.id, providerEventAt, internal.organizationId, subscription.status]);
+          const allowPaidPeriodSnapshot = Boolean(payment && normalizedPayment === "captured" &&
+            !(renewalRecovery && renewalRecoveryBlockers.length > 0));
+          await client.query(`UPDATE organization_subscriptions SET
+              "providerPaidCount"=COALESCE($3,"providerPaidCount"),
+              "providerTotalCount"=COALESCE($4,"providerTotalCount"),
+              "providerChargeAt"=COALESCE($5,"providerChargeAt"),
+              "providerStartAt"=COALESCE($6,"providerStartAt"),
+              "providerEndedAt"=COALESCE($7,"providerEndedAt"),
+              "providerSnapshotSubscriptionId"=$11,
+              "currentPeriodStart"=CASE WHEN $8::timestamptz IS NOT NULL AND ("currentPeriodStart" IS NULL OR "currentPeriodStart"<=$8) THEN $8 ELSE "currentPeriodStart" END,
+              "currentPeriodEnd"=CASE WHEN $9::timestamptz IS NOT NULL AND ("currentPeriodEnd" IS NULL OR "currentPeriodEnd"<=$9) THEN $9 ELSE "currentPeriodEnd" END,
+              "providerSnapshotEventAt"=$2,"providerSnapshotVerifiedAt"=now(),"updatedAt"=now()
+            WHERE id=$1 AND "organizationId"=$10 AND ("providerSnapshotEventAt" IS NULL OR "providerSnapshotEventAt"<=$2)
+              AND (COALESCE($3::integer,"providerPaidCount") IS NULL OR COALESCE($4::integer,"providerTotalCount") IS NULL
+                OR COALESCE($3::integer,"providerPaidCount")<=COALESCE($4::integer,"providerTotalCount"))`,
+          [internal.id, providerEventAt, subscription.paidCount ?? null, subscription.totalCount ?? null,
+            subscription.chargeAt ?? null, subscription.startAt ?? null, subscription.endedAt ?? null,
+            allowPaidPeriodSnapshot ? subscription.currentPeriodStart ?? null : null,
+            allowPaidPeriodSnapshot ? subscription.currentPeriodEnd ?? null : null, internal.organizationId, subscriptionId]);
         }
         if (payment && normalizedPayment === "captured" && subscription.currentPeriodStart && subscription.currentPeriodEnd &&
           !(renewalRecovery && renewalRecoveryBlockers.length > 0)) {
@@ -444,30 +569,75 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
       JSON.stringify({ providerEventId: event.providerEventId, currentPeriodStart: start.toISOString(), currentPeriodEnd: end.toISOString() })]);
   }
 
-  private async persistPayment(client: PoolClient, subscription: { id: string; organizationId: string }, payment: RazorpayPayment, providerPlanId: string): Promise<{ id: string; status: string }> {
+  private async persistPayment(client: PoolClient, subscription: { id: string; organizationId: string }, payment: RazorpayPayment, providerPlanId: string,
+    providerInvoice?: RazorpaySubscriptionInvoice, eventType = "payment.captured", providerSubscription?: RazorpaySubscriptionSnapshot): Promise<{ id: string; status: string }> {
     const normalized = normalizeRazorpayPaymentStatus(payment.status);
     if (normalized === "unknown") throw new BillingWebhookQuarantineError("UNKNOWN_PROVIDER_PAYMENT_STATE");
-    const priorRows = await client.query<{ id: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; status: string }>(`
-      SELECT id,"organizationId","subscriptionId","amountMinor",currency,status
+    const priorRows = await client.query<{ id: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; status: string; providerCapturedAt: Date | null }>(`
+      SELECT id,"organizationId","subscriptionId","amountMinor",currency,status,"providerCapturedAt"
       FROM payment_transactions WHERE "razorpayPaymentId"=$1 FOR UPDATE
     `, [payment.id]);
     const prior = priorRows.rows[0];
     if (prior && (prior.organizationId !== subscription.organizationId || prior.subscriptionId !== subscription.id || prior.amountMinor !== payment.amount || prior.currency !== payment.currency)) {
       throw new BillingWebhookQuarantineError("PAYMENT_IDENTITY_OR_AMOUNT_MISMATCH");
     }
+    if (prior?.providerCapturedAt && payment.capturedAt && prior.providerCapturedAt.getTime() !== payment.capturedAt.getTime()) {
+      throw new BillingWebhookQuarantineError("PAYMENT_CAPTURE_TIMESTAMP_CONFLICT");
+    }
     const status = mergeProviderPaymentStatus(prior?.status, normalized);
-    const safeSnapshot = JSON.stringify({ id: payment.id, status: normalized, amount: payment.amount, currency: payment.currency,
-      created_at: payment.createdAt?.toISOString() ?? null, subscription_id: payment.subscription_id ?? null, subscription_plan_id: providerPlanId });
+    const persistContext = async (paymentId: string, paymentStatus: string) => {
+      if (paymentStatus !== "SUCCEEDED") return;
+      const providerSubscriptionId = payment.subscription_id ?? providerSubscription?.subscriptionId;
+      if (!providerSubscriptionId) throw new BillingWebhookQuarantineError("PAYMENT_CONTEXT_PROVIDER_SUBSCRIPTION_MISSING");
+      const purpose = await inferSubscriptionPaymentPurpose(client, {
+        organizationId: subscription.organizationId, providerSubscriptionId,
+        capturedAt: payment.capturedAt ?? payment.createdAt ?? new Date(), excludePaymentId: paymentId,
+      });
+      await persistImmutableBillingPaymentContext(client, {
+        paymentId, organizationId: subscription.organizationId, purpose, executionClass: contextExecutionClass(),
+        providerPaymentId: payment.id, providerSubscriptionId, providerPlanId,
+        providerOrderId: payment.order_id,
+        servicePeriodStart: providerInvoice?.billingStart ?? providerSubscription?.currentPeriodStart,
+        servicePeriodEnd: providerInvoice?.billingEnd ?? providerSubscription?.currentPeriodEnd,
+        source: `WEBHOOK:${eventType}`,
+      });
+    };
+    const safeSnapshot = JSON.stringify({
+      id: payment.id,
+      status: normalized,
+      amount: payment.amount,
+      currency: payment.currency,
+      method: payment.method ?? null,
+      created_at: payment.createdAt?.toISOString() ?? null,
+      captured_at: payment.capturedAt?.toISOString() ?? null,
+      amount_refunded: payment.amount_refunded ?? null,
+      refund_status: payment.refund_status ?? null,
+      dispute_status: null,
+      subscription_id: payment.subscription_id ?? null,
+      subscription_plan_id: providerPlanId,
+      ...(providerInvoice ? {
+        invoice_id: providerInvoice.id,
+        invoice_status: providerInvoice.status,
+        invoice_short_url: providerInvoice.shortUrl ?? null,
+        invoice_number: providerInvoice.invoiceNumber ?? null,
+        invoice_tax_amount: providerInvoice.taxAmount ?? null,
+        invoice_document_type: (providerInvoice.taxAmount ?? 0) > 0 ? "PROVIDER_INVOICE" : "PROVIDER_PAYMENT_RECEIPT",
+      } : payment.invoice_id ? { invoice_id: payment.invoice_id } : {}),
+    });
     if (prior) {
-      await client.query(`UPDATE payment_transactions SET status=$2::"BillingPaymentStatus","providerCreatedAt"=COALESCE("providerCreatedAt",$4),"providerPayload"=$3::jsonb,"updatedAt"=now() WHERE id=$1`, [prior.id, status, safeSnapshot, payment.createdAt]);
+      await client.query(`UPDATE payment_transactions SET status=$2::"BillingPaymentStatus","providerCreatedAt"=COALESCE("providerCreatedAt",$4),"providerCapturedAt"=COALESCE("providerCapturedAt",$5),"providerPayload"=COALESCE("providerPayload",'{}'::jsonb) || $3::jsonb,"updatedAt"=now() WHERE id=$1`, [prior.id, status, safeSnapshot, payment.createdAt, payment.capturedAt]);
+      await persistContext(prior.id, status);
       return { id: prior.id, status };
     }
     const inserted = await client.query(`
-      INSERT INTO payment_transactions (id,"organizationId","subscriptionId","idempotencyKey","razorpayPaymentId","amountMinor",currency,status,"providerCreatedAt","providerPayload","createdAt","updatedAt")
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8::"BillingPaymentStatus",$9,$10::jsonb,now(),now())
+      INSERT INTO payment_transactions (id,"organizationId","subscriptionId","idempotencyKey","razorpayPaymentId","amountMinor",currency,status,"providerCreatedAt","providerCapturedAt","providerPayload","createdAt","updatedAt")
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8::"BillingPaymentStatus",$9,$10,$11::jsonb,now(),now())
       ON CONFLICT DO NOTHING RETURNING id
-    `, [randomUUID(), subscription.organizationId, subscription.id, `razorpay:${payment.id}`, payment.id, payment.amount, payment.currency, status, payment.createdAt, safeSnapshot]);
-    if (inserted.rowCount === 1) return { id: inserted.rows[0]!.id, status };
+    `, [randomUUID(), subscription.organizationId, subscription.id, `razorpay:${payment.id}`, payment.id, payment.amount, payment.currency, status, payment.createdAt, payment.capturedAt, safeSnapshot]);
+    if (inserted.rowCount === 1) {
+      await persistContext(inserted.rows[0]!.id, status);
+      return { id: inserted.rows[0]!.id, status };
+    }
     const duplicate = await client.query<{ id: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; status: string }>(`
       SELECT id,"organizationId","subscriptionId","amountMinor",currency,status FROM payment_transactions WHERE "razorpayPaymentId"=$1
     `, [payment.id]);
@@ -476,7 +646,8 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
       throw new BillingWebhookQuarantineError("PAYMENT_IDEMPOTENCY_CONFLICT");
     }
     const merged = mergeProviderPaymentStatus(existing.status, normalized);
-    await client.query(`UPDATE payment_transactions SET status=$2::"BillingPaymentStatus","providerCreatedAt"=COALESCE("providerCreatedAt",$4),"providerPayload"=$3::jsonb,"updatedAt"=now() WHERE id=$1`, [existing.id, merged, safeSnapshot, payment.createdAt]);
+    await client.query(`UPDATE payment_transactions SET status=$2::"BillingPaymentStatus","providerCreatedAt"=COALESCE("providerCreatedAt",$4),"providerCapturedAt"=COALESCE("providerCapturedAt",$5),"providerPayload"=COALESCE("providerPayload",'{}'::jsonb) || $3::jsonb,"updatedAt"=now() WHERE id=$1`, [existing.id, merged, safeSnapshot, payment.createdAt, payment.capturedAt]);
+    await persistContext(existing.id, merged);
     return { id: existing.id, status: merged };
   }
 }

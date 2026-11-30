@@ -1,0 +1,256 @@
+import { verifyCheckoutSignature, verifyOrderSignature } from "./signatures.mts";
+import type { RazorpayHttpProvider, RazorpaySubscriptionInvoice, RazorpayPayment } from "./razorpay-provider.mts";
+import type { ReplacementProviderPort } from "../../services/replacement-upgrade-coordinator.service.mts";
+
+export class RazorpayReplacementUpgradeError extends Error {
+  constructor(readonly code: string, message: string, readonly ambiguous = false) {
+    super(message);
+    this.name = "RazorpayReplacementUpgradeError";
+  }
+}
+
+type ReplacementClient = Pick<RazorpayHttpProvider,
+  "fetchSubscription" | "createSubscription" | "fetchSubscriptionInvoices" | "fetchInvoice" |
+  "fetchPayment" | "fetchOrder" | "fetchOrderPayments" | "createOrder" | "cancelSubscription">;
+
+function requireProviderId(value: string, prefix: "sub" | "order" | "pay"): string {
+  if (!new RegExp(`^${prefix}_[A-Za-z0-9]+$`).test(value)) throw new TypeError(`A valid Razorpay ${prefix} ID is required`);
+  return value;
+}
+
+function requirePositiveMinor(value: number): number {
+  if (!Number.isSafeInteger(value) || value < 1) throw new TypeError("A positive integer amount in paise is required");
+  return value;
+}
+
+/**
+ * Provider-specific implementation of the accepted replacement coordinator port.
+ * Mutations are disabled unless a dedicated replacement-upgrade gate is supplied.
+ * The coordinator persists a provider-step intent before invoking create/cancel.
+ * Order collection remains an explicit, separate operation and never proves that
+ * a subscription is valid or authorized.
+ */
+export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPort {
+  constructor(
+    private readonly client: ReplacementClient,
+    private readonly keySecret: string,
+    private readonly keyId = "",
+    private readonly enabled = false,
+  ) {}
+
+  private requireEnabled(): void {
+    if (!this.enabled) throw new RazorpayReplacementUpgradeError("REPLACEMENT_PROVIDER_DISABLED", "Razorpay replacement upgrade execution is disabled");
+    if (!this.keySecret) throw new RazorpayReplacementUpgradeError("PROVIDER_SIGNATURE_SECRET_MISSING", "Razorpay signature verification secret is unavailable");
+  }
+
+  async createReplacementSubscription(input: {
+    operationId: string;
+    idempotencyKey: string;
+    organizationId: string;
+    sourceProviderSubscriptionId: string;
+    destinationPlanId: string;
+    totalCount: number;
+    expectedSourcePeriodEnd?: Date;
+  }): Promise<{ replacementSubscriptionId: string; shortUrl: string | null }> {
+    this.requireEnabled();
+    if (!input.operationId.trim() || !input.organizationId.trim() || !input.idempotencyKey.trim()) throw new TypeError("Tenant, operation and idempotency binding are required");
+    requireProviderId(input.sourceProviderSubscriptionId, "sub");
+    if (!/^plan_[A-Za-z0-9]+$/.test(input.destinationPlanId)) throw new TypeError("A valid Razorpay destination plan ID is required");
+
+    const source = await this.client.fetchSubscription(input.sourceProviderSubscriptionId);
+    if (source.subscriptionId !== input.sourceProviderSubscriptionId || source.status !== "active" ||
+        !source.currentPeriodEnd || !Number.isFinite(source.currentPeriodEnd.getTime()) || source.currentPeriodEnd.getTime() <= Date.now()) {
+      throw new RazorpayReplacementUpgradeError("SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "Source subscription must be active with a future provider-confirmed period end");
+    }
+    if (input.expectedSourcePeriodEnd && (!Number.isFinite(input.expectedSourcePeriodEnd.getTime()) ||
+        source.currentPeriodEnd.getTime() !== input.expectedSourcePeriodEnd.getTime())) {
+      throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "Provider-confirmed source period end does not match the persisted upgrade quote");
+    }
+    try {
+      const created = await this.client.createSubscription({
+        razorpayPlanId: input.destinationPlanId,
+        totalCount: input.totalCount,
+        startAt: source.currentPeriodEnd,
+        idempotencyKey: `upgrade:${input.operationId}:${input.idempotencyKey}`,
+        notes: {
+          bidmi_upgrade_operation_id: input.operationId,
+          bidmi_organization_ref: input.organizationId,
+          bidmi_source_subscription_id: input.sourceProviderSubscriptionId,
+        },
+      });
+      requireProviderId(created.subscriptionId, "sub");
+      if (created.planId !== input.destinationPlanId || !created.startAt ||
+          created.startAt.getTime() !== source.currentPeriodEnd.getTime()) {
+        throw new RazorpayReplacementUpgradeError("REPLACEMENT_SCHEDULE_MISMATCH", "Provider did not confirm the destination plan and exact quote-bound source period end", true);
+      }
+      return { replacementSubscriptionId: created.subscriptionId, shortUrl: created.shortUrl };
+    } catch (error) {
+      if (error instanceof RazorpayReplacementUpgradeError) throw error;
+      throw new RazorpayReplacementUpgradeError("SUBSCRIPTION_CREATE_AMBIGUOUS", "Subscription create outcome is unknown; reconcile the durable intent before any retry", true);
+    }
+  }
+
+  async verifyMandateAuthorization(input: {
+    operationId: string;
+    replacementSubscriptionId: string;
+  }): Promise<{ authorized: boolean; paymentId: string | null }> {
+    requireProviderId(input.replacementSubscriptionId, "sub");
+    const snapshot = await this.client.fetchSubscription(input.replacementSubscriptionId);
+    if (snapshot.subscriptionId !== input.replacementSubscriptionId) throw new RazorpayReplacementUpgradeError("SUBSCRIPTION_ID_MISMATCH", "Provider returned a different subscription identity");
+    // Authenticated/active is mandate evidence only. The token or authorization
+    // payment is never returned as differential collection evidence.
+    return { authorized: snapshot.status === "authenticated" || snapshot.status === "active", paymentId: null };
+  }
+
+  /** A hosted one-time payment for a persisted differential quote; create only under a journaled provider step. */
+  async createDifferentialOrder(input: {
+    operationId: string;
+    organizationId: string;
+    replacementSubscriptionId?: string | null;
+    amountMinor: number;
+    currency: "INR";
+    quoteFingerprint: string;
+    receipt: string;
+  }): Promise<{ orderId: string; amountMinor: number; currency: string; checkout: { key: string; order_id: string; amount: number; currency: string } }> {
+    this.requireEnabled();
+    if (input.replacementSubscriptionId) requireProviderId(input.replacementSubscriptionId, "sub");
+    const amount = requirePositiveMinor(input.amountMinor);
+    if (!input.operationId.trim() || !input.organizationId.trim() || !/^[a-f0-9]{64}$/i.test(input.quoteFingerprint)) throw new TypeError("Persisted operation, tenant and quote fingerprint are required");
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(input.receipt)) throw new TypeError("Receipt must be 1-40 safe characters");
+    try {
+      const order = await this.client.createOrder({
+        amount,
+        currency: input.currency,
+        receipt: input.receipt,
+        notes: {
+          bidmi_upgrade_operation_id: input.operationId,
+          bidmi_organization_ref: input.organizationId,
+          bidmi_replacement_subscription_id: input.replacementSubscriptionId ?? "",
+          bidmi_quote_fingerprint: input.quoteFingerprint,
+          bidmi_collection_kind: "upgrade_differential",
+        },
+        idempotencyKey: `upgrade-differential:${input.operationId}:${input.quoteFingerprint}`,
+      });
+      requireProviderId(order.id, "order");
+      if (order.amount !== amount || order.currency !== input.currency || order.status !== "created") {
+        throw new RazorpayReplacementUpgradeError("ORDER_RESPONSE_MISMATCH", "Razorpay returned an order that does not match the persisted differential", true);
+      }
+      if (!/^rzp_test_[A-Za-z0-9]+$/.test(this.keyId)) throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A public Test Mode Key ID is required to initialize hosted Checkout");
+      return {
+        orderId: order.id,
+        amountMinor: order.amount,
+        currency: order.currency,
+        checkout: { key: this.keyId, order_id: order.id, amount: order.amount, currency: order.currency },
+      };
+    } catch (error) {
+      if (error instanceof RazorpayReplacementUpgradeError) throw error;
+      throw new RazorpayReplacementUpgradeError("ORDER_CREATE_AMBIGUOUS", "Order create outcome is unknown; reconcile the durable intent before retry", true);
+    }
+  }
+
+  /** Verify callback HMAC, then independently fetch order and payment before attribution. */
+  async verifyDifferentialPayment(input: {
+    operationId: string;
+    organizationId: string;
+    persistedOrderId: string;
+    replacementSubscriptionId?: string | null;
+    expectedDestinationPlanId: string;
+    quoteFingerprint: string;
+    paymentId: string;
+    signature?: string;
+    webhookVerified?: boolean;
+    amountMinor: number;
+    currency: "INR";
+  }): Promise<{ payment: RazorpayPayment; invoice: RazorpaySubscriptionInvoice | null }> {
+    this.requireEnabled();
+    requireProviderId(input.persistedOrderId, "order");
+    if (input.replacementSubscriptionId) requireProviderId(input.replacementSubscriptionId, "sub");
+    requireProviderId(input.paymentId, "pay");
+    const expectedAmount = requirePositiveMinor(input.amountMinor);
+    const validCheckout = input.signature ? verifyOrderSignature({ orderId: input.persistedOrderId, paymentId: input.paymentId, signature: input.signature, keySecret: this.keySecret }) : false;
+    if (!validCheckout && input.webhookVerified !== true) {
+      throw new RazorpayReplacementUpgradeError("CHECKOUT_SIGNATURE_INVALID", "Razorpay Checkout signature verification failed");
+    }
+    const [order, payment, orderPayments] = await Promise.all([
+      this.client.fetchOrder(input.persistedOrderId),
+      this.client.fetchPayment(input.paymentId),
+      this.client.fetchOrderPayments(input.persistedOrderId),
+    ]);
+    if (order.id !== input.persistedOrderId || order.amount !== expectedAmount || order.currency !== input.currency) {
+      throw new RazorpayReplacementUpgradeError("ORDER_ATTRIBUTION_MISMATCH", "Fetched Razorpay Order does not match the persisted differential quote");
+    }
+    if (order.notes?.bidmi_upgrade_operation_id !== input.operationId || order.notes?.bidmi_organization_ref !== input.organizationId ||
+        (input.replacementSubscriptionId && order.notes?.bidmi_replacement_subscription_id !== input.replacementSubscriptionId) ||
+        order.notes?.bidmi_quote_fingerprint !== input.quoteFingerprint || order.notes?.bidmi_collection_kind !== "upgrade_differential") {
+      throw new RazorpayReplacementUpgradeError("ORDER_TENANT_OR_OPERATION_MISMATCH", "Razorpay Order notes do not match the persisted tenant and upgrade operation");
+    }
+    if (order.status !== "paid" || payment.status !== "captured" || payment.captured !== true) {
+      // Authorization/Checkout completion can precede capture. Keep the
+      // operation resumable so a later signed capture webhook can finish it.
+      throw new RazorpayReplacementUpgradeError("PAYMENT_NOT_CAPTURED", "Differential payment has not been captured yet");
+    }
+    if (input.replacementSubscriptionId) {
+      const replacement = await this.client.fetchSubscription(input.replacementSubscriptionId);
+      if (replacement.subscriptionId !== input.replacementSubscriptionId || replacement.planId !== input.expectedDestinationPlanId ||
+          (replacement.status !== "authenticated" && replacement.status !== "active")) {
+        throw new RazorpayReplacementUpgradeError("REPLACEMENT_SUBSCRIPTION_NOT_AUTHORIZED", "A captured differential Order does not authorize or validate the replacement subscription");
+      }
+    }
+    if (payment.id !== input.paymentId || payment.order_id !== input.persistedOrderId ||
+        payment.amount !== expectedAmount || payment.currency !== input.currency || payment.amount_refunded !== 0) {
+      throw new RazorpayReplacementUpgradeError("PAYMENT_ATTRIBUTION_MISMATCH", "Fetched payment is not a fully captured, unrefunded payment for this exact order amount and currency");
+    }
+    if (!orderPayments.some((item) => item.id === payment.id && item.orderId === input.persistedOrderId && item.captured && item.status === "captured" && item.amount === expectedAmount && item.currency === input.currency)) {
+      throw new RazorpayReplacementUpgradeError("ORDER_PAYMENT_LINK_MISSING", "The exact captured payment is not linked from the persisted Razorpay Order");
+    }
+    return { payment, invoice: payment.invoice_id ? await this.client.fetchInvoice(payment.invoice_id) : null };
+  }
+
+  /** Read-only invoice guard against an unexpected full recurring collection before differential checkout. */
+  async assertNoUnexpectedReplacementCollection(replacementSubscriptionId: string, destinationPriceMinor: number): Promise<boolean> {
+    this.requireEnabled();
+    requireProviderId(replacementSubscriptionId, "sub");
+    if (!Number.isSafeInteger(destinationPriceMinor) || destinationPriceMinor <= 0) throw new TypeError("Destination price must be positive integer paise");
+    const invoices = await this.client.fetchSubscriptionInvoices(replacementSubscriptionId);
+    return !invoices.some((invoice) => invoice.status === "paid" && invoice.amountPaid >= destinationPriceMinor);
+  }
+
+  verifySubscriptionCheckout(input: { paymentId: string; subscriptionId: string; signature: string }): boolean {
+    this.requireEnabled();
+    requireProviderId(input.paymentId, "pay");
+    requireProviderId(input.subscriptionId, "sub");
+    return verifyCheckoutSignature({ ...input, keySecret: this.keySecret });
+  }
+
+  async cancelOldSubscription(input: {
+    operationId: string;
+    idempotencyKey: string;
+    oldSubscriptionId: string;
+  }): Promise<{ cancelled: boolean }> {
+    this.requireEnabled();
+    requireProviderId(input.oldSubscriptionId, "sub");
+    const current = await this.client.fetchSubscription(input.oldSubscriptionId);
+    if (current.subscriptionId !== input.oldSubscriptionId) throw new RazorpayReplacementUpgradeError("SOURCE_SUBSCRIPTION_ID_MISMATCH", "Provider returned a different source subscription identity");
+    if (current.status === "cancelled" || current.status === "completed") return { cancelled: true };
+    if (current.status !== "active" && current.status !== "authenticated") return { cancelled: false };
+    try {
+      // Schedule cancellation at the end of the paid cycle to preserve access.
+      const canceled = await this.client.cancelSubscription(input.oldSubscriptionId, true);
+      return { cancelled: canceled.subscriptionId === input.oldSubscriptionId &&
+        (canceled.status === "cancelled" || (canceled.status === "active" && canceled.cancelAtCycleEnd === true)) };
+    } catch {
+      throw new RazorpayReplacementUpgradeError("SOURCE_CANCELLATION_AMBIGUOUS", "Source cancellation outcome is unknown; reconcile by fetching this subscription before retry", true);
+    }
+  }
+
+  async reconcileSubscription(subscriptionId: string) {
+    requireProviderId(subscriptionId, "sub");
+    return this.client.fetchSubscription(subscriptionId);
+  }
+
+  async reconcileOrderPayment(orderId: string) {
+    requireProviderId(orderId, "order");
+    const [order, payments] = await Promise.all([this.client.fetchOrder(orderId), this.client.fetchOrderPayments(orderId)]);
+    return { order, payments };
+  }
+}

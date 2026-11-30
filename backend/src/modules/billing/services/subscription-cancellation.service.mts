@@ -11,6 +11,7 @@ export interface CancellationTarget {
   razorpaySubscriptionId: string | null;
   currentPeriodEnd: Date | null;
   cancelAtPeriodEnd: boolean;
+  providerStatus?: string | null;
 }
 
 export interface SubscriptionCancellationRepository {
@@ -55,14 +56,18 @@ export class SubscriptionCancellationService {
     if (!this.providerTestModeApproved) blockers.push("Razorpay test-mode cancellation is not approved");
     if (!target) blockers.push("no Core subscription exists for this organization");
     else {
-      if (!target.razorpaySubscriptionId) blockers.push("subscription has no verified provider reference");
+      if (target.providerStatus?.toLowerCase() === "completed") {
+        blockers.push("This finite-term subscription has completed its authorized billing cycles and will not renew automatically. Paid access remains active until the end of your billing period without cancellation.");
+      }
+      if (!target.razorpaySubscriptionId && target.status !== "PENDING_AUTHORIZATION") blockers.push("subscription has no verified provider reference");
       if (!["PENDING_AUTHORIZATION", "ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"].includes(target.status)) blockers.push("subscription state cannot be canceled");
-      if (target.status === "SCHEDULED_CANCELLATION" && target.cancelAtPeriodEnd) blockers.push("cancellation is already scheduled");
+      if (target.status === "SCHEDULED_CANCELLATION" || target.cancelAtPeriodEnd) blockers.push("cancellation is already scheduled");
     }
+    const isPending = target?.status === "PENDING_AUTHORIZATION";
     return {
       allowed: blockers.length === 0,
       status: target?.status ?? null,
-      effectiveTiming: this.policy.cancellation.effectiveTiming,
+      effectiveTiming: isPending && !target?.razorpaySubscriptionId ? "IMMEDIATE" : this.policy.cancellation.effectiveTiming,
       currentPeriodEnd: target?.currentPeriodEnd ?? null,
       blockers,
     };
@@ -73,7 +78,22 @@ export class SubscriptionCancellationService {
     const preview = await this.preview(input.organizationId);
     if (!preview.allowed) throw new SubscriptionCancellationError(409, "Cancellation is unavailable under the current approved policy", preview.blockers);
     const target = await this.repository.find(input.organizationId);
-    if (!target?.razorpaySubscriptionId) throw new SubscriptionCancellationError(404, "Core subscription was not found");
+    if (!target) throw new SubscriptionCancellationError(404, "Core subscription was not found");
+    const isPending = target.status === "PENDING_AUTHORIZATION";
+    if (!target.razorpaySubscriptionId) {
+      if (isPending) {
+        const result = await this.repository.applyVerified({
+          target,
+          status: "CANCELED",
+          effectiveAt: null,
+          operationId: `local-pending-void:${input.idempotencyKey}`,
+          idempotencyKey: input.idempotencyKey,
+          approvalRef: this.policy.cancellation.decisionRef || "LOCAL_TEST_SANDBOX_VOID_UNCONFIRMED_PENDING",
+        });
+        return { ...result, operationId: `local-pending-void:${input.idempotencyKey}` };
+      }
+      throw new SubscriptionCancellationError(404, "Core subscription was not found");
+    }
     const atPeriodEnd = this.policy.cancellation.effectiveTiming === "PERIOD_END";
     let operation: Awaited<ReturnType<CancellationOperation["cancelSubscription"]>>;
     try {
@@ -83,7 +103,7 @@ export class SubscriptionCancellationService {
         atPeriodEnd,
         idempotencyKey: input.idempotencyKey,
       });
-    } catch (error) {
+    } catch (error: any) {
       if (error instanceof ProviderOperationReconciliationRequiredError) {
         const blocker = "A previous cancellation attempt is unresolved and must be reconciled with Razorpay before another request";
         throw new SubscriptionCancellationError(409, `${blocker}.`, [blocker]);
