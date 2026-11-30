@@ -1359,7 +1359,12 @@ let razorpayMockResultsPath;
       "--trace=retain-on-failure", "--reporter=list",
     ], {
       cwd: frontendDirectory,
-      env: { ...playEnv, PLAYWRIGHT_EXPECT_PRODUCTION: "1", PLAYWRIGHT_NO_WEB_SERVER: "1" },
+      env: {
+        ...playEnv,
+        PLAYWRIGHT_EXPECT_PRODUCTION: "1",
+        PLAYWRIGHT_NO_WEB_SERVER: "1",
+        PLAYWRIGHT_OUTPUT_DIR: path.join(browserArtifactRoot, "production-bundle"),
+      },
       capture: true,
     });
     process.stdout.write(result.stdout);

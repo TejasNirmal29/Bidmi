@@ -102,10 +102,21 @@ test("Linux isolated test runners receive the installed PostgreSQL 16 binary dir
   const prCi = await readFile(path.resolve(backendTestDir, "../../.github/workflows/pr-ci.yml"), "utf8");
   const browserRunner = await readFile(path.resolve(backendTestDir, "run-phase31-authenticated-browser.mjs"), "utf8");
   assert.match(prCi, /apt-get install --yes postgresql-16[\s\S]*PG_BIN="\/usr\/lib\/postgresql\/16\/bin"/);
+  assert.match(prCi, /apt-get install --yes postgresql-16 poppler-utils[\s\S]*command -v pdftotext[\s\S]*pdftotext -v/,
+    "the authenticated browser runner's PDF-content assertions require Poppler's pdftotext executable");
   assert.equal((prCi.match(/BIDMI_TEST_POSTGRES_BIN: \/usr\/lib\/postgresql\/16\/bin/g) ?? []).length, 2,
     "both isolated backend and Playwright runners must use the installed PostgreSQL binaries explicitly");
   assert.match(browserRunner, /unix_socket_directories=''|unix_socket_directories = ''/,
     "the disposable browser cluster must not depend on a system-owned Unix socket directory");
   assert.match(browserRunner, /Sanitized disposable PostgreSQL startup log/,
     "failed cluster startup must expose sanitized diagnostics for CI troubleshooting");
+});
+
+test("browser CI installs Poppler and keeps every Playwright artifact under the upload root", async () => {
+  const prCi = await readFile(path.resolve(backendTestDir, "../../.github/workflows/pr-ci.yml"), "utf8");
+  const browserRunner = await readFile(path.resolve(backendTestDir, "run-phase31-authenticated-browser.mjs"), "utf8");
+  assert.match(prCi, /apt-get install --yes postgresql-16 poppler-utils[\s\S]*command -v pdftotext[\s\S]*pdftotext -v/);
+  assert.match(prCi, /path: frontend\/test-results\//);
+  assert.match(browserRunner, /PLAYWRIGHT_OUTPUT_DIR:\s*path\.join\(browserArtifactRoot, "production-bundle"\)/,
+    "production-bundle Playwright must not clear earlier Phase 31 failure traces from the shared test-results root");
 });

@@ -146,13 +146,15 @@ jobs:
         with:
           node-version: "24.22.3"
 
-      - name: Install PostgreSQL binaries for isolated browser tests
+      - name: Install PostgreSQL and Poppler binaries for isolated browser tests
         run: |
           sudo apt-get update
-          sudo apt-get install --yes postgresql-16
+          sudo apt-get install --yes postgresql-16 poppler-utils
           PG_BIN="/usr/lib/postgresql/16/bin"
           test -n "$PG_BIN"
           test -x "$PG_BIN/initdb"
+          command -v pdftotext
+          pdftotext -v
           echo "$PG_BIN" >> "$GITHUB_PATH"
           "$PG_BIN/initdb" --version
           "$PG_BIN/pg_ctl" --version
