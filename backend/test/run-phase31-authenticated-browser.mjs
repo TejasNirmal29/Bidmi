@@ -71,6 +71,18 @@ function runBrowserGroup(playwright, files, name, env) {
     capture: true,
   });
 }
+async function startDisposablePostgres(errorMessage) {
+  const postgresLogPath = path.join(tempDirectory, "postgres.log");
+  const result = await run(pgCtl, ["-D", dataDirectory, "-l", postgresLogPath, "-w", "-t", "30", "start"]);
+  if (result.code === 0) return;
+  const log = await readFile(postgresLogPath, "utf8").catch(() => "");
+  const tail = log.split(/\r?\n/).slice(-35).map((line) => line
+    .replace(/(password|secret|token)\s*[:=]\s*\S+/gi, "$1=[redacted]")
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted connection string]"))
+    .filter(Boolean);
+  if (tail.length) process.stderr.write(`Sanitized disposable PostgreSQL startup log:\n${tail.join("\n")}\n`);
+  throw new Error(errorMessage);
+}
 async function waitForHealth(apiUrl, child, getTail) {
   const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
@@ -398,9 +410,8 @@ let outputTail = "";
 try {
   const init = await run(pgInit, ["-D", dataDirectory, "-U", databaseUser, "--auth-local=trust", "--auth-host=trust", "--encoding=UTF8", "--no-locale"]);
   if (init.code !== 0) throw new Error("Could not initialize the disposable PostgreSQL cluster");
-  await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nlisten_addresses='127.0.0.1'\nport=${dbPort}\ntimezone='UTC'\nlogging_collector=off\nlog_min_messages=warning\nbidmi.test_instance='${instanceId}'\n`, { flag: "a" });
-  const start = await run(pgCtl, ["-D", dataDirectory, "-l", path.join(tempDirectory, "postgres.log"), "-w", "-t", "30", "start"]);
-  if (start.code !== 0) throw new Error("Disposable PostgreSQL did not start");
+  await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nlisten_addresses='127.0.0.1'\nunix_socket_directories=''\nport=${dbPort}\ntimezone='UTC'\nlogging_collector=off\nlog_min_messages=warning\nbidmi.test_instance='${instanceId}'\n`, { flag: "a" });
+  await startDisposablePostgres("Disposable PostgreSQL did not start");
   pgStarted = true;
   const admin = new Client({ connectionString: `postgresql://${databaseUser}@127.0.0.1:${dbPort}/postgres`, connectionTimeoutMillis: 3000 });
   try {
@@ -434,8 +445,7 @@ try {
   const stopped = await run(pgCtl, ["-D", dataDirectory, "-m", "fast", "-w", "-t", "30", "stop"]);
   if (stopped.code !== 0) throw new Error("Could not stop the owned disposable cluster to update its test marker");
   await writeFile(path.join(dataDirectory, "postgresql.conf"), `\nbidmi.test_instance='${phase14InstanceId}'\n`, { flag: "a" });
-  const restarted = await run(pgCtl, ["-D", dataDirectory, "-l", path.join(tempDirectory, "postgres.log"), "-w", "-t", "30", "start"]);
-  if (restarted.code !== 0) throw new Error("Could not restart the owned disposable cluster with its Phase 14 test marker");
+  await startDisposablePostgres("Could not restart the owned disposable cluster with its Phase 14 test marker");
 
   const setupEnv = {
     ...environment,

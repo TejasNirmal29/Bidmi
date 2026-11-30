@@ -100,7 +100,12 @@ test("production deployment verifies backup artifacts and never restores a full 
 
 test("Linux isolated test runners receive the installed PostgreSQL 16 binary directory explicitly", async () => {
   const prCi = await readFile(path.resolve(backendTestDir, "../../.github/workflows/pr-ci.yml"), "utf8");
+  const browserRunner = await readFile(path.resolve(backendTestDir, "run-phase31-authenticated-browser.mjs"), "utf8");
   assert.match(prCi, /apt-get install --yes postgresql-16[\s\S]*PG_BIN="\/usr\/lib\/postgresql\/16\/bin"/);
   assert.equal((prCi.match(/BIDMI_TEST_POSTGRES_BIN: \/usr\/lib\/postgresql\/16\/bin/g) ?? []).length, 2,
     "both isolated backend and Playwright runners must use the installed PostgreSQL binaries explicitly");
+  assert.match(browserRunner, /unix_socket_directories=''|unix_socket_directories = ''/,
+    "the disposable browser cluster must not depend on a system-owned Unix socket directory");
+  assert.match(browserRunner, /Sanitized disposable PostgreSQL startup log/,
+    "failed cluster startup must expose sanitized diagnostics for CI troubleshooting");
 });
