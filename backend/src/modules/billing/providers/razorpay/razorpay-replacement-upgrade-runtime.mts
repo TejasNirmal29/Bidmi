@@ -21,7 +21,7 @@ export function isRazorpayAdapterMockExecutionConfigured(env: NodeJS.ProcessEnv 
       env.BILLING_PROVIDER_MODE === "razorpay_live") return false;
   const keyId = env.RAZORPAY_KEY_ID?.trim() ?? "";
   const keySecret = env.RAZORPAY_KEY_SECRET?.trim() ?? "";
-  if (!/^rzp_test_[A-Za-z0-9]+$/.test(keyId) || !keySecret) return false;
+  if (!/^rzp_test_[A-Za-z0-9_]+$/.test(keyId) || !keySecret) return false;
   try {
     const url = new URL(env.BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL ?? "");
     return url.protocol === "http:" && loopbackHosts.has(url.hostname) && Boolean(url.port) && !url.username && !url.password && !url.search && !url.hash;
