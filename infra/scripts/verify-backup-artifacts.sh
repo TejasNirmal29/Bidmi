@@ -26,11 +26,12 @@ verify_hash() {
   file="$1"
   sidecar="$file.sha256"
   expected_name="$(basename "$file")"
-  [[ "$(wc -l < "$sidecar")" -eq 1 ]] || { echo "Backup checksum sidecar is malformed" >&2; exit 1; }
+  [ "$(wc -l < "$sidecar")" -eq 1 ] || { echo "Backup checksum sidecar is malformed" >&2; exit 1; }
   read -r recorded_hash recorded_name extra < "$sidecar" || { echo "Backup checksum sidecar is malformed" >&2; exit 1; }
   recorded_name="${recorded_name#\*}"
-  [[ -z "${extra:-}" && "$recorded_name" == "$expected_name" && "${#recorded_hash}" -eq 64 && "$recorded_hash" != *[!a-fA-F0-9]* ]] \
+  [ -z "${extra:-}" ] && [ "$recorded_name" = "$expected_name" ] && [ "${#recorded_hash}" -eq 64 ] \
     || { echo "Backup checksum sidecar is malformed" >&2; exit 1; }
+  case "$recorded_hash" in *[!a-fA-F0-9]*) echo "Backup checksum sidecar is malformed" >&2; exit 1 ;; esac
   (
     cd "$(dirname "$file")"
     sha256sum --check --status "$(basename "$sidecar")"
