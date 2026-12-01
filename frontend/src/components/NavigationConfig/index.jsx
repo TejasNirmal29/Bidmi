@@ -141,15 +141,6 @@ export const NAV_CONFIG = {
     homePath: "/vendor/home",
     items: [
       {
-        key: "iravya-procurement",
-        label: "Iravya Procurement",
-        desc: "Respond to assigned item quote requests",
-        icon: <FileTextOutlined />,
-        path: "/vendor/iravya-procurement/quotes",
-        pages: [{ key: "vendor-iravya-procurement", label: "Iravya Procurement invitations", path: "/vendor/iravya-procurement/quotes", keywords: ["item quotations", "iravya"] }],
-        color: "#0f766e",
-      },
-      {
         key: "all-bids",
         label: "All Bids",
         desc: "View invited RFQs",
@@ -168,16 +159,6 @@ export const NAV_CONFIG = {
         pages: [{ key: "vendor-negotiations", label: "Negotiations", path: "/vendor/negotiations", keywords: ["messages", "clarifications"] }],
         color: "#7c3aed",
         featureKey: "negotiations",
-      },
-      {
-        key: "awarded",
-        label: "Awarded",
-        desc: "RFQs won by your company",
-        icon: <TrophyOutlined />,
-        path: "/vendor/awarded",
-        pages: [{ key: "vendor-awarded", label: "Awarded Bids", path: "/vendor/awarded", keywords: ["won bids", "contracts"] }],
-        color: "#10b981",
-        featureKey: "rfq",
       },
       {
         key: "purchase-orders",

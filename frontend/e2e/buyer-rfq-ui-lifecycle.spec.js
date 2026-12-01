@@ -191,10 +191,12 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
     await quoteInputs.nth(index).setInputFiles({ name, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% synthetic PO lifecycle evidence\n%%EOF\n") });
     await expect(vendorPage.getByText(name, { exact: true })).toBeVisible();
   }
-  const priceItem = vendorPage.locator(".ant-form-item").filter({ hasText: /Unit price/ }).first();
-  await priceItem.locator("input").first().fill("125");
-  const warrantyItem = vendorPage.locator(".ant-form-item").filter({ hasText: "Warranty (months)" }).first();
-  await warrantyItem.locator("input").first().fill("12");
+  const priceInput = vendorPage.getByLabel(/Unit price/i).first();
+  await expect(priceInput).toBeVisible();
+  await priceInput.fill("125");
+  const warrantyInput = vendorPage.getByRole("spinbutton", { name: "Warranty (months)" });
+  await expect(warrantyInput).toBeVisible();
+  await warrantyInput.fill("12");
   await vendorPage.getByLabel("Delivery lead (days)").fill("4");
   const paymentTerms = vendorPage.getByLabel("Payment terms");
   await paymentTerms.click();
