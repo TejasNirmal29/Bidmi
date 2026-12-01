@@ -21,7 +21,6 @@ test("disposable registration delivers verification through the outbox, creates 
   await page.getByLabel("Your name").fill("Phase 31 Synthetic Buyer");
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Organization name").fill("Phase 31 Synthetic Organization");
-  await page.getByLabel("Organization URL name").fill(organizationSlug);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("button", { name: "Send verification email" }).click();
@@ -53,7 +52,7 @@ test("disposable registration delivers verification through the outbox, creates 
   const me = await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
   expect(me.status()).toBe(200);
   const profile = (await me.json()).data;
-  expect(profile.organizationSlug).toBe(organizationSlug);
+  expect(profile.organizationSlug).toMatch(/^phase-31-synthetic-organization-/);
   expect(profile.billingEnforced).toBe(true);
   expect(profile.hasBillingAccess).toBe(true);
 
