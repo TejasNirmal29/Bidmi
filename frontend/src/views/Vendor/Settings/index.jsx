@@ -4,6 +4,7 @@ import { LockOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import MfaSecurityPanel from "@components/Settings/MfaSecurityPanel";
+import HelpSupportPanel from "@components/Settings/HelpSupportPanel";
 import { VENDOR_ROUTES } from "@constants/vendor";
 import { useNotifier } from "@components/NotificationProvider";
 import Services from "@services";
@@ -101,6 +102,9 @@ export default function VendorSettings() {
       >
         <MfaSecurityPanel />
         <PasswordTab />
+        <Card style={{ borderRadius: 12, marginTop: 16 }}>
+          <HelpSupportPanel />
+        </Card>
       </PageShell>
     </AppLayout>
   );

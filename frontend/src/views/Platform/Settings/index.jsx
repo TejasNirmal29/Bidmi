@@ -13,6 +13,7 @@ import { LockOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import MfaSecurityPanel from "@components/Settings/MfaSecurityPanel";
+import HelpSupportPanel from "@components/Settings/HelpSupportPanel";
 import { useNotifier } from "@components/NotificationProvider";
 import Services from "@services";
 import Helpers from "@helpers/common";
@@ -134,6 +135,11 @@ export default function PlatformSettings() {
                 key: "password",
                 label: "Password",
                 children: <PasswordTab />,
+              },
+              {
+                key: "help-support",
+                label: "Help & support",
+                children: <HelpSupportPanel />,
               },
             ]}
           />

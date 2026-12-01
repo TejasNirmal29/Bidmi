@@ -9,6 +9,7 @@ import {
   Form,
   Input,
   Row,
+  Select,
   Space,
   Tabs,
   Typography,
@@ -28,6 +29,7 @@ import EmptyState from "@components/common/EmptyState";
 import MfaSecurityPanel from "@components/Settings/MfaSecurityPanel";
 import RfqListsPanel from "@components/Settings/RfqListsPanel";
 import PoBrandingPanel from "@components/Settings/PoBrandingPanel";
+import HelpSupportPanel from "@components/Settings/HelpSupportPanel";
 import PlanUsageCard from "@components/PlanUsageCard";
 import { BUYER_ROUTES, BRAND } from "@constants/buyer";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
@@ -51,6 +53,46 @@ function normalizeWebsiteHref(url) {
 
 function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
   const notify = useNotifier();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [profileForm] = Form.useForm();
+
+  const startEditing = () => {
+    profileForm.setFieldsValue({
+      name: profile?.name ?? "",
+      jobTitle: profile?.jobTitle ?? "",
+      phone: profile?.phone ?? "",
+    });
+    setEditing(true);
+  };
+
+  const handleSaveProfile = async (values) => {
+    setSaving(true);
+    try {
+      const res = await fetch("/api/v1/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: values.name?.trim(),
+          jobTitle: values.jobTitle?.trim() || null,
+          phone: values.phone?.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        notify("error", { message: data?.message || "Could not update profile" });
+        return;
+      }
+      notify("success", { message: "Profile updated" });
+      setEditing(false);
+      onProfileRefresh?.();
+    } catch {
+      notify("error", { message: "Network error while updating profile" });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const portalLoginUrl = useMemo(() => {
     const slug = profile?.organizationSlug?.trim();
@@ -96,7 +138,58 @@ function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
               </div>
             ) : null}
           </Col>
+          <Col>
+            {!editing && (
+              <Button onClick={startEditing} style={{ borderRadius: 10 }}>
+                Edit Profile
+              </Button>
+            )}
+          </Col>
         </Row>
+
+        {editing ? (
+          <Form
+            form={profileForm}
+            layout="vertical"
+            onFinish={handleSaveProfile}
+            style={{ marginTop: 24 }}
+          >
+            <Row gutter={[16, 0]}>
+              <Col xs={24} md={8}>
+                <Form.Item
+                  name="name"
+                  label="Full name"
+                  rules={[{ required: true, message: "Please enter your name" }, { max: 120 }]}
+                >
+                  <Input placeholder="Enter your full name" maxLength={120} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item name="jobTitle" label="Job title" rules={[{ max: 120 }]}>
+                  <Input placeholder="e.g. Procurement Manager" maxLength={120} />
+                </Form.Item>
+              </Col>
+              <Col xs={24} md={8}>
+                <Form.Item name="phone" label="Phone" rules={[{ max: 40 }]}>
+                  <Input placeholder="e.g. +91 98765 43210" maxLength={40} />
+                </Form.Item>
+              </Col>
+            </Row>
+            <Space>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={saving}
+                style={{ background: BRAND, borderColor: BRAND, borderRadius: 10 }}
+              >
+                Save changes
+              </Button>
+              <Button onClick={() => setEditing(false)} style={{ borderRadius: 10 }}>
+                Cancel
+              </Button>
+            </Space>
+          </Form>
+        ) : null}
 
         <Descriptions
           column={{ xs: 1, md: 2 }}
@@ -251,7 +344,29 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
         <Form form={form} layout="vertical" onFinish={save} style={{ marginTop: 20 }} disabled={!canEdit}>
           <Row gutter={[16, 0]}>
             <Col xs={24} md={12}><Form.Item name="companyName" label="Legal/business name" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
-            <Col xs={24} md={12}><Form.Item name="companyType" label="Company type" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
+            <Col xs={24} md={12}>
+              <Form.Item name="companyType" label="Organization type">
+                <Select
+                  allowClear
+                  showSearch
+                  placeholder="Select organization type"
+                  options={[
+                    { value: "Manufacturing", label: "Manufacturing" },
+                    { value: "Construction & Infrastructure", label: "Construction & Infrastructure" },
+                    { value: "IT & Software Services", label: "IT & Software Services" },
+                    { value: "Healthcare & Pharma", label: "Healthcare & Pharma" },
+                    { value: "Retail & E-Commerce", label: "Retail & E-Commerce" },
+                    { value: "Logistics & Supply Chain", label: "Logistics & Supply Chain" },
+                    { value: "Energy & Utilities", label: "Energy & Utilities" },
+                    { value: "Automotive & Engineering", label: "Automotive & Engineering" },
+                    { value: "FMCG & Food Processing", label: "FMCG & Food Processing" },
+                    { value: "Education & Research", label: "Education & Research" },
+                    { value: "Government / Public Sector", label: "Government / Public Sector" },
+                    { value: "Other", label: "Other" },
+                  ]}
+                />
+              </Form.Item>
+            </Col>
             <Col xs={24} md={12}><Form.Item name="companyContactName" label="Primary contact" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
             <Col xs={24} md={12}><Form.Item name="companyWebsite" label="Website" rules={[{ type: "url", warningOnly: false, message: "Enter a valid website URL" }]}><Input placeholder="https://example.com" /></Form.Item></Col>
             <Col xs={24} md={12}><Form.Item name="companyPhone" label="Business phone"><Input maxLength={30} /></Form.Item></Col>
@@ -363,6 +478,8 @@ export default function Settings() {
   const { skipQuery, user } = useBuyerAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = searchParams.get("tab") || "profile";
+  const [helpSubTab, setHelpSubTab] = useState("youtube");
+  const [helpHover, setHelpHover] = useState(false);
   const showPurchaseOrders = hasPlanFeature(user, "purchaseOrders");
   const {
     data: profile,
@@ -400,6 +517,11 @@ export default function Settings() {
           <PasswordTab />
         </>
       ),
+    },
+    {
+      key: "help-support",
+      label: "Help & support",
+      children: <HelpSupportPanel key={helpSubTab} defaultTab={helpSubTab} />,
     },
   ];
 
@@ -451,11 +573,146 @@ export default function Settings() {
             onAction={refetch}
           />
         ) : (
-          <Tabs
-            activeKey={tabItems.some((item) => item.key === activeTab) ? activeTab : "profile"}
-            onChange={(key) => setSearchParams({ tab: key })}
-            items={tabItems}
-          />
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 24, flexWrap: "wrap" }}>
+            <div
+              style={{
+                width: 240,
+                flexShrink: 0,
+                background: "#ffffff",
+                border: "1px solid #eceef2",
+                borderRadius: 16,
+                padding: 10,
+                boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              {tabItems.map((item) => {
+                const currentKey = tabItems.some((t) => t.key === activeTab) ? activeTab : "profile";
+                const isActive = item.key === currentKey;
+                const isHelp = item.key === "help-support";
+                const btn = (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setSearchParams({ tab: item.key })}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      width: "100%",
+                      padding: "11px 14px",
+                      border: "none",
+                      borderRadius: 10,
+                      cursor: "pointer",
+                      textAlign: "left",
+                      fontSize: 14,
+                      fontWeight: isActive ? 600 : 500,
+                      background: isActive ? "#701a40" : "transparent",
+                      color: isActive ? "#ffffff" : "#262626",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    <span style={{ display: "flex", alignItems: "center", gap: 8 }}>{item.label}</span>
+                    <span style={{ opacity: isActive ? 0.9 : 0.45, fontSize: 12 }}>›</span>
+                  </button>
+                );
+
+                if (!isHelp) return btn;
+
+                const helpSubItems = [
+                  { key: "youtube", label: "YouTube Videos" },
+                  { key: "faq", label: "FAQ" },
+                  { key: "expert", label: "Talk to an Expert" },
+                ];
+
+                return (
+                  <div
+                    key={item.key}
+                    style={{ position: "relative" }}
+                    onMouseEnter={() => setHelpHover(true)}
+                    onMouseLeave={() => setHelpHover(false)}
+                  >
+                    {btn}
+                    {helpHover && (
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: "100%",
+                          paddingLeft: 8,
+                          zIndex: 50,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 220,
+                            background: "#ffffff",
+                            border: "1px solid #eceef2",
+                            borderRadius: 14,
+                            padding: 8,
+                            boxShadow: "0 10px 28px rgba(0,0,0,0.10)",
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: 4,
+                          }}
+                        >
+                          {helpSubItems.map((sub) => {
+                            const subActive = isActive && helpSubTab === sub.key;
+                            return (
+                              <button
+                                key={sub.key}
+                                type="button"
+                                onClick={() => {
+                                  setHelpSubTab(sub.key);
+                                  setSearchParams({ tab: "help-support" });
+                                  setHelpHover(false);
+                                }}
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "space-between",
+                                  width: "100%",
+                                  padding: "9px 12px",
+                                  border: "none",
+                                  borderRadius: 8,
+                                  background: subActive ? "#fdf2f6" : "transparent",
+                                  color: subActive ? "#701a40" : "#374151",
+                                  fontWeight: subActive ? 600 : 500,
+                                  fontSize: 13.5,
+                                  cursor: "pointer",
+                                  textAlign: "left",
+                                }}
+                              >
+                                <span>{sub.label}</span>
+                                {subActive && <span style={{ fontSize: 12 }}>›</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            <div
+              style={{
+                flex: 1,
+                minWidth: 300,
+                background: "#ffffff",
+                border: "1px solid #eceef2",
+                borderRadius: 16,
+                padding: 24,
+                boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
+              }}
+            >
+              {(tabItems.find((item) => item.key === activeTab) ?? tabItems[0])?.children}
+            </div>
+          </div>
         )}
       </PageShell>
     </AppLayout>

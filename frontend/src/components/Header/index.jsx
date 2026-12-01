@@ -113,45 +113,67 @@ const AppHeader = () => {
       <Header
         className="app-header"
         style={{
-          backgroundColor: "#ffffff",
-          boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
+          backgroundColor: "#5c1333",
+          borderBottom: "1px solid rgba(255, 255, 255, 0.12)",
+          boxShadow: "0 2px 12px rgba(0, 0, 0, 0.25)",
           padding: "0 24px",
         }}
       >
         <Flex
           align="center"
-          gap={0}
+          gap={10}
           style={{ cursor: "pointer" }}
           onClick={() => navigate(config?.homePath || "/")}
         >
-          <Logo
-            size="large"
-            variant="icon"
-          />
-          <Text
-            className="bidmi-header-wordmark"
-            strong
+          <div
             style={{
-              color: "#000",
-              fontFamily: '"Times New Roman", Times, serif',
-              fontSize: isMobile ? 24 : 28,
-              fontWeight: 900,
-              lineHeight: 1,
-              letterSpacing: 0.2,
-              whiteSpace: "nowrap",
+              width: 36,
+              height: 36,
+              borderRadius: "50%",
+              background: "#ffffff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              lineHeight: 0,
+              overflow: "hidden",
+              flexShrink: 0,
             }}
           >
-            BidMI
-          </Text>
+            <img
+              src="/logo-mark.svg"
+              alt="BidMI"
+              style={{ width: 30, height: 30, objectFit: "contain", display: "block" }}
+            />
+          </div>
+          <Flex vertical gap={0}>
+            <Text
+              className="bidmi-header-wordmark"
+              strong
+              style={{
+                color: "#ffffff",
+                fontFamily: '"Times New Roman", Times, serif',
+                fontSize: isMobile ? 20 : 22,
+                fontWeight: 900,
+                lineHeight: 1.1,
+                letterSpacing: 0.2,
+                whiteSpace: "nowrap",
+              }}
+            >
+              BidMI
+            </Text>
+            <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 11, lineHeight: 1.1 }}>
+              Powered by <span style={{ color: GOLD, fontWeight: 600 }}>Iravya</span>
+            </Text>
+          </Flex>
         </Flex>
 
         <Flex align="center" gap={isMobile ? 10 : 16}>
           {notificationsEnabled && (
-            <NotificationBell enabled={notificationsEnabled} iconColor={BRAND} />
+            <NotificationBell enabled={notificationsEnabled} iconColor="#ffffff" />
           )}
           {screens.md && (
             <Flex vertical align="flex-end" style={{ marginRight: 8 }}>
-              <Text style={{ color: BRAND, lineHeight: 1.2 }}>{displayName}</Text>
+              <Text style={{ color: "#ffffff", fontWeight: 600, lineHeight: 1.2 }}>{displayName}</Text>
             </Flex>
           )}
 
@@ -163,7 +185,7 @@ const AppHeader = () => {
                 color: BRAND,
                 fontWeight: 800,
                 cursor: "pointer",
-                border: `2px solid ${BRAND}`,
+                border: "2px solid rgba(255,255,255,0.35)",
               }}
               icon={!displayName ? <UserOutlined /> : undefined}
             >
