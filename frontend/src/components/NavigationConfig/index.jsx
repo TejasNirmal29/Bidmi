@@ -141,15 +141,6 @@ export const NAV_CONFIG = {
     homePath: "/vendor/home",
     items: [
       {
-        key: "iravya-procurement",
-        label: "Iravya Procurement",
-        desc: "Respond to assigned item quote requests",
-        icon: <FileTextOutlined />,
-        path: "/vendor/iravya-procurement/quotes",
-        pages: [{ key: "vendor-iravya-procurement", label: "Iravya Procurement invitations", path: "/vendor/iravya-procurement/quotes", keywords: ["item quotations", "iravya"] }],
-        color: "#0f766e",
-      },
-      {
         key: "all-bids",
         label: "All Bids",
         desc: "View invited RFQs",
@@ -170,16 +161,6 @@ export const NAV_CONFIG = {
         featureKey: "negotiations",
       },
       {
-        key: "awarded",
-        label: "Awarded",
-        desc: "RFQs won by your company",
-        icon: <TrophyOutlined />,
-        path: "/vendor/awarded",
-        pages: [{ key: "vendor-awarded", label: "Awarded Bids", path: "/vendor/awarded", keywords: ["won bids", "contracts"] }],
-        color: "#10b981",
-        featureKey: "rfq",
-      },
-      {
         key: "purchase-orders",
         label: "Purchase Orders",
         desc: "Issued POs for your awards",
@@ -198,15 +179,6 @@ export const NAV_CONFIG = {
         pages: [{ key: "vendor-reports", label: "Bid Reports", path: "/vendor/reports", keywords: ["analytics", "performance"] }],
         color: "#f97316",
         featureKey: "advancedAnalytics",
-      },
-      {
-        key: "profile",
-        label: "Company Profile",
-        desc: "Organization details & documents",
-        icon: <SettingOutlined />,
-        path: "/vendor/profile",
-        pages: [{ key: "vendor-profile", label: "Company Profile", path: "/vendor/profile", keywords: ["company details", "documents"] }],
-        color: "#64748b",
       },
     ],
   },

@@ -234,10 +234,6 @@ function TypeUploadZone({ onFiles }) {
       <span style={{ color: dragging ? T.brand : T.inkSub }}>
         Drop files or{" "}
         <span style={{ color: T.brand, fontWeight: 600 }}>browse</span>
-        <span style={{ color: T.inkHint }}>
-          {" "}
-          · PDF, DOC, DOCX, XLS, XLSX, PNG, JPG · max 10 MB
-        </span>
       </span>
       <input
         ref={inputRef}

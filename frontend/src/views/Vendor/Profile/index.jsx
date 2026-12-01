@@ -175,7 +175,7 @@ function formValuesToProfilePayload(values, profile) {
   return payload;
 }
 
-export default function VendorProfilePage() {
+export default function VendorProfilePage({ embedded = false }) {
   const { skipQuery } = useVendorAuth();
   const screens = useBreakpoint();
   const [form] = Form.useForm();
@@ -220,7 +220,9 @@ export default function VendorProfilePage() {
 
   const anchorItems = useMemo(
     () =>
-      VENDOR_PROFILE_SECTIONS.map((s) => ({
+      VENDOR_PROFILE_SECTIONS.filter(
+        (s) => s.key !== "documents" && s.key !== "capabilities",
+      ).map((s) => ({
         key: s.key,
         href: `#section-${s.key}`,
         title: s.label,
@@ -228,14 +230,23 @@ export default function VendorProfilePage() {
     [],
   );
 
-  const completion = profile?.profileCompletion?.percentage ?? 0;
-  const missingCount =
-    profile?.profileCompletion?.missingBySection?.reduce(
-      (sum, section) => sum + (section.items?.length ?? 0),
-      0,
-    ) ??
-    profile?.profileCompletion?.missing?.length ??
-    0;
+  const visibleMissingSections = (
+    profile?.profileCompletion?.missingBySection ?? []
+  ).filter(
+    (s) =>
+      s.section !== "documents" &&
+      s.section !== "capabilities" &&
+      s.key !== "documents" &&
+      s.key !== "capabilities",
+  );
+  const missingCount = visibleMissingSections.reduce(
+    (sum, section) => sum + (section.items?.length ?? 0),
+    0,
+  );
+  const completion =
+    missingCount === 0 && profile?.profileCompletion
+      ? 100
+      : (profile?.profileCompletion?.percentage ?? 0);
 
   const handleSave = async () => {
     try {
@@ -289,37 +300,36 @@ export default function VendorProfilePage() {
   };
 
   if (isLoading) {
-    return (
-      <AppLayout>
-        <Flex justify="center" style={{ padding: 80 }}>
-          <Spin size="large" />
-        </Flex>
-      </AppLayout>
+    const spinner = (
+      <Flex justify="center" style={{ padding: 80 }}>
+        <Spin size="large" />
+      </Flex>
     );
+    return embedded ? spinner : <AppLayout>{spinner}</AppLayout>;
   }
 
   if (error || !profile) {
+    const errView = (
+      <EmptyState
+        description="Unable to load your company profile"
+        actionLabel="Retry"
+        onAction={refetch}
+      />
+    );
+    if (embedded) return errView;
     return (
       <AppLayout>
         <PageShell title="Company Profile" backPath={VENDOR_ROUTES.home}>
-          <EmptyState
-            description="Unable to load your company profile"
-            actionLabel="Retry"
-            onAction={refetch}
-          />
+          {errView}
         </PageShell>
       </AppLayout>
     );
   }
 
-  return (
-    <AppLayout>
-      <PageShell
-        title="Company Profile"
-        subtitle="Keep buyer-facing details accurate — trading name, compliance, banking, and documents matter most"
-        backPath={VENDOR_ROUTES.home}
-      >
-        <div className="vendor-profile-page">
+  const content = (
+    <>
+      <div className="vendor-profile-page">
+        {!embedded ? (
           <ProfileHeader
             profile={profile}
             logoUploading={logoUploading}
@@ -327,6 +337,7 @@ export default function VendorProfilePage() {
             onBannerUpload={(file) => uploadImage(file, "bannerUrl")}
             onRemoveLogo={handleRemoveLogo}
           />
+        ) : null}
 
           {completion < 100 ? (
             <Alert
@@ -334,7 +345,7 @@ export default function VendorProfilePage() {
               showIcon
               style={{ marginBottom: 16, borderRadius: 12 }}
               title={`${missingCount || "Some"} important item${missingCount === 1 ? "" : "s"} still missing`}
-              description="Complete Trading Name, GST/PAN, contacts, banking, and required documents so buyers can evaluate you confidently."
+              description="Complete Trading Name, GST/PAN, contacts, and banking so buyers can evaluate you confidently."
               action={
                 <Button
                   size="small"
@@ -350,48 +361,7 @@ export default function VendorProfilePage() {
             />
           ) : null}
 
-          {!screens.md ? (
-            <div className="vendor-profile-mobile-nav">
-              {VENDOR_PROFILE_SECTIONS.map((section) => (
-                <a
-                  key={section.key}
-                  href={`#section-${section.key}`}
-                  className="vendor-profile-mobile-nav-chip"
-                >
-                  {section.label}
-                </a>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="vendor-profile-layout">
-            <aside className="vendor-profile-sidebar">
-              {screens.md ? (
-                <Card
-                  size="small"
-                  title="Jump to"
-                  style={{ borderRadius: 12, marginBottom: 16 }}
-                >
-                  <Anchor
-                    items={anchorItems}
-                    affix={false}
-                    targetOffset={80}
-                  />
-                </Card>
-              ) : null}
-              {hasUnsavedDraft ? (
-                <Alert
-                  type="warning"
-                  showIcon
-                  style={{ marginBottom: 16, borderRadius: 12 }}
-                  title="Unsaved draft on this device"
-                  description="Click Save profile to publish changes. Completion only counts saved data."
-                />
-              ) : null}
-              <ProfileCompletion profileCompletion={profile.profileCompletion} />
-            </aside>
-
-            <div className="vendor-profile-main">
+          <div className="vendor-profile-main" style={{ width: "100%" }}>
               <Form form={form} layout="vertical" requiredMark="optional">
                 <SectionCard
                   id="section-company"
@@ -818,83 +788,8 @@ export default function VendorProfilePage() {
                     optionalHint={false}
                   />
                 </SectionCard>
-
-                <VendorProfileDocuments
-                  vendorId={profile.id}
-                  documents={profile.documents}
-                  adding={addingDoc}
-                  deletingId={deletingDocId}
-                  onAdd={async (payload) => {
-                    await addDocument(payload).unwrap();
-                    message.success("Document uploaded");
-                    refetch();
-                  }}
-                  onDelete={async (payload) => {
-                    setDeletingDocId(payload.id);
-                    try {
-                      await deleteDocument(payload).unwrap();
-                      message.success("Document removed");
-                      refetch();
-                    } finally {
-                      setDeletingDocId(null);
-                    }
-                  }}
-                />
-
-                <SectionCard
-                  id="section-capabilities"
-                  title="Business Capabilities"
-                  hint="Optional tags that help buyers understand what you supply beyond the assigned categories."
-                >
-                  <Form.Item
-                    name="productCategories"
-                    label="Product / capability tags"
-                    extra="Free-form tags for what you sell — separate from buyer supply categories"
-                  >
-                    <Select
-                      mode="tags"
-                      placeholder="Add tags"
-                      tokenSeparators={[","]}
-                    />
-                  </Form.Item>
-                  <Form.Item name="servicesOffered" label="Services">
-                    <Select
-                      mode="tags"
-                      placeholder="Add services"
-                      tokenSeparators={[","]}
-                    />
-                  </Form.Item>
-                  <Form.Item name="brands" label="Brands represented">
-                    <Select
-                      mode="tags"
-                      placeholder="Add brands"
-                      tokenSeparators={[","]}
-                    />
-                  </Form.Item>
-                  <Form.Item name="deliveryRegions" label="Delivery regions">
-                    <Select
-                      mode="tags"
-                      placeholder="States or regions you serve"
-                      tokenSeparators={[","]}
-                    />
-                  </Form.Item>
-                  <Form.Item
-                    name="manufacturingCapabilities"
-                    label="Manufacturing capabilities"
-                  >
-                    <TextArea rows={3} />
-                  </Form.Item>
-                  <Form.Item name="certifications" label="Certifications">
-                    <Select
-                      mode="tags"
-                      placeholder="ISO 9001, ISO 27001…"
-                      tokenSeparators={[","]}
-                    />
-                  </Form.Item>
-                </SectionCard>
               </Form>
             </div>
-          </div>
         </div>
 
         <div className="vendor-profile-savebar">
@@ -923,6 +818,19 @@ export default function VendorProfilePage() {
             </Space>
           </div>
         </div>
+    </>
+  );
+
+  if (embedded) return content;
+
+  return (
+    <AppLayout>
+      <PageShell
+        title="Company Profile"
+        subtitle="Keep buyer-facing details accurate — trading name, compliance, banking, and documents matter most"
+        backPath={VENDOR_ROUTES.home}
+      >
+        {content}
       </PageShell>
     </AppLayout>
   );

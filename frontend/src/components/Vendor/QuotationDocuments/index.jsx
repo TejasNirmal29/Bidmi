@@ -5,12 +5,11 @@ import DocumentUploads, {
 } from "@components/common/DocumentUploads";
 import { resolveVendorDocumentConfig } from "@utils/documents";
 import AuthenticatedFileButton from "@components/common/AuthenticatedFileButton";
-import VendorSubmissionRequirements from "@components/Vendor/VendorSubmissionRequirements";
 
 const { Paragraph, Text } = Typography;
 
 const INTRO =
-  "Upload technical proposals, commercial proposals, and supporting documents related to your quotation. Supported formats: PDF, DOCX, XLSX, PNG, and JPG (maximum 10 MB per file).";
+  "Supported formats: PDF, DOCX, XLSX, PNG, and JPG (max 10 MB per file).";
 
 export default function QuotationDocuments({
   rfq,
@@ -100,26 +99,25 @@ export default function QuotationDocuments({
   }
 
   return (
-    <div>
-      <VendorSubmissionRequirements
-        rfq={rfq}
-        commercialDocs={commercialDocs}
-        showUploadStatus={!readOnly}
-        compact
-      />
-
-      <Paragraph type="secondary" style={{ margin: "16px 0" }}>
+    <div className="quotation-docs-wrap">
+      <style>{`
+        .quotation-docs-wrap .quotation-docs-grid > div > div:first-child {
+          display: grid !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          gap: 12px !important;
+        }
+        @media (max-width: 768px) {
+          .quotation-docs-wrap .quotation-docs-grid > div > div:first-child {
+            grid-template-columns: 1fr !important;
+          }
+        }
+      `}</style>
+      <Paragraph type="secondary" style={{ margin: "0 0 12px", fontSize: 13 }}>
         {INTRO}
       </Paragraph>
 
-      {!valid && missing.length > 0 && (
-        <Paragraph type="danger" style={{ marginBottom: 16 }}>
-          Required: {missing.join(", ")}
-        </Paragraph>
-      )}
-
       {sections.map((section, index) => (
-        <div key={section.key}>
+        <div key={section.key} className="quotation-docs-grid">
           {index > 0 && <Divider style={{ margin: "20px 0" }} />}
           {section.title && (
             <Text

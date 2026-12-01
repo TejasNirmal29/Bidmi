@@ -88,7 +88,6 @@ export default function VendorBidDetail() {
   const isSavingRef = useRef(false);
 
   const VENDOR_TAB_KEYS = new Set([
-    "overview",
     "quotation",
     "documents",
     "results",
@@ -96,7 +95,7 @@ export default function VendorBidDetail() {
   const tabParam = searchParams.get("tab");
 
   const handleTabChange = (key) => {
-    if (key === "overview") {
+    if (key === "quotation") {
       setSearchParams({}, { replace: true });
     } else {
       setSearchParams({ tab: key }, { replace: true });
@@ -116,15 +115,15 @@ export default function VendorBidDetail() {
     tabParam === "ranking"
       ? "results"
       : tabParam === "clarifications"
-        ? "overview"
+        ? "quotation"
         : tabParam;
   const vendorLeaderboardOn = rfq?.leaderboardEnabled !== false;
   const activeTab =
     resolvedTab === "results" && !vendorLeaderboardOn
-      ? "overview"
+      ? "quotation"
       : VENDOR_TAB_KEYS.has(resolvedTab)
         ? resolvedTab
-        : "overview";
+        : "quotation";
 
   const [submitQuotation, { isLoading: submitting }] =
     useSubmitQuotationMutation();
@@ -671,7 +670,17 @@ export default function VendorBidDetail() {
         subtitle={subtitleParts}
         backPath={VENDOR_ROUTES.allBids}
         extra={
-          <Flex vertical align="flex-end" gap={4}>
+          <Flex vertical align="flex-end" gap={2} style={{ textAlign: "right" }}>
+            {rfq ? (
+              <>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Submission deadline:
+                </Text>
+                <div style={{ fontSize: 18, fontWeight: 700, color: "#701a40", lineHeight: 1.2 }}>
+                  <RfqCountdowns rfq={rfq} variant="inline" />
+                </div>
+              </>
+            ) : null}
             {canSubmit && saveStatusLabel && (
               <Text
                 type={
@@ -681,18 +690,12 @@ export default function VendorBidDetail() {
                       ? "secondary"
                       : "success"
                 }
+                style={{ fontSize: 12, marginTop: 2 }}
               >
                 {saveStatusLabel}
                 {isDirty && saveStatus !== "saving" ? " · Unsaved changes" : ""}
               </Text>
             )}
-            <Space wrap>
-              {canWithdraw && (
-                <Button danger onClick={() => setWithdrawOpen(true)}>
-                  Withdraw Quotation
-                </Button>
-              )}
-            </Space>
           </Flex>
         }
       >
@@ -807,88 +810,10 @@ export default function VendorBidDetail() {
             }
           />
         ) : null}
-        {rfq ? <RfqCountdowns rfq={rfq} variant="banner" /> : null}
         <Tabs
           activeKey={activeTab}
           onChange={handleTabChange}
           items={[
-            {
-              key: "overview",
-              label: "Overview",
-              children: (
-                <Space orientation="vertical" size={16} style={{ width: "100%" }}>
-                  <Card title="RFQ Overview" style={{ borderRadius: 12 }}>
-                    <Descriptions column={{ xs: 1, md: 2 }} bordered size="small">
-                      <Descriptions.Item label="Status">
-                        <StatusBadge status={rfq.status} />
-                      </Descriptions.Item>
-                      {outcomeLabel &&
-                        ["Awarded", "Not Selected"].includes(outcomeLabel) && (
-                          <Descriptions.Item label="Award status">
-                            <AwardStatusTag status={outcomeLabel} />
-                          </Descriptions.Item>
-                        )}
-                      {rfq.responseSummary && !isSealedMode(rfq) && (
-                        <Descriptions.Item label="Responses">
-                          {rfq.responseSummary.quotationsSubmittedCount} of{" "}
-                          {rfq.responseSummary.invitedVendorCount} invited vendors
-                          responded
-                        </Descriptions.Item>
-                      )}
-                      <Descriptions.Item label="Category">
-                        {rfq.category}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Department">
-                        {rfq.requestingDept}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Deadline">
-                        {formatDateTime(rfq.submissionDeadline)}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Expected delivery">
-                        {formatDate(rfq.expectedDelivery)}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Location">
-                        {rfq.deliveryLocation || "—"}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Currency">
-                        {rfq.currency}
-                      </Descriptions.Item>
-                      <Descriptions.Item label="RFQ documents">
-                        {(rfq.attachments ?? []).length} buyer file(s)
-                      </Descriptions.Item>
-                      <Descriptions.Item label="Description" span={2}>
-                        {rfq.description || "—"}
-                      </Descriptions.Item>
-                    </Descriptions>
-                  </Card>
-
-                  <Card title="RFQ Line Items" style={{ borderRadius: 12 }}>
-                    <AppTable
-                      rowKey="id"
-                      size="small"
-                      pagination={false}
-                      dataSource={rfq.lineItems ?? []}
-                      columns={[
-                        { title: "Code", dataIndex: "lineCode", width: 110 },
-                        {
-                          title: "Item",
-                          render: (_, row) => (
-                            <>
-                              <div>{row.name}</div>
-                              {row.description ? (
-                                <Text type="secondary">{row.description}</Text>
-                              ) : null}
-                            </>
-                          ),
-                        },
-                        { title: "Qty", dataIndex: "quantity", width: 90 },
-                        { title: "UOM", dataIndex: "uom", width: 90 },
-                      ]}
-                    />
-                  </Card>
-                </Space>
-              ),
-            },
             {
               key: "quotation",
               label: "Quotation",

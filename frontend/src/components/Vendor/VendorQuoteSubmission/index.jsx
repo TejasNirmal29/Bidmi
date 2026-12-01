@@ -12,6 +12,7 @@ import {
   Row,
   Select,
   Space,
+  Table,
   Tag,
   Typography,
   Alert,
@@ -392,7 +393,7 @@ export default function VendorQuoteSubmission({
     );
   };
 
-  const lineCards = (rfq?.lineItems ?? []).map((item) => {
+  const lineTableRows = (rfq?.lineItems ?? []).map((item, idx) => {
     const line =
       lineItems.find((row) => row.rfqLineItemId === item.id) ?? {
         key: item.id,
@@ -406,222 +407,165 @@ export default function VendorQuoteSubmission({
     const normalizedLine = includesFreight
       ? { ...line, freightAmount: line.freightAmount ?? 0 }
       : { ...line, freightAmount: undefined };
-    return (
-      <LinePricingCard
-        key={item.id}
-        item={item}
-        line={normalizedLine}
-        currency={currency}
-        readOnly={readOnly}
-        showErrors={showValidationErrors}
-        pricingConfig={pricingConfig}
-        onChange={(next) => updateLine(line.key, next)}
-      />
-    );
+    return {
+      key: item.id,
+      index: idx,
+      item,
+      line: normalizedLine,
+    };
   });
 
-  const totalFreight = lineItems.reduce(
-    (sum, row) => sum + (Number(row.freightAmount) || 0),
-    0,
-  );
-  const lineCount = (rfq?.lineItems ?? []).length;
-
-  const summarySidebar = (
-    <Card
-      title="Quote summary"
-      style={{ borderRadius: 12, position: "sticky", top: 20 }}
-      extra={
-        ownQuotation?.version ? (
-          <Tag color="default">v{ownQuotation.version}</Tag>
-        ) : null
-      }
-    >
-      {ownQuotation && (
-        <Tag
-          color={quotationStatusColor(ownQuotation.status)}
-          style={{ marginBottom: 12 }}
-        >
-          {quotationStatusLabel(ownQuotation.status)}
-        </Tag>
-      )}
-
-      <div style={{ marginBottom: 16 }}>
-        <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5 }}>
-          Line items ({lineCount})
-        </Text>
-        <Space direction="vertical" size={4} style={{ width: "100%", marginTop: 8 }}>
-          {(rfq?.lineItems ?? []).map((item) => {
-            const line = lineItems.find((row) => row.rfqLineItemId === item.id);
-            if (!line) return null;
-            const lineTotals = computeQuotationLineTotal(line, { unitPriceIncludesGst });
-            return (
-              <Flex key={item.id} justify="space-between" gap={8} align="center"
-                style={{
-                  padding: "6px 10px",
-                  borderRadius: 8,
-                  background: Number(line.unitPrice) > 0 ? "#fafafa" : "#fff7e6",
-                  border: `1px solid ${Number(line.unitPrice) > 0 ? "#f0f0f0" : "#ffe58f"}`,
-                }}
-              >
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <Text ellipsis style={{ fontSize: 13, display: "block" }}>
-                    {item.name}
-                  </Text>
-                  <Text type="secondary" style={{ fontSize: 11 }}>
-                    {line.quantity} {item.uom} × {formatCurrency(line.unitPrice, currency)}
-                  </Text>
-                </div>
-                <Text strong style={{ fontSize: 13, whiteSpace: "nowrap" }}>
-                  {formatCurrency(lineTotals.total, currency)}
-                </Text>
-              </Flex>
-            );
-          })}
-        </Space>
-      </div>
-
-      <div
-        style={{
-          padding: "14px 12px",
-          borderRadius: 10,
-          background: "linear-gradient(135deg, #f6f8ff 0%, #f0f5ff 100%)",
-          border: "1px solid #d6e4ff",
-          marginBottom: 16,
-        }}
-      >
-        <Text type="secondary" style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, display: "block", marginBottom: 10 }}>
-          Price breakdown
-        </Text>
-
-        <Flex justify="space-between" style={{ marginBottom: 6 }}>
-          <Text type="secondary">Subtotal (ex-GST)</Text>
-          <Text>{formatCurrency(totals.subtotal, currency)}</Text>
-        </Flex>
-
-        <Flex justify="space-between" style={{ marginBottom: 6 }}>
-          <Text type="secondary">GST</Text>
-          <Text>{formatCurrency(totals.gst, currency)}</Text>
-        </Flex>
-
-        {includesFreight ? (
-          <Flex justify="space-between" style={{ marginBottom: 6 }}>
-            <Text type="secondary">Freight</Text>
-            <Text>{formatCurrency(totalFreight, currency)}</Text>
-          </Flex>
-        ) : null}
-
-        <div
-          style={{
-            marginTop: 10,
-            paddingTop: 10,
-            borderTop: "2px solid #1677ff",
-          }}
-        >
-          <Flex justify="space-between" align="center">
-            <Text strong style={{ fontSize: 14 }}>{comparisonTotalLabel}</Text>
-            <Text strong style={{ fontSize: 18, color: "#1677ff" }}>
-              {formatCurrency(ownQuotation?.grandTotal ?? totals.grandTotal, currency)}
-            </Text>
-          </Flex>
+  const lineTableColumns = [
+    {
+      title: "S.No",
+      key: "sno",
+      width: 56,
+      align: "center",
+      render: (_, record) => record.index + 1,
+    },
+    {
+      title: "Product",
+      key: "product",
+      width: 220,
+      render: (_, { item, index }) => (
+        <div>
+          <Text strong style={{ display: "block" }}>
+            {item.name}
+          </Text>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            L{index + 1} · Req: {item.quantity} {item.uom}
+          </Text>
         </div>
-      </div>
+      ),
+    },
+    {
+      title: "Quantity",
+      key: "quantity",
+      width: 130,
+      render: (_, { item, line }) => (
+        <InputNumber
+          size="small"
+          min={0}
+          max={item.quantity}
+          precision={3}
+          disabled={readOnly}
+          value={line.quantity}
+          addonAfter={item.uom}
+          style={{ width: "100%" }}
+          onChange={(val) =>
+            updateLine(line.key, { ...line, quantity: val ?? 0 })
+          }
+        />
+      ),
+    },
+    {
+      title: pricingConfig.unitPriceLabel || "Unit Price",
+      key: "unitPrice",
+      width: 130,
+      render: (_, { line }) => {
+        const hasError = showValidationErrors && !(Number(line.unitPrice) > 0);
+        return (
+          <InputNumber
+            size="small"
+            min={0}
+            precision={2}
+            disabled={readOnly}
+            value={line.unitPrice}
+            status={hasError ? "error" : undefined}
+            style={{ width: "100%" }}
+            onChange={(val) =>
+              updateLine(line.key, { ...line, unitPrice: val ?? 0 })
+            }
+          />
+        );
+      },
+    },
+    {
+      title: "GST %",
+      key: "gstPercent",
+      width: 90,
+      render: (_, { line }) => (
+        <InputNumber
+          size="small"
+          min={0}
+          max={100}
+          precision={2}
+          disabled={readOnly}
+          value={line.gstPercent}
+          style={{ width: "100%" }}
+          onChange={(val) =>
+            updateLine(line.key, { ...line, gstPercent: val ?? 0 })
+          }
+        />
+      ),
+    },
+    {
+      title: "Total Amount",
+      key: "totalAmount",
+      width: 130,
+      align: "right",
+      render: (_, { line }) => {
+        const lineTotals = computeQuotationLineTotal(line, { unitPriceIncludesGst });
+        return (
+          <Text strong style={{ whiteSpace: "nowrap" }}>
+            {formatCurrency(lineTotals.total, currency)}
+          </Text>
+        );
+      },
+    },
+  ];
 
-      <DescriptionsCompact
-        rows={[
-          ["Min warranty", formatWarrantyMonths(minWarranty) || "—"],
-          ["Delivery lead", deliveryLeadDays ? `${deliveryLeadDays} days` : "—"],
-          ["Payment", paymentTerms ?? "Net 30"],
-          ["Documents", docsValid ? "✓ Complete" : `${docsMissing.length} missing`],
-        ]}
-      />
-
-      {canSubmit && (
-        <Space direction="vertical" size={8} style={{ width: "100%", marginTop: 16 }}>
-          {submitBlockers.length > 0 && (
-            <Alert
-              type="warning"
-              showIcon
-              title="Before you can submit"
-              description={
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {submitBlockers.map((msg) => (
-                    <li key={msg}>{msg}</li>
-                  ))}
-                </ul>
-              }
-            />
-          )}
-          <Button
-            type="primary"
-            block
-            size="large"
-            loading={submitting}
-            disabled={!canSubmitQuote}
-            onClick={isPriceRevisionMode ? onSubmitRevision : onSubmit}
-          >
-            {isPriceRevisionMode
-              ? "Submit revised pricing"
-              : ownQuotation &&
-                  ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
-                ? "Submit revision"
-                : "Submit quotation"}
-          </Button>
-          {!isPriceRevisionMode && (
-            <Button block loading={submitting} onClick={onSaveDraft}>
-              {ownQuotation &&
-              ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
-                ? "Save changes"
-                : "Save draft"}
-            </Button>
-          )}
-          {lastSavedAt && (
-            <Text type="secondary" style={{ textAlign: "center" }}>
-              Last saved {lastSavedAt}
-            </Text>
-          )}
-        </Space>
-      )}
-    </Card>
-  );
+  const grandTotal = totals.grandTotal;
 
   return (
-    <Row gutter={[24, 24]} align="top">
-      <Col xs={24} xl={16}>
-        <Space direction="vertical" size={24} style={{ width: "100%" }}>
-          {isPriceRevisionMode && pendingPriceRevision?.offeredAmount == null && (
-            <Alert
-              type="info"
-              showIcon
-              title="Revise your commercial offer"
-              description={
-                <>
-                  Adjust unit prices, freight, or commercial terms as
-                  requested
-                  {pendingPriceRevision?.reasonText
-                    ? `: ${pendingPriceRevision.reasonText}`
-                    : ""}
-                  . Your technical submission stays unchanged unless you also
-                  replace documents below.
-                </>
-              }
-            />
+    <Space direction="vertical" size={20} style={{ width: "100%" }}>
+      {isPriceRevisionMode && pendingPriceRevision?.offeredAmount == null && (
+        <Alert
+          type="info"
+          showIcon
+          title="Revise your commercial offer"
+          description={
+            <>
+              Adjust unit prices, freight, or commercial terms as
+              requested
+              {pendingPriceRevision?.reasonText
+                ? `: ${pendingPriceRevision.reasonText}`
+                : ""}
+              . Your technical submission stays unchanged unless you also
+              replace documents below.
+            </>
+          }
+        />
+      )}
+      <Card
+        title="Line pricing"
+        style={{ borderRadius: 12 }}
+        styles={{ header: { borderBottom: "1px solid #f0f0f0" } }}
+      >
+        <Text type="secondary" style={{ display: "block", marginBottom: 12, fontSize: 13 }}>
+          Pricing basis: {pricingConfig.rankingAmountLabel}
+        </Text>
+        <Table
+          bordered
+          size="small"
+          pagination={false}
+          scroll={{ x: "max-content" }}
+          dataSource={lineTableRows}
+          columns={lineTableColumns}
+          summary={() => (
+            <Table.Summary.Row>
+              <Table.Summary.Cell index={0} colSpan={5} align="right">
+                <Text strong>Gross Total</Text>
+              </Table.Summary.Cell>
+              <Table.Summary.Cell index={1} align="right">
+                <Text strong style={{ fontSize: 15, color: "#701a40", whiteSpace: "nowrap" }}>
+                  {formatCurrency(grandTotal, currency)}
+                </Text>
+              </Table.Summary.Cell>
+            </Table.Summary.Row>
           )}
-          <Card
-            title="Line pricing"
-            style={{ borderRadius: 12 }}
-            styles={{ header: { borderBottom: "1px solid #f0f0f0" } }}
-          >
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: 16 }}
-              title={`Pricing basis: ${pricingConfig.rankingAmountLabel}`}
-              description={describeVendorQuoteRequirements(pricingConfig.mode)}
-            />
-            <Space direction="vertical" size={16} style={{ width: "100%" }}>
-              {lineCards}
-            </Space>
-          </Card>
+        />
+      </Card>
 
           <Card
             title="Commercial terms"
@@ -630,7 +574,7 @@ export default function VendorQuoteSubmission({
           >
             <Form form={form} layout="vertical" disabled={readOnly} onValuesChange={onFormChange}>
               <Row gutter={[16, 0]}>
-                <Col xs={24} md={12}>
+                <Col xs={24} sm={12} md={6}>
                   <Form.Item
                     name="deliveryLeadDays"
                     label="Delivery lead (days)"
@@ -640,7 +584,7 @@ export default function VendorQuoteSubmission({
                     <InputNumber min={1} max={2_147_483_647} precision={0} style={{ width: "100%" }} />
                   </Form.Item>
                 </Col>
-                <Col xs={24} md={12}>
+                <Col xs={24} sm={12} md={6}>
                   <Form.Item
                     name="paymentTerms"
                     label="Payment terms"
@@ -650,11 +594,10 @@ export default function VendorQuoteSubmission({
                     <Select options={PAYMENT_TERMS.map((v) => ({ value: v, label: v }))} />
                   </Form.Item>
                 </Col>
-                <Col xs={24} md={12}>
+                <Col xs={24} sm={12} md={6}>
                   <Form.Item
                     name="quoteValidUntil"
                     label="Quotation valid until"
-                    extra="Optional. Leave blank if your price has no separate validity date."
                   >
                     <DatePicker
                       style={{ width: "100%" }}
@@ -663,11 +606,10 @@ export default function VendorQuoteSubmission({
                     />
                   </Form.Item>
                 </Col>
-                <Col xs={24} md={12}>
+                <Col xs={24} sm={12} md={6}>
                   <Form.Item
                     name="supportYears"
                     label="Support period (years)"
-                    extra="Optional support period after delivery; warranty is entered for each item above."
                   >
                     <InputNumber min={0} max={100} style={{ width: "100%" }} />
                   </Form.Item>
@@ -676,9 +618,8 @@ export default function VendorQuoteSubmission({
                   <Form.Item
                     name="commercialRemarks"
                     label="Commercial notes"
-                    extra="Optional terms, assumptions, or conditions relevant to your quotation."
                   >
-                    <Input.TextArea rows={3} maxLength={2000} showCount />
+                    <Input.TextArea rows={2} maxLength={2000} showCount />
                   </Form.Item>
                 </Col>
                 <Col span={24}>
@@ -729,12 +670,47 @@ export default function VendorQuoteSubmission({
               onReplaceComplete={onReplaceComplete}
             />
           </Card>
-        </Space>
-      </Col>
 
-      <Col xs={24} xl={8}>
-        {summarySidebar}
-      </Col>
-    </Row>
+      {canSubmit && (
+        <Card style={{ borderRadius: 12 }}>
+          <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+            <div>
+              <Text strong style={{ fontSize: 16 }}>
+                {comparisonTotalLabel}: {formatCurrency(grandTotal, currency)}
+              </Text>
+              {lastSavedAt && (
+                <Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+                  Last saved {lastSavedAt}
+                </Text>
+              )}
+            </div>
+            <Space>
+              {!isPriceRevisionMode && (
+                <Button loading={submitting} onClick={onSaveDraft}>
+                  {ownQuotation &&
+                  ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
+                    ? "Save changes"
+                    : "Save draft"}
+                </Button>
+              )}
+              <Button
+                type="primary"
+                size="large"
+                loading={submitting}
+                onClick={isPriceRevisionMode ? onSubmitRevision : onSubmit}
+                style={{ background: "#701a40", borderColor: "#701a40" }}
+              >
+                {isPriceRevisionMode
+                  ? "Submit revised pricing"
+                  : ownQuotation &&
+                      ["SUBMITTED", "REVISED"].includes(ownQuotation.status)
+                    ? "Submit revision"
+                    : "Submit quotation"}
+              </Button>
+            </Space>
+          </Flex>
+        </Card>
+      )}
+    </Space>
   );
 }
