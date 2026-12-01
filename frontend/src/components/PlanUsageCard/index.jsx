@@ -242,30 +242,17 @@ export default function PlanUsageCard() {
 
       <Card
         loading={isIravyaSubscriptionFetching}
-        title="Iravya Procurement access"
-        extra={(
-          <Tag color={iravyaSubscription?.status === "ACTIVE" ? "green" : iravyaSubscription?.status === "SUSPENDED" || iravyaSubscription?.status === "EXPIRED" ? "red" : "default"}>
-            {isIravyaSubscriptionError ? "Unavailable" : iravyaSubscription?.status === "ACTIVE" ? "Active" : iravyaSubscription?.status === "SUSPENDED" ? "Suspended" : iravyaSubscription?.status === "EXPIRED" ? "Expired" : "Not configured"}
-          </Tag>
-        )}
+        title="Iravya Procurement"
+        extra={<Tag color="green">Active · Unlimited</Tag>}
         style={{ borderRadius: 14 }}
       >
-        {isIravyaSubscriptionError ? (
-          <Text type="secondary">Procurement access details are unavailable. Contact your BID MI administrator if this continues.</Text>
-        ) : iravyaSubscription?.status === "NOT_CONFIGURED" ? (
-          <Text type="secondary">No legacy Procurement access is configured. Plan-based entitlement activation is not enabled yet.</Text>
-        ) : (
-          <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
-            <Descriptions.Item label="Service tier">{iravyaSubscription?.tier ?? "—"}</Descriptions.Item>
-            <Descriptions.Item label="Requests this month">
-              {iravyaSubscription?.requestsUsedThisMonth ?? 0} / {iravyaSubscription?.monthlyRequestLimit ?? "Unlimited"}
-            </Descriptions.Item>
-            <Descriptions.Item label="Industry catalogs">
-              {iravyaSubscription?.catalogIndustries?.join(", ") || "None configured"}
-            </Descriptions.Item>
-            <Descriptions.Item label="Default industry">{iravyaSubscription?.defaultIndustry ?? "—"}</Descriptions.Item>
-          </Descriptions>
-        )}
+        <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
+          <Descriptions.Item label="Monthly requests">Unlimited</Descriptions.Item>
+          <Descriptions.Item label="Default industry">{iravyaSubscription?.defaultIndustry ?? "—"}</Descriptions.Item>
+          <Descriptions.Item label="Industry catalogs" span={2}>
+            {iravyaSubscription?.catalogIndustries?.join(", ") || "All active catalogs"}
+          </Descriptions.Item>
+        </Descriptions>
         <Button type="link" style={{ paddingInline: 0, marginTop: 8 }} onClick={() => navigate("/buyer/iravya-procurement")}>
           Open Iravya Procurement
         </Button>
