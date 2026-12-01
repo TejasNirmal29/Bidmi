@@ -76,6 +76,7 @@ export async function resolveActiveProcurementSubscription(
     succeededPaymentCount: number;
     failedPaymentCount: number;
     refundedPaymentCount: number;
+    companyType: string | null;
   }>>`
     SELECT s.id, s."organizationId", s.status::text AS status,
       p.code AS "planCode", s."razorpaySubscriptionId",
@@ -84,6 +85,7 @@ export async function resolveActiveProcurementSubscription(
       tc.id AS "trialCatalogId", tc."durationDays" AS "trialDurationDays", tc."monthlyRequestLimit" AS "trialMonthlyRequestLimit", tc.enabled AS "trialCatalogEnabled",
       tc.code AS "trialCatalogCode", tc.version AS "trialCatalogVersion",
       ppe.tier::text AS "entitlementTier", ppe.enabled AS "entitlementEnabled", ppe."monthlyRequestLimit", ppe."catalogIndustries", ppe."allowVendorNameVisibility",
+      (SELECT o."companyType" FROM organizations o WHERE o.id = s."organizationId" LIMIT 1) AS "companyType",
       (SELECT pt.id FROM payment_transactions pt
        WHERE pt."organizationId"=s."organizationId" AND pt."subscriptionId"=s.id AND pt.status='SUCCEEDED'
        ORDER BY pt."createdAt" DESC LIMIT 1) AS "latestPaymentId",
@@ -129,7 +131,10 @@ export async function resolveActiveProcurementSubscription(
     const effectiveCatalogs = (row.catalogIndustries && row.catalogIndustries.length > 0)
       ? row.catalogIndustries
       : allActiveCatalogs;
-    const defaultIndustry = effectiveCatalogs[0] ?? null;
+    const matchedCompanyIndustry = row.companyType
+      ? effectiveCatalogs.find((c) => c.toLowerCase() === row.companyType!.trim().toLowerCase())
+      : undefined;
+    const defaultIndustry = matchedCompanyIndustry ?? effectiveCatalogs[0] ?? null;
 
     // A. Trialing Core Subscription
     if (row.status === "TRIALING") {
