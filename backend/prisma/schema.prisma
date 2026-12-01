@@ -354,7 +354,9 @@ model Plan {
   maxVendors     Int?
   maxSuperAdmins Int?
   maxEmployees   Int?
+  monthlyBidLimit Int?
   storageMb      Int?
+  policyVersion  String  @default("LEGACY_V1")
 
   featureVendorPortal       Boolean @default(true)
   featureRfq                Boolean @default(true)
@@ -407,6 +409,20 @@ model PlanProcurementEntitlement {
   @@map("plan_procurement_entitlements")
 }
 
+model OrganizationBidUsageEvent {
+  id             String   @id @default(uuid(7))
+  organizationId String
+  rfqId          String
+  usageWindowKey String
+  consumedAt     DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, rfqId])
+  @@index([organizationId, usageWindowKey])
+  @@map("organization_bid_usage_events")
+}
+
 model Organization {
   id                   String             @id @default(uuid(7))
   name                 String
@@ -419,6 +435,14 @@ model Organization {
   planId String
 
   storageUsedBytes BigInt @default(0)
+
+  entitlementPolicyVersion    String  @default("WEBSITE_ALIGNED_V2")
+  customMaxEmployees          Int?
+  customEmployeesUnlimited    Boolean @default(false)
+  customMaxSuperAdmins        Int?
+  customSuperAdminsUnlimited  Boolean @default(false)
+  customStorageMb             Int?
+  customStorageUnlimited      Boolean @default(false)
 
   companyName                 String   @default("My Company")
   companyType                 String?
@@ -458,6 +482,7 @@ model Organization {
   /// Soft-delete timestamp. Live tenancy queries must use activeOrganizationWhere.
   deletedAt      DateTime?
   deletionReason String?
+  bidUsageEvents OrganizationBidUsageEvent[]
 
   users                     User[]
   vendors                   Vendor[]

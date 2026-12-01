@@ -29,6 +29,7 @@ import {
 } from "@/modules/shared/lib/rfq-visibility.mts";
 import { assertUploaderOwnedFile } from "@/modules/upload/upload-access.mts";
 import { bidRankingService } from "@/modules/bid-ranking/service.mts";
+import { assertAndConsumeMonthlyBidQuota } from "@/lib/planLimits.mts";
 import { prisma } from "@/lib/prisma.mts";
 import { hasFeature } from "@/lib/planLimits.mts";
 import { RFQ_DETAIL_SELECT } from "@/modules/shared/prisma/selects.mts";
@@ -512,9 +513,14 @@ class RfqService {
     }
 
     const hours = hoursUntilDeadline(deadline);
-    const updated = await rfqRepository.publishAndOpen(id, {
-      durationValue: hours,
-      durationUnit: "HOURS",
+    const updated = await prisma.$transaction(async (tx) => {
+      if (actor.organizationId) {
+        await assertAndConsumeMonthlyBidQuota(tx, actor.organizationId, id);
+      }
+      return rfqRepository.publishAndOpen(id, {
+        durationValue: hours,
+        durationUnit: "HOURS",
+      });
     });
 
     activityFire(id, "RFQ published — bidding open", actor.name);
