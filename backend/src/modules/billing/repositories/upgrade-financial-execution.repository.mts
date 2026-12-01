@@ -457,6 +457,10 @@ export class PostgresUpgradeFinancialFinalizationService {
     expectedSourcePlanPriceId: string;
     destinationPlanPriceId: string;
     replacementProviderSubscriptionId: string | null;
+    replacementProviderSnapshot: {
+      status: string; startAt: Date | null; chargeAt: Date | null; endedAt: Date | null;
+      paidCount: number | null; totalCount: number | null;
+    } | null;
     chargePaymentId: string | null;
     amountMinor: number;
     currency: "INR";
@@ -484,12 +488,28 @@ export class PostgresUpgradeFinancialFinalizationService {
         if (consumed.rowCount !== 1) throw new Error("UPGRADE_CREDIT_CONSUME_FAILED");
       }
 
+      const snapshot = input.replacementProviderSnapshot;
+      if (input.replacementProviderSubscriptionId && (!snapshot || !["authenticated", "active"].includes(snapshot.status))) {
+        throw new Error("REPLACEMENT_PROVIDER_STATUS_SNAPSHOT_REQUIRED");
+      }
       const promoted = await client.query(`UPDATE organization_subscriptions s SET "planPriceId"=$4,
-          "razorpaySubscriptionId"=COALESCE($5,s."razorpaySubscriptionId"),version=version+1,"updatedAt"=clock_timestamp()
+          "razorpaySubscriptionId"=COALESCE($5,s."razorpaySubscriptionId"),
+          "providerStatus"=CASE WHEN $9::boolean THEN $10 ELSE s."providerStatus" END,
+          "providerSnapshotSubscriptionId"=CASE WHEN $9::boolean THEN $5 ELSE s."providerSnapshotSubscriptionId" END,
+          "providerSnapshotEventAt"=CASE WHEN $9::boolean THEN NULL ELSE s."providerSnapshotEventAt" END,
+          "providerSnapshotVerifiedAt"=CASE WHEN $9::boolean THEN clock_timestamp() ELSE s."providerSnapshotVerifiedAt" END,
+          "providerStartAt"=CASE WHEN $9::boolean THEN $11 ELSE s."providerStartAt" END,
+          "providerChargeAt"=CASE WHEN $9::boolean THEN $12 ELSE s."providerChargeAt" END,
+          "providerEndedAt"=CASE WHEN $9::boolean THEN $13 ELSE s."providerEndedAt" END,
+          "providerPaidCount"=CASE WHEN $9::boolean THEN $14 ELSE s."providerPaidCount" END,
+          "providerTotalCount"=CASE WHEN $9::boolean THEN $15 ELSE s."providerTotalCount" END,
+          version=version+1,"updatedAt"=clock_timestamp()
         WHERE s.id=$1 AND s."organizationId"=$2 AND s.version=$3 AND s.status='ACTIVE' AND s."planPriceId"=$6
           AND s."currentPeriodStart"=$7 AND s."currentPeriodEnd"=$8`,
       [input.subscriptionId, input.organizationId, input.expectedSubscriptionVersion, input.destinationPlanPriceId,
-        input.replacementProviderSubscriptionId, input.expectedSourcePlanPriceId, input.periodStart, input.periodEnd]);
+        input.replacementProviderSubscriptionId, input.expectedSourcePlanPriceId, input.periodStart, input.periodEnd,
+        snapshot !== null, snapshot?.status ?? null, snapshot?.startAt ?? null, snapshot?.chargeAt ?? null,
+        snapshot?.endedAt ?? null, snapshot?.paidCount ?? null, snapshot?.totalCount ?? null]);
       if (promoted.rowCount !== 1) throw new Error("SUBSCRIPTION_OPTIMISTIC_CONCURRENCY_FAILED");
 
       const organizationPromoted = await client.query(`UPDATE organizations o SET "planId"=destination."planId","billingEnforced"=TRUE,"updatedAt"=clock_timestamp()
@@ -529,5 +549,26 @@ export class PostgresUpgradeFinancialFinalizationService {
       await client.query("ROLLBACK").catch(() => undefined);
       throw error;
     } finally { client.release(); }
+  }
+
+  /** Refresh only the provider snapshot after an authoritative subscription GET.
+   * Customer access and the immutable financial lifecycle are deliberately untouched. */
+  async reconcileRazorpayAdapterMockProviderSnapshot(input: {
+    organizationId: string; subscriptionId: string; planPriceId: string; providerSubscriptionId: string;
+    status: string; startAt: Date | null; chargeAt: Date | null; endedAt: Date | null;
+    paidCount: number | null; totalCount: number | null;
+  }): Promise<boolean> {
+    if (!this.enabled) throw new Error("UPGRADE_FINANCIAL_FINALIZATION_DISABLED");
+    if (!/^sub_[A-Za-z0-9_-]+$/.test(input.providerSubscriptionId) || !["authenticated", "active", "halted", "cancelled", "completed", "pending"].includes(input.status)) {
+      throw new Error("PROVIDER_SUBSCRIPTION_SNAPSHOT_INVALID");
+    }
+    const result = await this.pool.query(`UPDATE organization_subscriptions SET
+        "providerStatus"=$5,"providerSnapshotSubscriptionId"=$4,"providerSnapshotEventAt"=NULL,
+        "providerSnapshotVerifiedAt"=clock_timestamp(),"providerStartAt"=$6,"providerChargeAt"=$7,"providerEndedAt"=$8,
+        "providerPaidCount"=$9,"providerTotalCount"=$10,"updatedAt"=clock_timestamp()
+      WHERE id=$1 AND "organizationId"=$2 AND "planPriceId"=$3 AND "razorpaySubscriptionId"=$4 AND status='ACTIVE'`,
+    [input.subscriptionId,input.organizationId,input.planPriceId,input.providerSubscriptionId,input.status,input.startAt,input.chargeAt,
+      input.endedAt,input.paidCount,input.totalCount]);
+    return result.rowCount === 1;
   }
 }

@@ -170,12 +170,14 @@ export class RazorpayAdapterMockUpgradeService {
         expectedSourcePeriodEnd: request.periodEnd });
       await this.pool.query(`UPDATE billing_upgrade_synthetic_provider_steps SET status='CONFIRMED',response=$3::jsonb,"confirmedAt"=clock_timestamp()
         WHERE "operationId"=$1 AND "organizationId"=$2 AND step='REPLACEMENT_CREATE' AND status='INTENT'`,
-      [op.id, actor.organizationId, JSON.stringify({ replacementSubscriptionId: created.replacementSubscriptionId, checkoutUrl: created.shortUrl })]);
+      [op.id, actor.organizationId, JSON.stringify({ outcome: "CONFIRMED_SUCCESS", replacementSubscriptionId: created.replacementSubscriptionId, checkoutUrl: created.shortUrl })]);
       await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status='REPLACEMENT_CREATED',"replacementSubscriptionId"=$3,"updatedAt"=clock_timestamp()
         WHERE id=$1 AND "organizationId"=$2 AND "executionClass"=$4 AND status='ACCEPTED' AND "fencingGeneration"=1`,
       [op.id, actor.organizationId, created.replacementSubscriptionId, this.executionClass]);
     } catch (error) {
-      await this.markStepAndOperation(op.id, actor.organizationId, "REPLACEMENT_CREATE", error instanceof RazorpayReplacementUpgradeError ? error.code : "SUBSCRIPTION_CREATE_AMBIGUOUS", true);
+      const typed = error instanceof RazorpayReplacementUpgradeError ? error : null;
+      await this.markStepAndOperation(op.id, actor.organizationId, "REPLACEMENT_CREATE", typed?.code ?? "SUBSCRIPTION_CREATE_AMBIGUOUS",
+        typed?.ambiguous ?? true, "RECONCILIATION_REQUIRED", false, typed?.outcome ?? "AMBIGUOUS_OUTCOME");
       return this.operationView(actor, op.id);
     }
     return this.operationView(actor, op.id);
@@ -450,6 +452,11 @@ export class RazorpayAdapterMockUpgradeService {
   async reconcile(actor: SyntheticUpgradeActor, operationId: string) {
     this.requireEnabled(); await this.quotes.assertDisposableDatabase();
     const op = await this.loadOperation(actor, operationId);
+    if (op.status === "RECONCILIATION_REQUIRED" && op.lastErrorCode &&
+        ["SOURCE_PERIOD_MISMATCH", "SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "CHECKOUT_KEY_UNAVAILABLE", "SUBSCRIPTION_CREATE_REJECTED", "ORDER_CREATE_REJECTED"].includes(op.lastErrorCode)) {
+      const released = await this.releaseCreditForProvenPreDispatchReplacementFailure(actor, op);
+      if (released) return this.operationView(actor, op.id);
+    }
     const completedCancellationRecovery = "COMPLETED_WITH_UNRESOLVED_SOURCE_CANCELLATION";
     if (op.status === "COMPLETED" || (op.status === "RECONCILIATION_REQUIRED" && op.lastErrorCode === completedCancellationRecovery)) {
       const q = await this.loadQuote(actor.organizationId, op.quoteId);
@@ -471,7 +478,8 @@ export class RazorpayAdapterMockUpgradeService {
               WHERE id=$1 AND "organizationId"=$2 AND status='RECONCILIATION_REQUIRED' AND "lastErrorCode"=$3`, [op.id,actor.organizationId,completedCancellationRecovery]);
             if (restored.rowCount !== 1) return { ...(await this.operationView(actor,op.id)), recovery: "SOURCE_CANCELLATION_OPERATION_RESTORE_CONFLICT" };
           }
-          return this.operationView(actor,op.id);
+          const providerSnapshot = await this.refreshCompletedReplacementProviderSnapshot(actor, op, q);
+          return { ...(await this.operationView(actor,op.id)), providerSnapshot };
         }
         await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status='RECONCILIATION_REQUIRED',"lastErrorCode"=$3,"updatedAt"=clock_timestamp()
           WHERE id=$1 AND "organizationId"=$2 AND status='COMPLETED'`, [op.id,actor.organizationId,completedCancellationRecovery]);
@@ -494,7 +502,8 @@ export class RazorpayAdapterMockUpgradeService {
         const restored = await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status='COMPLETED',"lastErrorCode"=NULL,"updatedAt"=clock_timestamp()
           WHERE id=$1 AND "organizationId"=$2 AND status='RECONCILIATION_REQUIRED' AND "lastErrorCode"=$3`, [op.id,actor.organizationId,completedCancellationRecovery]);
         if (restored.rowCount !== 1) return { ...(await this.operationView(actor,op.id)), recovery: "SOURCE_CANCELLATION_OPERATION_RESTORE_CONFLICT" };
-        return { ...(await this.operationView(actor,op.id)), recovery: "SOURCE_CANCELLATION_CONFIRMED_BY_READBACK" };
+        const providerSnapshot = await this.refreshCompletedReplacementProviderSnapshot(actor, op, q);
+        return { ...(await this.operationView(actor,op.id)), recovery: "SOURCE_CANCELLATION_CONFIRMED_BY_READBACK", providerSnapshot };
       }
       return this.operationView(actor,op.id);
     }
@@ -532,6 +541,84 @@ export class RazorpayAdapterMockUpgradeService {
     return { ...(await this.operationView(actor, op.id)), recovery: "NO_AMBIGUOUS_MUTATION_REDISPATCHED" };
   }
 
+  private async refreshCompletedReplacementProviderSnapshot(actor: SyntheticUpgradeActor, op: UpgradeOperation, q: any) {
+    if (!op.replacementSubscriptionId) return "NOT_APPLICABLE";
+    const snapshot = await this.provider.reconcileSubscription(op.replacementSubscriptionId);
+    if (snapshot.subscriptionId !== op.replacementSubscriptionId || snapshot.planId !== q.destinationPlanId) return "PROVIDER_IDENTITY_MISMATCH";
+    const updated = await this.finalizer.reconcileRazorpayAdapterMockProviderSnapshot({
+      organizationId: actor.organizationId, subscriptionId: op.subscriptionId, planPriceId: q.destinationPlanPriceId,
+      providerSubscriptionId: snapshot.subscriptionId, status: snapshot.status,
+      startAt: snapshot.startAt ?? null, chargeAt: snapshot.chargeAt ?? null, endedAt: snapshot.endedAt ?? null,
+      paidCount: snapshot.paidCount ?? null, totalCount: snapshot.totalCount ?? null,
+    });
+    return updated ? { status: snapshot.status, subscriptionId: snapshot.subscriptionId, verified: true } : "LOCAL_SUBSCRIPTION_FENCE_MISMATCH";
+  }
+
+  /**
+   * Resolve only explicitly allowlisted failures proven to occur before a provider
+   * create call, or an explicit provider 4xx rejection. Legacy rows may say
+   * AMBIGUOUS because older code mislabeled all errors; the exact persisted error
+   * remains the evidence. Any replacement/order/payment or downstream step keeps
+   * the reservation quarantined for manual reconciliation.
+   */
+  private async releaseCreditForProvenPreDispatchReplacementFailure(actor: SyntheticUpgradeActor, op: UpgradeOperation): Promise<boolean> {
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query<any>(`SELECT o.status,o."lastErrorCode",o."replacementSubscriptionId",o."orderId",o."paymentId",o."reservationId",
+          step.id AS "stepId",step.status AS "stepStatus",step.response,
+          reservation.status AS "reservationStatus"
+        FROM billing_upgrade_synthetic_operations o
+        JOIN billing_upgrade_synthetic_provider_steps step ON step."operationId"=o.id AND step."organizationId"=o."organizationId"
+          AND ((step.step='REPLACEMENT_CREATE' AND o."lastErrorCode" IN ('SOURCE_PERIOD_MISMATCH','SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN','SUBSCRIPTION_CREATE_REJECTED'))
+            OR (step.step='DIFFERENTIAL_ORDER_CREATE' AND o."lastErrorCode" IN ('CHECKOUT_KEY_UNAVAILABLE','ORDER_CREATE_REJECTED')))
+        LEFT JOIN billing_upgrade_synthetic_credit_reservations reservation ON reservation.id=o."reservationId" AND reservation."organizationId"=o."organizationId"
+        WHERE o.id=$1 AND o."organizationId"=$2 AND o."executionClass"=$3 FOR UPDATE OF o,step`,
+      [op.id, actor.organizationId, this.executionClass]);
+      const row = locked.rows[0];
+      if (!row || row.status !== "RECONCILIATION_REQUIRED" || row.replacementSubscriptionId || row.orderId || row.paymentId ||
+          !["SOURCE_PERIOD_MISMATCH", "SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "CHECKOUT_KEY_UNAVAILABLE", "SUBSCRIPTION_CREATE_REJECTED", "ORDER_CREATE_REJECTED"].includes(row.lastErrorCode) ||
+          !["FAILED", "AMBIGUOUS"].includes(row.stepStatus) || row.response?.errorCode !== row.lastErrorCode ||
+          row.reservationStatus !== "RESERVED") {
+        await client.query("ROLLBACK");
+        return false;
+      }
+      const currentStep = row.response?.errorCode === "CHECKOUT_KEY_UNAVAILABLE" || row.response?.errorCode === "ORDER_CREATE_REJECTED"
+        ? "DIFFERENTIAL_ORDER_CREATE" : "REPLACEMENT_CREATE";
+      const laterSteps = await client.query(`SELECT 1 FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND "organizationId"=$2 AND step<>$3 LIMIT 1`, [op.id, actor.organizationId, currentStep]);
+      const payments = await client.query(`SELECT 1 FROM payment_transactions WHERE "organizationId"=$1 AND ("providerPayload"->>'operationId'=$2 OR "providerPayload"->'billingContext'->>'operationId'=$2) LIMIT 1`, [actor.organizationId, op.id]);
+      const syntheticPayments = await client.query(`SELECT 1 FROM billing_upgrade_synthetic_payments WHERE "operationId"=$1 LIMIT 1`, [op.id]);
+      const invoices = await client.query(`SELECT 1 FROM billing_upgrade_synthetic_invoice_outbox WHERE "operationId"=$1 LIMIT 1`, [op.id]);
+      if (laterSteps.rowCount || payments.rowCount || syntheticPayments.rowCount || invoices.rowCount) {
+        await client.query("ROLLBACK");
+        return false;
+      }
+      const released = await client.query(`UPDATE billing_upgrade_synthetic_credit_reservations
+        SET status='RELEASED',"releasedAt"=clock_timestamp()
+        WHERE id=$1 AND "organizationId"=$2 AND "operationId"=$3 AND status='RESERVED'`, [row.reservationId, actor.organizationId, op.id]);
+      if (released.rowCount !== 1) throw new Error("PRE_DISPATCH_CREDIT_RELEASE_NOT_UNIQUE");
+      await client.query(`UPDATE billing_upgrade_synthetic_provider_steps
+        SET status='FAILED',response=COALESCE(response,'{}'::jsonb)||jsonb_build_object(
+          'outcome',CASE WHEN $2 IN ('SUBSCRIPTION_CREATE_REJECTED','ORDER_CREATE_REJECTED') THEN 'CONFIRMED_REJECTION' ELSE 'PRE_DISPATCH_FAILURE' END,
+          'recovery','CREDIT_RELEASED_AFTER_NO_PROVIDER_OBLIGATION','recoveredAt',clock_timestamp())
+        WHERE id=$1 AND status IN ('FAILED','AMBIGUOUS')`, [row.stepId, row.lastErrorCode]);
+      await client.query(`UPDATE billing_upgrade_synthetic_operations SET status='FAILED',"lastErrorCode"='PRE_DISPATCH_CREDIT_RELEASED',"updatedAt"=clock_timestamp()
+        WHERE id=$1 AND "organizationId"=$2 AND status='RECONCILIATION_REQUIRED'`, [op.id, actor.organizationId]);
+      await client.query(`INSERT INTO billing_upgrade_audit_events
+        (id,"organizationId","eventType","actorUserId","idempotencyKey",details)
+        VALUES ($1,$2,'PRE_DISPATCH_UPGRADE_CREDIT_RELEASED',$3,$4,$5::jsonb)
+        ON CONFLICT ("idempotencyKey") DO NOTHING`, [randomUUID(), actor.organizationId, actor.userId,
+        `pre-dispatch-credit-release:${op.id}`, JSON.stringify({ operationId: op.id, providerStep: row.lastErrorCode === "CHECKOUT_KEY_UNAVAILABLE" || row.lastErrorCode === "ORDER_CREATE_REJECTED"
+          ? "DIFFERENTIAL_ORDER_CREATE" : "REPLACEMENT_CREATE", errorCode: row.lastErrorCode,
+          evidence: "typed pre-dispatch failure or explicit provider rejection; no downstream steps or financial records" })]);
+      await client.query("COMMIT");
+      return true;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally { client.release(); }
+  }
+
   private async createDifferentialOrder(actor: SyntheticUpgradeActor, op: UpgradeOperation, q: any) {
     const intent = await this.pool.query(`INSERT INTO billing_upgrade_synthetic_provider_steps
       (id,"organizationId","operationId",step,"idempotencyKey",status,request)
@@ -558,12 +645,14 @@ export class RazorpayAdapterMockUpgradeService {
         quoteFingerprint: q.quoteFingerprint, receipt: `upg-${op.id.replaceAll("-", "").slice(0, 28)}` });
       await this.pool.query(`UPDATE billing_upgrade_synthetic_provider_steps SET status='CONFIRMED',response=$3::jsonb,"confirmedAt"=clock_timestamp()
         WHERE "operationId"=$1 AND "organizationId"=$2 AND step='DIFFERENTIAL_ORDER_CREATE' AND status='INTENT'`,
-      [op.id, actor.organizationId, JSON.stringify({ orderId: created.orderId, amountMinor: created.amountMinor, currency: created.currency })]);
+      [op.id, actor.organizationId, JSON.stringify({ outcome: "CONFIRMED_SUCCESS", orderId: created.orderId, amountMinor: created.amountMinor, currency: created.currency })]);
       await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status='AWAITING_PAYMENT',"orderId"=$3,"updatedAt"=clock_timestamp()
         WHERE id=$1 AND "organizationId"=$2 AND status IN ('AUTHORIZED','ACCEPTED')`, [op.id, actor.organizationId, created.orderId]);
     } catch (error) {
+      const typed = error instanceof RazorpayReplacementUpgradeError ? error : null;
       await this.markStepAndOperation(op.id, actor.organizationId, "DIFFERENTIAL_ORDER_CREATE",
-        error instanceof RazorpayReplacementUpgradeError ? error.code : "ORDER_CREATE_AMBIGUOUS", true);
+        typed?.code ?? "ORDER_CREATE_AMBIGUOUS", typed?.ambiguous ?? true, "RECONCILIATION_REQUIRED", false,
+        typed?.outcome ?? "AMBIGUOUS_OUTCOME");
       return this.operationView(actor, op.id);
     }
     // Persist an idempotent handoff count before exposing Checkout credentials.
@@ -640,12 +729,29 @@ export class RazorpayAdapterMockUpgradeService {
       `SELECT "providerCapturedAt" AS "capturedAt","providerPayload" FROM payment_transactions WHERE "organizationId"=$1 AND "subscriptionId"=$2 AND "razorpayPaymentId"=$3 AND status='SUCCEEDED'`,
       [actor.organizationId, op.subscriptionId, op.paymentId]) : null;
     if (op.paymentId && !payment?.rowCount) throw new SyntheticUpgradeError(409, "CAPTURED_PAYMENT_RECORD_MISSING");
+    let replacementProviderSnapshot: Awaited<ReturnType<RazorpayReplacementUpgradeProvider["reconcileSubscription"]>> | null = null;
+    if (op.replacementSubscriptionId && !isEndOfTerm) {
+      replacementProviderSnapshot = await this.provider.reconcileSubscription(op.replacementSubscriptionId);
+      if (replacementProviderSnapshot.subscriptionId !== op.replacementSubscriptionId ||
+          replacementProviderSnapshot.planId !== q.destinationPlanId ||
+          !["authenticated", "active"].includes(replacementProviderSnapshot.status)) {
+        throw new SyntheticUpgradeError(409, "REPLACEMENT_PROVIDER_SNAPSHOT_NOT_AUTHORIZED");
+      }
+    }
     const fingerprint = evidenceFingerprint ?? createHash("sha256").update(JSON.stringify({ operationId, quoteFingerprint: q.quoteFingerprint,
       replacementSubscriptionId: op.replacementSubscriptionId, paymentId: op.paymentId, sourceCancellationConfirmed: true })).digest("hex");
     const result = await this.finalizer.finalizeRazorpayAdapterMockAtomically({ organizationId: actor.organizationId, executionClass: this.executionClass,
       subscriptionId: op.subscriptionId, operationId: op.id, reservationId: op.reservationId!,
       expectedSubscriptionVersion: q.sourceSubscriptionVersion, expectedSourcePlanPriceId: q.sourcePlanPriceId,
       destinationPlanPriceId: q.destinationPlanPriceId, replacementProviderSubscriptionId: op.replacementSubscriptionId!,
+      replacementProviderSnapshot: replacementProviderSnapshot ? {
+        status: replacementProviderSnapshot.status,
+        startAt: replacementProviderSnapshot.startAt ?? null,
+        chargeAt: replacementProviderSnapshot.chargeAt ?? null,
+        endedAt: replacementProviderSnapshot.endedAt ?? null,
+        paidCount: replacementProviderSnapshot.paidCount ?? null,
+        totalCount: replacementProviderSnapshot.totalCount ?? null,
+      } : null,
       chargePaymentId: op.paymentId, amountMinor: q.payableMinor, currency: "INR", evidenceFingerprint: fingerprint,
       periodStart: q.periodStart, periodEnd: q.periodEnd, remainingCycles: q.remainingCycles, fencingGeneration: Number(op.fencingGeneration) });
     await this.quotes.processInvoiceOutbox(10);
@@ -798,10 +904,11 @@ export class RazorpayAdapterMockUpgradeService {
     } };
   }
 
-  private async markStepAndOperation(operationId: string, organizationId: string, step: string, code: string, ambiguous: boolean, operationStatus = "RECONCILIATION_REQUIRED", preserveOperationStatus = false) {
+  private async markStepAndOperation(operationId: string, organizationId: string, step: string, code: string, ambiguous: boolean, operationStatus = "RECONCILIATION_REQUIRED", preserveOperationStatus = false,
+    outcome: "PRE_DISPATCH_FAILURE" | "CONFIRMED_REJECTION" | "AMBIGUOUS_OUTCOME" = ambiguous ? "AMBIGUOUS_OUTCOME" : "PRE_DISPATCH_FAILURE") {
     await this.pool.query(`UPDATE billing_upgrade_synthetic_provider_steps SET status=$4,"response"=$5::jsonb
       WHERE "operationId"=$1 AND "organizationId"=$2 AND step=$3 AND status='INTENT'`,
-    [operationId, organizationId, step, ambiguous ? "AMBIGUOUS" : "FAILED", JSON.stringify({ errorCode: code })]);
+    [operationId, organizationId, step, ambiguous ? "AMBIGUOUS" : "FAILED", JSON.stringify({ outcome, errorCode: code })]);
     if (!preserveOperationStatus) await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status=$3,"lastErrorCode"=$4,"updatedAt"=clock_timestamp()
       WHERE id=$1 AND "organizationId"=$2 AND "executionClass"=$5 AND status NOT IN ('COMPLETED','FAILED')`,
     [operationId, organizationId, operationStatus, code, this.executionClass]);

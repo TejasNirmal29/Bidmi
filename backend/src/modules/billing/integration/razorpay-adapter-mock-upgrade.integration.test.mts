@@ -8,6 +8,7 @@ import { hasCompletedSyntheticUpgradeEntitlement } from "../services/synthetic-u
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "../domain/commercial-policy.fixture.mts";
 import { BillingWebhookReplayError, PostgresBillingWebhookProcessor } from "../services/durable-webhook-processor.mts";
 import { SyntheticUpgradeVerticalSliceService } from "../services/synthetic-upgrade-vertical-slice.service.mts";
+import { RazorpayReplacementUpgradeError } from "../providers/razorpay/razorpay-replacement-upgrade-provider.mts";
 
 test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and finalizes one differential payment across all monthly combinations", async (parentT) => {
   assert.equal(process.env.BIDMI_TEST_TARGET_KIND, "DISPOSABLE_POSTGRES_CLUSTER");
@@ -194,12 +195,18 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   assert.equal(testModeConsent.rows[0]?.consentSnapshot.noRealPayment,false,"consent does not mislabel Test Mode collection as synthetic-only");
   const { RazorpayAdapterMockUpgradeService: TestModeClassificationService } = await import("../services/razorpay-adapter-mock-upgrade.service.mts");
   const testModeDispatches: string[] = [];
+  let replacementCreateDispatches = 0;
   const classificationService = new TestModeClassificationService(pool, {
-    createReplacementSubscription: async () => ({ replacementSubscriptionId: `sub_testclass_${orgId.replaceAll("-", "")}`, shortUrl: "http://127.0.0.1/test-checkout" }),
-    createDifferentialOrder: async (input: { operationId: string; amountMinor: number; currency: string }) => ({
-      orderId: `order_class_${input.operationId.replaceAll("-", "")}`, amountMinor: input.amountMinor, currency: input.currency,
-      checkout: { order_id: `order_class_${input.operationId.replaceAll("-", "")}`, amount: input.amountMinor, currency: input.currency },
-    }),
+    createReplacementSubscription: async () => {
+      replacementCreateDispatches++;
+      if (scenario.interval === "MONTH") throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "source time differs before POST", "PRE_DISPATCH_FAILURE");
+      return { replacementSubscriptionId: `sub_testclass_${orgId.replaceAll("-", "")}`, shortUrl: "http://127.0.0.1/test-checkout" };
+    },
+    createDifferentialOrder: async (input: { operationId: string; amountMinor: number; currency: string }) => {
+      if (scenario.interval === "YEAR") throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "invalid key before Order POST", "PRE_DISPATCH_FAILURE");
+      return { orderId: `order_class_${input.operationId.replaceAll("-", "")}`, amountMinor: input.amountMinor, currency: input.currency,
+        checkout: { order_id: `order_class_${input.operationId.replaceAll("-", "")}`, amount: input.amountMinor, currency: input.currency } };
+    },
   } as any, true, {
     reserveSourceSubscription: async (input: { idempotencyKey: string }) => { testModeDispatches.push(`SUBSCRIPTION:${input.idempotencyKey}`); },
     reserveDifferentialOrder: async (input: { idempotencyKey: string }) => { testModeDispatches.push(`ORDER:${input.idempotencyKey}`); },
@@ -211,9 +218,29 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const persistedTestOperation = await pool.query<{ executionClass: string }>(
     `SELECT "executionClass" FROM billing_upgrade_synthetic_operations WHERE id=$1 AND "organizationId"=$2`, [classifiedOperation.operationId,classOrgId]);
   assert.equal(persistedTestOperation.rows[0]?.executionClass, "RAZORPAY_TEST_MODE", "new Test Mode operation preserves the runtime provider class");
+  if (["MONTH", "YEAR"].includes(scenario.interval)) {
+    assert.equal(classifiedOperation.status, "RECONCILIATION_REQUIRED");
+    const failedStep = await pool.query<any>(`SELECT status,response FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND step=$2`,
+      [classifiedOperation.operationId, scenario.interval === "MONTH" ? "REPLACEMENT_CREATE" : "DIFFERENTIAL_ORDER_CREATE"]);
+    assert.equal(failedStep.rows[0]?.status, "FAILED");
+    assert.equal(failedStep.rows[0]?.response?.outcome, "PRE_DISPATCH_FAILURE");
+    const recovered = await classificationService.reconcile({ organizationId: classOrgId, userId: classUserId }, classifiedOperation.operationId);
+    assert.equal(recovered.status, "FAILED", "pre-dispatch failure is resolved through the guarded reconciliation service");
+    const recoveredCredit = await pool.query<any>(`SELECT r.status,r."releasedAt",o.status AS "operationStatus",
+        (SELECT count(*)::int FROM billing_upgrade_audit_events a WHERE a."idempotencyKey"=$2) AS "auditCount"
+      FROM billing_upgrade_synthetic_credit_reservations r JOIN billing_upgrade_synthetic_operations o ON o.id=r."operationId"
+      WHERE o.id=$1`, [classifiedOperation.operationId, `pre-dispatch-credit-release:${classifiedOperation.operationId}`]);
+    assert.equal(recoveredCredit.rows[0]?.status, "RELEASED");
+    assert.ok(recoveredCredit.rows[0]?.releasedAt instanceof Date);
+    assert.equal(recoveredCredit.rows[0]?.operationStatus, "FAILED");
+    assert.equal(recoveredCredit.rows[0]?.auditCount, 1);
+    const duplicateRecovery = await classificationService.reconcile({ organizationId: classOrgId, userId: classUserId }, classifiedOperation.operationId);
+    assert.equal(duplicateRecovery.status, "FAILED");
+    assert.equal(replacementCreateDispatches, scenario.interval === "MONTH" ? 1 : 0, "duplicate recovery does not redispatch provider subscription creation");
+  }
   assert.deepEqual(testModeDispatches, scenario.interval === "MONTH"
     ? [`SUBSCRIPTION:upgrade-replacement:${classifiedOperation.operationId}`]
-    : [`ORDER:${classifiedOperation.operationId}:differential-order`, `CHECKOUT:${classifiedOperation.operationId}:checkout:order_class_${classifiedOperation.operationId.replaceAll("-", "")}`]);
+    : [`ORDER:${classifiedOperation.operationId}:differential-order`]);
   const quote=await call("/subscription/upgrade/razorpay/mock/quote","POST",{destinationPlanCode:scenario.destinationPlanCode},`q-${orgId}`);
   assert.equal(quote.executionClass,"RAZORPAY_ADAPTER_MOCK");
   const mockProviderUrl = process.env.BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL;
@@ -296,6 +323,19 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const completed=await call(`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}`);
   assert.equal(completed.status,"COMPLETED"); assert.equal(counts.createOrder,1); assert.equal(counts.cancel,expectedCancel);
   if (scenario.interval === "MONTH") {
+    await pool.query(`UPDATE organization_subscriptions SET "providerStatus"='active',"providerSnapshotSubscriptionId"=$2,
+      "providerSnapshotVerifiedAt"=clock_timestamp(),"providerStartAt"=NULL WHERE id=$1`,[subId,sourceProviderId]);
+    const refreshed = await service.reconcile({ organizationId:orgId,userId },begun.operationId);
+    assert.equal(refreshed.providerSnapshot?.status,"authenticated","completed operation readback stores the actual future-start provider status");
+    const correctedSnapshot = await pool.query<any>(`SELECT status::text AS access_status,"providerStatus","razorpaySubscriptionId",
+      "providerSnapshotSubscriptionId","providerSnapshotVerifiedAt","providerStartAt" FROM organization_subscriptions WHERE id=$1`,[subId]);
+    assert.equal(correctedSnapshot.rows[0]?.access_status,"ACTIVE","provider snapshot correction does not revoke customer access");
+    assert.equal(correctedSnapshot.rows[0]?.providerStatus,"authenticated");
+    assert.equal(correctedSnapshot.rows[0]?.providerSnapshotSubscriptionId,replacementId);
+    assert.ok(correctedSnapshot.rows[0]?.providerSnapshotVerifiedAt instanceof Date);
+    assert.ok(correctedSnapshot.rows[0]?.providerStartAt instanceof Date);
+  }
+  if (scenario.interval === "MONTH") {
     const cancellationStep = await pool.query<{ status: string; response: Record<string, unknown> }>(
       `SELECT status,response FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND step='SOURCE_CANCELLATION'`, [begun.operationId]);
     assert.equal(cancellationStep.rows[0]?.status,"CONFIRMED","completed monthly replacement upgrade cannot retain an ambiguous cancellation step");
@@ -326,7 +366,8 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   }
   const persisted=await pool.query<any>(`SELECT o.status,o."executionClass",o."replacementSubscriptionId",o."orderId",o."paymentId",o."invoiceId",
     org."billingEnforced" AS "billingEnforced",
-    s."planPriceId",s."razorpaySubscriptionId",s.version,s."currentPeriodStart",s."currentPeriodEnd",
+    s."planPriceId",s."razorpaySubscriptionId",s."providerStatus",s."providerSnapshotSubscriptionId",s."providerSnapshotVerifiedAt",
+    s."providerStartAt",s."providerPaidCount",s."providerTotalCount",s.version,s."currentPeriodStart",s."currentPeriodEnd",
     (SELECT status FROM billing_upgrade_synthetic_credit_reservations WHERE "operationId"=o.id) AS "creditStatus",
     (SELECT count(*)::int FROM billing_upgrade_synthetic_payments WHERE "operationId"=o.id) AS "paymentRows",
     (SELECT count(*)::int FROM payment_transactions WHERE "organizationId"=o."organizationId" AND "providerPayload"->>'operationId'=o.id::text) AS "providerPayments",
@@ -343,6 +384,15 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   assert.equal(row.billingEnforced,true,"a completed paid upgrade enables backend subscription entitlement enforcement");
   assert.equal(row.replacementSubscriptionId,replacementId); assert.equal(row.razorpaySubscriptionId,scenario.interval === "YEAR" ? sourceProviderId : replacementId); assert.equal(row.orderId,orderId); assert.equal(row.paymentId,paymentId);
   assert.equal(row.planPriceId,priceDestination); assert.equal(row.creditStatus,"CONSUMED"); assert.equal(row.paymentRows,1); assert.equal(row.providerPayments,1);
+  if (scenario.interval === "MONTH") {
+    assert.equal(row.status,"COMPLETED");
+    const providerSnapshot = await pool.query<any>(`SELECT status::text AS "accessStatus","providerStatus","providerSnapshotSubscriptionId","providerSnapshotVerifiedAt","providerStartAt"
+      FROM organization_subscriptions WHERE id=$1 AND "organizationId"=$2`,[subId,orgId]);
+    assert.equal(providerSnapshot.rows[0]?.accessStatus,"ACTIVE","paid customer access remains active independently of provider mandate status");
+    assert.equal(providerSnapshot.rows[0]?.providerStatus,"authenticated","a future-start replacement is not prematurely marked provider-active");
+    assert.equal(providerSnapshot.rows[0]?.providerSnapshotSubscriptionId,replacementId);
+    assert.ok(providerSnapshot.rows[0]?.providerSnapshotVerifiedAt instanceof Date,"finalization records a verified provider snapshot timestamp");
+  }
   assert.equal(row.invoiceRows,1); assert.equal(row.historyRows,1); assert.equal(Number(row.version),5);
   const immutableUpgradePayment = await pool.query<{ purpose: string; executionClass: string; providerOrderId: string; providerSubscriptionId: string | null; planPriceId: string; amountMinor: number; snapshot: Record<string, any> }>(`
     SELECT c.purpose,c."executionClass",c."providerOrderId",c."providerSubscriptionId",c."planPriceId",p."amountMinor",c.snapshot

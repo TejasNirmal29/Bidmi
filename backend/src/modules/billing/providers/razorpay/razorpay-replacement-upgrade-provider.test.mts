@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import type { RazorpayHttpProvider } from "./razorpay-provider.mts";
+import { RazorpayProviderError } from "./razorpay-provider.mts";
 import { classifyRazorpayKeyId } from "../../domain/razorpay-key-id-policy.mts";
 import { RazorpayReplacementUpgradeProvider, RazorpayReplacementUpgradeError } from "./razorpay-replacement-upgrade-provider.mts";
 import { isRazorpayAdapterMockExecutionConfigured, isRazorpayReplacementUpgradeEnabled } from "./razorpay-replacement-upgrade-runtime.mts";
@@ -102,7 +103,7 @@ test("a source period end different from the immutable quote blocks replacement 
   }}),"secret","rzp_test_fixture",true);
   await assert.rejects(provider.createReplacementSubscription({operationId:"op_period",idempotencyKey:"idem",organizationId:"org_1",
     sourceProviderSubscriptionId:"sub_old",destinationPlanId:"plan_dest",totalCount:12,expectedSourcePeriodEnd:new Date(periodEnd.getTime()+1000)}),
-    (error:unknown)=>error instanceof RazorpayReplacementUpgradeError&&error.code==="SOURCE_PERIOD_MISMATCH");
+    (error:unknown)=>error instanceof RazorpayReplacementUpgradeError&&error.code==="SOURCE_PERIOD_MISMATCH"&&error.outcome==="PRE_DISPATCH_FAILURE");
   assert.equal(createCalls,0);
 });
 
@@ -110,7 +111,9 @@ test("provider whole-second timestamp matches persisted millisecond period end a
   let createArgs: any;
   const provider = new RazorpayReplacementUpgradeProvider(makeClient({ async createSubscription(input: any) {
     createArgs = input;
-    return { subscriptionId: "sub_new", status: "created", planId: input.razorpayPlanId, startAt: input.startAt, shortUrl: null };
+    // Provider timestamps have whole-second precision even if our persisted
+    // period boundary carries milliseconds.
+    return { subscriptionId: "sub_new", status: "created", planId: input.razorpayPlanId, startAt: providerPeriodEnd, shortUrl: null };
   }}), "secret", "rzp_test_fixture", true);
   const result = await provider.createReplacementSubscription({ operationId: "op_precision", idempotencyKey: "idem_precision",
     organizationId: "org_1", sourceProviderSubscriptionId: "sub_old", destinationPlanId: "plan_dest", totalCount: 12,
@@ -118,6 +121,33 @@ test("provider whole-second timestamp matches persisted millisecond period end a
   assert.equal(result.replacementSubscriptionId, "sub_new");
   assert.equal(createArgs.startAt.getTime(), providerPeriodEnd.getTime());
   assert.equal(createArgs.totalCount, 12);
+});
+
+test("a provider replacement start one whole second off remains ambiguous after dispatch", async () => {
+  let createCalls = 0;
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({ async createSubscription(input: any) {
+    createCalls++;
+    return { subscriptionId: "sub_new", status: "created", planId: input.razorpayPlanId,
+      startAt: new Date(providerPeriodEnd.getTime() + 1000), shortUrl: null };
+  }}), "secret", "rzp_test_fixture", true);
+  await assert.rejects(provider.createReplacementSubscription({ operationId: "op_response_mismatch", idempotencyKey: "idem",
+    organizationId: "org_1", sourceProviderSubscriptionId: "sub_old", destinationPlanId: "plan_dest", totalCount: 12,
+    expectedSourcePeriodEnd: periodEnd }),
+  (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.code === "REPLACEMENT_SCHEDULE_MISMATCH" &&
+    error.outcome === "AMBIGUOUS_OUTCOME");
+  assert.equal(createCalls, 1, "the provider mutation was dispatched, so recovery must reconcile rather than redispatch");
+});
+
+test("a definite provider 4xx rejection is distinguished from pre-dispatch and ambiguous outcomes", async () => {
+  let createCalls = 0;
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({ async createSubscription() {
+    createCalls += 1;
+    throw new RazorpayProviderError("provider rejected the request", 422, "BAD_REQUEST", false);
+  }}), "secret", "rzp_test_fixture", true);
+  await assert.rejects(provider.createReplacementSubscription({ operationId: "op_rejected", idempotencyKey: "idem",
+    organizationId: "org_1", sourceProviderSubscriptionId: "sub_old", destinationPlanId: "plan_dest", totalCount: 12 }),
+  (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.code === "SUBSCRIPTION_CREATE_REJECTED" && error.outcome === "CONFIRMED_REJECTION");
+  assert.equal(createCalls, 1);
 });
 
 test("invalid or missing provider and expected period timestamps fail closed", async () => {
@@ -165,7 +195,7 @@ test("Razorpay checkout key classes keep local synthetic, external Test and Live
   }}), "secret", "rzp_test_local_manual001", true, "EXTERNAL_TEST");
   await assert.rejects(rejectSyntheticExternally.createDifferentialOrder({ operationId: "op_1", organizationId: "org_1", amountMinor: 5000,
     currency: "INR", quoteFingerprint: "a".repeat(64), receipt: "upgrade_op_1" }),
-  (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.code === "CHECKOUT_KEY_UNAVAILABLE");
+  (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.code === "CHECKOUT_KEY_UNAVAILABLE" && error.outcome === "PRE_DISPATCH_FAILURE");
   assert.equal(externalOrderCalls, 0, "invalid credential must be rejected before provider Order creation");
 
   const rejectLive = new RazorpayReplacementUpgradeProvider(makeClient(), "secret", "rzp_live_fixture001", true, "LOCAL_SYNTHETIC_TEST");
@@ -223,7 +253,7 @@ test("payment mismatch and ambiguous create fail closed without retry", async ()
   await assert.rejects(ambiguous.createReplacementSubscription({
     operationId: "op_2", idempotencyKey: "idem", organizationId: "org_1", sourceProviderSubscriptionId: "sub_old",
     destinationPlanId: "plan_dest", totalCount: 12,
-  }), (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.ambiguous);
+  }), (error: unknown) => error instanceof RazorpayReplacementUpgradeError && error.ambiguous && error.outcome === "AMBIGUOUS_OUTCOME");
   assert.equal(createCalls, 1, "ambiguous subscription create must never be blindly retried");
 });
 
