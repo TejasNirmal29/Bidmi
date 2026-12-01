@@ -520,7 +520,7 @@ class RfqService {
       return rfqRepository.publishAndOpen(id, {
         durationValue: hours,
         durationUnit: "HOURS",
-      });
+      }, tx);
     });
 
     activityFire(id, "RFQ published — bidding open", actor.name);

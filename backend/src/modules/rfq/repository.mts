@@ -698,16 +698,18 @@ export const rfqRepository = {
   async publishAndOpen(
     id: string,
     timer: { durationValue: number; durationUnit: "HOURS" | "DAYS" },
+    tx?: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
   ) {
     const now = new Date();
-    return prisma.$transaction(async (tx) => {
-      await upsertActiveBiddingTimer(tx, id, timer, now);
-      return tx.rfq.update({
+    const run = async (client: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]) => {
+      await upsertActiveBiddingTimer(client, id, timer, now);
+      return client.rfq.update({
         where: { id },
         data: { status: "OPEN", publishedAt: now },
         select: RFQ_DETAIL_SELECT,
       });
-    });
+    };
+    return tx ? run(tx) : prisma.$transaction(run);
   },
 
   async open(
