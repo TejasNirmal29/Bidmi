@@ -14,7 +14,7 @@ import {
   type PlanChangePaymentValidationOutcome,
 } from "./plan-change-evidence-validator.mts";
 import { decideExistingPlanChangeOperation, isPlanChangeWithdrawalUncertain } from "./plan-change-authorization-state.mts";
-import { withPlanChangeTransactionRetry } from "./postgres-transaction-retry.mts";
+import { isRetryableTransactionConflict, withPlanChangeTransactionRetry } from "./postgres-transaction-retry.mts";
 export { PlanChangeExecutionError };
 
 export type PlanChangeLifecycleStatus =
@@ -490,7 +490,9 @@ export class PlanChangeExecutionService {
     // =========================================================================
     // TRANSACTION 1: Hardened Validation, Replay Checks, and Intent Persistence
     // =========================================================================
-    const tx1Result = await withPlanChangeTransactionRetry(() => prisma.$transaction(async (tx) => {
+    const tx1Result = await (async () => {
+      try {
+        return await withPlanChangeTransactionRetry(() => prisma.$transaction(async (tx) => {
       // Concurrency lock on the organization
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`plan-change-execution:${input.organizationId}`}))`;
 
@@ -932,7 +934,14 @@ export class PlanChangeExecutionService {
         checkoutLeaseToken,
         checkoutLeaseGeneration,
       };
-    }));
+        }));
+      } catch (error) {
+        if (isRetryableTransactionConflict(error)) {
+          throw new PlanChangeExecutionError(409, "Payment verification is already being processed; refresh status after reconciliation");
+        }
+        throw error;
+      }
+    })();
 
     if ("replayed" in tx1Result && tx1Result.replayed) {
       return tx1Result;

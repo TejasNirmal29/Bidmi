@@ -34,6 +34,7 @@ mock.module("@/lib/prisma.mts", {
     prisma: prismaMock,
     prismaUnscoped: {
       ...prismaMock,
+      organization: { findFirst: async () => ({ id: "org-readonly", status: "ACTIVE", companyType: null, createdAt: new Date("2026-01-01T00:00:00Z") }) },
       iravyaIndustryCatalog: { findMany: async () => [] },
     },
   },
@@ -53,7 +54,7 @@ function responseRecorder() {
   return { response, get statusCode() { return statusCode; }, get body() { return body; } };
 }
 
-test("repeated Procurement subscription configuration GETs never create a trial", async () => {
+test("repeated Procurement configuration GETs resolve free unlimited access without creating records", async () => {
   currentSubscription = null;
   subscriptionReads = 0;
   subscriptionWrites = 0;
@@ -67,11 +68,11 @@ test("repeated Procurement subscription configuration GETs never create a trial"
 
   assert.equal(first.statusCode, 200);
   assert.equal(second.statusCode, 200);
-  assert.equal(subscriptionReads, 2);
+  assert.equal(subscriptionReads, 0);
   assert.equal(requestCountReads, 2);
   assert.equal(subscriptionWrites, 0);
   assert.deepEqual((first.body as { data: unknown }).data, {
-    tier: null,
+    tier: "DIAMOND",
     monthlyRequestLimit: null,
     requestsUsedThisMonth: 3,
     requestsRemaining: null,
@@ -80,7 +81,7 @@ test("repeated Procurement subscription configuration GETs never create a trial"
   });
 });
 
-test("configuration GET preserves an existing active subscription row", async () => {
+test("configuration GET does not mutate legacy subscription rows", async () => {
   currentSubscription = {
     tier: "TRIAL",
     monthlyRequestLimit: 5,
@@ -98,8 +99,8 @@ test("configuration GET preserves an existing active subscription row", async ()
   );
 
   assert.equal(first.statusCode, 200);
-  assert.equal(subscriptionReads, 1);
+  assert.equal(subscriptionReads, 0);
   assert.equal(subscriptionWrites, 0);
-  assert.equal((first.body as { data: { tier: string } }).data.tier, "TRIAL");
+  assert.equal((first.body as { data: { tier: string } }).data.tier, "DIAMOND");
   assert.equal(currentSubscription.tier, "TRIAL");
 });

@@ -71,6 +71,9 @@ function registrationEnabled(): boolean {
 export class CustomerRegistrationService {
   async start(input: StartCustomerRegistrationDto): Promise<{ message: string }> {
     if (!registrationEnabled()) throw new AppError("Customer registration is not enabled in this environment.", 503);
+    if (process.env.EMAIL_OUTBOX_ENABLED !== "true") {
+      throw new AppError("Customer registration verification email delivery is unavailable.", 503);
+    }
     const email = input.email.trim().toLowerCase();
     const now = new Date();
     await prisma.customerRegistration.deleteMany({

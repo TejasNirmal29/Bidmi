@@ -1,4 +1,4 @@
-function isRetryableTransactionConflict(error: unknown): boolean {
+export function isRetryableTransactionConflict(error: unknown): boolean {
   const pending: unknown[] = [error];
   const visited = new Set<object>();
   while (pending.length) {

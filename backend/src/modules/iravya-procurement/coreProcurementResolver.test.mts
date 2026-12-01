@@ -5,6 +5,7 @@ let mockCoreRows: Array<Record<string, unknown>> = [];
 let mockLegacyRow: Record<string, unknown> | null = null;
 let queryRawCount = 0;
 let legacyCount = 0;
+let mockOrganization: Record<string, unknown> | null = null;
 
 const prismaMock = {
   $queryRaw: async () => {
@@ -24,6 +25,9 @@ mock.module("@/lib/prisma.mts", {
     prisma: prismaMock,
     prismaUnscoped: {
       ...prismaMock,
+      organization: {
+        findFirst: async () => mockOrganization,
+      },
       iravyaIndustryCatalog: {
         findMany: async () => [{ name: "Manufacturing" }, { name: "IT Services" }],
       },
@@ -31,7 +35,22 @@ mock.module("@/lib/prisma.mts", {
   },
 });
 
-const { resolveActiveProcurementSubscription } = await import("./coreProcurementResolver.mts");
+const { resolveActiveProcurementSubscriptionLegacyDisabled: resolveActiveProcurementSubscription } = await import("./coreProcurementResolver.mts");
+const { resolveActiveProcurementSubscription: resolveCurrentProcurementSubscription } = await import("./coreProcurementResolver.mts");
+
+test("current Procurement resolver grants active organizations free unlimited access", async () => {
+  mockOrganization = {
+    id: "org-free",
+    status: "ACTIVE",
+    companyType: null,
+    createdAt: new Date("2026-01-01T00:00:00Z"),
+  };
+  const subscription = await resolveCurrentProcurementSubscription("org-free", new Date("2026-06-01T00:00:00Z"));
+  assert.equal(subscription?.tier, "DIAMOND");
+  assert.equal(subscription?.monthlyRequestLimit, null);
+  assert.equal(subscription?.source, "CORE_SUBSCRIPTION");
+  mockOrganization = null;
+});
 
 test("Active Core BASIC subscription resolves to SILVER tier with 15 monthly request limit", async () => {
   const now = new Date("2026-06-01T00:00:00.000Z");

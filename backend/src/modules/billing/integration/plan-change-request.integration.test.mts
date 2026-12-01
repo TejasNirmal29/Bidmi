@@ -66,9 +66,9 @@ test("approved-price plan-change requests persist idempotently without changing 
     assert.equal(concurrentReplay.id, first.id);
     assert.equal([first.replayed, concurrentReplay.replayed].filter(Boolean).length, 1);
     await pool.query(`INSERT INTO plan_change_payment_operations
-      (id,"organizationId","planChangeRequestId","subscriptionId","planPriceId","amountMinor",currency,"idempotencyKey",status,"expiresAt","attemptCount","nextAttemptAt")
-      VALUES ($1,$2,$3,$4,$5,100,'INR',$6,'AUTHORIZATION_PENDING',$7,3,$8)`,
-    [paymentOperationId, org, first.id, subscription, targetPrice, `operation-${suffix}`, new Date(now.getTime() + 60_000), new Date(now.getTime() + 30_000)]);
+      (id,"organizationId","planChangeRequestId","subscriptionId","planPriceId","amountMinor",currency,"idempotencyKey",status,"expiresAt","attemptCount","nextAttemptAt","updatedAt")
+      VALUES ($1,$2,$3,$4,$5,100,'INR',$6,'AUTHORIZATION_PENDING',$7,3,$8,$9)`,
+    [paymentOperationId, org, first.id, subscription, targetPrice, `operation-${suffix}`, new Date(now.getTime() + 60_000), new Date(now.getTime() + 30_000), now]);
     const pendingWithOperation = await requestService.getPending(org);
     assert.equal(pendingWithOperation?.id, first.id);
     assert.deepEqual(pendingWithOperation?.paymentOperation, {

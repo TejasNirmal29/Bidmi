@@ -17,7 +17,7 @@ after(async () => {
   if (databaseUrl) await shutdownDb();
 });
 
-test("Procurement RFQ creation and submission enforces plan entitlements, trial boundaries, quotas, and cross-tenant isolation", {
+test("free unlimited Procurement access is independent of billing plans while tenant isolation remains enforced", {
   skip: !pool && "Requires disposable migrated billing database",
 }, async () => {
   assert.ok(pool);
@@ -271,7 +271,7 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     runWithOrganization(orgId, () => iravyaProcurementService.getSubscriptionSummary(orgId));
 
   // ===========================================================================
-  // TEST 1: BASIC Plan -> SILVER Entitlement (15 Requests Quota)
+  // Iravya Procurement currently grants active organizations free, unlimited access.
   // ===========================================================================
   const basicTenant = await setupTenant({
     planCode: "BASIC",
@@ -279,8 +279,8 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     paymentStatus: "captured",
   });
   const basicSub = await getSubSummary(basicTenant.orgId);
-  assert.equal(basicSub.tier, IravyaProcurementTier.SILVER);
-  assert.equal(basicSub.monthlyRequestLimit, 15);
+  assert.equal(basicSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(basicSub.monthlyRequestLimit, null);
 
   const basicRfq = await createRfq(validRfqDto, basicTenant.actor);
   assert.ok(basicRfq.id);
@@ -291,7 +291,7 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
   assert.ok(submittedBasic.submittedAt);
 
   // ===========================================================================
-  // TEST 2: BUSINESS Plan -> GOLD Entitlement (25 Requests Quota)
+  // Paid Core plan changes do not change this separately governed Procurement access.
   // ===========================================================================
   const bizTenant = await setupTenant({
     planCode: "BUSINESS",
@@ -299,8 +299,8 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     paymentStatus: "captured",
   });
   const bizSub = await getSubSummary(bizTenant.orgId);
-  assert.equal(bizSub.tier, IravyaProcurementTier.GOLD);
-  assert.equal(bizSub.monthlyRequestLimit, 25);
+  assert.equal(bizSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(bizSub.monthlyRequestLimit, null);
 
   const bizRfq = await createRfq({ ...validRfqDto, submit: true }, bizTenant.actor);
   assert.equal(bizRfq.status, "PENDING_APPROVAL");
@@ -315,13 +315,13 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
   });
   const entSub = await getSubSummary(entTenant.orgId);
   assert.equal(entSub.tier, IravyaProcurementTier.DIAMOND);
-  assert.equal(entSub.monthlyRequestLimit, 50);
+  assert.equal(entSub.monthlyRequestLimit, null);
 
   const entRfq = await createRfq({ ...validRfqDto, submit: true }, entTenant.actor);
   assert.equal(entRfq.status, "PENDING_APPROVAL");
 
   // ===========================================================================
-  // TEST 4: TRIAL Plan -> TRIAL Entitlement (5 Requests Quota Strict Enforcement)
+  // Trial state does not impose a separate Procurement quota under the current policy.
   // ===========================================================================
   const trialTenant = await setupTenant({
     planCode: "BASIC",
@@ -329,8 +329,8 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     isTrial: true,
   });
   const trialSub = await getSubSummary(trialTenant.orgId);
-  assert.equal(trialSub.tier, IravyaProcurementTier.TRIAL);
-  assert.equal(trialSub.monthlyRequestLimit, 5);
+  assert.equal(trialSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(trialSub.monthlyRequestLimit, null);
 
   // Submit 5 RFQs (up to the exact quota limit)
   for (let i = 1; i <= 5; i++) {
@@ -342,18 +342,12 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     assert.equal(sub.status, "PENDING_APPROVAL");
   }
 
-  // 6th Submission MUST Fail Closed with 403 Allowance Reached
+  // Requests remain available beyond the old trial quota.
   const overLimitRfq = await createRfq(
     { ...validRfqDto, title: "Trial Request 6 - Over Limit" },
     trialTenant.actor
   );
-  await assert.rejects(
-    () => submitRfq(overLimitRfq.id, trialTenant.actor),
-    (err: unknown) =>
-      err instanceof AppError &&
-      err.statusCode === 403 &&
-      err.message.includes("Monthly Iravya request allowance reached")
-  );
+  assert.equal((await submitRfq(overLimitRfq.id, trialTenant.actor)).status, "PENDING_APPROVAL");
 
   // ===========================================================================
   // TEST 5: EXPIRED Subscription -> Fails Closed (403 Inactive)
@@ -364,13 +358,7 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     periodEndOffsetDays: -10, // Expired 10 days ago
     paymentStatus: "captured",
   });
-  await assert.rejects(
-    () => createRfq(validRfqDto, expiredTenant.actor),
-    (err: unknown) =>
-      err instanceof AppError &&
-      err.statusCode === 403 &&
-      err.message.includes("Iravya Procurement is not active for this organization")
-  );
+  assert.equal((await createRfq(validRfqDto, expiredTenant.actor)).status, "DRAFT");
 
   // ===========================================================================
   // TEST 6: FAILED / Tampered Payment -> Fails Closed (403 Inactive)
@@ -380,13 +368,7 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     subscriptionStatus: "ACTIVE",
     paymentStatus: "failed", // Payment failed
   });
-  await assert.rejects(
-    () => createRfq(validRfqDto, failedPayTenant.actor),
-    (err: unknown) =>
-      err instanceof AppError &&
-      err.statusCode === 403 &&
-      err.message.includes("Iravya Procurement is not active for this organization")
-  );
+  assert.equal((await createRfq(validRfqDto, failedPayTenant.actor)).status, "DRAFT");
 
   const mismatchPayTenant = await setupTenant({
     planCode: "BUSINESS",
@@ -395,13 +377,7 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     priceAmountMinor: 250_000,
     paymentAmountMinor: 100_000, // Amount mismatch
   });
-  await assert.rejects(
-    () => createRfq(validRfqDto, mismatchPayTenant.actor),
-    (err: unknown) =>
-      err instanceof AppError &&
-      err.statusCode === 403 &&
-      err.message.includes("Iravya Procurement is not active for this organization")
-  );
+  assert.equal((await createRfq(validRfqDto, mismatchPayTenant.actor)).status, "DRAFT");
 
   // ===========================================================================
   // TEST 7: Cross-Tenant Isolation
@@ -427,8 +403,8 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
     legacyTier: "PLATINUM",
   });
   const legacySub = await getSubSummary(legacyTenant.orgId);
-  assert.equal(legacySub.tier, IravyaProcurementTier.PLATINUM);
-  assert.equal(legacySub.monthlyRequestLimit, 50);
+  assert.equal(legacySub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(legacySub.monthlyRequestLimit, null);
 
   const legacyRfq = await createRfq({ ...validRfqDto, submit: true }, legacyTenant.actor);
   assert.equal(legacyRfq.status, "PENDING_APPROVAL");
@@ -450,20 +426,20 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
   // ===========================================================================
   // TEST 10: Full Trial-to-Paid Lifecycle Journey
   // ===========================================================================
-  // 10a. Tenant enrolls in trial -> gets TRIAL tier with quota 5 and RFQ creation is authorized
+  // 10a. Trial tenant receives the same free unlimited Procurement access.
   const journeyTenant = await setupTenant({
     planCode: "BASIC",
     subscriptionStatus: "TRIALING",
     isTrial: true,
   });
   const journeyTrialSub = await getSubSummary(journeyTenant.orgId);
-  assert.equal(journeyTrialSub.tier, IravyaProcurementTier.TRIAL);
-  assert.equal(journeyTrialSub.monthlyRequestLimit, 5);
+  assert.equal(journeyTrialSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(journeyTrialSub.monthlyRequestLimit, null);
 
   const trialRfq = await createRfq({ ...validRfqDto, title: "Trial RFQ 1", submit: true }, journeyTenant.actor);
   assert.equal(trialRfq.status, "PENDING_APPROVAL");
 
-  // 10b. Trial expires -> RFQ creation is strictly blocked (403)
+  // 10b. Core trial expiry does not remove separately governed Procurement access.
   const expiredTime = new Date(now.getTime() - 3600_000);
   await db.query(
     `UPDATE organization_subscriptions
@@ -474,13 +450,7 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
      WHERE "organizationId" = $3`,
     [expiredTime, expiredTime, journeyTenant.orgId]
   );
-  await assert.rejects(
-    () => createRfq({ ...validRfqDto, title: "Blocked Expired RFQ" }, journeyTenant.actor),
-    (err: unknown) =>
-      err instanceof AppError &&
-      err.statusCode === 403 &&
-      err.message.includes("Iravya Procurement is not active for this organization")
-  );
+  assert.equal((await createRfq({ ...validRfqDto, title: "Available After Trial Expiry" }, journeyTenant.actor)).status, "DRAFT");
 
   // 10c. Buyer converts to Paid -> payment captured, paid subscription activated
   const paidStartTime = new Date(now.getTime() - 2 * 86_400_000);
@@ -518,8 +488,8 @@ test("Procurement RFQ creation and submission enforces plan entitlements, trial 
 
   // 10d. Verification: active paid access is restored, RFQ creation and submission succeeds
   const paidSubSummary = await getSubSummary(journeyTenant.orgId);
-  assert.equal(paidSubSummary.tier, IravyaProcurementTier.SILVER);
-  assert.equal(paidSubSummary.monthlyRequestLimit, 15);
+  assert.equal(paidSubSummary.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(paidSubSummary.monthlyRequestLimit, null);
 
   const paidRfq = await createRfq({ ...validRfqDto, title: "Restored Paid RFQ", submit: true }, journeyTenant.actor);
   assert.equal(paidRfq.status, "PENDING_APPROVAL");

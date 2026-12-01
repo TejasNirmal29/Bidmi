@@ -125,6 +125,7 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
     maxEmployees: 3,
     maxVendors: 25,
   });
+  await prisma.organization.update({ where: { id: fixture.id }, data: { entitlementPolicyVersion: "LEGACY_V1" } });
   try {
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
     const resolved = await resolveOrgPlanContext(fixture.id);
@@ -146,7 +147,7 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
         organizationId: fixture.id,
       } });
     }
-    await assert.rejects(() => assertCanAddEmployee(fixture.id), (error: unknown) => error instanceof AppError && error.statusCode === 403 && error.message.includes("3 users"));
+    await assert.rejects(() => assertCanAddEmployee(fixture.id), (error: unknown) => error instanceof AppError && error.statusCode === 403 && error.message.includes("currently 3"));
 
     for (let index = 0; index < 25; index += 1) {
       const vendorSuffix = randomUUID().slice(0, 8);
@@ -185,6 +186,10 @@ test("reminder and branding checks follow the effective paid plan, not the assig
     baseReminders: false,
     effectiveReminders: true,
     maxEmployees: 3,
+  });
+  await prisma.organization.updateMany({
+    where: { id: { in: [disabled.id, enabled.id] } },
+    data: { entitlementPolicyVersion: "LEGACY_V1" },
   });
   try {
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(disabled.paidCode, `plan_test_${disabled.paidCode.slice(5)}`));
