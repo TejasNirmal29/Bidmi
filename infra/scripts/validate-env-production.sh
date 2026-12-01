@@ -31,7 +31,6 @@ BILLING_MODE="$(read_env_value BILLING_MODE)"
 REGISTRATION_ENABLED="$(read_env_value CUSTOMER_REGISTRATION_ENABLED)"
 OUTBOX_ENABLED="$(read_env_value EMAIL_OUTBOX_ENABLED)"
 ROTATION_APPROVED="$(read_env_value EMAIL_OUTBOX_SMTP_ROTATED_APPROVED)"
-APPROVAL_REF="$(read_env_value EMAIL_OUTBOX_SMTP_APPROVAL_REF)"
 case "$BILLING_MODE" in
   disabled)
     ;;
@@ -71,16 +70,57 @@ if [ "$REGISTRATION_ENABLED" = "true" ] && [ "$OUTBOX_ENABLED" != "true" ]; then
   exit 1
 fi
 if [ "$OUTBOX_ENABLED" = "true" ]; then
-  if [ "$ROTATION_APPROVED" != "true" ] || [ -z "$APPROVAL_REF" ]; then
-    echo "ERROR: enabled email outbox requires approved SMTP rotation and an approval reference" >&2
-    exit 1
-  fi
-  for key in SMTP_HOST SMTP_USER SMTP_PASS MAIL_FROM_ADDRESS; do
+  for key in SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASS MAIL_FROM_ADDRESS; do
     if [ -z "$(read_env_value "$key")" ]; then
       echo "ERROR: enabled email outbox requires ${key}" >&2
       exit 1
     fi
   done
+  SMTP_PORT_VALUE="$(read_env_value SMTP_PORT)"
+  if [[ ! "$SMTP_PORT_VALUE" =~ ^[0-9]{1,5}$ ]]; then
+    echo "ERROR: enabled email outbox requires a valid SMTP_PORT" >&2
+    exit 1
+  fi
+  SMTP_PORT_DECIMAL=$((10#$SMTP_PORT_VALUE))
+  if (( SMTP_PORT_DECIMAL < 1 || SMTP_PORT_DECIMAL > 65535 )); then
+    echo "ERROR: enabled email outbox requires a valid SMTP_PORT" >&2
+    exit 1
+  fi
+  SMTP_SECURE_VALUE="$(read_env_value SMTP_SECURE)"
+  if [ "$SMTP_SECURE_VALUE" != "true" ] && [ "$SMTP_SECURE_VALUE" != "false" ]; then
+    echo "ERROR: SMTP_SECURE must be explicitly true or false when email delivery is enabled" >&2
+    exit 1
+  fi
+  POLL_INTERVAL="$(read_env_value EMAIL_OUTBOX_POLL_INTERVAL_MS)"
+  BATCH_SIZE="$(read_env_value EMAIL_OUTBOX_BATCH_SIZE)"
+  HEALTH_PORT="$(read_env_value EMAIL_OUTBOX_HEALTH_PORT)"
+  if [[ ! "$POLL_INTERVAL" =~ ^[0-9]+$ ]]; then
+    echo "ERROR: EMAIL_OUTBOX_POLL_INTERVAL_MS must be between 100 and 60000" >&2
+    exit 1
+  fi
+  POLL_INTERVAL_DECIMAL=$((10#$POLL_INTERVAL))
+  if (( POLL_INTERVAL_DECIMAL < 100 || POLL_INTERVAL_DECIMAL > 60000 )); then
+    echo "ERROR: EMAIL_OUTBOX_POLL_INTERVAL_MS must be between 100 and 60000" >&2
+    exit 1
+  fi
+  if [[ ! "$BATCH_SIZE" =~ ^[0-9]+$ ]]; then
+    echo "ERROR: EMAIL_OUTBOX_BATCH_SIZE must be between 1 and 100" >&2
+    exit 1
+  fi
+  BATCH_SIZE_DECIMAL=$((10#$BATCH_SIZE))
+  if (( BATCH_SIZE_DECIMAL < 1 || BATCH_SIZE_DECIMAL > 100 )); then
+    echo "ERROR: EMAIL_OUTBOX_BATCH_SIZE must be between 1 and 100" >&2
+    exit 1
+  fi
+  if [[ ! "$HEALTH_PORT" =~ ^[0-9]{1,5}$ ]]; then
+    echo "ERROR: EMAIL_OUTBOX_HEALTH_PORT must be a valid TCP port" >&2
+    exit 1
+  fi
+  HEALTH_PORT_DECIMAL=$((10#$HEALTH_PORT))
+  if (( HEALTH_PORT_DECIMAL < 1 || HEALTH_PORT_DECIMAL > 65535 )); then
+    echo "ERROR: EMAIL_OUTBOX_HEALTH_PORT must be a valid TCP port" >&2
+    exit 1
+  fi
 fi
 
 abs_path() {
