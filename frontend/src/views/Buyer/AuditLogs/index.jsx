@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { Card, DatePicker, Space, Typography, Button } from "antd";
-import { DownloadOutlined } from "@ant-design/icons";
+import ExportPopoverButton from "@components/Reports/ExportPopoverButton";
+import { exportSectionToCsv } from "@utils/reports/export";
 import DebouncedSearch from "@components/common/DebouncedSearch";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -58,12 +59,79 @@ export default function AuditLogs() {
   };
 
   const { exporting, runExport } = useExcelExport(
-    () => downloadAuditLogsExport(exportParams),
+    (overrideParams = exportParams) => downloadAuditLogsExport(overrideParams),
     {
       successMessage: "Audit logs exported",
       successDescription: "Excel file includes filtered audit trail entries.",
     },
   );
+
+  const handleExportAuditLogs = ({ fromDate, toDate, format }) => {
+    const formattedFrom = fromDate ? fromDate.slice(0, 10) : exportParams.fromDate;
+    const formattedTo = toDate ? toDate.slice(0, 10) : exportParams.toDate;
+    if (format === "xlsx") {
+      runExport({ ...exportParams, fromDate: formattedFrom, toDate: formattedTo });
+      return;
+    }
+    const filtered = rows.filter((r) => {
+      const ts = r.occurredAt ?? r.createdAt;
+      const t = ts ? new Date(ts).getTime() : 0;
+      if (fromDate && t < new Date(fromDate).getTime()) return false;
+      if (toDate && t > new Date(toDate).getTime()) return false;
+      return true;
+    });
+    if (format === "pdf") {
+      const printWin = window.open("", "_blank", "width=960,height=700");
+      if (!printWin) return;
+      const rowsHtml = filtered
+        .map(
+          (r) =>
+            `<tr>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${formatDateTime(r.occurredAt ?? r.createdAt)}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.action ?? ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.description ?? ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.entityType ?? ""}${r.entityId ? ` (${r.entityId})` : ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.performedBy ?? r.actorName ?? r.actorEmail ?? ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.rfqId ?? ""}</td>
+            </tr>`,
+        )
+        .join("");
+      printWin.document.write(`
+        <html>
+          <head><title>Audit Logs</title></head>
+          <body style="font-family:Arial,sans-serif;padding:24px;color:#111827;">
+            <h2 style="margin-bottom:4px;color:#701a40;">Audit Logs</h2>
+            <table style="border-collapse:collapse;width:100%;margin-top:16px;font-size:12px;">
+              <thead>
+                <tr style="background:#f9fafb;text-align:left;">
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">When</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Action</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Description</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Entity</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Performed By</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">RFQ</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </body>
+        </html>
+      `);
+      printWin.document.close();
+      printWin.focus();
+      printWin.print();
+      return;
+    }
+    exportSectionToCsv("buyer-audit-logs", filtered, [
+      { title: "When", dataIndex: "occurredAt" },
+      { title: "Action", dataIndex: "action" },
+      { title: "Description", dataIndex: "description" },
+      { title: "Entity Type", dataIndex: "entityType" },
+      { title: "Entity ID", dataIndex: "entityId" },
+      { title: "Performed By", dataIndex: "performedBy" },
+      { title: "RFQ ID", dataIndex: "rfqId" },
+    ]);
+  };
 
   const rows = data?.data ?? [];
   const meta = {
@@ -139,20 +207,11 @@ export default function AuditLogs() {
             onDebouncedChange={handleDebouncedAction}
             style={{ width: 200 }}
           />
-          <RangePicker
-            value={dateRange}
-            onChange={(values) => {
-              setDateRange(values);
-              setPage(1);
-            }}
-          />
-          <Button
-            icon={<DownloadOutlined />}
+          <ExportPopoverButton
+            title="Export audit logs"
             loading={exporting}
-            onClick={() => runExport()}
-          >
-            Export Excel
-          </Button>
+            onDownload={handleExportAuditLogs}
+          />
         </Space>
 
         <Card style={{ borderRadius: 12 }}>

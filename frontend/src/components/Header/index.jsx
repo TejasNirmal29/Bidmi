@@ -174,6 +174,19 @@ const AppHeader = () => {
           {screens.md && (
             <Flex vertical align="flex-end" style={{ marginRight: 8 }}>
               <Text style={{ color: "#ffffff", fontWeight: 600, lineHeight: 1.2 }}>{displayName}</Text>
+              {(() => {
+                const companyName =
+                  navRole === "vendor"
+                    ? user?.companyName || user?.vendorName || user?.organizationName
+                    : navRole === "platform"
+                      ? user?.organizationName || user?.companyName || "Platform"
+                      : user?.organizationName || user?.companyName || user?.organization?.name;
+                return companyName ? (
+                  <Text style={{ color: "rgba(255, 255, 255, 0.75)", fontSize: 12, lineHeight: 1.2 }}>
+                    {companyName}
+                  </Text>
+                ) : null;
+              })()}
             </Flex>
           )}
 

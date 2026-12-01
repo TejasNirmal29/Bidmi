@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   Card,
   DatePicker,
+  Flex,
   Space,
   Tag,
   Tooltip,
@@ -15,6 +16,8 @@ import DebouncedSearch from "@components/common/DebouncedSearch";
 import Constants from "@constants";
 import { useListPlatformAuditQuery } from "@redux/api/platformApi";
 import { formatDateTime } from "@utils/buyer/format";
+import ExportPopoverButton from "@components/Reports/ExportPopoverButton";
+import { exportSectionToCsv } from "@utils/reports/export";
 
 const { Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -191,6 +194,62 @@ export default function PlatformAuditTrail() {
     [],
   );
 
+  const handleExportAudit = ({ fromDate, toDate, format }) => {
+    const filtered = rows.filter((r) => {
+      const t = r.createdAt ? new Date(r.createdAt).getTime() : 0;
+      if (fromDate && t < new Date(fromDate).getTime()) return false;
+      if (toDate && t > new Date(toDate).getTime()) return false;
+      return true;
+    });
+    if (format === "pdf") {
+      const printWin = window.open("", "_blank", "width=960,height=700");
+      if (!printWin) return;
+      const rowsHtml = filtered
+        .map(
+          (r) =>
+            `<tr>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${formatDateTime(r.createdAt)}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.action ?? ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.actorEmail ?? r.actorName ?? ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.organizationName ?? ""}</td>
+              <td style="padding:6px 10px;border:1px solid #e5e7eb;">${r.entityType ?? ""}</td>
+            </tr>`,
+        )
+        .join("");
+      printWin.document.write(`
+        <html>
+          <head><title>Audit Trail</title></head>
+          <body style="font-family:Arial,sans-serif;padding:24px;color:#111827;">
+            <h2 style="margin-bottom:4px;color:#701a40;">Audit Trail</h2>
+            <table style="border-collapse:collapse;width:100%;margin-top:16px;font-size:12px;">
+              <thead>
+                <tr style="background:#f9fafb;text-align:left;">
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">When</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Action</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Actor</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Organization</th>
+                  <th style="padding:6px 10px;border:1px solid #e5e7eb;">Entity</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </body>
+        </html>
+      `);
+      printWin.document.close();
+      printWin.focus();
+      printWin.print();
+      return;
+    }
+    exportSectionToCsv("platform-audit-trail", filtered, [
+      { title: "When", dataIndex: "createdAt" },
+      { title: "Action", dataIndex: "action" },
+      { title: "Actor", dataIndex: "actorEmail" },
+      { title: "Organization", dataIndex: "organizationName" },
+      { title: "Entity", dataIndex: "entityType" },
+    ]);
+  };
+
   return (
     <AppLayout>
       <PageShell
@@ -198,25 +257,31 @@ export default function PlatformAuditTrail() {
         subtitle="Platform operator and tenant lifecycle actions"
         backPath={Constants.Paths.PLATFORM_HOME}
       >
-        <Space wrap style={{ marginBottom: 16 }}>
-          <DebouncedSearch
-            placeholder="Search actor, org, entity, action…"
-            onDebouncedChange={handleDebouncedSearch}
-            style={{ width: 280 }}
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
+          <Space wrap>
+            <DebouncedSearch
+              placeholder="Search actor, org, entity, action…"
+              onDebouncedChange={handleDebouncedSearch}
+              style={{ width: 280 }}
+            />
+            <DebouncedSearch
+              placeholder="Filter by action…"
+              onDebouncedChange={handleDebouncedAction}
+              style={{ width: 200 }}
+            />
+            <RangePicker
+              value={dateRange}
+              onChange={(values) => {
+                setDateRange(values);
+                setPage(1);
+              }}
+            />
+          </Space>
+          <ExportPopoverButton
+            title="Export audit trail"
+            onDownload={handleExportAudit}
           />
-          <DebouncedSearch
-            placeholder="Filter by action…"
-            onDebouncedChange={handleDebouncedAction}
-            style={{ width: 200 }}
-          />
-          <RangePicker
-            value={dateRange}
-            onChange={(values) => {
-              setDateRange(values);
-              setPage(1);
-            }}
-          />
-        </Space>
+        </Flex>
 
         <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
           {error ? (

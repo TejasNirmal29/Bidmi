@@ -1,9 +1,11 @@
 import React from "react";
-import { Button, DatePicker, Flex, Space } from "antd";
+import { Button, DatePicker, Dropdown, Flex } from "antd";
 import {
   DownloadOutlined,
+  DownOutlined,
   FileExcelOutlined,
-  ReloadOutlined,
+  FilePdfOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 
@@ -12,11 +14,32 @@ const { RangePicker } = DatePicker;
 export default function ReportToolbar({
   range,
   onRangeChange,
-  onRefresh,
   loading,
   onExportCsv,
   onExportExcel,
+  onExportPdf,
 }) {
+  const exportItems = [
+    onExportExcel && {
+      key: "excel",
+      icon: <FileExcelOutlined />,
+      label: "Excel (.xlsx)",
+      onClick: onExportExcel,
+    },
+    onExportCsv && {
+      key: "csv",
+      icon: <FileTextOutlined />,
+      label: "CSV (.csv)",
+      onClick: onExportCsv,
+    },
+    onExportPdf && {
+      key: "pdf",
+      icon: <FilePdfOutlined />,
+      label: "PDF (.pdf)",
+      onClick: onExportPdf,
+    },
+  ].filter(Boolean);
+
   return (
     <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
       <RangePicker
@@ -30,21 +53,13 @@ export default function ReportToolbar({
           { label: "This year", value: [dayjs().startOf("year"), dayjs()] },
         ]}
       />
-      <Space wrap>
-        <Button icon={<ReloadOutlined />} onClick={onRefresh} loading={loading}>
-          Refresh
-        </Button>
-        {onExportCsv ? (
-          <Button icon={<DownloadOutlined />} onClick={onExportCsv}>
-            Export CSV
+      {exportItems.length > 0 ? (
+        <Dropdown menu={{ items: exportItems }} trigger={["click"]} disabled={loading}>
+          <Button icon={<DownloadOutlined />} loading={loading}>
+            Export <DownOutlined />
           </Button>
-        ) : null}
-        {onExportExcel ? (
-          <Button icon={<FileExcelOutlined />} onClick={onExportExcel}>
-            Export Excel
-          </Button>
-        ) : null}
-      </Space>
+        </Dropdown>
+      ) : null}
     </Flex>
   );
 }
