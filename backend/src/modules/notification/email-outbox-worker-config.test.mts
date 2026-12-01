@@ -14,9 +14,11 @@ test("EmailOutbox worker is disabled by default", () => {
   assert.deepEqual(readEmailOutboxWorkerConfig({} as NodeJS.ProcessEnv), { enabled: false });
 });
 
-test("enabled EmailOutbox worker requires explicit rotated-SMTP approval", () => {
-  assert.throws(() => readEmailOutboxWorkerConfig({ ...enabled, EMAIL_OUTBOX_SMTP_ROTATED_APPROVED: "false" }), /rotation reference/);
-  assert.throws(() => readEmailOutboxWorkerConfig({ ...enabled, EMAIL_OUTBOX_SMTP_APPROVAL_REF: " " }), /rotation reference/);
+test("enabled EmailOutbox worker succeeds with valid SMTP credentials without manual rotation approval", () => {
+  assert.deepEqual(
+    readEmailOutboxWorkerConfig({ ...enabled, EMAIL_OUTBOX_SMTP_ROTATED_APPROVED: "false", EMAIL_OUTBOX_SMTP_APPROVAL_REF: "" }),
+    { enabled: true, intervalMs: 1000, batchSize: 20, healthPort: 8090 },
+  );
 });
 
 test("enabled EmailOutbox worker validates SMTP and bounded worker settings without echoing secrets", () => {

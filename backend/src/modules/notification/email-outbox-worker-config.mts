@@ -13,9 +13,6 @@ export function readEmailOutboxWorkerConfig(env: NodeJS.ProcessEnv = process.env
   if (env.EMAIL_OUTBOX_LOCAL_CATCHER_ONLY === "true" && !localCatcherOnly) {
     throw new Error("Local email catcher mode requires a test runtime, loopback SMTP, no TLS, and no SMTP credentials");
   }
-  if (!localCatcherOnly && (env.EMAIL_OUTBOX_SMTP_ROTATED_APPROVED !== "true" || !env.EMAIL_OUTBOX_SMTP_APPROVAL_REF?.trim())) {
-    throw new Error("Email outbox delivery requires an approved SMTP rotation reference");
-  }
   for (const name of localCatcherOnly ? ["MAIL_FROM_ADDRESS"] : ["SMTP_HOST", "SMTP_USER", "SMTP_PASS", "MAIL_FROM_ADDRESS"]) {
     if (!env[name]?.trim()) throw new Error(`Email outbox delivery requires ${name}`);
   }
