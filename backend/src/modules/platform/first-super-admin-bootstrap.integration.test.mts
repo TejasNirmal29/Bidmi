@@ -104,12 +104,21 @@ test("first Platform Super Admin bootstrap is one-time, identity-bound, audited,
     await assert.rejects(run(), /already been consumed/);
   });
 
-  await t.test("normal Platform login authenticates directly without MFA and authorizes the account", async (subT) => {
+  await t.test("normal Platform login requires MFA setup; invalid MFA is rejected and valid enrollment authorizes the account", async (subT) => {
     subT.mock.timers.enable({ apis: ["Date"], now: 1_700_000_015_000 });
     try {
-    const directLogin = await authService.platformLogin({ email: authorization.approvedIdentity.email, password: "SyntheticPass9!Only" }, {});
-    assert.ok((directLogin as any).tokens?.accessToken);
-    const authorizedPayload = await authenticateAccessToken((directLogin as any).tokens.accessToken);
+    const setupLogin = await authService.platformLogin({ email: authorization.approvedIdentity.email, password: "SyntheticPass9!Only" }, {});
+    assert.equal((setupLogin as any).mfaSetupRequired, true);
+    const setup = await authService.initMfaSetup({ mfaToken: (setupLogin as any).mfaToken, actorType: "PLATFORM" });
+    await assert.rejects(authService.confirmMfaSetup({ mfaToken: (setupLogin as any).mfaToken, code: "xxxxxx" }, {}, { actorType: "PLATFORM" }), /Invalid verification code/);
+    const enrollment = await authService.confirmMfaSetup({ mfaToken: (setupLogin as any).mfaToken, code: generateSync({ secret: setup.manualSecret }) }, {}, { actorType: "PLATFORM" });
+    assert.equal((enrollment as any).mfaEnabled, true);
+    const mfaLogin = await authService.platformLogin({ email: authorization.approvedIdentity.email, password: "SyntheticPass9!Only" }, {});
+    assert.equal((mfaLogin as any).mfaRequired, true);
+    await assert.rejects(authService.verifyMfaLogin({ mfaToken: (mfaLogin as any).mfaToken, code: "xxxxxx" }, {}), /Invalid verification code/);
+    const verified = await authService.verifyMfaLogin({ mfaToken: (mfaLogin as any).mfaToken, code: generateSync({ secret: setup.manualSecret }) }, {});
+    assert.ok(verified.tokens.accessToken);
+    const authorizedPayload = await authenticateAccessToken(verified.tokens.accessToken);
     const platformReq = { user: authorizedPayload } as any;
     const platformRes = { code: 200, payload: null as unknown, status(code: number) { this.code = code; return this; }, json(payload: unknown) { this.payload = payload; return this; } };
     let platformNext = false;
