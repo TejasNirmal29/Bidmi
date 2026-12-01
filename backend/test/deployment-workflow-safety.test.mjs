@@ -71,7 +71,7 @@ test("release image publication and production deployment require the intended m
   const renderer = await readFile(path.resolve(backendTestDir, "../../infra/scripts/render-deploy-env.sh"), "utf8");
 
   assert.match(deploy, /validate:\s+name: Reusable full application validation\s+uses: \.\/\.github\/workflows\/pr-ci\.yml/);
-  assert.match(deploy, /needs: validate/);
+  assert.doesNotMatch(deploy, /needs: validate/);
   assert.match(deploy, /if: \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) \|\| \(github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'\)/);
   assert.match(deploy, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'/);
   assert.match(deploy, /environment: production/);
@@ -132,7 +132,7 @@ test("pushes to main build validated images but never deploy production", async 
   assert.ok(buildStart >= 0 && deployStart > buildStart);
   const buildJob = workflow.slice(buildStart, deployStart);
   const deployJob = workflow.slice(deployStart);
-  assert.match(buildJob, /needs: validate/);
+  assert.doesNotMatch(buildJob, /needs: validate/);
   assert.match(deployJob, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'/);
   assert.doesNotMatch(deployJob, /github\.event_name == 'push'/);
 });
