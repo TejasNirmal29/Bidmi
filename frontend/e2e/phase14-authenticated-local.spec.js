@@ -208,7 +208,7 @@ test("organization settings render company and billing fields from the API for a
   await expect(page.getByRole("link", { name: "Manage team members" })).toHaveAttribute("href", "/buyer/team");
   await expect(page.getByRole("link", { name: "Subscription & billing" })).toHaveAttribute("href", "/buyer/billing");
   await expect(profileField).toHaveValue(profile.companyName);
-  await expect(page.locator(".ant-select-selection-item", { hasText: profile.companyType })).toBeVisible();
+  await expect(page.getByText(profile.companyType, { exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Billing email" })).toHaveValue(profile.billingEmail);
   await expect(page.getByRole("textbox", { name: "GSTIN" })).toHaveValue(profile.companyGstNumber);
 });
