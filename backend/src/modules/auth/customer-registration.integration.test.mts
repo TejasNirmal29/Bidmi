@@ -30,9 +30,26 @@ test("verified registration persists one owner, a locked organization and billin
     const batch = await processEmailOutboxBatch(async (message) => { delivered = message; }, 10, prisma, { idempotencyKeys: [queued.idempotencyKey] });
     assert.equal(batch.sent, 1);
     assert.equal((await prisma.emailOutbox.findUnique({ where: { id: queued.id } }))?.status, "SENT");
-    const verificationToken = new URL(String((delivered.payload as any).verificationUrl)).hash.slice("#token=".length);
-    assert.match(verificationToken, /^[a-f0-9]{64}$/);
+    const firstVerificationToken = new URL(String((delivered.payload as any).verificationUrl)).hash.slice("#token=".length);
+    assert.match(firstVerificationToken, /^[a-f0-9]{64}$/);
     assert.equal(await prisma.organization.findUnique({ where: { slug } }), null);
+
+    await service.resend(email);
+    const resent = await prisma.emailOutbox.findFirst({
+      where: { recipient: email, template: "REGISTRATION_VERIFICATION", idempotencyKey: { not: queued.idempotencyKey } },
+      orderBy: { createdAt: "desc" },
+    });
+    assert.ok(resent);
+    let redelivered: any;
+    const resendBatch = await processEmailOutboxBatch(async (message) => { redelivered = message; }, 10, prisma, { idempotencyKeys: [resent.idempotencyKey] });
+    assert.equal(resendBatch.sent, 1);
+    assert.equal((await prisma.emailOutbox.findUnique({ where: { id: resent.id } }))?.status, "SENT");
+    const verificationToken = new URL(String((redelivered.payload as any).verificationUrl)).hash.slice("#token=".length);
+    assert.match(verificationToken, /^[a-f0-9]{64}$/);
+    assert.notEqual(verificationToken, firstVerificationToken);
+    const registration = await prisma.customerRegistration.findUnique({ where: { email } });
+    assert.equal(registration?.tokenHash, crypto.createHash("sha256").update(verificationToken).digest("hex"));
+    await assert.rejects(() => service.verify(firstVerificationToken));
 
     const result = await service.verify(verificationToken);
     assert.equal(result.completed, true);

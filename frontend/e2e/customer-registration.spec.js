@@ -18,12 +18,22 @@ test("buyer registration submits safe details and shows generic email confirmati
   await page.getByLabel("Your name").fill("Synthetic Buyer");
   await page.getByLabel("Work email").fill("buyer@example.test");
   await page.getByLabel("Organization name").fill("Synthetic Buyer Ltd");
-  await page.getByLabel("Organization URL name").fill("synthetic-buyer");
+  await page.getByLabel("Company Portal ID").fill("synthetic-buyer");
   await page.getByLabel("Password", { exact: true }).fill("StrongPass1!");
   await page.getByLabel("Confirm password").fill("StrongPass1!");
   await page.getByRole("button", { name: "Send verification email" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByText(/No trial or product access is activated/)).toBeVisible();
+  let resendRequested = false;
+  await page.route("**/api/v1/auth/customer-registration/resend", async (route) => {
+    resendRequested = true;
+    expect(route.request().method()).toBe("POST");
+    expect(route.request().postDataJSON().email).toBe("buyer@example.test");
+    await route.fulfill({ json: success({ message: "If a pending registration exists, a new verification email will be sent." }) });
+  });
+  await page.getByRole("button", { name: "Resend verification email" }).click();
+  await expect.poll(() => resendRequested).toBe(true);
+  await expect(page.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/auth/forgot-password?portal=buyer");
   const metrics = await page.evaluate(() => ({
     horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     unnamedInputs: [...document.querySelectorAll("input")].filter((input) => !input.labels?.length && !input.getAttribute("aria-label")).length,

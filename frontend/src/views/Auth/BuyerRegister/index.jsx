@@ -25,6 +25,8 @@ const { Text } = Typography;
 export default function BuyerRegister() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState("");
+  const [resending, setResending] = useState(false);
   const navigate = useNavigate();
 
   const onFinish = async (values) => {
@@ -38,6 +40,7 @@ export default function BuyerRegister() {
         organizationSlug: values.organizationSlug,
         ...(values.companyType ? { companyType: values.companyType } : {}),
       });
+      setSubmittedEmail(values.email.trim());
       setSubmitted(true);
     } catch (error) {
       message.error(error?.response?.data?.message || "Registration could not be started. Check the details and try again.");
@@ -46,11 +49,27 @@ export default function BuyerRegister() {
     }
   };
 
+  const resendVerification = async () => {
+    if (!submittedEmail) return;
+    setResending(true);
+    try {
+      await Services.resendCustomerRegistration({ email: submittedEmail });
+      message.success("If a pending registration is eligible, a new verification email will be sent.");
+    } catch (error) {
+      message.error(error?.response?.data?.message || "Unable to request another verification email right now.");
+    } finally {
+      setResending(false);
+    }
+  };
+
   if (submitted) {
     return (
-      <AuthPageShell title="Check your email" subtitle="If your details are eligible, a verification email has been sent." maxWidth={440}>
-        <Text>Please use the secure link in the email to verify your address and complete setup. The link expires after 24 hours. No trial or product access is activated before billing policy is approved.</Text>
-        <Button type="link" block onClick={() => navigate("/auth/buyer-login")} style={{ color: BRAND, marginTop: 16 }}>Back to login</Button>
+      <AuthPageShell title="Check your email" subtitle="If your details are eligible, a verification email will be sent." maxWidth={440}>
+        <Text>Use the secure link in the email to verify your address and complete setup. The link expires after 24 hours. No trial or product access is activated before billing policy is approved.</Text>
+        <Button type="default" block loading={resending} onClick={resendVerification} style={{ marginTop: 18 }}>Resend verification email</Button>
+        <Text type="secondary" style={{ display: "block", marginTop: 12 }}>If you already have an account, sign in or reset its password. If no email arrives, check spam or contact support.</Text>
+        <Button type="link" block onClick={() => navigate("/auth/buyer-login")} style={{ color: BRAND, marginTop: 8 }}>Back to login</Button>
+        <Link to="/auth/forgot-password?portal=buyer">Forgot password?</Link>
       </AuthPageShell>
     );
   }

@@ -131,6 +131,9 @@ export class CustomerRegistrationService {
 
   async resend(emailInput: string): Promise<{ message: string }> {
     if (!registrationEnabled()) throw new AppError("Customer registration is not enabled in this environment.", 503);
+    if (process.env.EMAIL_OUTBOX_ENABLED !== "true") {
+      throw new AppError("Customer registration verification email delivery is unavailable.", 503);
+    }
     const email = emailSchema.parse(emailInput);
     const record = await prisma.customerRegistration.findUnique({ where: { email } });
     if (!record || record.consumedAt) return { message: GENERIC_START };

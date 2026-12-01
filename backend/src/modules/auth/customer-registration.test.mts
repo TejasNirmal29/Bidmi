@@ -73,7 +73,10 @@ mock.module("@/lib/prisma.mts", {
   namedExports: {
     prismaUnscoped: {
       user: { findFirst: async () => null },
-      customerRegistration: { deleteMany: async () => ({ count: 0 }), findUnique: async () => null },
+      customerRegistration: {
+        deleteMany: async () => ({ count: 0 }),
+        findUnique: async ({ where }: any) => where.email === db.registration?.email ? db.registration : null,
+      },
       organization: { findUnique: async () => null },
       $transaction: async (callback: (tx: typeof transaction) => unknown) => callback(transaction),
     },
@@ -176,6 +179,29 @@ test("customer registration stays disabled when verification email delivery is d
       (error: any) => error.statusCode === 503,
     );
   } finally {
+    if (originalEnabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED;
+    else process.env.CUSTOMER_REGISTRATION_ENABLED = originalEnabled;
+    if (originalOutboxEnabled === undefined) delete process.env.EMAIL_OUTBOX_ENABLED;
+    else process.env.EMAIL_OUTBOX_ENABLED = originalOutboxEnabled;
+  }
+});
+
+test("registration resend fails clearly when the email worker is disabled", async () => {
+  const originalEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
+  const originalOutboxEnabled = process.env.EMAIL_OUTBOX_ENABLED;
+  const originalRegistration = db.registration;
+  const emailCount = db.emails.length;
+  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
+  process.env.EMAIL_OUTBOX_ENABLED = "false";
+  db.registration = { id: "registration-resend-disabled", email: "resend@example.test", name: "Pending Buyer", consumedAt: null };
+  try {
+    await assert.rejects(
+      () => new CustomerRegistrationService().resend("resend@example.test"),
+      (error: any) => error.statusCode === 503 && /email delivery is unavailable/.test(error.message),
+    );
+    assert.equal(db.emails.length, emailCount);
+  } finally {
+    db.registration = originalRegistration;
     if (originalEnabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED;
     else process.env.CUSTOMER_REGISTRATION_ENABLED = originalEnabled;
     if (originalOutboxEnabled === undefined) delete process.env.EMAIL_OUTBOX_ENABLED;
