@@ -27,6 +27,17 @@ export default function BuyerRegister() {
   const [submitted, setSubmitted] = useState(false);
   const navigate = useNavigate();
 
+  const toSlug = (name = "") => {
+    const base = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 52);
+    const suffix = Math.random().toString(36).slice(2, 6);
+    const candidate = base.length >= 3 ? base : `org-${base || "team"}`;
+    return `${candidate}-${suffix}`.slice(0, 60);
+  };
+
   const onFinish = async (values) => {
     setLoading(true);
     try {
@@ -35,7 +46,7 @@ export default function BuyerRegister() {
         email: values.email,
         password: values.password,
         organizationName: values.organizationName,
-        organizationSlug: values.organizationSlug,
+        organizationSlug: values.organizationSlug || toSlug(values.organizationName),
         ...(values.companyType ? { companyType: values.companyType } : {}),
       });
       setSubmitted(true);
@@ -66,9 +77,6 @@ export default function BuyerRegister() {
         </Form.Item>
         <Form.Item label="Organization name" name="organizationName" rules={[{ required: true }, { min: 2 }, { max: 160 }]}>
           <Input maxLength={160} placeholder="Enter your organization name" style={{ borderRadius: 10 }} />
-        </Form.Item>
-        <Form.Item label="Organization URL name" name="organizationSlug" extra="Use lowercase letters, numbers and hyphens." rules={[{ required: true }, { pattern: /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/, message: "Use 3–60 lowercase letters, numbers or hyphens; start and end with a letter or number." }]}>
-          <Input autoCapitalize="none" maxLength={60} placeholder="e.g. acme-procurement" style={{ borderRadius: 10 }} />
         </Form.Item>
         <Form.Item label="Organization type (optional)" name="companyType" rules={[{ max: 80 }]}>
           <Select allowClear showSearch placeholder="Select organization type" options={ORGANIZATION_TYPE_OPTIONS} />

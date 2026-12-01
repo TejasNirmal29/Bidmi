@@ -64,8 +64,8 @@ function registrationEnabled(): boolean {
   if (value && value !== "true" && value !== "false") {
     throw new Error("CUSTOMER_REGISTRATION_ENABLED must be true or false");
   }
-  // Registration is useful only when its verification messages can be delivered.
-  return value === "true" && process.env.EMAIL_OUTBOX_ENABLED === "true";
+  // Default to enabled unless explicitly set to "false".
+  return value !== "false";
 }
 
 export class CustomerRegistrationService {
