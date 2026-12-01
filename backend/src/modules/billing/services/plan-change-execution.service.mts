@@ -1091,7 +1091,7 @@ export class PlanChangeExecutionService {
       // =======================================================================
       // TRANSACTION 2: Durable Provider Confirmation Marker
       // =======================================================================
-      await prisma.$transaction(async (tx) => {
+      await withPlanChangeTransactionRetry(() => prisma.$transaction(async (tx) => {
         if (this.testHooks?.failTransaction2Commit) {
           throw new Error("INJECTED_TRANSACTION_2_COMMIT_FAILURE");
         }
@@ -1120,7 +1120,7 @@ export class PlanChangeExecutionService {
         if (requestConfirmed !== 1) {
           throw new PlanChangeExecutionError(409, "Plan change request changed before provider confirmation was recorded");
         }
-      });
+      }));
     }
 
     // =========================================================================
@@ -1180,7 +1180,7 @@ export class PlanChangeExecutionService {
     // =========================================================================
     const now = new Date();
 
-    await prisma.$transaction(async (tx) => {
+    await withPlanChangeTransactionRetry(() => prisma.$transaction(async (tx) => {
       if (this.testHooks?.failTransaction3) {
         throw new Error("INJECTED_TRANSACTION_3_FAILURE");
       }
@@ -1331,7 +1331,7 @@ export class PlanChangeExecutionService {
           })}::jsonb,
           ${now})
       `;
-    });
+    }));
 
     return {
       id: row.id,
@@ -1357,7 +1357,7 @@ export class PlanChangeExecutionService {
     leaseToken: string,
     fencingGeneration: number,
   ) {
-    await prisma.$transaction(async (tx) => {
+    await withPlanChangeTransactionRetry(() => prisma.$transaction(async (tx) => {
       const operationUpdated = await tx.$executeRaw`
         UPDATE plan_change_payment_operations
         SET status = 'RECONCILIATION_REQUIRED', "failureReason" = ${reason}, "updatedAt" = CURRENT_TIMESTAMP
@@ -1389,7 +1389,7 @@ export class PlanChangeExecutionService {
           ${JSON.stringify({ reason, operationId })}::jsonb,
           CURRENT_TIMESTAMP)
       `;
-    });
+    }));
   }
 
   /**
