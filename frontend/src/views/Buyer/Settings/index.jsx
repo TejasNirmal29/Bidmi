@@ -596,6 +596,8 @@ export default function Settings() {
                   <button
                     key={item.key}
                     type="button"
+                    role="tab"
+                    aria-selected={isActive}
                     onClick={() => setSearchParams({ tab: item.key })}
                     style={{
                       display: "flex",
