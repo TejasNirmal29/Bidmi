@@ -466,6 +466,7 @@ export default function VendorQuoteSubmission({
         const hasError = showValidationErrors && !(Number(line.unitPrice) > 0);
         return (
           <InputNumber
+            aria-label={pricingConfig.unitPriceLabel || "Unit price"}
             size="small"
             min={0}
             precision={2}

@@ -180,6 +180,15 @@ export const NAV_CONFIG = {
         color: "#f97316",
         featureKey: "advancedAnalytics",
       },
+      {
+        key: "profile",
+        label: "Company Profile",
+        desc: "Organization details & documents",
+        icon: <SettingOutlined />,
+        path: "/vendor/profile",
+        pages: [{ key: "vendor-profile", label: "Company Profile", path: "/vendor/profile", keywords: ["company details", "documents"] }],
+        color: "#64748b",
+      },
     ],
   },
 
