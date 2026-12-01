@@ -8,7 +8,7 @@ test("buyer registration submits safe details and shows generic email confirmati
     const body = route.request().postDataJSON();
     expect(body.email).toBe("buyer@example.test");
     expect(body.password).toBe("StrongPass1!");
-    expect(body.organizationSlug).toMatch(/^synthetic-buyer-ltd-/);
+    expect(body.organizationSlug).toBe("synthetic-buyer");
     await route.fulfill({ json: success({ message: "If the details are eligible, a verification email will be sent." }) });
   });
 
@@ -18,6 +18,7 @@ test("buyer registration submits safe details and shows generic email confirmati
   await page.getByLabel("Your name").fill("Synthetic Buyer");
   await page.getByLabel("Work email").fill("buyer@example.test");
   await page.getByLabel("Organization name").fill("Synthetic Buyer Ltd");
+  await page.getByLabel("Organization URL name").fill("synthetic-buyer");
   await page.getByLabel("Password", { exact: true }).fill("StrongPass1!");
   await page.getByLabel("Confirm password").fill("StrongPass1!");
   await page.getByRole("button", { name: "Send verification email" }).click();
