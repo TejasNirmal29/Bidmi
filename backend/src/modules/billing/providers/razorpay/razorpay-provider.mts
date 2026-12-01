@@ -131,6 +131,13 @@ function providerDate(value: unknown, field: string): Date | null {
   return result;
 }
 
+/** Razorpay subscription period fields are Unix timestamps with whole-second precision. */
+export function normalizeRazorpayTimestampToUnixSeconds(value: Date | null | undefined): number | null {
+  if (!(value instanceof Date) || !Number.isFinite(value.getTime())) return null;
+  const seconds = Math.floor(value.getTime() / 1000);
+  return Number.isSafeInteger(seconds) ? seconds : null;
+}
+
 function subscriptionSnapshot(body: JsonObject): RazorpaySubscriptionSnapshot {
   if (body.has_scheduled_changes != null && typeof body.has_scheduled_changes !== "boolean") {
     throw new RazorpayProviderError("Malformed provider response: subscription.has_scheduled_changes");

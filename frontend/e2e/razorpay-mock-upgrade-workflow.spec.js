@@ -23,8 +23,9 @@ for (const scenario of scenarios) {
     { name: "mobile", width: 390, height: 844 },
   ]) {
     const scenarioKey = `${viewport.name}-${scenario.key}`;
-    test(`authenticated Buyer completes ${scenario.label} on ${viewport.name}`, async ({ browser }) => {
-      const statePath = path.resolve(`.playwright-auth/buyer-admin-${scenarioKey}.json`);
+    test(`authenticated Buyer completes ${scenario.label} on ${viewport.name}`, async ({ browser }, testInfo) => {
+      const authDirectory = process.env.RAZORPAY_MOCK_AUTH_DIRECTORY ?? ".playwright-auth";
+      const statePath = path.resolve(authDirectory, `buyer-admin-${scenarioKey}.json`);
       test.skip(!fs.existsSync(statePath), `Requires isolated authenticated ${scenarioKey} Buyer state`);
     const context = await browser.newContext({
       storageState: statePath,
@@ -130,7 +131,9 @@ for (const scenario of scenarios) {
       await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
       await expect(page.getByRole("button", { name: scenario.postUpgradeDowngradeLabel })).toHaveCount(1);
       await expect(page.getByText("Active subscription").first()).toBeVisible();
-      if (resultPath) fs.appendFileSync(resultPath, `${JSON.stringify({ scenarioKey, viewport: viewport.name, operationId })}\n`, { mode: 0o600 });
+      const screenshotPath = testInfo.outputPath(`razorpay-upgrade-${scenarioKey}.png`);
+      await page.screenshot({ path: screenshotPath, fullPage: true, animations: "disabled" });
+      if (resultPath) fs.appendFileSync(resultPath, `${JSON.stringify({ scenarioKey, viewport: viewport.name, operationId, screenshotPath })}\n`, { mode: 0o600 });
     } finally {
       await context.close();
     }

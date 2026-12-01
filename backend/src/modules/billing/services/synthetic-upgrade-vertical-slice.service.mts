@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { calculateProvisionalUpgradeFinancials } from "../domain/upgrade-financial-calculator.mts";
+import { classifyRazorpayKeyId } from "../domain/razorpay-key-id-policy.mts";
 import { persistImmutableBillingPaymentContext } from "../repositories/billing-payment-context.repository.mts";
 
 export type SyntheticUpgradeActor = { organizationId: string; userId: string };
@@ -468,20 +469,17 @@ export async function hasCompletedSyntheticUpgradeEntitlement(pool: Pool, organi
   // Keep it confined to a disposable loopback test database, and never let a
   // Test Mode payment grant an entitlement in production or a live runtime.
   const env = process.env;
-  let isolatedTestRuntime = false;
-  try {
-    const database = new URL(env.DATABASE_URL ?? "");
-    isolatedTestRuntime = env.NODE_ENV !== "production" && env.BILLING_MODE === "test" &&
-      env.BILLING_PROVIDER_MODE !== "razorpay_live" && env.BIDMI_TEST_TARGET_KIND === "DISPOSABLE_POSTGRES_CLUSTER" &&
-      /^rzp_test_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID ?? "") &&
-      ["127.0.0.1", "localhost", "::1"].includes(database.hostname) &&
-      /^bidmi_test_[a-z0-9_]+$/i.test(decodeURIComponent(database.pathname.slice(1))) &&
-      Boolean(env.BIDMI_TEST_EXPECTED_DATABASE && env.BIDMI_TEST_EXPECTED_USER && env.BIDMI_TEST_EXPECTED_PORT && env.BIDMI_TEST_EXPECTED_SYSTEM_ID);
-  } catch { isolatedTestRuntime = false; }
-  if (!isolatedTestRuntime && !isSyntheticUpgradeExecutionConfigured(env)) return false;
+  if (!isCompletedUpgradeEntitlementRuntimeAllowed(env) && !isSyntheticUpgradeExecutionConfigured(env)) return false;
   const service = new SyntheticUpgradeVerticalSliceService(pool, true);
   await service.assertDisposableDatabase();
-  const result = await pool.query(`SELECT 1
+  const result = await pool.query<{
+    executionClass: UpgradeExecutionClass;
+    sourceInterval: string;
+    remainingCycles: number;
+    replacementSubscriptionId: string | null;
+    providerSubscriptionId: string | null;
+  }>(`SELECT o."executionClass",q.snapshot->>'sourceInterval' AS "sourceInterval",q."remainingCycles",
+      o."replacementSubscriptionId",s."razorpaySubscriptionId" AS "providerSubscriptionId"
     FROM billing_upgrade_synthetic_operations o
     JOIN billing_upgrade_synthetic_quotes q ON q.id=o."quoteId" AND q."organizationId"=o."organizationId"
     JOIN organization_subscriptions s ON s.id=o."subscriptionId" AND s."organizationId"=o."organizationId"
@@ -504,7 +502,54 @@ export async function hasCompletedSyntheticUpgradeEntitlement(pool: Pool, organi
             AND (o."executionClass"='SYNTHETIC_ONLY' OR (
               o."executionClass" IN ('RAZORPAY_ADAPTER_MOCK','RAZORPAY_TEST_MODE') AND pt."razorpayPaymentId" LIKE 'pay_%'
               AND pt."providerPayload"->>'status'='captured' AND pt."providerPayload"->>'order_id'=o."orderId"
-              AND o."replacementSubscriptionId"=s."razorpaySubscriptionId")))))
+              )))))
     LIMIT 1`, [organizationId, subscriptionId, planPriceId]);
-  return result.rowCount === 1;
+  const proof = result.rows[0];
+  return Boolean(proof && isCompletedUpgradeProviderBindingValid(proof));
+}
+
+/**
+ * Allow entitlement proof in either a verified external Razorpay Test Mode
+ * runtime or the repository's explicitly isolated loopback fake-provider
+ * runtime. A local synthetic key is never treated as an external Razorpay key.
+ */
+export function isCompletedUpgradeEntitlementRuntimeAllowed(env: NodeJS.ProcessEnv): boolean {
+  if (env.NODE_ENV === "production" || env.BILLING_MODE !== "test" || env.BILLING_PROVIDER_MODE === "razorpay_live" ||
+      env.BIDMI_TEST_TARGET_KIND !== "DISPOSABLE_POSTGRES_CLUSTER") return false;
+  try {
+    const database = new URL(env.DATABASE_URL ?? "");
+    const databaseName = decodeURIComponent(database.pathname.slice(1));
+    if (database.protocol !== "postgresql:" || !["127.0.0.1", "localhost", "::1"].includes(database.hostname) ||
+        !/^bidmi_test_[a-z0-9_]+$/i.test(databaseName) ||
+        env.BIDMI_TEST_EXPECTED_DATABASE !== databaseName || env.BIDMI_TEST_EXPECTED_PORT !== database.port ||
+        !env.BIDMI_TEST_EXPECTED_USER || !env.BIDMI_TEST_EXPECTED_SYSTEM_ID || !env.BIDMI_TEST_INSTANCE_ID) return false;
+
+    const keyClass = classifyRazorpayKeyId(env.RAZORPAY_KEY_ID ?? "");
+    if (keyClass === "EXTERNAL_TEST") return true;
+    if (keyClass !== "LOCAL_SYNTHETIC_TEST" || env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled" ||
+        env.BIDMI_RAZORPAY_ADAPTER_MOCK_ENABLED !== "true") return false;
+
+    const provider = new URL(env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER_URL ?? "");
+    return provider.protocol === "http:" && ["127.0.0.1", "localhost", "::1"].includes(provider.hostname) &&
+      Boolean(provider.port) && provider.port === env.BIDMI_TEST_FAKE_PROVIDER_PORT && provider.pathname === "/v1" &&
+      !provider.username && !provider.password && !provider.search && !provider.hash;
+  } catch { return false; }
+}
+
+/** Monthly replacements must match the current provider ID. Annual end-of-term
+ * upgrades intentionally keep the original provider subscription and create no
+ * replacement mandate; their zero remaining cycles are part of the quote proof. */
+export function isCompletedUpgradeProviderBindingValid(input: {
+  executionClass: UpgradeExecutionClass;
+  sourceInterval: string;
+  remainingCycles: number;
+  replacementSubscriptionId: string | null;
+  providerSubscriptionId: string | null;
+}): boolean {
+  if (input.executionClass === "SYNTHETIC_ONLY") return true;
+  if (input.sourceInterval === "YEAR" && input.remainingCycles === 0) {
+    return input.replacementSubscriptionId === null && Boolean(input.providerSubscriptionId?.trim());
+  }
+  return Boolean(input.replacementSubscriptionId?.trim() && input.providerSubscriptionId?.trim() &&
+    input.replacementSubscriptionId === input.providerSubscriptionId);
 }

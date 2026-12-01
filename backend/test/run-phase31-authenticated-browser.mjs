@@ -497,9 +497,10 @@ try {
   let razorpayMockBuyerManifestPath;
 let razorpayMockBrowserBuyers = [];
 let razorpayMockResultsPath;
+let razorpayMockScenarioFilter;
   if (razorpayMockUpgradeRun) {
     const mockPort = await reservePort();
-    const mockKeyId = `rzp_test_local${randomUUID().replaceAll("-", "")}`;
+    const mockKeyId = `rzp_test_local_${randomUUID().replaceAll("-", "")}`;
     const mockKeySecret = randomBytes(32).toString("base64url");
     const mockWebhookSecret = randomBytes(32).toString("base64url");
     localFakeProvider = await startDeterministicRazorpayFake({ port: mockPort, keyId: mockKeyId, keySecret: mockKeySecret,
@@ -523,6 +524,9 @@ let razorpayMockResultsPath;
       ...basicYearBuyers.slice(2, 4).map((buyer) => ({ ...buyer, scenarioKey: `${buyer.viewport}-basic-enterprise-year`, destinationPlanCode: "ENTERPRISE", razorpayMockViewport: `${buyer.viewport}-basic-enterprise-year` })),
       ...businessYearBuyers.slice(0, 2).map((buyer) => ({ ...buyer, scenarioKey: `${buyer.viewport}-business-enterprise-year`, destinationPlanCode: "ENTERPRISE", razorpayMockViewport: `${buyer.viewport}-business-enterprise-year` })),
     ];
+    razorpayMockScenarioFilter = process.env.BIDMI_RAZORPAY_MOCK_SCENARIO_FILTER?.trim();
+    if (razorpayMockScenarioFilter) razorpayMockBrowserBuyers = razorpayMockBrowserBuyers.filter((buyer) => buyer.scenarioKey.includes(razorpayMockScenarioFilter));
+    if (!razorpayMockBrowserBuyers.length) throw new Error("Razorpay mock scenario filter did not match a guarded Buyer fixture");
     await writeFile(razorpayMockBuyerManifestPath, JSON.stringify({ buyers: razorpayMockBrowserBuyers.map((buyer) => ({ ...buyer,
       planCode: buyer.sourcePlanCode })) }), { mode: 0o600 });
     razorpayMockResultsPath = path.join(tempDirectory, "razorpay-mock-browser-results.jsonl");
@@ -530,6 +534,10 @@ let razorpayMockResultsPath;
     razorpayMockRuntimeEnv = {
       BILLING_MODE: "mock",
       BILLING_PROVIDER_MODE: "disabled",
+      // Keep the separate Razorpay Test Checkout gate off. The mock adapter
+      // has its own narrowly scoped authorization and must not inherit the
+      // ordinary Test Mode checkout approval from workerEnv.
+      BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED: "false",
       BIDMI_RAZORPAY_ADAPTER_MOCK_ENABLED: "true",
       BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL: localFakeProvider.baseUrl,
       BIDMI_RAZORPAY_ADAPTER_MOCK_WEBHOOK_SECRET: mockWebhookSecret,
@@ -799,7 +807,11 @@ let razorpayMockResultsPath;
     process.stdout.write("\n=== Disposable PostgreSQL Razorpay adapter HTTP acceptance ===\n");
     const connected = await run(process.execPath, ["--import", "tsx", "--test", "src/modules/billing/integration/razorpay-adapter-mock-upgrade.integration.test.mts"], {
       cwd: backendDirectory,
-      env: workerEnv,
+      // This integration test starts its own authenticated HTTP app, so it
+      // must receive the same isolated loopback mock-provider policy as the
+      // subsequent browser phase. The disposable DB identity and external
+      // network block remain inherited from playEnv.
+      env: { ...playEnv, ...(razorpayMockRuntimeEnv ?? {}) },
       capture: true,
     });
     process.stdout.write(connected.stdout);
@@ -903,17 +915,19 @@ let razorpayMockResultsPath;
           historicalInvoiceBaseline.set(buyer.scenarioKey, createHash("sha256").update(JSON.stringify(invoices.rows)).digest("hex"));
         }
       } finally { await baselineDb.end(); }
-      razorpayMockAuthDirectory = path.join(frontendDirectory, ".playwright-auth");
-      try { await stat(razorpayMockAuthDirectory); throw new Error("Refusing to overwrite an existing frontend/.playwright-auth directory for the Razorpay mock runner"); }
-      catch (error) { if (error?.code !== "ENOENT") throw error; }
+      razorpayMockAuthDirectory = path.join(tempDirectory, "razorpay-mock-auth");
       await mkdir(razorpayMockAuthDirectory, { recursive: false, mode: 0o700 });
       razorpayMockAuthDirectoryOwned = true;
       for (const buyer of razorpayMockBrowserBuyers) {
         await copyFile(path.join(billingStateDirectory, `razorpay-mock-${buyer.scenarioKey}.json`), path.join(razorpayMockAuthDirectory, `buyer-admin-${buyer.scenarioKey}.json`));
       }
       process.stdout.write("Razorpay mock Buyer auth state created from a fresh Basic Monthly synthetic payment fixture.\n");
-      const mockBrowserResult = await runBrowserGroup(playwright, ["test", "e2e/razorpay-mock-upgrade-workflow.spec.js"], "razorpay-mock-upgrade-workflow", {
+      const mockBrowserArgs = ["test", "e2e/razorpay-mock-upgrade-workflow.spec.js"];
+      if (razorpayMockScenarioFilter === "desktop") mockBrowserArgs.push("--grep", "on desktop");
+      else if (razorpayMockScenarioFilter === "mobile") mockBrowserArgs.push("--grep", "on mobile");
+      const mockBrowserResult = await runBrowserGroup(playwright, mockBrowserArgs, "razorpay-mock-upgrade-workflow", {
         ...playEnv, PLAYWRIGHT_NO_WEB_SERVER: "1", BIDMI_PLAYWRIGHT_BLOCK_EXTERNAL: "1",
+        RAZORPAY_MOCK_AUTH_DIRECTORY: razorpayMockAuthDirectory,
       });
       process.stdout.write(mockBrowserResult.stdout);
       if (mockBrowserResult.stderr) process.stderr.write(mockBrowserResult.stderr);
@@ -923,8 +937,8 @@ let razorpayMockResultsPath;
       results.push({ name: "razorpay-mock-upgrade-workflow", code: mockBrowserResult.code, passed: mockPassed, failed: mockFailed, skipped: mockSkipped });
       if (mockBrowserResult.code !== 0) throw new Error(`Browser-driven Razorpay mock replacement workflow failed; backend errors: ${JSON.stringify(apiFailures)}; diagnostic tail: ${getApiTail()}`);
       const browserResults = (await readFile(razorpayMockResultsPath, "utf8")).split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line));
-      assert.deepEqual(browserResults.map((result) => result.scenarioKey).sort(), razorpayMockBrowserBuyers.map((b) => b.scenarioKey).sort(), "all 12 monthly+annual viewport scenarios must report completed operation IDs");
-      assert.equal(new Set(browserResults.map((result) => result.operationId)).size, 12, "all 12 monthly+annual viewport scenarios must use isolated upgrade operations");
+      assert.deepEqual(browserResults.map((result) => result.scenarioKey).sort(), razorpayMockBrowserBuyers.map((b) => b.scenarioKey).sort(), "every selected monthly+annual viewport scenario must report a completed operation ID");
+      assert.equal(new Set(browserResults.map((result) => result.operationId)).size, razorpayMockBrowserBuyers.length, "each selected scenario must use an isolated upgrade operation");
       const db = new Client({ connectionString, connectionTimeoutMillis: 3000 });
       await db.connect();
       try {
@@ -934,10 +948,17 @@ let razorpayMockResultsPath;
           const organizationId = identity.rows[0].organizationId;
           const records = await db.query(`SELECT o.id,o.status,o."executionClass",o."replacementSubscriptionId",o."orderId",o."paymentId",o."invoiceId",
               q."quoteFingerprint",q."payableMinor",q."periodStart",q."periodEnd",q."destinationPlanPriceId",
-              s."planPriceId",s."razorpaySubscriptionId",s."currentPeriodStart",s."currentPeriodEnd",
+              q."sourcePaidMinor",q."sourceCreditMinor",q."destinationRemainderMinor",
+              s.id AS "resultSubscriptionId",s."planPriceId",s."razorpaySubscriptionId",s."currentPeriodStart",s."currentPeriodEnd",
+              destination.code AS "effectivePlanCode",
               (SELECT count(*)::int FROM billing_upgrade_synthetic_consents c WHERE c."organizationId"=o."organizationId" AND c."quoteId"=o."quoteId" AND c."quoteFingerprint"=q."quoteFingerprint") AS consents,
               (SELECT status FROM billing_upgrade_synthetic_credit_reservations r WHERE r."operationId"=o.id) AS credit_status,
+              (SELECT id FROM billing_upgrade_synthetic_credit_reservations r WHERE r."operationId"=o.id) AS "creditReservationId",
+              (SELECT "amountMinor" FROM billing_upgrade_synthetic_credit_reservations r WHERE r."operationId"=o.id) AS "creditAmountMinor",
               (SELECT count(*)::int FROM billing_upgrade_synthetic_payments p WHERE p."operationId"=o.id AND p.status='CAPTURED') AS captured_rows,
+              (SELECT id FROM billing_upgrade_synthetic_payments p WHERE p."operationId"=o.id AND p.status='CAPTURED') AS "capturedPaymentRecordId",
+              (SELECT "providerPaymentId" FROM billing_upgrade_synthetic_payments p WHERE p."operationId"=o.id AND p.status='CAPTURED') AS "providerPaymentId",
+              (SELECT "amountMinor" FROM billing_upgrade_synthetic_payments p WHERE p."operationId"=o.id AND p.status='CAPTURED') AS "capturedAmountMinor",
               (SELECT count(*)::int FROM payment_transactions pt WHERE pt."organizationId"=o."organizationId" AND pt."providerPayload"->>'operationId'=o.id) AS payment_transactions,
               (SELECT count(*)::int FROM billing_upgrade_synthetic_invoice_ledger il WHERE il."operationId"=o.id AND il."syntheticOnly"=TRUE) AS invoice_rows,
               (SELECT count(*)::int FROM billing_upgrade_synthetic_invoice_outbox io WHERE io."operationId"=o.id AND io.status='COMPLETED') AS invoice_outbox_completed,
@@ -945,6 +966,8 @@ let razorpayMockResultsPath;
               (SELECT count(*)::int FROM billing_upgrade_synthetic_provider_steps ps WHERE ps."operationId"=o.id AND ps.status='CONFIRMED') AS confirmed_steps
             FROM billing_upgrade_synthetic_operations o JOIN billing_upgrade_synthetic_quotes q ON q.id=o."quoteId" AND q."organizationId"=o."organizationId"
             JOIN organization_subscriptions s ON s.id=o."subscriptionId" AND s."organizationId"=o."organizationId"
+            JOIN plan_prices effective_price ON effective_price.id=s."planPriceId"
+            JOIN plans destination ON destination.id=effective_price."planId"
             WHERE o."organizationId"=$1 AND o."executionClass"='RAZORPAY_ADAPTER_MOCK'`, [organizationId]);
           assert.equal(records.rowCount, 1, `${buyer.viewport} persisted operation is unique`);
           const row = records.rows[0];
@@ -962,6 +985,10 @@ let razorpayMockResultsPath;
           assert.equal(new Date(row.currentPeriodEnd).getTime(), new Date(row.periodEnd).getTime());
           assert.equal(row.consents, 1);
           assert.equal(row.credit_status, "CONSUMED");
+          assert.equal(row.creditAmountMinor, Math.min(row.sourceCreditMinor, row.destinationRemainderMinor));
+          assert.equal(row.payableMinor, row.destinationRemainderMinor - row.creditAmountMinor);
+          assert.equal(row.capturedAmountMinor, row.payableMinor, "captured differential equals persisted quote after credit");
+          assert.equal(row.effectivePlanCode, buyer.destinationPlanCode, "organization entitlement resolves to the destination plan");
           assert.equal(row.captured_rows, 1);
           assert.equal(row.payment_transactions, 1);
           assert.equal(row.invoice_rows, 1);
@@ -972,14 +999,20 @@ let razorpayMockResultsPath;
           assert.equal(createHash("sha256").update(JSON.stringify(afterInvoices.rows)).digest("hex"), historicalInvoiceBaseline.get(buyer.scenarioKey),
             `${buyer.scenarioKey} historical legal invoices remain unchanged`);
           process.stdout.write(`RAZORPAY_MOCK_PERSISTED_ASSERTIONS ${JSON.stringify({ scenarioKey: buyer.scenarioKey, viewport: buyer.viewport, sourcePlanCode: buyer.sourcePlanCode, destinationPlanCode: buyer.destinationPlanCode, operationId: row.id, status: row.status,
+            subscriptionId: row.resultSubscriptionId, replacementSubscriptionId: row.replacementSubscriptionId, capturedPaymentRecordId: row.capturedPaymentRecordId,
+            providerPaymentId: row.providerPaymentId, capturedAmountMinor: row.capturedAmountMinor, creditReservationId: row.creditReservationId, creditAmountMinor: row.creditAmountMinor,
+            quotePayableMinor: row.payableMinor, effectivePlanCode: row.effectivePlanCode,
             consentCount: row.consents, orderCount: 1, capturedPaymentCount: row.captured_rows, consumedCreditCount: row.credit_status === "CONSUMED" ? 1 : 0,
             invoiceLedgerCount: row.invoice_rows, historyCount: row.history_rows, confirmedProviderSteps: row.confirmed_steps, historicalInvoiceHashUnchanged: true })}\n`);
         }
       } finally { await db.end(); }
       const providerState = await fetch(`${razorpayMockRuntimeEnv.RAZORPAY_MOCK_HARNESS_URL}/state`).then((response) => response.json());
       process.stdout.write(`RAZORPAY_MOCK_PROVIDER_MUTATIONS ${JSON.stringify(providerState.mutationCounts)}\n`);
-      assert.deepEqual(providerState.mutationCounts, { subscriptionCreate: 6, mandateAuthorization: 6, orderCreate: 12, differentialCapture: 12, cancellation: 6 },
-        "exactly 6 monthly replacements/mandates/cancellations and 12 differential orders/captures across monthly+annual scenarios are required");
+      const monthlyScenarios = razorpayMockBrowserBuyers.filter((buyer) => buyer.interval === "MONTH").length;
+      const expectedMutationCounts = { subscriptionCreate: monthlyScenarios, mandateAuthorization: monthlyScenarios,
+        orderCreate: razorpayMockBrowserBuyers.length, differentialCapture: razorpayMockBrowserBuyers.length, cancellation: monthlyScenarios };
+      assert.deepEqual(providerState.mutationCounts, expectedMutationCounts,
+        "provider mutations must match only the selected isolated monthly/annual scenarios");
     }
     const billingEnv = {
       ...playEnv,

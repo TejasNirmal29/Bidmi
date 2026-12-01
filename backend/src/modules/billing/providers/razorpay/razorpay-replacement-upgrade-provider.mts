@@ -1,11 +1,17 @@
 import { verifyCheckoutSignature, verifyOrderSignature } from "./signatures.mts";
-import type { RazorpayHttpProvider, RazorpaySubscriptionInvoice, RazorpayPayment } from "./razorpay-provider.mts";
+import { normalizeRazorpayTimestampToUnixSeconds, type RazorpayHttpProvider, type RazorpaySubscriptionInvoice, type RazorpayPayment } from "./razorpay-provider.mts";
+import { isRazorpayCheckoutKeyId, type RazorpayTestKeyContext } from "../../domain/razorpay-key-id-policy.mts";
 import type { ReplacementProviderPort } from "../../services/replacement-upgrade-coordinator.service.mts";
+import { RazorpayProviderError } from "./razorpay-provider.mts";
+
+export type RazorpayMutationFailureClass = "PRE_DISPATCH_FAILURE" | "CONFIRMED_REJECTION" | "AMBIGUOUS_OUTCOME";
 
 export class RazorpayReplacementUpgradeError extends Error {
-  constructor(readonly code: string, message: string, readonly ambiguous = false) {
+  readonly ambiguous: boolean;
+  constructor(readonly code: string, message: string, readonly outcome: RazorpayMutationFailureClass = "PRE_DISPATCH_FAILURE") {
     super(message);
     this.name = "RazorpayReplacementUpgradeError";
+    this.ambiguous = outcome === "AMBIGUOUS_OUTCOME";
   }
 }
 
@@ -36,6 +42,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     private readonly keySecret: string,
     private readonly keyId = "",
     private readonly enabled = false,
+    private readonly checkoutKeyContext: RazorpayTestKeyContext = "EXTERNAL_TEST",
   ) {}
 
   private requireEnabled(): void {
@@ -58,12 +65,13 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     if (!/^plan_[A-Za-z0-9]+$/.test(input.destinationPlanId)) throw new TypeError("A valid Razorpay destination plan ID is required");
 
     const source = await this.client.fetchSubscription(input.sourceProviderSubscriptionId);
-    if (source.subscriptionId !== input.sourceProviderSubscriptionId || source.status !== "active" ||
-        !source.currentPeriodEnd || !Number.isFinite(source.currentPeriodEnd.getTime()) || source.currentPeriodEnd.getTime() <= Date.now()) {
+    const sourcePeriodEndSeconds = normalizeRazorpayTimestampToUnixSeconds(source.currentPeriodEnd);
+    if (source.subscriptionId !== input.sourceProviderSubscriptionId || source.status !== "active" || !source.currentPeriodEnd ||
+        sourcePeriodEndSeconds === null || sourcePeriodEndSeconds <= Math.floor(Date.now() / 1000)) {
       throw new RazorpayReplacementUpgradeError("SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "Source subscription must be active with a future provider-confirmed period end");
     }
-    if (input.expectedSourcePeriodEnd && (!Number.isFinite(input.expectedSourcePeriodEnd.getTime()) ||
-        source.currentPeriodEnd.getTime() !== input.expectedSourcePeriodEnd.getTime())) {
+    if (input.expectedSourcePeriodEnd !== undefined &&
+        sourcePeriodEndSeconds !== normalizeRazorpayTimestampToUnixSeconds(input.expectedSourcePeriodEnd)) {
       throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "Provider-confirmed source period end does not match the persisted upgrade quote");
     }
     try {
@@ -79,14 +87,18 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
         },
       });
       requireProviderId(created.subscriptionId, "sub");
-      if (created.planId !== input.destinationPlanId || !created.startAt ||
-          created.startAt.getTime() !== source.currentPeriodEnd.getTime()) {
-        throw new RazorpayReplacementUpgradeError("REPLACEMENT_SCHEDULE_MISMATCH", "Provider did not confirm the destination plan and exact quote-bound source period end", true);
+      const createdStartAtSeconds = normalizeRazorpayTimestampToUnixSeconds(created.startAt);
+      if (created.planId !== input.destinationPlanId || createdStartAtSeconds === null ||
+          createdStartAtSeconds !== sourcePeriodEndSeconds) {
+        throw new RazorpayReplacementUpgradeError("REPLACEMENT_SCHEDULE_MISMATCH", "Provider did not confirm the destination plan and quote-bound source period end at provider timestamp precision", "AMBIGUOUS_OUTCOME");
       }
       return { replacementSubscriptionId: created.subscriptionId, shortUrl: created.shortUrl };
     } catch (error) {
       if (error instanceof RazorpayReplacementUpgradeError) throw error;
-      throw new RazorpayReplacementUpgradeError("SUBSCRIPTION_CREATE_AMBIGUOUS", "Subscription create outcome is unknown; reconcile the durable intent before any retry", true);
+      if (error instanceof RazorpayProviderError && error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500 && !error.retryable) {
+        throw new RazorpayReplacementUpgradeError("SUBSCRIPTION_CREATE_REJECTED", "Provider explicitly rejected replacement creation", "CONFIRMED_REJECTION");
+      }
+      throw new RazorpayReplacementUpgradeError("SUBSCRIPTION_CREATE_AMBIGUOUS", "Subscription create outcome is unknown; reconcile the durable intent before any retry", "AMBIGUOUS_OUTCOME");
     }
   }
 
@@ -113,6 +125,10 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     receipt: string;
   }): Promise<{ orderId: string; amountMinor: number; currency: string; checkout: { key: string; order_id: string; amount: number; currency: string } }> {
     this.requireEnabled();
+    // Validate before creating an Order so an invalid/wrong-mode key cannot leave an orphan provider object.
+    if (!isRazorpayCheckoutKeyId(this.keyId, this.checkoutKeyContext)) {
+      throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A checkout key for the configured Test Mode execution is required");
+    }
     if (input.replacementSubscriptionId) requireProviderId(input.replacementSubscriptionId, "sub");
     const amount = requirePositiveMinor(input.amountMinor);
     if (!input.operationId.trim() || !input.organizationId.trim() || !/^[a-f0-9]{64}$/i.test(input.quoteFingerprint)) throw new TypeError("Persisted operation, tenant and quote fingerprint are required");
@@ -133,9 +149,8 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       });
       requireProviderId(order.id, "order");
       if (order.amount !== amount || order.currency !== input.currency || order.status !== "created") {
-        throw new RazorpayReplacementUpgradeError("ORDER_RESPONSE_MISMATCH", "Razorpay returned an order that does not match the persisted differential", true);
+        throw new RazorpayReplacementUpgradeError("ORDER_RESPONSE_MISMATCH", "Razorpay returned an order that does not match the persisted differential", "AMBIGUOUS_OUTCOME");
       }
-      if (!/^rzp_test_[A-Za-z0-9]+$/.test(this.keyId)) throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "A public Test Mode Key ID is required to initialize hosted Checkout");
       return {
         orderId: order.id,
         amountMinor: order.amount,
@@ -144,7 +159,10 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       };
     } catch (error) {
       if (error instanceof RazorpayReplacementUpgradeError) throw error;
-      throw new RazorpayReplacementUpgradeError("ORDER_CREATE_AMBIGUOUS", "Order create outcome is unknown; reconcile the durable intent before retry", true);
+      if (error instanceof RazorpayProviderError && error.statusCode !== undefined && error.statusCode >= 400 && error.statusCode < 500 && !error.retryable) {
+        throw new RazorpayReplacementUpgradeError("ORDER_CREATE_REJECTED", "Provider explicitly rejected differential order creation", "CONFIRMED_REJECTION");
+      }
+      throw new RazorpayReplacementUpgradeError("ORDER_CREATE_AMBIGUOUS", "Order create outcome is unknown; reconcile the durable intent before retry", "AMBIGUOUS_OUTCOME");
     }
   }
 
@@ -239,7 +257,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       return { cancelled: canceled.subscriptionId === input.oldSubscriptionId &&
         (canceled.status === "cancelled" || (canceled.status === "active" && canceled.cancelAtCycleEnd === true)) };
     } catch {
-      throw new RazorpayReplacementUpgradeError("SOURCE_CANCELLATION_AMBIGUOUS", "Source cancellation outcome is unknown; reconcile by fetching this subscription before retry", true);
+      throw new RazorpayReplacementUpgradeError("SOURCE_CANCELLATION_AMBIGUOUS", "Source cancellation outcome is unknown; reconcile by fetching this subscription before retry", "AMBIGUOUS_OUTCOME");
     }
   }
 

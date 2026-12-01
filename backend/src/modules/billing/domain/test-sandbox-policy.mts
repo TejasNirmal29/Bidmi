@@ -1,4 +1,5 @@
 import { assertCommercialPolicyReady, type CommercialPolicy } from "./commercial-policy.mts";
+import { isRazorpayCheckoutKeyId } from "./razorpay-key-id-policy.mts";
 
 export const LOCAL_TEST_SANDBOX_MARKER = "BIDMI_LOCAL_TEST_SANDBOX_V1_NOT_REAL_MONEY";
 export const LOCAL_TEST_SANDBOX_AUTH_REF = "LOCAL_TEST_SANDBOX_OWNER_AUTHORIZATION_ONLY";
@@ -8,7 +9,7 @@ function deterministicLoopbackProviderOnly(env: NodeJS.ProcessEnv): boolean {
   if (env.BIDMI_LOCAL_TEST_SANDBOX_EXECUTION !== "DETERMINISTIC_FAKE_ONLY" ||
     env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled" || env.BIDMI_TEST_NETWORK_ALLOWLIST !== "" ||
     env.BILLING_PROVIDER_MODE !== "razorpay_test" || env.BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED === "true" ||
-    !/^rzp_test_local_[A-Za-z0-9]+$/.test(env.RAZORPAY_KEY_ID ?? "") || !env.RAZORPAY_KEY_SECRET?.trim()) return false;
+    !isRazorpayCheckoutKeyId(env.RAZORPAY_KEY_ID ?? "", "LOCAL_SYNTHETIC_TEST") || !env.RAZORPAY_KEY_SECRET?.trim()) return false;
   const port = env.BIDMI_TEST_FAKE_PROVIDER_PORT ?? "";
   if (!/^\d{5}$/.test(port)) return false;
   try {
