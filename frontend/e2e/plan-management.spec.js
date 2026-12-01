@@ -32,9 +32,12 @@ test("Platform Admin creates and edits a database plan while draft pricing stays
   await tier.press("ArrowDown");
   await tier.press("Enter");
   const offers = modal.getByRole("combobox", { name: "Available offer tiers" });
-  await offers.click();
-  await page.locator(".ant-select-dropdown:visible .ant-select-item-option").filter({ hasText: "L1" }).last().click();
-  await page.keyboard.press("Escape");
+  await offers.fill("L1");
+  await expect(page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: /^L1$/ })).toBeVisible();
+  await offers.press("Enter");
+  await offers.press("Escape");
+  const offerField = modal.locator(".ant-form-item").filter({ hasText: "Available offer tiers" });
+  await expect(offerField.locator(".ant-select-selection-item")).toHaveText(["L1"]);
   await modal.getByRole("button", { name: "OK" }).click();
   await expect(modal).toBeHidden();
 
