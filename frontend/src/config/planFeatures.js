@@ -1,10 +1,11 @@
 /** Bidmi plan catalog — storage stored as MB, displayed as GB */
 
 export const SUPPORT_TIER_OPTIONS = [
-  { value: "48h", label: "48/hrs Support" },
   { value: "24h", label: "24/hrs Support" },
-  { value: "8x5", label: "8/5 Dedicated Support" },
+  { value: "2h", label: "2/hrs Priority Support" },
   { value: "custom", label: "Customized Support" },
+  { value: "48h", label: "48/hrs Support (Legacy)" },
+  { value: "8x5", label: "8/5 Dedicated Support (Legacy)" },
 ];
 
 export const PLAN_FEATURE_DEFS = [

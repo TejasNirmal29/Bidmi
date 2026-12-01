@@ -10,7 +10,28 @@ export type OrgWithPlan = Organization & { plan: Plan };
 
 export type PlanFeatureKey = keyof PlanFeatures;
 
+export type EffectivePolicy = {
+  policyVersion: string;
+  supportTier: string | null;
+  limits: {
+    maxVendors: number | null;
+    maxSuperAdmins: number | null;
+    maxEmployees: number | null;
+    monthlyBidLimit: number | null;
+    storageMb: number | null;
+  };
+  features: PlanFeatures;
+};
+
+export type MonthlyBidWindow = {
+  usageWindowKey: string;
+  windowStart: Date;
+  windowEnd: Date;
+  resetAt: string;
+};
+
 export type PlanUsageSnapshot = {
+  policyVersion: string;
   plan: {
     code: string;
     name: string;
@@ -20,6 +41,7 @@ export type PlanUsageSnapshot = {
       maxVendors: number | null;
       maxSuperAdmins: number | null;
       maxEmployees: number | null;
+      monthlyBidLimit: number | null;
       storageMb: number | null;
     };
     features: PlanFeatures;
@@ -28,6 +50,7 @@ export type PlanUsageSnapshot = {
     vendors: number;
     superAdmins: number;
     employees: number;
+    monthlyBids: number;
     storageUsedMb: number;
     storageUsedBytes: string;
   };
@@ -35,9 +58,131 @@ export type PlanUsageSnapshot = {
     vendors: number | null;
     superAdmins: number | null;
     employees: number | null;
+    monthlyBids: number | null;
     storageMb: number | null;
   };
+  monthlyBidWindow: {
+    usageWindowKey: string;
+    resetAt: string;
+  };
 };
+
+/**
+ * Returns the Asia/Kolkata calendar-month window (YYYY-MM) and exact UTC boundaries.
+ */
+export function getKolkataMonthWindow(now: Date = new Date()): MonthlyBidWindow {
+  const istOffsetMs = 330 * 60 * 1000; // UTC+05:30
+  const istNow = new Date(now.getTime() + istOffsetMs);
+  const year = istNow.getUTCFullYear();
+  const month = istNow.getUTCMonth(); // 0-indexed
+  const usageWindowKey = `${year}-${String(month + 1).padStart(2, "0")}`;
+  const windowStart = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0) - istOffsetMs);
+  const windowEnd = new Date(Date.UTC(year, month + 1, 1, 0, 0, 0, 0) - istOffsetMs);
+  return { usageWindowKey, windowStart, windowEnd, resetAt: windowEnd.toISOString() };
+}
+
+/**
+ * Authoritative effective subscription policy resolver.
+ * Preserves LEGACY_V1 grandfathered contracts while enforcing WEBSITE_ALIGNED_V2 for new/migrated orgs.
+ */
+export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
+  const { plan } = org;
+  const policyVersion = org.entitlementPolicyVersion || "WEBSITE_ALIGNED_V2";
+
+  if (policyVersion === "LEGACY_V1") {
+    const legacyDefaults: Record<string, { maxVendors: number | null; maxSuperAdmins: number | null; maxEmployees: number | null; storageMb: number | null; supportTier: string | null }> = {
+      BASIC: { maxVendors: 25, maxSuperAdmins: 1, maxEmployees: 3, storageMb: null, supportTier: null },
+      BUSINESS: { maxVendors: 1000, maxSuperAdmins: 2, maxEmployees: 10, storageMb: 51200, supportTier: "48h" },
+      ENTERPRISE: { maxVendors: null, maxSuperAdmins: null, maxEmployees: null, storageMb: null, supportTier: "8x5" },
+    };
+    const d = legacyDefaults[plan.code];
+    return {
+      policyVersion: "LEGACY_V1",
+      supportTier: d ? d.supportTier : plan.supportTier,
+      limits: {
+        maxVendors: d ? d.maxVendors : plan.maxVendors,
+        maxSuperAdmins: d ? d.maxSuperAdmins : plan.maxSuperAdmins,
+        maxEmployees: d ? d.maxEmployees : plan.maxEmployees,
+        monthlyBidLimit: null,
+        storageMb: d ? d.storageMb : plan.storageMb,
+      },
+      features: planToFeatures(plan),
+    };
+  }
+
+  // WEBSITE_ALIGNED_V2: common procurement & security features enabled for all paid/trial plans
+  const commonFeatures: PlanFeatures = plan.code === "ONBOARDING_PENDING"
+    ? planToFeatures(plan)
+    : {
+        vendorPortal: true,
+        rfq: true,
+        bidSubmission: true,
+        negotiations: true,
+        budget: true,
+        purchaseOrders: true,
+        approvalWorkflow: true,
+        advancedAnalytics: true,
+        emailNotifications: true,
+        reminders: true,
+        auditLogs: true,
+        rbac: true,
+        mfa: true,
+        whiteLabel: plan.featureWhiteLabel,
+      };
+
+  const resolveEnterpriseOrOverride = (
+    customUnlimited: boolean,
+    customValue: number | null | undefined,
+    planDefault: number | null | undefined,
+    isEnterprise: boolean,
+  ): number | null => {
+    if (customUnlimited) return null;
+    if (customValue != null) return customValue;
+    if (isEnterprise) {
+      // Do not silently interpret missing Enterprise configuration as unlimited.
+      return planDefault ?? 0;
+    }
+    return planDefault ?? null;
+  };
+
+  const isEnterprise = plan.code === "ENTERPRISE";
+  const maxEmployees = resolveEnterpriseOrOverride(
+    org.customEmployeesUnlimited,
+    org.customMaxEmployees,
+    plan.code === "BASIC" ? 2 : plan.code === "BUSINESS" ? 5 : plan.maxEmployees,
+    isEnterprise,
+  );
+  const maxSuperAdmins = resolveEnterpriseOrOverride(
+    org.customSuperAdminsUnlimited,
+    org.customMaxSuperAdmins,
+    plan.code === "BASIC" ? 1 : plan.code === "BUSINESS" ? 2 : plan.maxSuperAdmins,
+    isEnterprise,
+  );
+  const storageMb = org.customStorageUnlimited
+    ? null
+    : (org.customStorageMb ?? plan.storageMb ?? null);
+  const monthlyBidLimit = plan.code === "BASIC"
+    ? 250
+    : plan.code === "BUSINESS"
+      ? 500
+      : isEnterprise
+        ? null
+        : (plan.monthlyBidLimit ?? null);
+  const supportTier = isEnterprise ? "2h" : (plan.code === "BASIC" || plan.code === "BUSINESS" ? "24h" : plan.supportTier);
+
+  return {
+    policyVersion: "WEBSITE_ALIGNED_V2",
+    supportTier,
+    limits: {
+      maxVendors: null, // Unlimited vendors for all plans under WEBSITE_ALIGNED_V2
+      maxSuperAdmins,
+      maxEmployees,
+      monthlyBidLimit,
+      storageMb,
+    },
+    features: commonFeatures,
+  };
+}
 
 const BYTES_PER_MB = 1024n * 1024n;
 
@@ -99,13 +244,14 @@ export async function assertCanAddVendor(
   additional = 1,
 ): Promise<void> {
   const org = await loadOrgWithPlan(organizationId);
-  if (org.plan.maxVendors == null) return;
+  const effective = resolveEffectivePolicy(org);
+  if (effective.limits.maxVendors == null) return;
   const count = await prisma.vendor.count({
     where: { organizationId, status: { not: "BLACKLISTED" } },
   });
-  if (count + additional > org.plan.maxVendors) {
+  if (count + additional > effective.limits.maxVendors) {
     throw new AppError(
-      `${org.plan.name} plan allows ${org.plan.maxVendors} vendors. Upgrade to add more.`,
+      `${org.plan.name} plan allows ${effective.limits.maxVendors} vendors. Upgrade to add more.`,
       403,
     );
   }
@@ -116,7 +262,8 @@ export async function assertCanAddEmployee(
   additional = 1,
 ): Promise<void> {
   const org = await loadOrgWithPlan(organizationId);
-  if (org.plan.maxEmployees == null) return;
+  const effective = resolveEffectivePolicy(org);
+  if (effective.limits.maxEmployees == null) return;
   const count = await prisma.user.count({
     where: {
       organizationId,
@@ -125,9 +272,9 @@ export async function assertCanAddEmployee(
       buyerPermission: { not: "PROCUREMENT_ADMIN" },
     },
   });
-  if (count + additional > org.plan.maxEmployees) {
+  if (count + additional > effective.limits.maxEmployees) {
     throw new AppError(
-      `${org.plan.name} plan allows ${org.plan.maxEmployees} users. Upgrade to add more.`,
+      `${org.plan.name} plan allows ${effective.limits.maxEmployees} employees (currently ${count}). Upgrade to add more.`,
       403,
     );
   }
@@ -137,7 +284,8 @@ export async function assertCanAddSuperAdmin(
   organizationId: string,
 ): Promise<void> {
   const org = await loadOrgWithPlan(organizationId);
-  if (org.plan.maxSuperAdmins == null) return;
+  const effective = resolveEffectivePolicy(org);
+  if (effective.limits.maxSuperAdmins == null) return;
   const count = await prisma.user.count({
     where: {
       organizationId,
@@ -146,9 +294,9 @@ export async function assertCanAddSuperAdmin(
       buyerPermission: "PROCUREMENT_ADMIN",
     },
   });
-  if (count >= org.plan.maxSuperAdmins) {
+  if (count >= effective.limits.maxSuperAdmins) {
     throw new AppError(
-      `${org.plan.name} plan allows ${org.plan.maxSuperAdmins} org admins. Upgrade to add more.`,
+      `${org.plan.name} plan allows ${effective.limits.maxSuperAdmins} org admins (currently ${count}). Upgrade to add more.`,
       403,
     );
   }
@@ -159,7 +307,7 @@ export async function assertFeature(
   feature: PlanFeatureKey,
 ): Promise<void> {
   const org = await loadOrgWithPlan(organizationId);
-  const map = planToFeatures(org.plan);
+  const map = resolveEffectivePolicy(org).features;
   if (!map[feature]) {
     throw new AppError(
       `${feature} is not included in the ${org.plan.name} plan. Upgrade your plan.`,
@@ -173,7 +321,7 @@ export async function hasFeature(
   feature: PlanFeatureKey,
 ): Promise<boolean> {
   const org = await loadOrgWithPlan(organizationId);
-  return planToFeatures(org.plan)[feature];
+  return resolveEffectivePolicy(org).features[feature];
 }
 
 export async function reserveStorageBytes(
@@ -182,9 +330,10 @@ export async function reserveStorageBytes(
 ): Promise<void> {
   if (additionalBytes <= 0) return;
   const org = await loadOrgWithPlan(organizationId);
+  const effective = resolveEffectivePolicy(org);
   const delta = BigInt(additionalBytes);
 
-  if (org.plan.storageMb == null) {
+  if (effective.limits.storageMb == null) {
     await prisma.organization.update({
       where: { id: organizationId },
       data: { storageUsedBytes: { increment: delta } },
@@ -192,7 +341,7 @@ export async function reserveStorageBytes(
     return;
   }
 
-  const max = BigInt(org.plan.storageMb) * BYTES_PER_MB;
+  const max = BigInt(effective.limits.storageMb) * BYTES_PER_MB;
   const updated = await prisma.$executeRaw`
     UPDATE "organizations"
     SET "storageUsedBytes" = "storageUsedBytes" + ${delta}
@@ -202,7 +351,7 @@ export async function reserveStorageBytes(
 
   if (Number(updated) === 0) {
     throw new AppError(
-      `Storage quota exceeded (${org.plan.storageMb} MB on ${org.plan.name}).`,
+      `Storage quota exceeded (${effective.limits.storageMb} MB on ${org.plan.name}).`,
       403,
     );
   }
@@ -228,13 +377,59 @@ export function bytesToStorageMb(bytes: bigint | number): number {
   return Number(whole) + Number(thousandths) / 1000;
 }
 
+/**
+ * Atomically consumes 1 monthly published-RFQ allowance for the organization in Asia/Kolkata calendar month.
+ * Idempotent per (organizationId, rfqId): duplicate requests or re-publishing an already-counted RFQ consume 0.
+ * Must be called inside the same database transaction as RFQ publication so both commit or roll back together.
+ */
+export async function assertAndConsumeMonthlyBidQuota(
+  tx: Pick<typeof prisma, "$executeRaw" | "organizationBidUsageEvent">,
+  organizationId: string,
+  rfqId: string,
+): Promise<void> {
+  const org = await loadOrgWithPlan(organizationId);
+  const effective = resolveEffectivePolicy(org);
+  const limit = effective.limits.monthlyBidLimit;
+
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${organizationId}:bids`}))`;
+
+  const existing = await tx.organizationBidUsageEvent.findUnique({
+    where: { organizationId_rfqId: { organizationId, rfqId } },
+    select: { id: true },
+  });
+  if (existing) return;
+
+  const win = getKolkataMonthWindow();
+  if (limit != null) {
+    const used = await tx.organizationBidUsageEvent.count({
+      where: { organizationId, usageWindowKey: win.usageWindowKey },
+    });
+    if (used >= limit) {
+      throw new AppError(
+        `Monthly published RFQ allowance reached (${used}/${limit} on ${org.plan.name}). Next reset: ${win.resetAt}.`,
+        403,
+      );
+    }
+  }
+
+  await tx.organizationBidUsageEvent.create({
+    data: {
+      organizationId,
+      rfqId,
+      usageWindowKey: win.usageWindowKey,
+    },
+  });
+}
+
 export async function getPlanUsage(
   organizationId: string,
 ): Promise<PlanUsageSnapshot> {
   const org = await loadOrgWithPlan(organizationId);
   const { plan } = org;
+  const effective = resolveEffectivePolicy(org);
+  const win = getKolkataMonthWindow();
 
-  const [vendors, superAdmins, employees] = await Promise.all([
+  const [vendors, superAdmins, employees, monthlyBids] = await Promise.all([
     prisma.vendor.count({
       where: { organizationId, status: { not: "BLACKLISTED" } },
     }),
@@ -254,36 +449,41 @@ export async function getPlanUsage(
         buyerPermission: { not: "PROCUREMENT_ADMIN" },
       },
     }),
+    prisma.organizationBidUsageEvent.count({
+      where: { organizationId, usageWindowKey: win.usageWindowKey },
+    }),
   ]);
 
   const storageUsedMb = bytesToStorageMb(org.storageUsedBytes);
 
   return {
+    policyVersion: effective.policyVersion,
     plan: {
       code: plan.code,
       name: plan.name,
       description: plan.description,
-      supportTier: plan.supportTier,
-      limits: {
-        maxVendors: plan.maxVendors,
-        maxSuperAdmins: plan.maxSuperAdmins,
-        maxEmployees: plan.maxEmployees,
-        storageMb: plan.storageMb,
-      },
-      features: planToFeatures(plan),
+      supportTier: effective.supportTier,
+      limits: effective.limits,
+      features: effective.features,
     },
     usage: {
       vendors,
       superAdmins,
       employees,
+      monthlyBids,
       storageUsedMb,
       storageUsedBytes: org.storageUsedBytes.toString(),
     },
     remaining: {
-      vendors: remainingOf(plan.maxVendors, vendors),
-      superAdmins: remainingOf(plan.maxSuperAdmins, superAdmins),
-      employees: remainingOf(plan.maxEmployees, employees),
-      storageMb: remainingOf(plan.storageMb, storageUsedMb),
+      vendors: remainingOf(effective.limits.maxVendors, vendors),
+      superAdmins: remainingOf(effective.limits.maxSuperAdmins, superAdmins),
+      employees: remainingOf(effective.limits.maxEmployees, employees),
+      monthlyBids: remainingOf(effective.limits.monthlyBidLimit, monthlyBids),
+      storageMb: remainingOf(effective.limits.storageMb, storageUsedMb),
+    },
+    monthlyBidWindow: {
+      usageWindowKey: win.usageWindowKey,
+      resetAt: win.resetAt,
     },
   };
 }

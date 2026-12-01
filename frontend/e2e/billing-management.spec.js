@@ -70,9 +70,10 @@ test("reconciled BASIC Buyer sees paid-plan mapping and BASIC entitlements over 
   expect(subscriptionData.subscription.cancelAtPeriodEnd).toBe(false);
   expect(subscriptionData.pendingOperations.some((operation) => operation.operationType === "SUBSCRIPTION_CANCEL" && operation.state === "RECONCILIATION_REQUIRED")).toBe(true);
   expect(usageData.plan.code).toBe("BASIC");
-  expect(usageData.plan.limits.maxVendors).toBe(25);
-  expect(usageData.plan.limits.maxEmployees).toBe(3);
-  expect(usageData.plan.features.purchaseOrders).toBe(false);
+  expect(usageData.plan.limits.maxVendors).toBe(null);
+  expect(usageData.plan.limits.maxEmployees).toBe(2);
+  expect(usageData.plan.limits.monthlyBidLimit).toBe(250);
+  expect(usageData.plan.features.purchaseOrders).toBe(true);
   expect(paymentsData.items.some((payment) => payment.status === "SUCCEEDED" && payment.amountMinor === 1180000 && payment.currency === "INR")).toBe(true);
   await expect(page.getByRole("heading", { name: /Current subscription overview Current paid subscription/ })).toBeVisible();
   await expect(page.getByText("Basic (BASIC)", { exact: true }).first()).toBeVisible();

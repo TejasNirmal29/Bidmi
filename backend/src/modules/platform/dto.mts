@@ -8,7 +8,7 @@ const planCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9_-
 const planPublicationStatusSchema = z.enum(["DRAFT", "PUBLIC", "HIDDEN", "ARCHIVED"]);
 
 const supportTierSchema = z
-  .enum(["48h", "24h", "8x5", "custom"])
+  .enum(["48h", "24h", "2h", "8x5", "custom"])
   .optional()
   .nullable();
 
@@ -37,6 +37,7 @@ const planLimitFields = {
   maxVendors: z.number().int().positive().max(2_147_483_647).nullable().optional(),
   maxSuperAdmins: z.number().int().positive().max(2_147_483_647).nullable().optional(),
   maxEmployees: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+  monthlyBidLimit: z.number().int().positive().max(2_147_483_647).nullable().optional(),
   storageMb: z.number().int().positive().max(2_147_483_647).nullable().optional(),
   description: z.string().max(500).trim().optional().nullable(),
   supportTier: supportTierSchema,
@@ -209,3 +210,29 @@ export const PlatformAuditQueryDto = z.object({
   toDate: z.string().trim().optional(),
 });
 export type PlatformAuditQueryDtoType = z.infer<typeof PlatformAuditQueryDto>;
+
+export const UpdateOrganizationEntitlementPolicyDto = z
+  .object({
+    entitlementPolicyVersion: z.enum(["LEGACY_V1", "WEBSITE_ALIGNED_V2"]).optional(),
+    customMaxEmployees: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+    customEmployeesUnlimited: z.boolean().optional(),
+    customMaxSuperAdmins: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+    customSuperAdminsUnlimited: z.boolean().optional(),
+    customStorageMb: z.number().int().positive().max(2_147_483_647).nullable().optional(),
+    customStorageUnlimited: z.boolean().optional(),
+    reason: z.string().trim().min(3).max(500).optional(),
+  })
+  .strict()
+  .refine(
+    (d) => !(d.customEmployeesUnlimited === true && d.customMaxEmployees != null),
+    { message: "Cannot set both customEmployeesUnlimited and finite customMaxEmployees" },
+  )
+  .refine(
+    (d) => !(d.customSuperAdminsUnlimited === true && d.customMaxSuperAdmins != null),
+    { message: "Cannot set both customSuperAdminsUnlimited and finite customMaxSuperAdmins" },
+  )
+  .refine(
+    (d) => !(d.customStorageUnlimited === true && d.customStorageMb != null),
+    { message: "Cannot set both customStorageUnlimited and finite customStorageMb" },
+  );
+export type UpdateOrganizationEntitlementPolicyDtoType = z.infer<typeof UpdateOrganizationEntitlementPolicyDto>;

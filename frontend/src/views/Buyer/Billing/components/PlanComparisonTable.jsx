@@ -47,6 +47,18 @@ function formatOfferTiers(plan) {
   return "—";
 }
 
+function formatMonthlyBids(plan) {
+  const lim = plan?.limits?.monthlyBidLimit;
+  if (lim == null) return "Unlimited";
+  return `${lim} / month`;
+}
+
+function formatVendors(plan) {
+  const lim = plan?.limits?.maxVendors;
+  if (lim == null) return "Unlimited";
+  return `Up to ${lim}`;
+}
+
 function formatAdmins(plan) {
   const lim = plan?.limits?.maxSuperAdmins;
   if (lim == null) return "Unlimited";

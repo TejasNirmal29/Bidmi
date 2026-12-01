@@ -111,3 +111,5 @@ The inventory table above is the original Phase 11 snapshot and does not enumera
 - `20261122140000_webhook_provider_timestamp_utc` converts the webhook provider-created timestamp to `TIMESTAMPTZ(6)` using UTC interpretation. It changes timestamp representation and does not modify payment or invoice amounts.
 
 The checkout at the time of this addendum contains 115 migration directories. This addendum updates the safety review for the three later migrations flagged by the static detector; it is not a replacement for a complete chronological inventory of every later migration.
+
+- `20261201120500_website_aligned_subscription_policy`: Additive schema migration (`plans.monthlyBidLimit`, `plans.policyVersion`, `organizations.entitlementPolicyVersion`, Enterprise custom override columns, and `organization_bid_usage_events` ledger). Non-destructive `UPDATE` statements backfill existing organizations to `LEGACY_V1` (preserving grandfathered contractual limits) and align `BASIC`/`BUSINESS`/`ENTERPRISE` catalog rows to `WEBSITE_ALIGNED_V2` without altering prices, Razorpay plan IDs, or financial/procurement records.

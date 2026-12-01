@@ -10,6 +10,7 @@ import { validate } from "@/lib/validator.mts";
 import {
   CreateOrganizationDto,
   UpdateOrganizationDto,
+  UpdateOrganizationEntitlementPolicyDto,
   IdParamDto,
   CreatePlanDto,
   UpdatePlanDto,
@@ -100,6 +101,12 @@ router.patch(
   validate(IdParamDto, "params"),
   validate(UpdateOrganizationDto),
   platformController.updateOrganization,
+);
+router.patch(
+  "/organizations/:id/entitlement-policy",
+  validate(IdParamDto, "params"),
+  validate(UpdateOrganizationEntitlementPolicyDto),
+  platformController.updateOrganizationEntitlementPolicy,
 );
 router.post(
   "/organizations/:id/suspend",

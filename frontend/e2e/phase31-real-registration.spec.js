@@ -21,7 +21,7 @@ test("disposable registration delivers verification through the outbox, creates 
   await page.getByLabel("Your name").fill("Phase 31 Synthetic Buyer");
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Organization name").fill("Phase 31 Synthetic Organization");
-  await page.getByLabel("Organization URL name").fill(organizationSlug);
+  await page.getByLabel("Company Portal ID").fill(organizationSlug);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("button", { name: "Send verification email" }).click();

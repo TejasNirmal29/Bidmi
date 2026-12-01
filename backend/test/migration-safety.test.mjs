@@ -35,6 +35,7 @@ const reviewedLossyMigrations = new Set([
   "20261110120000_basic_30_day_trial_plan",
   "20261118120000_billing_invoice_timestamptz",
   "20261122140000_webhook_provider_timestamp_utc",
+  "20261201120500_website_aligned_subscription_policy",
 ]);
 
 function removeSqlComments(sql) {
@@ -45,7 +46,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 124, "the audited chain currently contains 124 migrations; update the audit on chain change");
+  assert.equal(names.length, 125, "the audited chain currently contains 125 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");

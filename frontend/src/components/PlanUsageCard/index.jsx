@@ -287,6 +287,14 @@ export default function PlanUsageCard() {
           </Col>
           <Col xs={24} sm={12} xl={6}>
             <QuotaCard
+              icon={<CustomerServiceOutlined />}
+              label="Published RFQs (Month)"
+              used={usage?.monthlyBids}
+              limit={limits.monthlyBidLimit}
+            />
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <QuotaCard
               icon={<UserOutlined />}
               label="Super admins"
               used={usage?.superAdmins ?? usage?.admins}

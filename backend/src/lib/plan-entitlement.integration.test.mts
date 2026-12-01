@@ -216,6 +216,10 @@ test("vendor, admin and storage quotas reject concurrent over-allocation", { ski
     maxVendors: 1,
     storageMb: 1,
   });
+  await prisma.organization.update({
+    where: { id: fixture.id },
+    data: { entitlementPolicyVersion: "LEGACY_V1" },
+  });
   try {
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
     const vendorResults = await Promise.allSettled([0, 1].map((index) => withOrgQuotaLock(fixture.id, "vendors", async () => {

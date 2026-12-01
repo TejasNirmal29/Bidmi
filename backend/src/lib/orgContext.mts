@@ -122,7 +122,14 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
         advancedAnalytics: false, emailNotifications: false, reminders: false,
         auditLogs: false, rbac: false, mfa: false, whiteLabel: false,
       }
-    : planToFeatures(effectivePlan);
+    : org.entitlementPolicyVersion !== "LEGACY_V1" && effectivePlan.code !== "ONBOARDING_PENDING"
+      ? {
+          vendorPortal: true, rfq: true, bidSubmission: true, negotiations: true,
+          budget: true, purchaseOrders: true, approvalWorkflow: true,
+          advancedAnalytics: true, emailNotifications: true, reminders: true,
+          auditLogs: true, rbac: true, mfa: true, whiteLabel: effectivePlan.featureWhiteLabel,
+        }
+      : planToFeatures(effectivePlan);
 
   return {
     organizationId: org.id,
