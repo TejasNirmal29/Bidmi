@@ -46,7 +46,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 125, "the audited chain currently contains 125 migrations; update the audit on chain change");
+  assert.equal(names.length, 126, "the audited chain currently contains 126 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");
@@ -85,4 +85,10 @@ test("Procurement ownership migration deliberately retains legacy schema and dat
   const migration = removeSqlComments(await readFile(path.join(migrationsPath, "20261019130000_bidmi_owned_procurement", "migration.sql"), "utf8"));
   assert.doesNotMatch(migration, /\b(?:DROP\s+(?:TABLE|COLUMN)|TRUNCATE|DELETE\s+FROM)\b/i);
   assert.doesNotMatch(migration, /\b(?:ALTER\s+TABLE|UPDATE|INSERT\s+INTO|CREATE\s+TABLE)\b/i);
+});
+
+test("Prisma schema reconciliation preserves durable external test mutation accounting", async () => {
+  const migration = removeSqlComments(await readFile(path.join(migrationsPath, "20261201062814_202612011159", "migration.sql"), "utf8"));
+  assert.doesNotMatch(migration, /\bDROP\s+TABLE\s+"billing_external_test_mutation_intents"\b/i);
+  assert.doesNotMatch(migration, /\bDROP\s+TABLE\s+"billing_upgrade_external_test_counters"\b/i);
 });

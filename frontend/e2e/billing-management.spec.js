@@ -398,7 +398,7 @@ test("billing portal hides unsupported cancellation and plan-change actions", as
   await context.close();
 });
 
-test("legacy Procurement access remains separate from Core subscription state", async ({ browser }) => {
+test("free Iravya Procurement access remains available without a paid Core subscription", async ({ browser }) => {
   const storageState = process.env.PLAYWRIGHT_BILLING_LEGACY_BUYER_STATE;
   test.skip(!storageState, "Requires a synthetic Buyer and legacy Procurement fixture in the isolated backend");
   const context = await browser.newContext({ storageState });
@@ -418,7 +418,8 @@ test("legacy Procurement access remains separate from Core subscription state", 
   const before = await legacyFirst.json();
   const after = await legacySecond.json();
   expect(before.data.status).toBe("ACTIVE");
-  expect(before.data.tier).toBe("PLATINUM");
+  expect(before.data.tier).toBe("DIAMOND");
+  expect(before.data.monthlyRequestLimit).toBeNull();
   expect(after.data).toEqual(before.data);
   await context.close();
 });

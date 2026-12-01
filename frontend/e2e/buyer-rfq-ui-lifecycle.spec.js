@@ -34,6 +34,7 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   const title = `Phase 3D UI RFQ ${Date.now()}`;
   await page.getByLabel("RFQ Title").fill(title);
   await page.getByLabel("Description").fill("Synthetic UI-only RFQ lifecycle verification.");
+  await page.getByLabel("Delivery Location").fill("Synthetic ship-to address for PO rendering verification");
   await page.getByPlaceholder(/Clause 1/).fill("Payment terms: Net 30 days; synthetic test only.");
 
   const dept = page.getByTestId("rfq-requesting-department");
@@ -248,6 +249,10 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   expect(createPoResponse.status(), await createPoResponse.text()).toBe(201);
   await expect(page).toHaveURL(/\/buyer\/purchase-orders\/[0-9a-f-]+/i, { timeout: 30_000 });
   const poId = new URL(page.url()).pathname.split("/").at(-1);
+  const quickFillAddress = page.getByRole("button", { name: "Use bid delivery location as ship-to address" });
+  await expect(quickFillAddress).toBeVisible();
+  await quickFillAddress.click();
+  await expect(page.getByLabel("Street address").nth(1)).toHaveValue("Synthetic ship-to address for PO rendering verification");
   const poRecord = async (targetPage, token) => {
     const result = await readOnly(targetPage, token, `/bid/purchase-orders/${poId}`);
     return result.purchaseOrder ?? result;
