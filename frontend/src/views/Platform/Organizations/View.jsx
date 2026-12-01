@@ -360,46 +360,13 @@ export default function OrganizationView() {
             </Card>
 
             <Card
-              title="Iravya Procurement legacy access"
-              extra={
-                <Button icon={<EditOutlined />} onClick={openIravya}>
-                  Manage legacy access
-                </Button>
-              }
+              title="Iravya Procurement"
+              extra={<Tag color="green">Active · Free &amp; Unlimited</Tag>}
               style={{ borderRadius: 12 }}
             >
-              {iravyaSubscription ? (
-                <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
-                  <Descriptions.Item label="Status">
-                    <Tag
-                      color={
-                        iravyaSubscription.status === "ACTIVE"
-                          ? "green"
-                          : "default"
-                      }
-                    >
-                      {iravyaSubscription.status}
-                    </Tag>
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Service tier">
-                    {iravyaSubscription.tier}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Monthly requests">
-                    {iravyaSubscription.monthlyRequestLimit ?? "Unlimited"}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Industry catalogs">
-                    {iravyaSubscription.catalogIndustries?.join(", ") ||
-                      "None enabled"}
-                  </Descriptions.Item>
-                  <Descriptions.Item label="Customer vendor names">
-                    {iravyaSubscription.allowVendorNameVisibility ? "Included" : "Not included"}
-                  </Descriptions.Item>
-                </Descriptions>
-              ) : (
-                <Text type="secondary">
-                  No legacy Procurement access is configured. Plan-based entitlement activation remains disabled.
-                </Text>
-              )}
+              <Text type="secondary">
+                Iravya Procurement is enabled with unlimited requests and all active industry catalogs for every active organization.
+              </Text>
             </Card>
 
             <Card title="Organization admins" style={{ borderRadius: 12 }}>
