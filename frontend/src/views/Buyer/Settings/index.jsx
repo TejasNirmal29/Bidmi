@@ -36,6 +36,7 @@ import { useGetMeQuery } from "@redux/features/auth/authApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { canManageMfaPolicy, hasPlanFeature } from "@utils/auth/roles";
 import Services from "@services";
+import https from "@services/https";
 import Helpers from "@helpers/common";
 import { formatDateTime } from "@utils/buyer/format";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
@@ -69,26 +70,16 @@ function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
   const handleSaveProfile = async (values) => {
     setSaving(true);
     try {
-      const res = await fetch("/api/v1/auth/me", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          name: values.name?.trim(),
-          jobTitle: values.jobTitle?.trim() || null,
-          phone: values.phone?.trim() || null,
-        }),
+      await https.patch("/auth/me", {
+        name: values.name?.trim(),
+        jobTitle: values.jobTitle?.trim() || null,
+        phone: values.phone?.trim() || null,
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        notify("error", { message: data?.message || "Could not update profile" });
-        return;
-      }
       notify("success", { message: "Profile updated" });
       setEditing(false);
       onProfileRefresh?.();
-    } catch {
-      notify("error", { message: "Network error while updating profile" });
+    } catch (error) {
+      notify("error", { message: error?.response?.data?.message || "Could not update profile" });
     } finally {
       setSaving(false);
     }
