@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { Col, Row, Spin, Tabs } from "antd";
+import { Col, Flex, Row, Spin } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import EmptyState from "@components/common/EmptyState";
 import KpiGrid from "@components/Reports/KpiGrid";
-import ReportToolbar, { rangeToParams } from "@components/Reports/ReportToolbar";
+import { rangeToParams } from "@components/Reports/ReportToolbar";
+import ExportPopoverButton from "@components/Reports/ExportPopoverButton";
 import ReportTable from "@components/Reports/ReportTable";
 import {
   BarChartCard,
@@ -76,7 +77,7 @@ export default function BuyerReports() {
   );
 
   const { exporting, runExport: runExcelExport } = useExcelExport(
-    () => downloadBuyerReportExport(params),
+    (exportParams = params) => downloadBuyerReportExport(exportParams),
     {
       successMessage: "Procurement report exported",
       successDescription:
@@ -683,24 +684,60 @@ export default function BuyerReports() {
     },
   ];
 
+  const executiveRows = [
+    { metric: "Total RFQs", value: kpis.totalRfqs ?? 0 },
+    { metric: "Active RFQs", value: kpis.activeRfqs ?? 0 },
+    { metric: "Awarded RFQs", value: kpis.awardedRfqs ?? 0 },
+    { metric: "Cancelled RFQs", value: kpis.cancelledRfqs ?? 0 },
+    { metric: "Total Spend", value: kpis.totalSpend ?? 0 },
+    { metric: "Savings Achieved", value: kpis.savingsAchieved ?? 0 },
+    { metric: "Active Vendors", value: kpis.activeVendors ?? 0 },
+    { metric: "New Vendors", value: kpis.newVendors ?? 0 },
+    { metric: "Avg RFQ Cycle (days)", value: kpis.avgRfqCycleDays ?? 0 },
+    { metric: "Pending Decisions", value: kpis.pendingDecisions ?? 0 },
+  ];
+
   const handleExportCsv = () => {
-    exportSectionToCsv("procurement-executive-summary", [
-      {
-        metric: "Total RFQs",
-        value: kpis.totalRfqs,
-      },
-      {
-        metric: "Total Spend",
-        value: kpis.totalSpend,
-      },
-      {
-        metric: "Savings Achieved",
-        value: kpis.savingsAchieved,
-      },
-    ], [
+    exportSectionToCsv("procurement-executive-summary", executiveRows, [
       { title: "Metric", dataIndex: "metric" },
       { title: "Value", dataIndex: "value" },
     ]);
+  };
+
+  const [activeTab, setActiveTab] = useState(tabItems[0]?.key);
+  const currentTab = tabItems.find((item) => item.key === activeTab) ?? tabItems[0];
+
+  const handleExportPdf = () => {
+    const rows = executiveRows.map((r) => [r.metric, r.value]);
+    const printWin = window.open("", "_blank", "width=900,height=700");
+    if (!printWin) return;
+    const rowsHtml = rows
+      .map(
+        ([metric, value]) =>
+          `<tr><td style="padding:8px 12px;border:1px solid #e5e7eb;">${metric}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;">${value ?? 0}</td></tr>`,
+      )
+      .join("");
+    printWin.document.write(`
+      <html>
+        <head><title>Procurement Reporting & Analytics</title></head>
+        <body style="font-family:Arial,sans-serif;padding:24px;color:#111827;">
+          <h2 style="margin-bottom:4px;color:#701a40;">Procurement Reporting & Analytics</h2>
+          <p style="margin-top:0;color:#6b7280;">${currentTab?.label ?? "Executive Summary"}</p>
+          <table style="border-collapse:collapse;width:100%;margin-top:16px;">
+            <thead>
+              <tr style="background:#f9fafb;text-align:left;">
+                <th style="padding:8px 12px;border:1px solid #e5e7eb;">Metric</th>
+                <th style="padding:8px 12px;border:1px solid #e5e7eb;">Value</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
   };
 
   return (
@@ -710,14 +747,23 @@ export default function BuyerReports() {
         subtitle="Procurement insights with RFQ, month, and yearly savings and spend"
         backPath={BUYER_ROUTES.home}
       >
-        <ReportToolbar
-          range={range}
-          onRangeChange={setRange}
-          onRefresh={refetch}
-          loading={isFetching || exporting}
-          onExportCsv={canExport ? handleExportCsv : undefined}
-          onExportExcel={canExport ? () => runExcelExport() : undefined}
-        />
+        {canExport ? (
+          <Flex justify="flex-end" style={{ marginBottom: 16 }}>
+            <ExportPopoverButton
+              title="Export procurement report"
+              loading={isFetching || exporting}
+              onDownload={({ fromDate, toDate, format }) => {
+                if (format === "xlsx") {
+                  runExcelExport({ fromDate, toDate });
+                } else if (format === "csv") {
+                  handleExportCsv();
+                } else if (format === "pdf") {
+                  handleExportPdf();
+                }
+              }}
+            />
+          </Flex>
+        ) : null}
 
         {error ? (
           <EmptyState
@@ -727,7 +773,69 @@ export default function BuyerReports() {
           />
         ) : (
           <Spin spinning={isLoading}>
-            <Tabs destroyOnHidden items={tabItems} />
+            <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
+              <div
+                role="tablist"
+                aria-orientation="vertical"
+                style={{
+                  width: 240,
+                  flexShrink: 0,
+                  background: "#ffffff",
+                  border: "1px solid #eceef2",
+                  borderRadius: 16,
+                  padding: 10,
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                {tabItems.map((item) => {
+                  const isActive = item.key === currentTab?.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(item.key)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        width: "100%",
+                        padding: "11px 14px",
+                        border: "none",
+                        borderRadius: 10,
+                        cursor: "pointer",
+                        textAlign: "left",
+                        fontSize: 14,
+                        fontWeight: isActive ? 600 : 500,
+                        background: isActive ? "#701a40" : "transparent",
+                        color: isActive ? "#ffffff" : "#262626",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <span style={{ opacity: isActive ? 0.9 : 0.45, fontSize: 12 }}>›</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 300,
+                  background: "#ffffff",
+                  border: "1px solid #eceef2",
+                  borderRadius: 16,
+                  padding: 24,
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
+                }}
+              >
+                {currentTab?.children}
+              </div>
+            </div>
           </Spin>
         )}
       </PageShell>
