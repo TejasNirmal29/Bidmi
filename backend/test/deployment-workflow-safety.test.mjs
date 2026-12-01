@@ -120,3 +120,24 @@ test("browser CI installs Poppler and keeps every Playwright artifact under the 
   assert.match(browserRunner, /PLAYWRIGHT_OUTPUT_DIR:\s*path\.join\(browserArtifactRoot, "production-bundle"\)/,
     "production-bundle Playwright must not clear earlier Phase 31 failure traces from the shared test-results root");
 });
+
+test("pushes to main build validated images but never deploy production", async () => {
+  const workflow = await readFile(workflowPath, "utf8");
+  const buildStart = workflow.indexOf("\n  build:");
+  const deployStart = workflow.indexOf("\n  deploy:");
+  assert.ok(buildStart >= 0 && deployStart > buildStart);
+  const buildJob = workflow.slice(buildStart, deployStart);
+  const deployJob = workflow.slice(deployStart);
+  assert.match(buildJob, /needs: validate/);
+  assert.match(deployJob, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'/);
+  assert.doesNotMatch(deployJob, /github\.event_name == 'push'/);
+});
+
+test("backup checksum verification uses BusyBox-compatible sha256sum flags", async () => {
+  const verifier = await readFile(path.resolve(backendTestDir, "../../infra/scripts/verify-backup-artifacts.sh"), "utf8");
+  const isolatedRestore = await readFile(path.resolve(backendTestDir, "../../infra/scripts/restore-backup-isolated.sh"), "utf8");
+  for (const script of [verifier, isolatedRestore]) {
+    assert.match(script, /sha256sum -c /);
+    assert.doesNotMatch(script, /sha256sum --check|sha256sum .*--status/);
+  }
+});

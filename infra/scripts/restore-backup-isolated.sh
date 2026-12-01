@@ -46,7 +46,7 @@ RECORDED_NAME="${RECORDED_NAME#\*}"
 case "$RECORDED_HASH" in *[!a-fA-F0-9]*) fail "backup checksum sidecar is malformed" ;; esac
 (
   cd "$(dirname "$BACKUP_FILE")"
-  sha256sum --check --status "$(basename "$SIDECAR")"
+  sha256sum -c "$(basename "$SIDECAR")" >/dev/null
 ) || fail "backup checksum verification failed"
 openssl enc -d -aes-256-cbc -salt -in "$BACKUP_FILE" -out "$DB_GZ" \
   -pass env:BACKUP_ENCRYPTION_KEY -md sha256 -pbkdf2 -iter 1000000 >/dev/null 2>&1 \

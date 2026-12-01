@@ -34,7 +34,7 @@ verify_hash() {
   case "$recorded_hash" in *[!a-fA-F0-9]*) echo "Backup checksum sidecar is malformed" >&2; exit 1 ;; esac
   (
     cd "$(dirname "$file")"
-    sha256sum --check --status "$(basename "$sidecar")"
+    sha256sum -c "$(basename "$sidecar")" >/dev/null
   ) || { echo "Backup checksum verification failed" >&2; exit 1; }
 }
 verify_hash "$DB_FILE"

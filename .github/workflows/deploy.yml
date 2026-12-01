@@ -36,6 +36,7 @@ jobs:
     name: Build & Push Docker Images
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    needs: validate
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'DEPLOY_PRODUCTION')
 
     permissions:
@@ -100,7 +101,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: build
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'DEPLOY_PRODUCTION')
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'DEPLOY_PRODUCTION'
     environment: production
 
     steps:
