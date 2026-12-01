@@ -403,6 +403,7 @@ export default function VendorQuoteSubmission({
         unitPrice: 0,
         gstPercent: 18,
         freightAmount: includesFreight ? 0 : undefined,
+        warrantyMonths: undefined,
       };
     const normalizedLine = includesFreight
       ? { ...line, freightAmount: line.freightAmount ?? 0 }
@@ -499,6 +500,36 @@ export default function VendorQuoteSubmission({
           }
         />
       ),
+    },
+    {
+      title: "Warranty (months)",
+      key: "warrantyMonths",
+      width: 140,
+      render: (_, { line }) => {
+        const hasError =
+          showValidationErrors &&
+          Number(line.unitPrice) > 0 &&
+          !(Number(line.warrantyMonths) >= 1);
+        return readOnly ? (
+          <Text>{formatWarrantyMonths(line.warrantyMonths)}</Text>
+        ) : (
+          <InputNumber
+            aria-label="Warranty (months)"
+            size="small"
+            min={1}
+            max={2_147_483_647}
+            precision={0}
+            disabled={readOnly}
+            value={line.warrantyMonths}
+            status={hasError ? "error" : undefined}
+            placeholder="e.g. 12"
+            style={{ width: "100%" }}
+            onChange={(val) =>
+              updateLine(line.key, { ...line, warrantyMonths: val ?? undefined })
+            }
+          />
+        );
+      },
     },
     {
       title: "Total Amount",

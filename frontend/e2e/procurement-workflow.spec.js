@@ -200,10 +200,9 @@ test("synthetic Buyer and Vendor complete private RFQ to quotation, evaluation, 
     const priceInput = vendorPage.getByLabel(/Unit price/i).first();
     await expect(priceInput).toBeVisible();
     await priceInput.fill("125");
-    const warrantyItem = vendorPage.locator(".ant-form-item").filter({ hasText: "Warranty (months)" }).first();
-    if (await warrantyItem.isVisible().catch(() => false)) {
-      await warrantyItem.locator("input").first().fill("12");
-    }
+    const warrantyInput = vendorPage.getByRole("spinbutton", { name: "Warranty (months)" });
+    await expect(warrantyInput).toBeVisible();
+    await warrantyInput.fill("12");
     await vendorPage.getByLabel("Delivery lead (days)").fill("4");
     const paymentTerms = vendorPage.getByLabel("Payment terms");
     await paymentTerms.click();
