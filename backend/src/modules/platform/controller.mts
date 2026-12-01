@@ -271,6 +271,15 @@ class PlatformController {
     const row = await platformService.getAuditLog(req.params.id as string);
     HttpResponse.ok(res, row, "Audit log retrieved");
   });
+  updateOrganizationEntitlementPolicy = asyncHandler(async (req: Request, res: Response) => {
+    const data = await platformService.updateOrganizationEntitlementPolicy(
+      String(req.params.id),
+      req.body,
+      req.user!,
+      req.ip,
+    );
+    res.json({ success: true, message: "Organization entitlement policy updated", data });
+  });
 }
 
 export default new PlatformController();

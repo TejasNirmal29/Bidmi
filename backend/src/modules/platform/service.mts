@@ -1207,6 +1207,78 @@ class PlatformService {
     if (!row) throw new AppError("Audit log not found", 404);
     return mapPlatformAuditRow(row);
   }
+
+  async updateOrganizationEntitlementPolicy(
+    id: string,
+    data: {
+      entitlementPolicyVersion?: "LEGACY_V1" | "WEBSITE_ALIGNED_V2";
+      customMaxEmployees?: number | null;
+      customEmployeesUnlimited?: boolean;
+      customMaxSuperAdmins?: number | null;
+      customSuperAdminsUnlimited?: boolean;
+      customStorageMb?: number | null;
+      customStorageUnlimited?: boolean;
+      reason?: string;
+    },
+    actor: JWTPayload,
+    ip?: string,
+  ) {
+    const existing = await prisma.organization.findFirst({
+      where: mergeActiveOrgWhere({ id }),
+      select: {
+        id: true,
+        entitlementPolicyVersion: true,
+        customMaxEmployees: true,
+        customEmployeesUnlimited: true,
+        customMaxSuperAdmins: true,
+        customSuperAdminsUnlimited: true,
+        customStorageMb: true,
+        customStorageUnlimited: true,
+      },
+    });
+    if (!existing) throw new AppError("Organization not found", 404);
+
+    const updated = await prisma.organization.update({
+      where: { id },
+      data: {
+        ...(data.entitlementPolicyVersion !== undefined ? { entitlementPolicyVersion: data.entitlementPolicyVersion } : {}),
+        ...(data.customMaxEmployees !== undefined ? { customMaxEmployees: data.customMaxEmployees } : {}),
+        ...(data.customEmployeesUnlimited !== undefined ? { customEmployeesUnlimited: data.customEmployeesUnlimited } : {}),
+        ...(data.customMaxSuperAdmins !== undefined ? { customMaxSuperAdmins: data.customMaxSuperAdmins } : {}),
+        ...(data.customSuperAdminsUnlimited !== undefined ? { customSuperAdminsUnlimited: data.customSuperAdminsUnlimited } : {}),
+        ...(data.customStorageMb !== undefined ? { customStorageMb: data.customStorageMb } : {}),
+        ...(data.customStorageUnlimited !== undefined ? { customStorageUnlimited: data.customStorageUnlimited } : {}),
+      },
+      select: {
+        id: true,
+        entitlementPolicyVersion: true,
+        customMaxEmployees: true,
+        customEmployeesUnlimited: true,
+        customMaxSuperAdmins: true,
+        customSuperAdminsUnlimited: true,
+        customStorageMb: true,
+        customStorageUnlimited: true,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        organizationId: id,
+        performedById: actor.sub,
+        action: "ORGANIZATION_ENTITLEMENT_POLICY_UPDATED",
+        entityType: "Organization",
+        entityId: id,
+        ipAddress: ip ?? null,
+        metadata: {
+          reason: data.reason ?? null,
+          previous: existing,
+          next: updated,
+        },
+      },
+    });
+
+    return updated;
+  }
 }
 
 export default new PlatformService();
