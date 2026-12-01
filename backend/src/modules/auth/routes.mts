@@ -128,7 +128,7 @@ router.post("/logout-all", authenticate, authController.logoutAllDevices);
 router.get("/me", authenticate, authController.me);
 router.patch("/me", authenticate, async (req, res, next) => {
   try {
-    const userId = req.user?.id;
+    const userId = req.user?.sub;
     if (!userId) {
       res.status(401).json({ success: false, message: "Unauthorized" });
       return;
