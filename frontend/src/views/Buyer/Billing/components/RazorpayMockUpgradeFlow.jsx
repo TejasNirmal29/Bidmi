@@ -295,13 +295,13 @@ export function RazorpayMockUpgradeFlow({
           <>
             <Descriptions bordered size="small" column={1}>
               <Descriptions.Item label="Unused Source Credit">
-                {formatInrFromPaise(quote.snapshot?.unusedSourceCreditMinor)}
+                {formatInrFromPaise(quote.snapshot?.sourceCreditMinor)}
               </Descriptions.Item>
               <Descriptions.Item label="Remaining Target Value">
                 {formatInrFromPaise(quote.snapshot?.destinationRemainderMinor)}
               </Descriptions.Item>
               <Descriptions.Item label="Differential Payable">
-                <Text strong>{formatInrFromPaise(quote.snapshot?.differentialPayableMinor)}</Text>
+                <Text strong>{formatInrFromPaise(quote.snapshot?.payableMinor)}</Text>
               </Descriptions.Item>
               <Descriptions.Item label="Quote Expires At">
                 {quote.expiresAt ? new Date(quote.expiresAt).toLocaleString("en-IN") : "—"}
