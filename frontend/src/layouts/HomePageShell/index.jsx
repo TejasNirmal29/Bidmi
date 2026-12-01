@@ -29,9 +29,14 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
 
+  const visibleHomeItems = useMemo(
+    () => (items ?? []).filter((item) => item?.key !== "settings" && !String(item?.path ?? "").endsWith("/settings")),
+    [items],
+  );
+
   const filteredItems = useMemo(() => {
     const query = normalizeSearchText(search).trim();
-    if (!query) return items ?? [];
+    if (!query) return visibleHomeItems;
     const terms = query.split(/\s+/).filter(Boolean);
     const matches = (item) => {
       const text = normalizeSearchText(getSearchableItemText(item));
@@ -39,7 +44,7 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
       return terms.every((term) => text.includes(term) || words.some((word) => word.startsWith(term)));
     };
 
-    return (items ?? []).flatMap((item) => {
+    return visibleHomeItems.flatMap((item) => {
       const matchingPages = (item.pages ?? []).filter(matches);
       if (matchingPages.length) {
         return matchingPages.map((page) => ({
@@ -52,9 +57,9 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
       }
       return matches(item) ? [item] : [];
     });
-  }, [items, search]);
+  }, [visibleHomeItems, search]);
 
-  const count = items?.length || 0;
+  const count = visibleHomeItems.length;
 
   // Logic for columns
   const cols = screens.xl
@@ -76,7 +81,7 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
       justify="flex-start"
       className="full-height home-page-shell"
       style={{
-        paddingTop: screens.md ? 28 : 20,
+        paddingTop: screens.md ? 64 : 36,
         paddingRight: screens.md ? 24 : 16,
         paddingBottom: 72,
         paddingLeft: screens.md ? 24 : 16,
@@ -99,27 +104,30 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
       />
       <div
         style={{
-          display: "grid",
+          display: "flex",
+          flexWrap: "wrap",
           width: "100%",
-          maxWidth: screens.md ? 840 : 520,
-          gridTemplateColumns: screens.xl
-            ? `repeat(${cols}, minmax(180px, 210px))`
-            : screens.md
-              ? `repeat(${cols}, minmax(180px, 210px))`
-            : "repeat(2, minmax(0, 1fr))",
+          maxWidth: screens.md ? 700 : 420,
           gap: screens.md ? 32 : 14,
           justifyContent: "center",
-          alignContent: "start",
+          alignItems: "stretch",
         }}
       >
         {filteredItems.length > 0 ? filteredItems.map((item) => (
-          <MenuCard
+          <div
             key={item.key}
-            item={item}
-            onClick={() => (onItemClick && !item.searchParent ? onItemClick(item) : navigate(item.path))}
-          />
+            style={{
+              width: screens.md ? 210 : "calc(50% - 7px)",
+              minWidth: screens.md ? 210 : 140,
+            }}
+          >
+            <MenuCard
+              item={item}
+              onClick={() => (onItemClick && !item.searchParent ? onItemClick(item) : navigate(item.path))}
+            />
+          </div>
         )) : (
-          <Text style={{ gridColumn: "1 / -1", color: "rgba(255,255,255,0.8)", textAlign: "center" }}>
+          <Text style={{ width: "100%", color: "rgba(255,255,255,0.8)", textAlign: "center" }}>
             No matching modules or pages found
           </Text>
         )}
@@ -142,17 +150,21 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
             className="home-help-btn"
             icon={<QuestionCircleOutlined />}
             onClick={() => navigate(helpPath)}
-            style={{ color: "#ffffff", fontWeight: 600, paddingInline: 0 }}
+            style={{
+              color: "#ffffff",
+              fontWeight: 600,
+              paddingInline: 14,
+              height: 36,
+              borderRadius: 12,
+              background: "transparent",
+              border: "1px solid rgba(255,255,255,0.24)",
+            }}
           >
             Help & Guidelines
           </Button>
         ) : (
           <span />
         )}
-        <Text style={{ color: "#bfbfbf" }}>
-          Powered by{" "}
-          <span style={{ fontWeight: 600, color: GOLD }}>Iravya</span>
-        </Text>
       </Flex>
     </Flex>
   );
@@ -167,10 +179,10 @@ function MenuCard({ item, onClick }) {
       hoverable
       onClick={onClick}
       style={{
-        borderRadius: 28,
+        borderRadius: 20,
         textAlign: "center",
-        border: "1px solid rgba(255,255,255,0.28)",
-        background: "rgba(255,255,255,0.06)",
+        border: "1px solid rgba(255,255,255,0.16)",
+        background: "rgba(255,255,255,0.10)",
         boxShadow: "0 8px 24px rgba(0,0,0,0.08)",
         transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
         height: "100%",

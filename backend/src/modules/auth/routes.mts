@@ -126,6 +126,35 @@ router.post(
 router.post("/logout", authenticate, authController.logout);
 router.post("/logout-all", authenticate, authController.logoutAllDevices);
 router.get("/me", authenticate, authController.me);
+router.patch("/me", authenticate, async (req, res, next) => {
+  try {
+    const userId = req.user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: "Unauthorized" });
+      return;
+    }
+    const { name, jobTitle, phone } = req.body || {};
+    const data: Record<string, string | null> = {};
+    if (typeof name === "string" && name.trim()) {
+      data.name = name.trim().slice(0, 120);
+    }
+    if (jobTitle !== undefined) {
+      data.jobTitle = typeof jobTitle === "string" && jobTitle.trim() ? jobTitle.trim().slice(0, 120) : null;
+    }
+    if (phone !== undefined) {
+      data.phone = typeof phone === "string" && phone.trim() ? phone.trim().slice(0, 40) : null;
+    }
+    const { prisma } = await import("@/lib/prisma.mts");
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data,
+      select: { id: true, name: true, jobTitle: true, phone: true },
+    });
+    res.json({ success: true, data: updated, message: "Profile updated" });
+  } catch (err) {
+    next(err);
+  }
+});
 
 router.get("/mfa/status", authenticate, authController.getMfaStatus);
 router.post("/mfa/setup/init-session", authenticate, authController.initMfaSetup);

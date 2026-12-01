@@ -49,7 +49,17 @@ export default function PageShell({
                 className="page-shell__back"
                 aria-label={backLabel}
                 title={backLabel}
-                icon={backIcon ?? <ArrowLeftOutlined style={{ color: "var(--primary)" }} />}
+                icon={backIcon ?? <ArrowLeftOutlined style={{ color: "#4a1029", fontSize: 15 }} />}
+                style={{
+                  background: "#f5b841",
+                  border: "none",
+                  width: 36,
+                  height: 36,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  boxShadow: "0 2px 6px rgba(245, 184, 65, 0.35)",
+                }}
                 onClick={() => navigate(backPath)}
               />
             )}

@@ -273,6 +273,25 @@ app.get(
 // Application routes
 // ─────────────────────────────────────────────────────────────────────────────
 
+app.post(`${Appconfig.PREFIX.V1}/feedback`, (req, res) => {
+  const { type = "general", rating = null, subject = "", details = "" } = req.body || {};
+  if (!String(subject).trim() || !String(details).trim()) {
+    res.status(400).json({ success: false, message: "Subject and feedback details are required." });
+    return;
+  }
+  console.info("[feedback] Received user feedback", {
+    type,
+    rating,
+    subject: String(subject).trim(),
+    detailsLength: String(details).trim().length,
+  });
+  HttpResponse.ok(
+    res,
+    { received: true, submittedAt: new Date().toISOString() },
+    "Thank you for your feedback! Our team will review it.",
+  );
+});
+
 Object.entries(routes).forEach(([name, router]) => {
   app.use(`${Appconfig.PREFIX.V1}/${name}`, router);
   console.log(`[server] Route registered: ${Appconfig.PREFIX.V1}/${name}`);
