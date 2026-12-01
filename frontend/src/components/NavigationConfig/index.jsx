@@ -72,7 +72,7 @@ export const NAV_CONFIG = {
       },
       {
         key: "teamManagement",
-        label: "Team Management",
+        label: "Team",
         icon: <UsergroupAddOutlined />,
         path: "/buyer/team",
         pages: [
@@ -125,10 +125,10 @@ export const NAV_CONFIG = {
       },
       {
         key: "audit-logs",
-        label: "Audit Logs",
+        label: "Audit",
         icon: <AuditOutlined />,
         path: "/buyer/audit-logs",
-        pages: [{ key: "buyer-audit-logs", label: "Audit Logs", path: "/buyer/audit-logs", keywords: ["activity history", "audit trail"] }],
+        pages: [{ key: "buyer-audit-logs", label: "Audit", path: "/buyer/audit-logs", keywords: ["activity history", "audit trail"] }],
         color: "#64748b",
         featureKey: "auditLogs",
       },

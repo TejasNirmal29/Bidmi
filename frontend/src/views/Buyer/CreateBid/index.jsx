@@ -25,6 +25,8 @@ import {
 import {
   ArrowLeftOutlined,
   CheckOutlined,
+  ArrowDownOutlined,
+  ArrowUpOutlined,
   DeleteOutlined,
   FileTextOutlined,
   InfoCircleOutlined,
@@ -83,7 +85,7 @@ import SearchableSelect from "@components/common/SearchableSelect";
 import TermsClausesEditor from "@components/common/TermsClausesEditor";
 import {
   clausesFromDefaultTemplate,
-  serializeTermsHtml,
+  serializeTermsPlain,
 } from "@utils/termsClauses";
 import { buildDirectoryVendorOptions } from "@utils/buyer/vendorSelect";
 import {
@@ -128,7 +130,7 @@ const INITIAL_FORM = {
   negotiationMaxThreads: 1,
   leaderboardEnabled: true,
   ...DEFAULT_LEADERBOARD_VISIBILITY,
-  termsAndConditions: serializeTermsHtml(clausesFromDefaultTemplate("rfq")),
+  termsAndConditions: serializeTermsPlain(clausesFromDefaultTemplate("rfq")),
   commercialComparisonMode: "GRAND_TOTAL",
 };
 
@@ -954,11 +956,7 @@ export default function CreateBid() {
           ]}
         />
       </Form.Item>
-      <Text type="secondary" style={{ display: "block", marginTop: -12, marginBottom: 16 }}>
-        {form.rfqType === RfqType.PRIVATE
-          ? "Only invited vendors can see this RFQ. On publish, invitation emails go only to that invite list."
-          : "Public RFQs appear in the vendor portal for discovery. Invitation emails are still sent only to vendors you explicitly invite (if any)."}
-      </Text>
+
       <Row gutter={[16, 8]}>
         <Col span={24}>
           <Form.Item
@@ -986,9 +984,13 @@ export default function CreateBid() {
           <Form.Item
             label="Terms and conditions"
             name="termsAndConditions"
-            extra="Shown to vendors on the RFQ overview as a numbered list. Keep each clause to one clear rule."
           >
-            <TermsClausesEditor format="html" template="rfq" />
+            <Input.TextArea
+              rows={7}
+              maxLength={5000}
+              showCount
+              placeholder="Enter RFQ terms and conditions..."
+            />
           </Form.Item>
         </Col>
         <Col xs={24} md={8}>
@@ -1065,7 +1067,6 @@ export default function CreateBid() {
           <Form.Item
             label="Submission Deadline"
             name="submissionDeadline"
-            extra="Vendors must quote by this date. Opening bidding starts the countdown to this deadline."
             rules={[
               { required: true, message: "Set a submission deadline" },
               {
@@ -1220,13 +1221,7 @@ export default function CreateBid() {
       {(form.vendorSelectionMode === VendorSelectionMode.SPECIFIC ||
         form.vendorSelectionMode === VendorSelectionMode.SEALED) && (
         <>
-          <Alert
-            type="info"
-            showIcon
-            style={{ marginBottom: 16 }}
-            title="Invite on draft → publish from Bid Detail"
-            description={`${selectedVendorIds.length} vendor(s) selected. Save this draft with the invite list, then publish from Bid Detail to send invitation emails. Invited vendors who have not quoted yet also get a closing-soon reminder before the deadline.`}
-          />
+
           <VendorSelect
             placeholder="Search and add by name, code, category, or city"
             options={buildDirectoryVendorOptions(vendors, selectedVendorIds)}
@@ -1349,26 +1344,81 @@ export default function CreateBid() {
       <Space orientation="vertical" style={{ width: "100%" }} size={12}>
         {lineItems.map((item, index) => (
           <Card key={item.key} size="small" style={{ background: "#fafafa" }}>
-            <Flex justify="space-between" style={{ marginBottom: 12 }}>
-              <Text strong>Item {index + 1}</Text>
-              {lineItems.length > 1 && (
-                <Button
-                  type="text"
-                  danger
-                  icon={<DeleteOutlined />}
-                  onClick={async () => {
-                    const ok = await confirmDeleteSoft({
-                      title: "Remove this line item?",
-                      content: "This line will be removed from the RFQ draft.",
-                      okText: "Remove",
-                    });
-                    if (!ok) return;
-                    setLineItems((prev) =>
-                      prev.filter((row) => row.key !== item.key),
-                    );
+            <Flex justify="space-between" align="center" style={{ marginBottom: 12 }}>
+              <Space size={8} align="center">
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    minWidth: 28,
+                    height: 28,
+                    padding: "0 8px",
+                    borderRadius: 8,
+                    background: "rgba(122, 0, 60, 0.08)",
+                    color: "#7a003c",
+                    fontWeight: 700,
+                    fontSize: 13,
                   }}
-                />
-              )}
+                >
+                  {index + 1}
+                </span>
+                <Text type="secondary" style={{ fontSize: 12 }}>Sr. No.</Text>
+              </Space>
+              <Space size={4}>
+                {lineItems.length > 1 && (
+                  <>
+                    <Button
+                      type="text"
+                      size="small"
+                      aria-label={`Move item ${index + 1} up`}
+                      icon={<ArrowUpOutlined />}
+                      disabled={index === 0}
+                      onClick={() =>
+                        setLineItems((prev) => {
+                          if (index <= 0) return prev;
+                          const next = [...prev];
+                          [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                          return next;
+                        })
+                      }
+                    />
+                    <Button
+                      type="text"
+                      size="small"
+                      aria-label={`Move item ${index + 1} down`}
+                      icon={<ArrowDownOutlined />}
+                      disabled={index === lineItems.length - 1}
+                      onClick={() =>
+                        setLineItems((prev) => {
+                          if (index >= prev.length - 1) return prev;
+                          const next = [...prev];
+                          [next[index], next[index + 1]] = [next[index + 1], next[index]];
+                          return next;
+                        })
+                      }
+                    />
+                  </>
+                )}
+                {lineItems.length > 1 && (
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    onClick={async () => {
+                      const ok = await confirmDeleteSoft({
+                        title: "Remove this line item?",
+                        content: "This line will be removed from the RFQ draft.",
+                        okText: "Remove",
+                      });
+                      if (!ok) return;
+                      setLineItems((prev) =>
+                        prev.filter((row) => row.key !== item.key),
+                      );
+                    }}
+                  />
+                )}
+              </Space>
             </Flex>
             <Row gutter={[12, 12]}>
               <Col xs={24} md={4}>
@@ -1670,14 +1720,7 @@ export default function CreateBid() {
             </Form.Item>
           }
         />
-        <Alert
-          type="info"
-          showIcon
-          message="Vendor will be asked for"
-          description={describeVendorQuoteRequirements(
-            form.commercialComparisonMode ?? "GRAND_TOTAL",
-          )}
-        />
+
       </Space>
     </Card>
   );
@@ -1735,10 +1778,6 @@ export default function CreateBid() {
   const renderDocuments = () => (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
       <Card title="Buyer package documents" style={{ borderRadius: 12 }}>
-        <Text type="secondary" style={{ display: "block", marginBottom: 14 }}>
-          Select a document type, mark Required if it must be uploaded before
-          publish, then Add and drop the file.
-        </Text>
         <DocumentTypeAdder
           catalog={buyerDocCatalog}
           added={buyerDocTypes}
@@ -1747,8 +1786,8 @@ export default function CreateBid() {
           addLabel="Add"
         />
         {buyerDocTypes.length === 0 ? (
-          <Text type="secondary" style={{ display: "block", marginTop: 16 }}>
-            No buyer documents yet. Add a type above, then upload the file.
+          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>
+            No buyer documents added.
           </Text>
         ) : (
           <div style={{ marginTop: 16 }}>
@@ -1788,10 +1827,6 @@ export default function CreateBid() {
       </Card>
 
       <Card title="Vendor submission requirements" style={{ borderRadius: 12 }}>
-        <Text type="secondary" style={{ display: "block", marginBottom: 14 }}>
-          Optional. Add types only if you want vendors to attach files with
-          their quote.
-        </Text>
         <DocumentTypeAdder
           catalog={vendorDocCatalog}
           added={vendorDocRequirements.map((row) => row.documentType)}
@@ -1851,8 +1886,8 @@ export default function CreateBid() {
           </Space>
         )}
         {vendorDocRequirements.length === 0 && (
-          <Text type="secondary" style={{ display: "block", marginTop: 16 }}>
-            No vendor documents requested. Vendors can still submit a quotation.
+          <Text type="secondary" style={{ display: "block", marginTop: 12 }}>
+            No vendor documents requested.
           </Text>
         )}
       </Card>

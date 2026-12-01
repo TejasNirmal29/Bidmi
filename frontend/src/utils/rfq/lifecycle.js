@@ -182,14 +182,7 @@ export function getBidFlowGuidance({
 
   if (status === "DRAFT") {
     const invited = rfq?.invitedVendors?.length ?? 0;
-    return {
-      type: "info",
-      title: "Ready to publish",
-      description:
-        invited > 0
-          ? `Invite list has ${invited} vendor${invited === 1 ? "" : "s"}. Publish to open bidding and send invitation emails. Invited vendors who have not quoted yet also get a closing-soon reminder before the deadline.`
-          : "Review line items and documents, add invites if you want emails, then publish. Public RFQs can still be discovered without invites.",
-    };
+    return null;
   }
 
   if (status === "PUBLISHED") {

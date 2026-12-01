@@ -29,6 +29,7 @@ function DeadlineCountdown({
   endedLabel = "Closed",
   variant = "banner",
   forceEnded = false,
+  noCard = false,
 }) {
   const target = toTimestamp(endsAt);
   const remainingMs = target == null ? 0 : target - Date.now();
@@ -66,7 +67,21 @@ function DeadlineCountdown({
   }
 
   return (
-    <div className={`deadline-countdown deadline-countdown--banner is-${tone}`}>
+    <div
+      className={`deadline-countdown deadline-countdown--banner is-${tone}`}
+      style={
+        noCard
+          ? {
+              border: "none",
+              background: "transparent",
+              boxShadow: "none",
+              padding: 0,
+              margin: 0,
+              minHeight: "auto",
+            }
+          : undefined
+      }
+    >
       <div className="deadline-countdown__head">
         <div>
           <div className="deadline-countdown__label">Submission deadline</div>
@@ -97,7 +112,7 @@ function DeadlineCountdown({
   );
 }
 
-function RfqCountdownsInner({ rfq, variant = "banner" }) {
+function RfqCountdownsInner({ rfq, variant = "banner", noCard = false }) {
   if (!rfq) return null;
 
   const biddingEnds = getBiddingEndsAt(rfq);
@@ -112,6 +127,7 @@ function RfqCountdownsInner({ rfq, variant = "banner" }) {
       endedLabel={endedLabel}
       variant={variant}
       forceEnded={!isOpen}
+      noCard={noCard}
     />
   );
 }

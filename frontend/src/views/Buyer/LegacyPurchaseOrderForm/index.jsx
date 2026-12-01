@@ -231,7 +231,12 @@ export default function LegacyPurchaseOrderForm() {
                   label="Terms of Purchase"
                   extra="Shown in the vendor portal as a numbered list."
                 >
-                  <TermsClausesEditor format="plain" template="po" />
+                  <Input.TextArea
+                    rows={7}
+                    maxLength={5000}
+                    showCount
+                    placeholder="Enter terms of purchase..."
+                  />
                 </Form.Item>
               </Col>
               <Col span={24}>

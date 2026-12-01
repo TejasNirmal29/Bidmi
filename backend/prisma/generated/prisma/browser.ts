@@ -30,6 +30,11 @@ export type Plan = Prisma.PlanModel
  */
 export type PlanProcurementEntitlement = Prisma.PlanProcurementEntitlementModel
 /**
+ * Model OrganizationBidUsageEvent
+ * 
+ */
+export type OrganizationBidUsageEvent = Prisma.OrganizationBidUsageEventModel
+/**
  * Model Organization
  * 
  */

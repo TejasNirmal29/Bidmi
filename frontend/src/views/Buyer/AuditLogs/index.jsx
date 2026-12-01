@@ -44,7 +44,11 @@ export default function AuditLogs() {
       page,
       limit,
       action: action?.trim() || undefined,
-      rfqId: searchRfqId || undefined,
+      ...(searchRfqId
+        ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(searchRfqId.trim())
+          ? { rfqId: searchRfqId.trim() }
+          : { search: searchRfqId.trim() }
+        : {}),
       fromDate: dateRange?.[0]?.format("YYYY-MM-DD"),
       toDate: dateRange?.[1]?.format("YYYY-MM-DD"),
     },
@@ -53,7 +57,11 @@ export default function AuditLogs() {
 
   const exportParams = {
     action: action?.trim() || undefined,
-    rfqId: searchRfqId || undefined,
+    ...(searchRfqId
+      ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(searchRfqId.trim())
+        ? { rfqId: searchRfqId.trim() }
+        : { search: searchRfqId.trim() }
+      : {}),
     fromDate: dateRange?.[0]?.format("YYYY-MM-DD"),
     toDate: dateRange?.[1]?.format("YYYY-MM-DD"),
   };
@@ -191,7 +199,7 @@ export default function AuditLogs() {
   return (
     <AppLayout>
       <PageShell
-        title="Audit Logs"
+        title="Audit"
         subtitle="Platform-wide procurement activity trail"
         backPath={BUYER_ROUTES.home}
        

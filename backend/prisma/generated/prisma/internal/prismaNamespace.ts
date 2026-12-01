@@ -399,6 +399,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   Plan: 'Plan',
   PlanProcurementEntitlement: 'PlanProcurementEntitlement',
+  OrganizationBidUsageEvent: 'OrganizationBidUsageEvent',
   Organization: 'Organization',
   IravyaProcurementSubscription: 'IravyaProcurementSubscription',
   IravyaProcurementSyncOutbox: 'IravyaProcurementSyncOutbox',
@@ -498,7 +499,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "plan" | "planProcurementEntitlement" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaProcurementWebhookEvent" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceItemOffer" | "iravyaProcurementTaxRule" | "iravyaVendorSourcing" | "iravyaVendorQuoteRevision" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "customerRegistration" | "userSession" | "vendor" | "iravyaIndustryCatalog" | "iravyaProcurementCategory" | "iravyaProcurementItem" | "iravyaVendorCategory" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "emailOutbox" | "enterpriseInquiry" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "billingCustomer" | "planPrice" | "organizationSubscription" | "trialCatalogEntry" | "subscriptionPlanChangeRequest" | "billingUpgradeQuote" | "billingUpgradeSourceAttribution" | "billingUpgradeCreditReservation" | "billingUpgradeAuditEvent" | "billingUpgradeExecutionOperation" | "billingUpgradeProviderStep" | "planChangePaymentOperation" | "subscriptionHistory" | "paymentTransaction" | "billingPaymentContext" | "billingInvoice" | "billingInvoiceReconciliationJob" | "billingInvoiceNumberSeries" | "billingTaxJurisdictionPolicy" | "webhookEvent" | "billingProviderOperation" | "billingAuditLog" | "reconciliationRun" | "billingUpgradeSyntheticQuote" | "billingUpgradeSyntheticConsent" | "billingUpgradeSyntheticOperation" | "billingUpgradeSyntheticCreditReservation" | "billingUpgradeSyntheticProviderStep" | "billingUpgradeSyntheticPayment" | "billingUpgradeSyntheticInvoiceOutbox" | "billingUpgradeSyntheticInvoiceLedger" | "billingUpgradeRazorpayMockWebhookEvent"
+    modelProps: "plan" | "planProcurementEntitlement" | "organizationBidUsageEvent" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaProcurementWebhookEvent" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceItemOffer" | "iravyaProcurementTaxRule" | "iravyaVendorSourcing" | "iravyaVendorQuoteRevision" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "customerRegistration" | "userSession" | "vendor" | "iravyaIndustryCatalog" | "iravyaProcurementCategory" | "iravyaProcurementItem" | "iravyaVendorCategory" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "emailOutbox" | "enterpriseInquiry" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "billingCustomer" | "planPrice" | "organizationSubscription" | "trialCatalogEntry" | "subscriptionPlanChangeRequest" | "billingUpgradeQuote" | "billingUpgradeSourceAttribution" | "billingUpgradeCreditReservation" | "billingUpgradeAuditEvent" | "billingUpgradeExecutionOperation" | "billingUpgradeProviderStep" | "planChangePaymentOperation" | "subscriptionHistory" | "paymentTransaction" | "billingPaymentContext" | "billingInvoice" | "billingInvoiceReconciliationJob" | "billingInvoiceNumberSeries" | "billingTaxJurisdictionPolicy" | "webhookEvent" | "billingProviderOperation" | "billingAuditLog" | "reconciliationRun" | "billingUpgradeSyntheticQuote" | "billingUpgradeSyntheticConsent" | "billingUpgradeSyntheticOperation" | "billingUpgradeSyntheticCreditReservation" | "billingUpgradeSyntheticProviderStep" | "billingUpgradeSyntheticPayment" | "billingUpgradeSyntheticInvoiceOutbox" | "billingUpgradeSyntheticInvoiceLedger" | "billingUpgradeRazorpayMockWebhookEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -647,6 +648,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.PlanProcurementEntitlementCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.PlanProcurementEntitlementCountAggregateOutputType> | number
+        }
+      }
+    }
+    OrganizationBidUsageEvent: {
+      payload: Prisma.$OrganizationBidUsageEventPayload<ExtArgs>
+      fields: Prisma.OrganizationBidUsageEventFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.OrganizationBidUsageEventFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.OrganizationBidUsageEventFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>
+        }
+        findFirst: {
+          args: Prisma.OrganizationBidUsageEventFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.OrganizationBidUsageEventFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>
+        }
+        findMany: {
+          args: Prisma.OrganizationBidUsageEventFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>[]
+        }
+        create: {
+          args: Prisma.OrganizationBidUsageEventCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>
+        }
+        createMany: {
+          args: Prisma.OrganizationBidUsageEventCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.OrganizationBidUsageEventCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>[]
+        }
+        delete: {
+          args: Prisma.OrganizationBidUsageEventDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>
+        }
+        update: {
+          args: Prisma.OrganizationBidUsageEventUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>
+        }
+        deleteMany: {
+          args: Prisma.OrganizationBidUsageEventDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.OrganizationBidUsageEventUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.OrganizationBidUsageEventUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>[]
+        }
+        upsert: {
+          args: Prisma.OrganizationBidUsageEventUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$OrganizationBidUsageEventPayload>
+        }
+        aggregate: {
+          args: Prisma.OrganizationBidUsageEventAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateOrganizationBidUsageEvent>
+        }
+        groupBy: {
+          args: Prisma.OrganizationBidUsageEventGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationBidUsageEventGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.OrganizationBidUsageEventCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.OrganizationBidUsageEventCountAggregateOutputType> | number
         }
       }
     }
@@ -6915,7 +6990,9 @@ export const PlanScalarFieldEnum = {
   maxVendors: 'maxVendors',
   maxSuperAdmins: 'maxSuperAdmins',
   maxEmployees: 'maxEmployees',
+  monthlyBidLimit: 'monthlyBidLimit',
   storageMb: 'storageMb',
+  policyVersion: 'policyVersion',
   featureVendorPortal: 'featureVendorPortal',
   featureRfq: 'featureRfq',
   featureBidSubmission: 'featureBidSubmission',
@@ -6959,6 +7036,17 @@ export const PlanProcurementEntitlementScalarFieldEnum = {
 export type PlanProcurementEntitlementScalarFieldEnum = (typeof PlanProcurementEntitlementScalarFieldEnum)[keyof typeof PlanProcurementEntitlementScalarFieldEnum]
 
 
+export const OrganizationBidUsageEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  rfqId: 'rfqId',
+  usageWindowKey: 'usageWindowKey',
+  consumedAt: 'consumedAt'
+} as const
+
+export type OrganizationBidUsageEventScalarFieldEnum = (typeof OrganizationBidUsageEventScalarFieldEnum)[keyof typeof OrganizationBidUsageEventScalarFieldEnum]
+
+
 export const OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -6968,6 +7056,13 @@ export const OrganizationScalarFieldEnum = {
   billingEnforced: 'billingEnforced',
   planId: 'planId',
   storageUsedBytes: 'storageUsedBytes',
+  entitlementPolicyVersion: 'entitlementPolicyVersion',
+  customMaxEmployees: 'customMaxEmployees',
+  customEmployeesUnlimited: 'customEmployeesUnlimited',
+  customMaxSuperAdmins: 'customMaxSuperAdmins',
+  customSuperAdminsUnlimited: 'customSuperAdminsUnlimited',
+  customStorageMb: 'customStorageMb',
+  customStorageUnlimited: 'customStorageUnlimited',
   companyName: 'companyName',
   companyType: 'companyType',
   companyWebsite: 'companyWebsite',
@@ -9565,6 +9660,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   plan?: Prisma.PlanOmit
   planProcurementEntitlement?: Prisma.PlanProcurementEntitlementOmit
+  organizationBidUsageEvent?: Prisma.OrganizationBidUsageEventOmit
   organization?: Prisma.OrganizationOmit
   iravyaProcurementSubscription?: Prisma.IravyaProcurementSubscriptionOmit
   iravyaProcurementSyncOutbox?: Prisma.IravyaProcurementSyncOutboxOmit

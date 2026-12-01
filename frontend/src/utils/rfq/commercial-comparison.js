@@ -11,23 +11,23 @@ export const COMMERCIAL_COMPARISON_MODES = {
 export const COMMERCIAL_COMPARISON_OPTIONS = [
   {
     value: COMMERCIAL_COMPARISON_MODES.EX_GST_EXCLUDING_FREIGHT,
-    label: "Ex-GST, excluding freight",
-    shortLabel: "Ex-GST excl. freight",
+    label: "Exclu. GST, Exclu. Freight",
+    shortLabel: "Exclu. GST, Exclu. Freight",
   },
   {
     value: COMMERCIAL_COMPARISON_MODES.LANDED_COST,
-    label: "Ex-GST + Freight",
-    shortLabel: "Ex-GST + Freight",
+    label: "Exclu. GST, Inclu. Freight",
+    shortLabel: "Exclu. GST, Inclu. Freight",
   },
   {
     value: COMMERCIAL_COMPARISON_MODES.INCL_GST_EXCLUDING_FREIGHT,
-    label: "Incl. GST, excluding freight",
-    shortLabel: "Incl. GST excl. freight",
+    label: "Inclu. GST, Exclu. Freight",
+    shortLabel: "Inclu. GST, Exclu. Freight",
   },
   {
     value: COMMERCIAL_COMPARISON_MODES.GRAND_TOTAL,
-    label: "Incl. GST + Freight",
-    shortLabel: "Incl. GST + Freight",
+    label: "Inclu. GST, Inclu. Freight",
+    shortLabel: "Inclu. GST, Inclu. Freight",
   },
 ];
 

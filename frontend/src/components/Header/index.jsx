@@ -159,10 +159,7 @@ const AppHeader = () => {
                 whiteSpace: "nowrap",
               }}
             >
-              BidMI
-            </Text>
-            <Text style={{ color: "rgba(255,255,255,0.75)", fontSize: 11, lineHeight: 1.1 }}>
-              Powered by <span style={{ color: GOLD, fontWeight: 600 }}>Iravya</span>
+              Bid MI
             </Text>
           </Flex>
         </Flex>
@@ -173,7 +170,7 @@ const AppHeader = () => {
           )}
           {screens.md && (
             <Flex vertical align="flex-end" style={{ marginRight: 8 }}>
-              <Text style={{ color: "#ffffff", fontWeight: 600, lineHeight: 1.2 }}>{displayName}</Text>
+              <Text style={{ color: "#ffffff", fontWeight: 700, lineHeight: 1.2 }}>{displayName}</Text>
               {(() => {
                 const companyName =
                   navRole === "vendor"
@@ -219,6 +216,23 @@ const AppHeader = () => {
           )}
         </Flex>
       </Header>
+
+      {useLocation().pathname.endsWith("/home") && (
+      <div
+        style={{
+          position: "fixed",
+          right: 18,
+          bottom: 14,
+          zIndex: 90,
+          pointerEvents: "none",
+          fontSize: 13,
+          fontWeight: 500,
+          color: "#ffffff",
+        }}
+      >
+        Powered by <span style={{ color: GOLD, fontWeight: 700 }}>Iravya</span>
+      </div>
+      )}
 
       <Drawer
         open={mobileOpen}

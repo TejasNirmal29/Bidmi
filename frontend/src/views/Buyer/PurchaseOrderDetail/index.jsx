@@ -1140,10 +1140,11 @@ export default function BuyerPurchaseOrderDetail() {
                         </span>
                       }
                     >
-                      <TermsClausesEditor
-                        format="plain"
-                        template="po"
-                        showRestore={false}
+                      <Input.TextArea
+                        rows={7}
+                        maxLength={5000}
+                        showCount
+                        placeholder="Enter terms of purchase..."
                       />
                     </Form.Item>
                     <Button

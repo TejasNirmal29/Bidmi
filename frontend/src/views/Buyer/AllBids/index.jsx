@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dayjs from "dayjs";
 import { useNavigate } from "react-router-dom";
 import {
   Button,
   Card,
+  Dropdown,
   Flex,
   Space,
   Tabs,
@@ -15,6 +17,8 @@ import {
   DownloadOutlined,
   DeleteOutlined,
   EditOutlined,
+  EyeOutlined,
+  MoreOutlined,
 } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -208,9 +212,21 @@ export default function AllBids() {
         title: "Deadline",
         dataIndex: "submissionDeadline",
         key: "submissionDeadline",
-        render: (_, record) => (
-          <RfqCountdowns rfq={record} variant="inline" />
-        ),
+        render: (_, record) =>
+          record.status === "DRAFT" ? (
+            <div>
+              <Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+                Not started
+              </Text>
+              {record.submissionDeadline ? (
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {dayjs(record.submissionDeadline).format("DD MMM YYYY, HH:mm")}
+                </Text>
+              ) : null}
+            </div>
+          ) : (
+            <RfqCountdowns rfq={record} variant="inline" />
+          ),
       },
       {
         title: "Vendors",
@@ -233,46 +249,61 @@ export default function AllBids() {
       {
         title: "Actions",
         key: "actions",
-        width: 300,
-        render: (_, record) => (
-          <Space size={4} wrap={false}>
-            <Button
-              type="link"
-              size="small"
-              onClick={() => navigate(BUYER_ROUTES.bidDetail(record.id))}
-            >
-              Open
-            </Button>
-            {canEditRfq(user, record) ? (
-              <Button
-                type="link"
-                size="small"
-                icon={<EditOutlined />}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(BUYER_ROUTES.editBid(record.id));
-                }}
-              >
-                {record.status === "CANCELLED" ? "Restore" : "Edit"}
-              </Button>
-            ) : null}
-            {canAdminRfqActions && canDeleteRfq(record.status) ? (
-              <Button
-                type="link"
-                size="small"
-                danger
-                icon={<DeleteOutlined />}
-                loading={deleting}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteDraft(record);
-                }}
-              >
-                Delete
-              </Button>
-            ) : null}
-          </Space>
-        ),
+        width: 72,
+        align: "center",
+        render: (_, record) => {
+          const items = [
+            {
+              key: "open",
+              icon: <EyeOutlined />,
+              label: "Open",
+              onClick: ({ domEvent }) => {
+                domEvent?.stopPropagation();
+                navigate(BUYER_ROUTES.bidDetail(record.id));
+              },
+            },
+            ...(canEditRfq(user, record)
+              ? [
+                  {
+                    key: "edit",
+                    icon: <EditOutlined />,
+                    label: record.status === "CANCELLED" ? "Restore" : "Edit",
+                    onClick: ({ domEvent }) => {
+                      domEvent?.stopPropagation();
+                      navigate(BUYER_ROUTES.editBid(record.id));
+                    },
+                  },
+                ]
+              : []),
+            ...(canAdminRfqActions && canDeleteRfq(record.status)
+              ? [
+                  {
+                    key: "delete",
+                    icon: <DeleteOutlined />,
+                    label: "Delete",
+                    danger: true,
+                    disabled: deleting,
+                    onClick: ({ domEvent }) => {
+                      domEvent?.stopPropagation();
+                      handleDeleteDraft(record);
+                    },
+                  },
+                ]
+              : []),
+          ];
+          return (
+            <span onClick={(e) => e.stopPropagation()}>
+              <Dropdown menu={{ items }} trigger={["click"]} placement="bottomRight">
+                <Button
+                  type="text"
+                  size="small"
+                  aria-label="Row actions"
+                  icon={<MoreOutlined />}
+                />
+              </Dropdown>
+            </span>
+          );
+        },
       },
     ],
     [canAdminRfqActions, canCreateRfq, deleting, handleDeleteDraft, navigate, user],
@@ -343,44 +374,50 @@ export default function AllBids() {
           </Space>
         </Flex>
 
-        <Tabs
-          activeKey={tab}
-          onChange={(key) => {
-            setTab(key);
-            setStatusFilter(undefined);
-            setPage(1);
-          }}
-          items={[
-            { key: "ongoing", label: "Ongoing Bids" },
-            { key: "past", label: "Past Bids" },
-            ...(showNegotiations
-              ? [
-                  {
-                    key: "negotiations",
-                    label: (
-                      <Space size={8}>
-                        <SvgIcon
-                          icon={<MessageOutlined />}
-                          color="var(--primary)"
-                        />
-                        <span>Negotiations</span>
-                        <Badge
-                          count={negotiationLiveCount}
-                          style={{ backgroundColor: "var(--primary)" }}
-                          overflowCount={99}
-                          title={`${negotiationLiveCount} live thread${negotiationLiveCount === 1 ? "" : "s"}`}
-                        />
-                      </Space>
-                    ),
-                  },
-                ]
-              : []),
-          ]}
-        />
+        <Flex gap={10} align="flex-start" wrap="wrap">
+          <Card
+            size="small"
+            style={{ width: 148, flexShrink: 0, borderRadius: 10 }}
+            styles={{ body: { padding: 6 } }}
+          >
+            <Space direction="vertical" size={4} style={{ width: "100%" }}>
+              {[
+                { key: "ongoing", label: "Ongoing Bids" },
+                { key: "past", label: "Past Bids" },
+              ].map((item) => {
+                const active = tab === item.key;
+                return (
+                  <Button
+                    key={item.key}
+                    type="text"
+                    block
+                    onClick={() => {
+                      setTab(item.key);
+                      setStatusFilter(undefined);
+                      setPage(1);
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      height: 36,
+                      padding: "0 10px",
+                      fontSize: 13,
+                      borderRadius: 8,
+                      background: active ? "var(--primary)" : "transparent",
+                      color: active ? "#ffffff" : "inherit",
+                      fontWeight: active ? 700 : 500,
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    <span style={{ opacity: active ? 1 : 0.45 }}>›</span>
+                  </Button>
+                );
+              })}
+            </Space>
+          </Card>
 
-        {tab === "negotiations" && showNegotiations ? (
-          <BuyerNegotiations embedded />
-        ) : (
+          <div style={{ flex: 1, minWidth: 320, overflowX: "auto" }}>
           <Card style={{ borderRadius: 12 }}>
             {error ? (
               <EmptyState
@@ -424,7 +461,8 @@ export default function AllBids() {
               />
             )}
           </Card>
-        )}
+          </div>
+        </Flex>
       </PageShell>
     </AppLayout>
   );

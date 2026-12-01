@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   Plan: 'Plan',
   PlanProcurementEntitlement: 'PlanProcurementEntitlement',
+  OrganizationBidUsageEvent: 'OrganizationBidUsageEvent',
   Organization: 'Organization',
   IravyaProcurementSubscription: 'IravyaProcurementSubscription',
   IravyaProcurementSyncOutbox: 'IravyaProcurementSyncOutbox',
@@ -165,7 +166,9 @@ export const PlanScalarFieldEnum = {
   maxVendors: 'maxVendors',
   maxSuperAdmins: 'maxSuperAdmins',
   maxEmployees: 'maxEmployees',
+  monthlyBidLimit: 'monthlyBidLimit',
   storageMb: 'storageMb',
+  policyVersion: 'policyVersion',
   featureVendorPortal: 'featureVendorPortal',
   featureRfq: 'featureRfq',
   featureBidSubmission: 'featureBidSubmission',
@@ -209,6 +212,17 @@ export const PlanProcurementEntitlementScalarFieldEnum = {
 export type PlanProcurementEntitlementScalarFieldEnum = (typeof PlanProcurementEntitlementScalarFieldEnum)[keyof typeof PlanProcurementEntitlementScalarFieldEnum]
 
 
+export const OrganizationBidUsageEventScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  rfqId: 'rfqId',
+  usageWindowKey: 'usageWindowKey',
+  consumedAt: 'consumedAt'
+} as const
+
+export type OrganizationBidUsageEventScalarFieldEnum = (typeof OrganizationBidUsageEventScalarFieldEnum)[keyof typeof OrganizationBidUsageEventScalarFieldEnum]
+
+
 export const OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -218,6 +232,13 @@ export const OrganizationScalarFieldEnum = {
   billingEnforced: 'billingEnforced',
   planId: 'planId',
   storageUsedBytes: 'storageUsedBytes',
+  entitlementPolicyVersion: 'entitlementPolicyVersion',
+  customMaxEmployees: 'customMaxEmployees',
+  customEmployeesUnlimited: 'customEmployeesUnlimited',
+  customMaxSuperAdmins: 'customMaxSuperAdmins',
+  customSuperAdminsUnlimited: 'customSuperAdminsUnlimited',
+  customStorageMb: 'customStorageMb',
+  customStorageUnlimited: 'customStorageUnlimited',
   companyName: 'companyName',
   companyType: 'companyType',
   companyWebsite: 'companyWebsite',

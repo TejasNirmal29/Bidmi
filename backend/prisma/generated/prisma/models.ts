@@ -10,6 +10,7 @@
  */
 export type * from './models/Plan.ts'
 export type * from './models/PlanProcurementEntitlement.ts'
+export type * from './models/OrganizationBidUsageEvent.ts'
 export type * from './models/Organization.ts'
 export type * from './models/IravyaProcurementSubscription.ts'
 export type * from './models/IravyaProcurementSyncOutbox.ts'

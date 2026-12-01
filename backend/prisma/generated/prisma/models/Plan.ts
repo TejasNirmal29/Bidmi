@@ -31,6 +31,7 @@ export type PlanAvgAggregateOutputType = {
   maxVendors: number | null
   maxSuperAdmins: number | null
   maxEmployees: number | null
+  monthlyBidLimit: number | null
   storageMb: number | null
   trialDurationDays: number | null
 }
@@ -40,6 +41,7 @@ export type PlanSumAggregateOutputType = {
   maxVendors: number | null
   maxSuperAdmins: number | null
   maxEmployees: number | null
+  monthlyBidLimit: number | null
   storageMb: number | null
   trialDurationDays: number | null
 }
@@ -54,7 +56,9 @@ export type PlanMinAggregateOutputType = {
   maxVendors: number | null
   maxSuperAdmins: number | null
   maxEmployees: number | null
+  monthlyBidLimit: number | null
   storageMb: number | null
+  policyVersion: string | null
   featureVendorPortal: boolean | null
   featureRfq: boolean | null
   featureBidSubmission: boolean | null
@@ -89,7 +93,9 @@ export type PlanMaxAggregateOutputType = {
   maxVendors: number | null
   maxSuperAdmins: number | null
   maxEmployees: number | null
+  monthlyBidLimit: number | null
   storageMb: number | null
+  policyVersion: string | null
   featureVendorPortal: boolean | null
   featureRfq: boolean | null
   featureBidSubmission: boolean | null
@@ -124,7 +130,9 @@ export type PlanCountAggregateOutputType = {
   maxVendors: number
   maxSuperAdmins: number
   maxEmployees: number
+  monthlyBidLimit: number
   storageMb: number
+  policyVersion: number
   featureVendorPortal: number
   featureRfq: number
   featureBidSubmission: number
@@ -156,6 +164,7 @@ export type PlanAvgAggregateInputType = {
   maxVendors?: true
   maxSuperAdmins?: true
   maxEmployees?: true
+  monthlyBidLimit?: true
   storageMb?: true
   trialDurationDays?: true
 }
@@ -165,6 +174,7 @@ export type PlanSumAggregateInputType = {
   maxVendors?: true
   maxSuperAdmins?: true
   maxEmployees?: true
+  monthlyBidLimit?: true
   storageMb?: true
   trialDurationDays?: true
 }
@@ -179,7 +189,9 @@ export type PlanMinAggregateInputType = {
   maxVendors?: true
   maxSuperAdmins?: true
   maxEmployees?: true
+  monthlyBidLimit?: true
   storageMb?: true
+  policyVersion?: true
   featureVendorPortal?: true
   featureRfq?: true
   featureBidSubmission?: true
@@ -214,7 +226,9 @@ export type PlanMaxAggregateInputType = {
   maxVendors?: true
   maxSuperAdmins?: true
   maxEmployees?: true
+  monthlyBidLimit?: true
   storageMb?: true
+  policyVersion?: true
   featureVendorPortal?: true
   featureRfq?: true
   featureBidSubmission?: true
@@ -249,7 +263,9 @@ export type PlanCountAggregateInputType = {
   maxVendors?: true
   maxSuperAdmins?: true
   maxEmployees?: true
+  monthlyBidLimit?: true
   storageMb?: true
+  policyVersion?: true
   featureVendorPortal?: true
   featureRfq?: true
   featureBidSubmission?: true
@@ -371,7 +387,9 @@ export type PlanGroupByOutputType = {
   maxVendors: number | null
   maxSuperAdmins: number | null
   maxEmployees: number | null
+  monthlyBidLimit: number | null
   storageMb: number | null
+  policyVersion: string
   featureVendorPortal: boolean
   featureRfq: boolean
   featureBidSubmission: boolean
@@ -429,7 +447,9 @@ export type PlanWhereInput = {
   maxVendors?: Prisma.IntNullableFilter<"Plan"> | number | null
   maxSuperAdmins?: Prisma.IntNullableFilter<"Plan"> | number | null
   maxEmployees?: Prisma.IntNullableFilter<"Plan"> | number | null
+  monthlyBidLimit?: Prisma.IntNullableFilter<"Plan"> | number | null
   storageMb?: Prisma.IntNullableFilter<"Plan"> | number | null
+  policyVersion?: Prisma.StringFilter<"Plan"> | string
   featureVendorPortal?: Prisma.BoolFilter<"Plan"> | boolean
   featureRfq?: Prisma.BoolFilter<"Plan"> | boolean
   featureBidSubmission?: Prisma.BoolFilter<"Plan"> | boolean
@@ -468,7 +488,9 @@ export type PlanOrderByWithRelationInput = {
   maxVendors?: Prisma.SortOrderInput | Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrderInput | Prisma.SortOrder
   maxEmployees?: Prisma.SortOrderInput | Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrderInput | Prisma.SortOrder
   storageMb?: Prisma.SortOrderInput | Prisma.SortOrder
+  policyVersion?: Prisma.SortOrder
   featureVendorPortal?: Prisma.SortOrder
   featureRfq?: Prisma.SortOrder
   featureBidSubmission?: Prisma.SortOrder
@@ -510,7 +532,9 @@ export type PlanWhereUniqueInput = Prisma.AtLeast<{
   maxVendors?: Prisma.IntNullableFilter<"Plan"> | number | null
   maxSuperAdmins?: Prisma.IntNullableFilter<"Plan"> | number | null
   maxEmployees?: Prisma.IntNullableFilter<"Plan"> | number | null
+  monthlyBidLimit?: Prisma.IntNullableFilter<"Plan"> | number | null
   storageMb?: Prisma.IntNullableFilter<"Plan"> | number | null
+  policyVersion?: Prisma.StringFilter<"Plan"> | string
   featureVendorPortal?: Prisma.BoolFilter<"Plan"> | boolean
   featureRfq?: Prisma.BoolFilter<"Plan"> | boolean
   featureBidSubmission?: Prisma.BoolFilter<"Plan"> | boolean
@@ -549,7 +573,9 @@ export type PlanOrderByWithAggregationInput = {
   maxVendors?: Prisma.SortOrderInput | Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrderInput | Prisma.SortOrder
   maxEmployees?: Prisma.SortOrderInput | Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrderInput | Prisma.SortOrder
   storageMb?: Prisma.SortOrderInput | Prisma.SortOrder
+  policyVersion?: Prisma.SortOrder
   featureVendorPortal?: Prisma.SortOrder
   featureRfq?: Prisma.SortOrder
   featureBidSubmission?: Prisma.SortOrder
@@ -592,7 +618,9 @@ export type PlanScalarWhereWithAggregatesInput = {
   maxVendors?: Prisma.IntNullableWithAggregatesFilter<"Plan"> | number | null
   maxSuperAdmins?: Prisma.IntNullableWithAggregatesFilter<"Plan"> | number | null
   maxEmployees?: Prisma.IntNullableWithAggregatesFilter<"Plan"> | number | null
+  monthlyBidLimit?: Prisma.IntNullableWithAggregatesFilter<"Plan"> | number | null
   storageMb?: Prisma.IntNullableWithAggregatesFilter<"Plan"> | number | null
+  policyVersion?: Prisma.StringWithAggregatesFilter<"Plan"> | string
   featureVendorPortal?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
   featureRfq?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
   featureBidSubmission?: Prisma.BoolWithAggregatesFilter<"Plan"> | boolean
@@ -627,7 +655,9 @@ export type PlanCreateInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -666,7 +696,9 @@ export type PlanUncheckedCreateInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -705,7 +737,9 @@ export type PlanUpdateInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -744,7 +778,9 @@ export type PlanUncheckedUpdateInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -783,7 +819,9 @@ export type PlanCreateManyInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -818,7 +856,9 @@ export type PlanUpdateManyMutationInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -853,7 +893,9 @@ export type PlanUncheckedUpdateManyInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -888,7 +930,9 @@ export type PlanCountOrderByAggregateInput = {
   maxVendors?: Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
+  policyVersion?: Prisma.SortOrder
   featureVendorPortal?: Prisma.SortOrder
   featureRfq?: Prisma.SortOrder
   featureBidSubmission?: Prisma.SortOrder
@@ -918,6 +962,7 @@ export type PlanAvgOrderByAggregateInput = {
   maxVendors?: Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
   trialDurationDays?: Prisma.SortOrder
 }
@@ -932,7 +977,9 @@ export type PlanMaxOrderByAggregateInput = {
   maxVendors?: Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
+  policyVersion?: Prisma.SortOrder
   featureVendorPortal?: Prisma.SortOrder
   featureRfq?: Prisma.SortOrder
   featureBidSubmission?: Prisma.SortOrder
@@ -967,7 +1014,9 @@ export type PlanMinOrderByAggregateInput = {
   maxVendors?: Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
+  policyVersion?: Prisma.SortOrder
   featureVendorPortal?: Prisma.SortOrder
   featureRfq?: Prisma.SortOrder
   featureBidSubmission?: Prisma.SortOrder
@@ -997,6 +1046,7 @@ export type PlanSumOrderByAggregateInput = {
   maxVendors?: Prisma.SortOrder
   maxSuperAdmins?: Prisma.SortOrder
   maxEmployees?: Prisma.SortOrder
+  monthlyBidLimit?: Prisma.SortOrder
   storageMb?: Prisma.SortOrder
   trialDurationDays?: Prisma.SortOrder
 }
@@ -1108,7 +1158,9 @@ export type PlanCreateWithoutProcurementEntitlementInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1146,7 +1198,9 @@ export type PlanUncheckedCreateWithoutProcurementEntitlementInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1200,7 +1254,9 @@ export type PlanUpdateWithoutProcurementEntitlementInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1238,7 +1294,9 @@ export type PlanUncheckedUpdateWithoutProcurementEntitlementInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1276,7 +1334,9 @@ export type PlanCreateWithoutOrganizationsInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1314,7 +1374,9 @@ export type PlanUncheckedCreateWithoutOrganizationsInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1368,7 +1430,9 @@ export type PlanUpdateWithoutOrganizationsInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1406,7 +1470,9 @@ export type PlanUncheckedUpdateWithoutOrganizationsInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1444,7 +1510,9 @@ export type PlanCreateWithoutPricesInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1482,7 +1550,9 @@ export type PlanUncheckedCreateWithoutPricesInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1536,7 +1606,9 @@ export type PlanUpdateWithoutPricesInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1574,7 +1646,9 @@ export type PlanUncheckedUpdateWithoutPricesInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1612,7 +1686,9 @@ export type PlanCreateWithoutTrialCatalogEntriesInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1650,7 +1726,9 @@ export type PlanUncheckedCreateWithoutTrialCatalogEntriesInput = {
   maxVendors?: number | null
   maxSuperAdmins?: number | null
   maxEmployees?: number | null
+  monthlyBidLimit?: number | null
   storageMb?: number | null
+  policyVersion?: string
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1704,7 +1782,9 @@ export type PlanUpdateWithoutTrialCatalogEntriesInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1742,7 +1822,9 @@ export type PlanUncheckedUpdateWithoutTrialCatalogEntriesInput = {
   maxVendors?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   maxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  monthlyBidLimit?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   storageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  policyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   featureVendorPortal?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureRfq?: Prisma.BoolFieldUpdateOperationsInput | boolean
   featureBidSubmission?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1829,7 +1911,9 @@ export type PlanSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   maxVendors?: boolean
   maxSuperAdmins?: boolean
   maxEmployees?: boolean
+  monthlyBidLimit?: boolean
   storageMb?: boolean
+  policyVersion?: boolean
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1869,7 +1953,9 @@ export type PlanSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   maxVendors?: boolean
   maxSuperAdmins?: boolean
   maxEmployees?: boolean
+  monthlyBidLimit?: boolean
   storageMb?: boolean
+  policyVersion?: boolean
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1904,7 +1990,9 @@ export type PlanSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   maxVendors?: boolean
   maxSuperAdmins?: boolean
   maxEmployees?: boolean
+  monthlyBidLimit?: boolean
   storageMb?: boolean
+  policyVersion?: boolean
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1939,7 +2027,9 @@ export type PlanSelectScalar = {
   maxVendors?: boolean
   maxSuperAdmins?: boolean
   maxEmployees?: boolean
+  monthlyBidLimit?: boolean
   storageMb?: boolean
+  policyVersion?: boolean
   featureVendorPortal?: boolean
   featureRfq?: boolean
   featureBidSubmission?: boolean
@@ -1964,7 +2054,7 @@ export type PlanSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "supportTier" | "sortOrder" | "maxVendors" | "maxSuperAdmins" | "maxEmployees" | "storageMb" | "featureVendorPortal" | "featureRfq" | "featureBidSubmission" | "featureNegotiations" | "featureBudget" | "featurePurchaseOrders" | "featureApprovalWorkflow" | "featureAdvancedAnalytics" | "featureEmailNotifications" | "featureReminders" | "featureAuditLogs" | "featureRbac" | "featureMfa" | "featureWhiteLabel" | "isActive" | "isInternal" | "publicationStatus" | "isDefault" | "trialDurationDays" | "salesAssisted" | "createdAt" | "updatedAt", ExtArgs["result"]["plan"]>
+export type PlanOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "description" | "supportTier" | "sortOrder" | "maxVendors" | "maxSuperAdmins" | "maxEmployees" | "monthlyBidLimit" | "storageMb" | "policyVersion" | "featureVendorPortal" | "featureRfq" | "featureBidSubmission" | "featureNegotiations" | "featureBudget" | "featurePurchaseOrders" | "featureApprovalWorkflow" | "featureAdvancedAnalytics" | "featureEmailNotifications" | "featureReminders" | "featureAuditLogs" | "featureRbac" | "featureMfa" | "featureWhiteLabel" | "isActive" | "isInternal" | "publicationStatus" | "isDefault" | "trialDurationDays" | "salesAssisted" | "createdAt" | "updatedAt", ExtArgs["result"]["plan"]>
 export type PlanInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organizations?: boolean | Prisma.Plan$organizationsArgs<ExtArgs>
   prices?: boolean | Prisma.Plan$pricesArgs<ExtArgs>
@@ -1993,7 +2083,9 @@ export type $PlanPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     maxVendors: number | null
     maxSuperAdmins: number | null
     maxEmployees: number | null
+    monthlyBidLimit: number | null
     storageMb: number | null
+    policyVersion: string
     featureVendorPortal: boolean
     featureRfq: boolean
     featureBidSubmission: boolean
@@ -2452,7 +2544,9 @@ export interface PlanFieldRefs {
   readonly maxVendors: Prisma.FieldRef<"Plan", 'Int'>
   readonly maxSuperAdmins: Prisma.FieldRef<"Plan", 'Int'>
   readonly maxEmployees: Prisma.FieldRef<"Plan", 'Int'>
+  readonly monthlyBidLimit: Prisma.FieldRef<"Plan", 'Int'>
   readonly storageMb: Prisma.FieldRef<"Plan", 'Int'>
+  readonly policyVersion: Prisma.FieldRef<"Plan", 'String'>
   readonly featureVendorPortal: Prisma.FieldRef<"Plan", 'Boolean'>
   readonly featureRfq: Prisma.FieldRef<"Plan", 'Boolean'>
   readonly featureBidSubmission: Prisma.FieldRef<"Plan", 'Boolean'>

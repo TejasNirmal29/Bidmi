@@ -274,13 +274,11 @@ export default function BidDetail() {
       "overview",
       "quotations",
       "documents",
-      ...(showEvaluationTools ? ["evaluation"] : []),
-      ...(showNegotiations ? ["negotiations"] : []),
-      ...(showPurchaseOrders ? ["purchaseOrders"] : []),
-      "audit",
+      "evaluation",
+      "negotiations",
     ];
     return new Set(keys);
-  }, [showNegotiations, showEvaluationTools, showPurchaseOrders]);
+  }, []);
 
   const tabParam = searchParams.get("tab");
   const activeTab =
@@ -898,22 +896,6 @@ export default function BidDetail() {
 
   const quotationsTab = (
     <Card style={{ borderRadius: 12 }}>
-      <Alert
-        type="info"
-        showIcon
-        style={{ marginBottom: 16 }}
-        title="Vendor quotations"
-        description="Each row is one quote. Click the row or the arrow to open line prices, terms, and documents. Click again to collapse."
-      />
-      {!quotationsUnsealed && (
-        <Alert
-          type="info"
-          showIcon
-          style={{ marginBottom: 16 }}
-          title="Sealed bids"
-          description="Quote amounts stay hidden until this RFQ closes. Rankings and commercial files unseal after the submission window ends."
-        />
-      )}
       <AppTable
         rowKey="id"
         size="small"
@@ -1431,6 +1413,29 @@ export default function BidDetail() {
           { label: "All Bids", path: BUYER_ROUTES.allBids },
           { label: rfq?.rfqCode ?? "Detail" },
         ]}
+        extra={
+          rfq ? (
+            rfq.status === "DRAFT" ? (
+              <Space size={12} align="center" wrap>
+                {rfq.submissionDeadline && (
+                  <div style={{ textAlign: "right" }}>
+                    <Text type="secondary" style={{ display: "block", fontSize: 11 }}>
+                      Submission deadline
+                    </Text>
+                    <Text strong style={{ fontSize: 13 }}>
+                      {dayjs(rfq.submissionDeadline).format("DD MMM YYYY, HH:mm")}
+                    </Text>
+                  </div>
+                )}
+                <Tag color="blue" style={{ margin: 0, fontWeight: 600 }}>
+                  Not started
+                </Tag>
+              </Space>
+            ) : (
+              <RfqCountdowns rfq={rfq} variant="banner" noCard />
+            )
+          ) : null
+        }
       >
         {isLoading ? (
           <Flex justify="center" style={{ padding: 64 }}>
@@ -1444,7 +1449,6 @@ export default function BidDetail() {
           />
         ) : (
           <>
-            {rfq ? <RfqCountdowns rfq={rfq} variant="banner" /> : null}
             <Flex
               justify="space-between"
               align="center"
@@ -1509,49 +1513,32 @@ export default function BidDetail() {
               activeKey={activeTab}
               onChange={handleTabChange}
               items={[
-                { key: "overview", label: "Overview", children: overviewTab },
+                {
+                  key: "overview",
+                  label: "Overview",
+                  children: (
+                    <Space orientation="vertical" size={16} style={{ width: "100%" }}>
+                      {overviewTab}
+                      {documentsTab}
+                    </Space>
+                  ),
+                },
                 {
                   key: "quotations",
                   label: "Quotations",
                   children: quotationsTab,
                 },
                 {
-                  key: "documents",
-                  label: "Documents",
-                  children: documentsTab,
+                  key: "evaluation",
+                  label: "Evaluation Results",
+                  children: evaluationTab,
                 },
-                ...(showEvaluationTools
-                  ? [
-                      {
-                        key: "evaluation",
-                        label: "Evaluation Results",
-                        children: evaluationTab,
-                      },
-                    ]
-                  : []),
-                ...(showNegotiations
-                  ? [
-                      {
-                        key: "negotiations",
-                        label: "Negotiations",
-                        children: negotiationsTab,
-                      },
-                    ]
-                  : []),
-                ...(showPurchaseOrders
-                  ? [
-                      {
-                        key: "purchaseOrders",
-                        label: "Purchase Orders",
-                        children: purchaseOrdersTab,
-                      },
-                    ]
-                  : []),
                 {
-                  key: "audit",
-                  label: "Audit Trail",
-                  children: auditTab,
+                  key: "negotiations",
+                  label: "Negotiations",
+                  children: negotiationsTab,
                 },
+                ...(showPurchaseOrders ? [] : []),
               ]}
             />
           </>
