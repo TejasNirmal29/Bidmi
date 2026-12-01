@@ -35,6 +35,35 @@ export async function resolveActiveProcurementSubscription(
   organizationId: string,
   now = new Date(),
 ): Promise<AuthoritativeProcurementSubscription | null> {
+  // Iravya Procurement is free and unlimited for all active organizations.
+  const org = await prismaUnscoped.organization.findFirst({
+    where: { id: organizationId, deletedAt: null },
+    select: { id: true, status: true, companyType: true, createdAt: true },
+  });
+  if (!org || org.status === "SUSPENDED") return null;
+  const activeCatalogs = await getActiveIndustryCatalogNames();
+  const defaultIndustry = org.companyType && activeCatalogs.includes(org.companyType)
+    ? org.companyType
+    : (activeCatalogs[0] ?? null);
+  return {
+    id: `free-unlimited-${org.id}`,
+    organizationId: org.id,
+    status: "ACTIVE",
+    tier: "DIAMOND",
+    monthlyRequestLimit: null,
+    catalogIndustries: activeCatalogs,
+    defaultIndustry,
+    allowVendorNameVisibility: true,
+    startsAt: org.createdAt,
+    endsAt: null,
+    source: "CORE_SUBSCRIPTION",
+  };
+}
+
+export async function resolveActiveProcurementSubscriptionLegacyDisabled(
+  organizationId: string,
+  now = new Date(),
+): Promise<AuthoritativeProcurementSubscription | null> {
   // 1. Check Core billing subscription
   let policy: CommercialPolicy = PENDING_COMMERCIAL_POLICY;
   try {
