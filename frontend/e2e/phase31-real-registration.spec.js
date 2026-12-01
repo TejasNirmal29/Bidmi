@@ -75,7 +75,7 @@ test("disposable registration delivers verification through the outbox, creates 
   await page.getByRole("button", { name: "View plans and billing" }).click();
   await expect(page).toHaveURL(/\/buyer\/billing/);
   await expect(page.getByText(/Your BASIC trial is active — 30 days remaining/)).toBeVisible();
-  await expect(page.getByText("Current organization plan", { exact: true })).toBeVisible();
+  await expect(page.getByText("Current organization plan", { exact: true }).first()).toBeVisible();
   const subscriptionResponse = await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/subscription`, { headers: { Authorization: `Bearer ${token}` } });
   expect(subscriptionResponse.status()).toBe(200);
   const subscription = (await subscriptionResponse.json()).data;
