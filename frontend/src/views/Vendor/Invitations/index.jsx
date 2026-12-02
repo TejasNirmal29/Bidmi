@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Card, Flex, Tabs, Tag, Typography } from "antd";
+import { Button, Card, Flex, Select, Tag, Typography } from "antd";
 import { EyeOutlined } from "@ant-design/icons";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
@@ -218,28 +218,28 @@ export default function VendorInvitations() {
         subtitle="Open invitations, quotes in progress, and completed RFQs"
         backPath={VENDOR_ROUTES.home}
       >
-        <Flex justify="space-between" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
+        <Flex wrap="wrap" align="center" gap={12} style={{ marginBottom: 16 }}>
           <DebouncedSearch
             placeholder="Search RFQs..."
             onDebouncedChange={handleDebouncedSearch}
             style={{ width: 280 }}
           />
+          <Select
+            value={tab}
+            onChange={(key) => {
+              setTab(key);
+              setPage(1);
+            }}
+            style={{ width: 180 }}
+            options={[
+              { value: "all", label: "All" },
+              { value: "open", label: "Open" },
+              { value: "pending", label: "Awaiting Quote" },
+              { value: "quoted", label: "Quoted" },
+              { value: "past", label: "Past" },
+            ]}
+          />
         </Flex>
-
-        <Tabs
-          activeKey={tab}
-          onChange={(key) => {
-            setTab(key);
-            setPage(1);
-          }}
-          items={[
-            { key: "all", label: "All" },
-            { key: "open", label: "Open" },
-            { key: "pending", label: "Awaiting Quote" },
-            { key: "quoted", label: "Quoted" },
-            { key: "past", label: "Past" },
-          ]}
-        />
 
         <Card style={{ borderRadius: 12 }}>
           {error ? (

@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from "react";
-import { Col, Row, Spin, Tabs } from "antd";
+import { Col, Flex, Row, Spin } from "antd";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import EmptyState from "@components/common/EmptyState";
 import KpiGrid from "@components/Reports/KpiGrid";
-import ReportToolbar, { rangeToParams } from "@components/Reports/ReportToolbar";
+import { rangeToParams } from "@components/Reports/ReportToolbar";
+import ExportPopoverButton from "@components/Reports/ExportPopoverButton";
 import ReportTable from "@components/Reports/ReportTable";
 import {
   BarChartCard,
@@ -56,7 +57,7 @@ export default function VendorReports() {
   );
 
   const { exporting, runExport: runExcelExport } = useExcelExport(
-    () => downloadVendorReportExport(params),
+    (exportParams = params) => downloadVendorReportExport(exportParams),
     {
       successMessage: "Vendor analytics exported",
       successDescription:
@@ -250,15 +251,55 @@ export default function VendorReports() {
     },
   ];
 
+  const summaryRows = [
+    { metric: "RFQs Invited", value: kpis.rfqsInvited ?? 0 },
+    { metric: "RFQs Participated", value: kpis.rfqsParticipated ?? 0 },
+    { metric: "Quotations Submitted", value: kpis.quotationsSubmitted ?? 0 },
+    { metric: "Win Rate %", value: kpis.winRate ?? 0 },
+    { metric: "Awarded Value", value: kpis.totalAwardedValue ?? 0 },
+    { metric: "Total PO Value", value: kpis.totalPoValue ?? 0 },
+  ];
+
   const handleExportCsv = () => {
-    exportSectionToCsv("vendor-analytics-summary", [
-      { metric: "RFQs Invited", value: kpis.rfqsInvited },
-      { metric: "Win Rate %", value: kpis.winRate },
-      { metric: "Awarded Value", value: kpis.totalAwardedValue },
-    ], [
+    exportSectionToCsv("vendor-analytics-summary", summaryRows, [
       { title: "Metric", dataIndex: "metric" },
       { title: "Value", dataIndex: "value" },
     ]);
+  };
+
+  const [activeTab, setActiveTab] = useState(tabItems[0]?.key);
+  const currentTab = tabItems.find((item) => item.key === activeTab) ?? tabItems[0];
+
+  const handleExportPdf = () => {
+    const printWin = window.open("", "_blank", "width=900,height=700");
+    if (!printWin) return;
+    const rowsHtml = summaryRows
+      .map(
+        (r) =>
+          `<tr><td style="padding:8px 12px;border:1px solid #e5e7eb;">${r.metric}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;">${r.value}</td></tr>`,
+      )
+      .join("");
+    printWin.document.write(`
+      <html>
+        <head><title>Vendor Analytics Center</title></head>
+        <body style="font-family:Arial,sans-serif;padding:24px;color:#111827;">
+          <h2 style="margin-bottom:4px;color:#701a40;">Vendor Analytics Center</h2>
+          <p style="margin-top:0;color:#6b7280;">${currentTab?.label ?? "Executive Dashboard"}</p>
+          <table style="border-collapse:collapse;width:100%;margin-top:16px;">
+            <thead>
+              <tr style="background:#f9fafb;text-align:left;">
+                <th style="padding:8px 12px;border:1px solid #e5e7eb;">Metric</th>
+                <th style="padding:8px 12px;border:1px solid #e5e7eb;">Value</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </body>
+      </html>
+    `);
+    printWin.document.close();
+    printWin.focus();
+    printWin.print();
   };
 
   return (
@@ -268,14 +309,21 @@ export default function VendorReports() {
         subtitle="Participation, win rate, awards, and commercial performance"
         backPath={VENDOR_ROUTES.home}
       >
-        <ReportToolbar
-          range={range}
-          onRangeChange={setRange}
-          onRefresh={refetch}
-          loading={isFetching || exporting}
-          onExportCsv={handleExportCsv}
-          onExportExcel={() => runExcelExport()}
-        />
+        <Flex justify="flex-end" style={{ marginBottom: 16 }}>
+          <ExportPopoverButton
+            title="Export vendor report"
+            loading={isFetching || exporting}
+            onDownload={({ fromDate, toDate, format }) => {
+              if (format === "xlsx") {
+                runExcelExport({ fromDate, toDate });
+              } else if (format === "csv") {
+                handleExportCsv();
+              } else if (format === "pdf") {
+                handleExportPdf();
+              }
+            }}
+          />
+        </Flex>
 
         {error ? (
           <EmptyState
@@ -285,7 +333,69 @@ export default function VendorReports() {
           />
         ) : (
           <Spin spinning={isLoading}>
-            <Tabs destroyOnHidden items={tabItems} />
+            <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
+              <div
+                role="tablist"
+                aria-orientation="vertical"
+                style={{
+                  width: 240,
+                  flexShrink: 0,
+                  background: "#ffffff",
+                  border: "1px solid #eceef2",
+                  borderRadius: 16,
+                  padding: 10,
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                }}
+              >
+                {tabItems.map((item) => {
+                  const isActive = item.key === currentTab?.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveTab(item.key)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        width: "100%",
+                        padding: "11px 14px",
+                        border: "none",
+                        borderRadius: 10,
+                        cursor: "pointer",
+                        textAlign: "left",
+                        fontSize: 14,
+                        fontWeight: isActive ? 600 : 500,
+                        background: isActive ? "#701a40" : "transparent",
+                        color: isActive ? "#ffffff" : "#262626",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <span>{item.label}</span>
+                      <span style={{ opacity: isActive ? 0.9 : 0.45, fontSize: 12 }}>›</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div
+                style={{
+                  flex: 1,
+                  minWidth: 300,
+                  background: "#ffffff",
+                  border: "1px solid #eceef2",
+                  borderRadius: 16,
+                  padding: 24,
+                  boxShadow: "0 2px 10px rgba(0,0,0,0.03)",
+                }}
+              >
+                {currentTab?.children}
+              </div>
+            </div>
           </Spin>
         )}
       </PageShell>
