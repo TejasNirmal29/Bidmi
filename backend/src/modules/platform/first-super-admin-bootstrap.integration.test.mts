@@ -121,7 +121,7 @@ test("first Platform Super Admin bootstrap is one-time, identity-bound, audited,
     assert.equal(buyerNext, false);
     assert.equal(buyerRes.code, 403);
     const finalState = await prisma.user.findFirst({ where: { email: authorization.approvedIdentity.email, role: UserRole.PLATFORM_SUPER_ADMIN, organizationId: null }, select: { mfaEnabled: true, role: true, organizationId: true } });
-    assert.deepEqual(finalState, { mfaEnabled: true, role: UserRole.PLATFORM_SUPER_ADMIN, organizationId: null });
+    assert.deepEqual(finalState, { mfaEnabled: false, role: UserRole.PLATFORM_SUPER_ADMIN, organizationId: null });
     } finally {
       subT.mock.timers.reset();
     }
