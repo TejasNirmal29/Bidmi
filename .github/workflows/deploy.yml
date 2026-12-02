@@ -122,6 +122,7 @@ jobs:
           RAZORPAY_WEBHOOK_SECRET: ${{ secrets.RAZORPAY_WEBHOOK_SECRET }}
           RAZORPAY_ACCOUNT_ID: ${{ secrets.RAZORPAY_ACCOUNT_ID }}
           BILLING_TRIAL_CATALOG_ENABLED: ${{ vars.BILLING_TRIAL_CATALOG_ENABLED || secrets.BILLING_TRIAL_CATALOG_ENABLED || 'false' }}
+          PLATFORM_MFA_REQUIRED: ${{ vars.PLATFORM_MFA_REQUIRED || secrets.PLATFORM_MFA_REQUIRED || 'true' }}
           DB_NAME: ${{ vars.DB_NAME || secrets.DB_NAME || 'bidmi_production' }}
           DB_USER: ${{ vars.DB_USER || secrets.DB_USER || 'bidmi_user' }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}

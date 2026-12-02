@@ -6,9 +6,10 @@ export function mfaEnforcedForActor(
   policy: { requireMfaBuyers: boolean; requireMfaVendors: boolean },
 ): boolean {
   if (actorType === "PLATFORM") {
-    // Only an explicit development runtime may opt out; unset/unknown modes fail closed.
-    const runtime = process.env.NODE_ENV;
-    return runtime !== "development" || process.env.PLATFORM_MFA_REQUIRED === "true";
+    const raw = process.env.PLATFORM_MFA_REQUIRED?.trim().toLowerCase();
+    if (raw === "false") return false;
+    if (raw === "true") return true;
+    return process.env.NODE_ENV !== "development";
   }
   if (actorType === "BUYER") return policy.requireMfaBuyers;
   if (actorType === "VENDOR") return policy.requireMfaVendors;
