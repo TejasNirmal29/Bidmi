@@ -6,7 +6,7 @@ const periodEnd = new Date("2027-01-01T00:00:00.000Z");
 const now = new Date("2026-01-01T00:00:00.000Z");
 
 test("verified effective Core plans resolve to the approved bundled Procurement tiers", () => {
-  for (const [planCode, expected] of [["BASIC", "SILVER"], ["BUSINESS", "GOLD"], ["ENTERPRISE", "DIAMOND"]] as const) {
+  for (const [planCode, expected] of [["BASIC", "UNIVERSAL"], ["BUSINESS", "UNIVERSAL"], ["ENTERPRISE", "UNIVERSAL"]] as const) {
     assert.equal(resolveCoreProcurementTier({ planCode, status: "ACTIVE", periodEnd, activationVerified: true, paymentVerified: true, trialPolicyApproved: false, now }), expected);
   }
 });

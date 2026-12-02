@@ -537,6 +537,17 @@ export default function Settings() {
       ),
     },
     {
+      key: "organization",
+      label: "Organization",
+      children: (
+        <OrganizationSettingsTab
+          canEdit={canManageMfaPolicy(profile)}
+          profile={profile}
+          onProfileRefresh={refetch}
+        />
+      ),
+    },
+    {
       key: "plan",
       label: "Plan & usage",
       children: <PlanUsageCard />,

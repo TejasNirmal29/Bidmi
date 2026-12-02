@@ -1,5 +1,5 @@
 export type CorePlanCode = "BASIC" | "BUSINESS" | "ENTERPRISE";
-export type CoreProcurementTier = "TRIAL" | "SILVER" | "GOLD" | "DIAMOND";
+export type CoreProcurementTier = "TRIAL" | "UNIVERSAL";
 export type EffectiveCoreSubscriptionStatus = "TRIALING" | "PENDING_AUTHORIZATION" | "ACTIVE" | "PAST_DUE" | "SCHEDULED_CANCELLATION" | "CANCELED" | "EXPIRED";
 
 export interface VerifiedCoreEntitlement {
@@ -15,9 +15,9 @@ export interface VerifiedCoreEntitlement {
 }
 
 const PAID_PLAN_TIER: Record<CorePlanCode, Exclude<CoreProcurementTier, "TRIAL">> = {
-  BASIC: "SILVER",
-  BUSINESS: "GOLD",
-  ENTERPRISE: "DIAMOND",
+  BASIC: "UNIVERSAL",
+  BUSINESS: "UNIVERSAL",
+  ENTERPRISE: "UNIVERSAL",
 };
 
 /**

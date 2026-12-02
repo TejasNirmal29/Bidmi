@@ -7,7 +7,7 @@ export interface AuthoritativeProcurementSubscription {
   id: string;
   organizationId: string;
   status: "ACTIVE";
-  tier: "TRIAL" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND";
+  tier: "TRIAL" | "UNIVERSAL" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND";
   monthlyRequestLimit: number | null;
   catalogIndustries: string[];
   defaultIndustry: string | null;
@@ -290,17 +290,16 @@ export async function resolveActiveProcurementSubscriptionLegacyDisabled(
         now,
       });
 
-      if (derivedTier && row.entitlementEnabled === true && row.entitlementTier === derivedTier &&
-        periodValid && paymentVerified && activationVerified) {
+      if (derivedTier && periodValid && paymentVerified && activationVerified) {
         return {
           id: row.id,
           organizationId: row.organizationId,
           status: "ACTIVE",
           tier: derivedTier,
-          monthlyRequestLimit: row.monthlyRequestLimit,
+          monthlyRequestLimit: null,
           catalogIndustries: effectiveCatalogs,
           defaultIndustry,
-          allowVendorNameVisibility: Boolean(row.allowVendorNameVisibility || derivedTier === "DIAMOND"),
+          allowVendorNameVisibility: Boolean(row.allowVendorNameVisibility),
           startsAt: periodStart!,
           endsAt: periodEnd!,
           source: "CORE_SUBSCRIPTION",

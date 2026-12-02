@@ -183,7 +183,7 @@ test("real Buyer login reaches billing, plans and history with checkout blocked"
   expect(expiredSession.status()).toBe(401);
 });
 
-test.skip("organization settings render company and billing fields from the API for an organization admin", async ({ page }) => {
+test("organization settings render company and billing fields from the API for an organization admin", async ({ page }) => {
   const profile = {
     companyName: "Synthetic Browser Organization",
     companyType: "Private Limited",

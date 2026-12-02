@@ -670,37 +670,41 @@ class AuthService {
       throw new AppError(INVALID_CREDENTIALS, 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
 
-    const payload: Omit<JWTPayload, "sessionId"> = {
-      sub: user.id,
+    const platformUser = {
+      id: user.id,
       email: user.email,
       name: user.name,
-      actorType: "PLATFORM",
       role: user.role,
-      tokenVersion: user.tokenVersion,
+      actorType: "PLATFORM" as const,
       isSystemAdmin: true,
-      superAdminLevel: "PLATFORM",
       organizationId: null,
-      planCode: null,
-      features: null,
+      mfaEnabled: Boolean(user.mfaEnabled),
     };
-    const { tokens } = await completeAuthenticatedLogin(
-      user.id,
-      payload,
-      meta,
-      `${user.name} logged in (platform)`
-    );
+
+    if (user.mfaEnabled) {
+      return {
+        mfaRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "PLATFORM",
+          tokenVersion: user.tokenVersion,
+          purpose: "login",
+        }),
+        user: platformUser,
+      };
+    }
+
     return {
-      tokens,
-      user: {
-        id: user.id,
+      mfaSetupRequired: true,
+      mfaToken: mfaService.buildPendingToken({
+        userId: user.id,
         email: user.email,
-        name: user.name,
-        role: user.role,
         actorType: "PLATFORM",
-        isSystemAdmin: true,
-        organizationId: null,
-        mfaEnabled: false,
-      },
+        tokenVersion: user.tokenVersion,
+        purpose: "setup",
+      }),
+      user: platformUser,
     };
   }
 
