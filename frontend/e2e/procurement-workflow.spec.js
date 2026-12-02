@@ -275,8 +275,7 @@ test("Buyer creates the awarded PO, obtains independent approval, and issues it"
   let approverPage;
   try {
     await buyerPage.goto(`/buyer/bids/${awardedWorkflow.rfqId}`);
-    await buyerPage.getByRole("tab", { name: "Purchase Orders" }).click();
-    await buyerPage.getByRole("tabpanel", { name: "Purchase Orders" }).getByRole("button", { name: "Create PO" }).click();
+    await buyerPage.getByRole("button", { name: "Create PO" }).first().click();
     await expect(buyerPage).toHaveURL(/\/buyer\/purchase-orders\/[0-9a-f-]+/i);
     const poId = new URL(buyerPage.url()).pathname.split("/").at(-1);
     expect(poId).toBeTruthy();

@@ -35,7 +35,6 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await page.getByLabel("RFQ Title").fill(title);
   await page.getByLabel("Description").fill("Synthetic UI-only RFQ lifecycle verification.");
   await page.getByLabel("Delivery Location").fill("Synthetic ship-to address for PO rendering verification");
-  await page.getByPlaceholder(/Clause 1/).fill("Payment terms: Net 30 days; synthetic test only.");
 
   const dept = page.getByTestId("rfq-requesting-department");
   await expect(dept).toBeVisible();
