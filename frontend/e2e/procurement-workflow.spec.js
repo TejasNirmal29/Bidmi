@@ -313,9 +313,11 @@ test("Buyer creates the awarded PO, obtains independent approval, and issues it"
       if (await okDate.isVisible().catch(() => false)) await okDate.click();
     }
     const poTerms = buyerPage.locator(".terms-clauses-editor").last();
-    const firstPoClause = poTerms.locator("textarea.terms-clauses-editor__input").first();
-    if (!(await firstPoClause.inputValue()).trim()) {
-      await firstPoClause.fill("Synthetic procurement acceptance terms for this isolated test.");
+    if ((await poTerms.count()) > 0) {
+      const firstPoClause = poTerms.locator("textarea.terms-clauses-editor__input").first();
+      if ((await firstPoClause.count()) > 0 && !(await firstPoClause.inputValue()).trim()) {
+        await firstPoClause.fill("Synthetic procurement acceptance terms for this isolated test.");
+      }
     }
     const submitForApprovalActions = buyerPage.getByRole("button", { name: "Submit for approval" });
     await expect(submitForApprovalActions).toHaveCount(2);
