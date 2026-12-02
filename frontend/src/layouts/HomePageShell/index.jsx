@@ -30,7 +30,7 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
   const [search, setSearch] = useState("");
 
   const visibleHomeItems = useMemo(
-    () => (items ?? []).filter((item) => item?.key !== "settings" && !String(item?.path ?? "").endsWith("/settings")),
+    () => (items ?? []).filter((item) => item?.key !== "settings" && item?.key !== "company-profile" && item?.key !== "profile" && !String(item?.path ?? "").endsWith("/settings")),
     [items],
   );
 
@@ -107,7 +107,7 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
           display: "flex",
           flexWrap: "wrap",
           width: "100%",
-          maxWidth: screens.md ? 700 : 420,
+          maxWidth: screens.md ? (filteredItems.length === 4 ? 460 : 700) : 420,
           gap: screens.md ? 32 : 14,
           justifyContent: "center",
           alignItems: "stretch",
