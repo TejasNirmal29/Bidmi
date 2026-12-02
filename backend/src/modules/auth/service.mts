@@ -714,7 +714,8 @@ class AuthService {
       };
     }
 
-    const tokens = await issueTokens(
+    const { tokens } = await completeAuthenticatedLogin(
+      user.id,
       {
         sub: user.id,
         email: user.email,
@@ -723,15 +724,15 @@ class AuthService {
         role: user.role,
         tokenVersion: user.tokenVersion,
         isSystemAdmin: true,
-        superAdminLevel: "PLATFORM_SUPER_ADMIN",
+        superAdminLevel: "PLATFORM",
         organizationId: null,
-        organizationSlug: null,
-        organizationName: null,
-        mfaVerified: false,
+        planCode: null,
+        features: null,
       },
       meta,
+      `${user.name} logged in (platform)`,
     );
-    return { ...tokens, user: platformUser };
+    return { tokens, user: platformUser };
   }
 
   async adminLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
