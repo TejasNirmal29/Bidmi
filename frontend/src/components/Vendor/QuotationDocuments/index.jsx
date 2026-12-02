@@ -133,7 +133,7 @@ export default function QuotationDocuments({
             docTypes={section.docTypes}
             requiredDocTypes={section.requiredDocTypes}
             strictDocTypes
-            allowCustomTypes={section.allowCustomTypes}
+            allowCustomTypes={false}
             showRequiredToggle={false}
             hideHeader
             singleFilePerType
