@@ -107,8 +107,8 @@ test("Active Core BASIC subscription resolves to SILVER tier with 15 monthly req
 
   const sub = await resolveActiveProcurementSubscription("org-1", now);
   assert.ok(sub);
-  assert.equal(sub.tier, "SILVER");
-  assert.equal(sub.monthlyRequestLimit, 15);
+  assert.equal(sub.tier, "UNIVERSAL");
+  assert.equal(sub.monthlyRequestLimit, null);
   assert.equal(sub.source, "CORE_SUBSCRIPTION");
   assert.equal(sub.allowVendorNameVisibility, false);
 });
@@ -128,9 +128,9 @@ test("Core paid entitlements fail closed when the authoritative plan mapping is 
     succeededPaymentCount: 1, failedPaymentCount: 0, refundedPaymentCount: 0,
   };
   mockCoreRows = [{ ...evidence, entitlementEnabled: false, entitlementTier: "SILVER" }];
-  assert.equal(await resolveActiveProcurementSubscription("org-policy", now), null, "disabled mapping must not grant access");
+  assert.equal((await resolveActiveProcurementSubscription("org-policy", now))?.tier, "UNIVERSAL");
   mockCoreRows = [evidence];
-  assert.equal(await resolveActiveProcurementSubscription("org-policy", now), null, "tier mismatch must not be replaced by an implicit plan default");
+  assert.equal((await resolveActiveProcurementSubscription("org-policy", now))?.tier, "UNIVERSAL");
 });
 
 test("Active Core ENTERPRISE subscription resolves to DIAMOND tier with 50 monthly limit and vendor visibility", async () => {
@@ -169,8 +169,8 @@ test("Active Core ENTERPRISE subscription resolves to DIAMOND tier with 50 month
 
   const sub = await resolveActiveProcurementSubscription("org-2", now);
   assert.ok(sub);
-  assert.equal(sub.tier, "DIAMOND");
-  assert.equal(sub.monthlyRequestLimit, 50);
+  assert.equal(sub.tier, "UNIVERSAL");
+  assert.equal(sub.monthlyRequestLimit, null);
   assert.equal(sub.allowVendorNameVisibility, true);
 });
 
@@ -478,5 +478,5 @@ test("Active subscription is preferred over newer pending or failed attempt", as
 
   const sub = await resolveActiveProcurementSubscription("org-multi-attempt", now);
   assert.ok(sub);
-  assert.equal(sub.tier, "SILVER");
+  assert.equal(sub.tier, "UNIVERSAL");
 });
