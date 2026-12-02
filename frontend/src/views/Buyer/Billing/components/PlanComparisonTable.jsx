@@ -175,22 +175,6 @@ export function PlanComparisonTable({ plans = [] }) {
       enterprise: formatProcurementRequests(enterprisePlan),
     },
     {
-      key: "tier",
-      feature: "Procurement Tier",
-      tooltip: "Platform procurement status badge and priority indexing for suppliers.",
-      basic: <Tag color={tierTagColor(basicPlan)}>{formatTier(basicPlan)}</Tag>,
-      business: <Tag color={tierTagColor(businessPlan)}>{formatTier(businessPlan)}</Tag>,
-      enterprise: <Tag color={tierTagColor(enterprisePlan)}>{formatTier(enterprisePlan)}</Tag>,
-    },
-    {
-      key: "offers",
-      feature: "Offer Tier Visibility",
-      tooltip: "Levels of vendor bid rankings visible in comparative analysis.",
-      basic: formatOfferTiers(basicPlan),
-      business: formatOfferTiers(businessPlan),
-      enterprise: formatOfferTiers(enterprisePlan),
-    },
-    {
       key: "rfq",
       feature: "RFQs",
       basic: getFeature(basicPlan, "featureRfq"),
@@ -279,15 +263,7 @@ export function PlanComparisonTable({ plans = [] }) {
     },
 
     // Category 4: Support & Integrations
-    { key: "cat-support", isCategory: true, feature: "Support & Integrations", basic: "", business: "", enterprise: "" },
-    {
-      key: "sla",
-      feature: "Support SLA",
-      tooltip: "Guaranteed target response time for commercial and technical support requests.",
-      basic: basicPlan?.supportTier ? formatSupportTier(basicPlan.supportTier) : null,
-      business: businessPlan?.supportTier ? formatSupportTier(businessPlan.supportTier) : null,
-      enterprise: enterprisePlan?.supportTier ? formatSupportTier(enterprisePlan.supportTier) : null,
-    },
+    { key: "cat-support", isCategory: true, feature: "Analytics & Security", basic: "", business: "", enterprise: "" },
     {
       key: "exports",
       feature: "Excel & PDF Analytics Reports",
@@ -326,7 +302,7 @@ export function PlanComparisonTable({ plans = [] }) {
           <div>
             <Title level={4} style={{ margin: 0 }}>Plan Feature Comparison</Title>
             <Text type="secondary" style={{ fontSize: 13 }}>
-              Detailed capabilities, resource quotas, and commercial terms across all BID MI tiers
+              Compare BID MI plan pricing, usage allowances, and procurement features.
             </Text>
           </div>
         </div>

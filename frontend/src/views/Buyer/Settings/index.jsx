@@ -544,23 +544,6 @@ export default function Settings() {
     ...(canManageMfaPolicy(profile)
       ? [
           {
-            key: "organization",
-            label: "Organization",
-            children: <OrganizationSettingsTab canEdit profile={profile} onProfileRefresh={refetch} />,
-          },
-        ]
-      : profile?.organizationId
-        ? [
-            {
-              key: "organization",
-              label: "Organization",
-              children: <OrganizationSettingsTab canEdit={false} profile={profile} onProfileRefresh={refetch} />,
-            },
-          ]
-        : []),
-    ...(canManageMfaPolicy(profile)
-      ? [
-          {
             key: "lists",
             label: "Departments & Categories",
             children: <RfqListsPanel />,

@@ -158,9 +158,7 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
     plan.code === "BASIC" ? 1 : plan.code === "BUSINESS" ? 2 : plan.maxSuperAdmins,
     isEnterprise,
   );
-  const storageMb = org.customStorageUnlimited
-    ? null
-    : (org.customStorageMb ?? plan.storageMb ?? null);
+  const storageMb = null;
   const monthlyBidLimit = plan.code === "BASIC"
     ? 250
     : plan.code === "BUSINESS"
@@ -168,7 +166,7 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
       : isEnterprise
         ? null
         : (plan.monthlyBidLimit ?? null);
-  const supportTier = isEnterprise ? "2h" : (plan.code === "BASIC" || plan.code === "BUSINESS" ? "24h" : plan.supportTier);
+  const supportTier = null;
 
   return {
     policyVersion: "WEBSITE_ALIGNED_V2",

@@ -67,7 +67,7 @@ describe("Website-Aligned Subscription Policy (WEBSITE_ALIGNED_V2)", () => {
     assert.equal(eff.limits.maxSuperAdmins, 1);
     assert.equal(eff.limits.monthlyBidLimit, 250);
     assert.equal(eff.limits.maxVendors, null);
-    assert.equal(eff.supportTier, "24h");
+    assert.equal(eff.supportTier, null);
     assert.equal(eff.features.negotiations, true);
     assert.equal(eff.features.budget, true);
     assert.equal(eff.features.purchaseOrders, true);
@@ -84,7 +84,7 @@ describe("Website-Aligned Subscription Policy (WEBSITE_ALIGNED_V2)", () => {
     assert.equal(eff.limits.maxSuperAdmins, 2);
     assert.equal(eff.limits.monthlyBidLimit, 500);
     assert.equal(eff.limits.maxVendors, null);
-    assert.equal(eff.supportTier, "24h");
+    assert.equal(eff.supportTier, null);
     assert.equal(eff.features.purchaseOrders, true);
   });
 
@@ -93,12 +93,12 @@ describe("Website-Aligned Subscription Policy (WEBSITE_ALIGNED_V2)", () => {
     assert.equal(unconfigured.limits.maxEmployees, 0);
     assert.equal(unconfigured.limits.maxSuperAdmins, 0);
     assert.equal(unconfigured.limits.monthlyBidLimit, null);
-    assert.equal(unconfigured.supportTier, "2h");
+    assert.equal(unconfigured.supportTier, null);
 
     const finite = resolveEffectivePolicy(makeOrg("ENTERPRISE", { customMaxEmployees: 25, customMaxSuperAdmins: 5, customStorageMb: 102400 }));
     assert.equal(finite.limits.maxEmployees, 25);
     assert.equal(finite.limits.maxSuperAdmins, 5);
-    assert.equal(finite.limits.storageMb, 102400);
+    assert.equal(finite.limits.storageMb, null);
 
     const unlimited = resolveEffectivePolicy(makeOrg("ENTERPRISE", { customEmployeesUnlimited: true, customSuperAdminsUnlimited: true, customStorageUnlimited: true }));
     assert.equal(unlimited.limits.maxEmployees, null);

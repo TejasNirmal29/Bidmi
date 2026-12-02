@@ -184,7 +184,7 @@ export default function DraftPricingPanel() {
         <Table rowKey="key" size="small" columns={featureColumns} dataSource={featureRows} pagination={false} scroll={{ x: 760 }} />
         <Descriptions size="small" bordered column={{ xs: 1, sm: 3 }} style={{ marginTop: 16 }}>
           {plans.map((plan) => <Descriptions.Item key={plan.code} label={`${plan.label} limits`}>
-            {plan.plan ? `Vendors ${plan.plan.maxVendors ?? "—"} · Super admins ${plan.plan.maxSuperAdmins ?? "—"} · Employees ${plan.plan.maxEmployees ?? "—"} · Storage ${plan.plan.storageMb == null ? "—" : formatStorageFromMb(plan.plan.storageMb)} · Support ${formatSupportTier(plan.plan.supportTier)}` : "Plan and enforcement limits are not configured."}
+            {plan.plan ? `Super admins ${plan.plan.maxSuperAdmins ?? "—"} · Employees ${plan.plan.maxEmployees ?? "—"}` : "Plan and enforcement limits are not configured."}
           </Descriptions.Item>)}
         </Descriptions>
       </Card>
