@@ -7,7 +7,8 @@ import {
 
 describe("Iravya subscription synchronization policy", () => {
   it("preserves the subscription-to-offer-tier mapping", () => {
-    assert.deepEqual(offerTiersForSubscription("TRIAL"), ["L1"]);
+    assert.deepEqual(offerTiersForSubscription("TRIAL"), ["L1", "L2", "L3"]);
+    assert.deepEqual(offerTiersForSubscription("UNIVERSAL"), ["L1", "L2", "L3"]);
     assert.deepEqual(offerTiersForSubscription("SILVER"), ["L1"]);
     assert.deepEqual(offerTiersForSubscription("GOLD"), ["L1", "L2"]);
     assert.deepEqual(offerTiersForSubscription("PLATINUM"), ["L1", "L2", "L3"]);
