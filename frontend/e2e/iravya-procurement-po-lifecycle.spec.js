@@ -94,7 +94,10 @@ async function platformLogin(page) {
   expect(loginResponse.status(), "Synthetic Platform Admin login must complete").toBe(200);
   await expect(page).toHaveURL(/\/(auth\/platform-mfa|platform\/home)$/, { timeout: 30_000 });
   if (/\/platform\/home$/.test(page.url())) {
-    return;
+    return page.evaluate(() => {
+      const root = JSON.parse(localStorage.getItem("persist:root") || "{}");
+      return JSON.parse(root.auth || "{}").accessToken;
+    });
   }
   if (!platformAdmin.mfaSecret) {
     const setupPromise = page.waitForResponse((response) => response.url().endsWith("/auth/mfa/setup/init") && response.request().method() === "POST");
