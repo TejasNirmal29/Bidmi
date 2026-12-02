@@ -1,5 +1,5 @@
 import { validate } from "@/lib/validator.mts";
-import { StartCustomerRegistrationSchema, VerifyCustomerRegistrationSchema } from "./customer-registration.mts";
+import { ResendCustomerRegistrationSchema, StartCustomerRegistrationSchema, VerifyCustomerRegistrationSchema } from "./customer-registration.mts";
 import { BuyerLoginSchema } from "./dto/login.dto.mts";
 import { VendorLoginSchema } from "./dto/vendor-login.dto.mts";
 import { PlatformLoginSchema } from "./dto/platform-login.dto.mts";
@@ -47,5 +47,5 @@ export const validateMfaPolicyUpdate = validate(MfaPolicyUpdateSchema);
 export const validateStartCustomerRegistration = validate(StartCustomerRegistrationSchema);
 export const validateVerifyCustomerRegistration = validate(VerifyCustomerRegistrationSchema);
 export const validateResendCustomerRegistration = validate(
-  StartCustomerRegistrationSchema.pick({ email: true }),
+  ResendCustomerRegistrationSchema,
 );

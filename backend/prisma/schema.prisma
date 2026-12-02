@@ -882,7 +882,7 @@ model User {
 /// tokens are stored only as hashes; organization creation consumes it once.
 model CustomerRegistration {
   id               String    @id @default(uuid(7))
-  email            String    @unique
+  email            String
   name             String
   passwordHash     String
   organizationName String
@@ -896,6 +896,7 @@ model CustomerRegistration {
   updatedAt        DateTime  @updatedAt
 
   @@index([expiresAt, consumedAt])
+  @@index([email])
   @@map("customer_registrations")
 }
 

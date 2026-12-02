@@ -29,6 +29,10 @@ export const StartCustomerRegistrationSchema = z.object({
 });
 
 export const VerifyCustomerRegistrationSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/i) });
+export const ResendCustomerRegistrationSchema = z.object({
+  email: emailSchema,
+  organizationSlug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/),
+});
 export type StartCustomerRegistrationDto = z.infer<typeof StartCustomerRegistrationSchema>;
 
 const GENERIC_START = "If the details are eligible, a verification email will be sent.";
@@ -79,64 +83,56 @@ export class CustomerRegistrationService {
     await prisma.customerRegistration.deleteMany({
       where: { consumedAt: null, expiresAt: { lte: now } },
     });
-    const existingUser = await prisma.user.findFirst({ where: { email }, select: { id: true } });
-    if (existingUser) return { message: GENERIC_START };
-
     const passwordHash = await PasswordService.hash(input.password);
     const token = createToken();
     const tokenHash = hashToken(token);
-    const existing = await prisma.customerRegistration.findUnique({ where: { email } });
-    if (existing?.consumedAt) return { message: GENERIC_START };
-    const organization = await prisma.organization.findUnique({
-      where: { slug: input.organizationSlug },
-      select: { id: true },
-    });
-    const slugReservation = await prisma.customerRegistration.findUnique({
-      where: { organizationSlug: input.organizationSlug },
-      select: { email: true },
-    });
-    if (organization || (slugReservation && slugReservation.email !== email)) {
-      throw new AppError("That organization URL is unavailable. Choose another.", 409);
+    try {
+      const queued = await prisma.$transaction(async (tx) => {
+        const existing = await tx.customerRegistration.findUnique({ where: { organizationSlug: input.organizationSlug } });
+        if (existing?.consumedAt) return false;
+        if (existing && existing.email !== email) {
+          throw new AppError("That organization URL is unavailable. Choose another.", 409);
+        }
+        const organization = await tx.organization.findUnique({
+          where: { slug: input.organizationSlug },
+          select: { id: true },
+        });
+        if (organization) throw new AppError("That organization URL is unavailable. Choose another.", 409);
+        const data = {
+          email,
+          name: input.name.trim(),
+          passwordHash,
+          organizationName: input.organizationName.trim(),
+          organizationSlug: input.organizationSlug,
+          companyType: input.companyType?.trim() || null,
+          tokenHash,
+          expiresAt: new Date(now.getTime() + TOKEN_TTL_MS),
+        };
+        const record = existing
+          ? await tx.customerRegistration.update({ where: { id: existing.id }, data })
+          : await tx.customerRegistration.create({ data });
+        const verificationUrl = `${resolvePortalOrigin()}/auth/verify-email#token=${encodeURIComponent(token)}`;
+        await enqueueEmail(tx, { recipient: email, template: "REGISTRATION_VERIFICATION", payload: { name: input.name.trim(), verificationUrl, expiresInHours: 24 }, idempotencyKey: `registration-verification:${record.id}:${tokenHash}` });
+        return true;
+      });
+      if (!queued) return { message: GENERIC_START };
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && (error as { code?: unknown }).code === "P2002") {
+        throw new AppError("That organization URL is unavailable. Choose another.", 409);
+      }
+      throw error;
     }
-
-    await prisma.$transaction(async (tx) => {
-    const record = await tx.customerRegistration.upsert({
-      where: { email },
-      create: {
-        email,
-        name: input.name.trim(),
-        passwordHash,
-        organizationName: input.organizationName.trim(),
-        organizationSlug: input.organizationSlug,
-        companyType: input.companyType?.trim() || null,
-        tokenHash,
-        expiresAt: new Date(now.getTime() + TOKEN_TTL_MS),
-      },
-      update: {
-        name: input.name.trim(),
-        passwordHash,
-        organizationName: input.organizationName.trim(),
-        organizationSlug: input.organizationSlug,
-        companyType: input.companyType?.trim() || null,
-        tokenHash,
-        expiresAt: new Date(now.getTime() + TOKEN_TTL_MS),
-        verifiedAt: null,
-      },
-    });
-    const verificationUrl = `${resolvePortalOrigin()}/auth/verify-email#token=${encodeURIComponent(token)}`;
-    await enqueueEmail(tx, { recipient: email, template: "REGISTRATION_VERIFICATION", payload: { name: input.name.trim(), verificationUrl, expiresInHours: 24 }, idempotencyKey: `registration-verification:${record.id}:${tokenHash}` });
-    });
     return { message: GENERIC_START };
   }
 
-  async resend(emailInput: string): Promise<{ message: string }> {
+  async resend(input: z.infer<typeof ResendCustomerRegistrationSchema>): Promise<{ message: string }> {
     if (!registrationEnabled()) throw new AppError("Customer registration is not enabled in this environment.", 503);
     if (process.env.EMAIL_OUTBOX_ENABLED !== "true") {
       throw new AppError("Customer registration verification email delivery is unavailable.", 503);
     }
-    const email = emailSchema.parse(emailInput);
-    const record = await prisma.customerRegistration.findUnique({ where: { email } });
-    if (!record || record.consumedAt) return { message: GENERIC_START };
+    const { email, organizationSlug } = ResendCustomerRegistrationSchema.parse(input);
+    const record = await prisma.customerRegistration.findUnique({ where: { organizationSlug } });
+    if (!record || record.email !== email || record.consumedAt) return { message: GENERIC_START };
     const token = createToken();
     const expiresAt = new Date(Date.now() + TOKEN_TTL_MS);
     await prisma.$transaction(async (tx) => {
@@ -219,9 +215,6 @@ export class CustomerRegistrationService {
         if (!planIsClosed) throw new AppError("Onboarding plan configuration is unsafe.", 503);
         selectedPlanId = onboardingPlan.id;
       }
-      const existingUser = await tx.user.findFirst({ where: { email: registration.email }, select: { id: true } });
-      if (existingUser) return null;
-
       const organization = await tx.organization.create({
         data: {
           name: registration.organizationName,

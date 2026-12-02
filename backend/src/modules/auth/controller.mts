@@ -29,7 +29,7 @@ class AuthController {
   });
 
   resendCustomerRegistration = asyncHandler(async (req: Request, res: Response) => {
-    const result = await customerRegistrationService.resend(req.body.email);
+    const result = await customerRegistrationService.resend(req.body);
     HttpResponse.ok(res, result, result.message);
   });
 

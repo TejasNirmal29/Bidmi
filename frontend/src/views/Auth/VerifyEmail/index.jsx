@@ -36,10 +36,10 @@ export default function VerifyEmail() {
     return undefined;
   }, [token]);
 
-  const onResend = async ({ email }) => {
+  const onResend = async ({ email, organizationSlug }) => {
     setResending(true);
     try {
-      await Services.resendCustomerRegistration({ email });
+      await Services.resendCustomerRegistration({ email, organizationSlug });
       message.success("If a pending registration exists, a new verification email has been sent.");
     } catch (error) {
       message.error(error?.response?.data?.message || "Unable to resend the verification email right now.");
@@ -68,6 +68,9 @@ export default function VerifyEmail() {
       <Form layout="vertical" onFinish={onResend} style={{ marginTop: 18 }}>
         <Form.Item label="Registration email" name="email" rules={[{ required: true }, { type: "email" }]}>
           <Input autoComplete="email" />
+        </Form.Item>
+        <Form.Item label="Company Portal ID" name="organizationSlug" extra="Enter the portal ID used for this registration so the link is sent for the correct organization." rules={[{ required: true }, { pattern: /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/i, message: "Enter the 3–60 character Company Portal ID." }]}>
+          <Input autoCapitalize="none" maxLength={60} />
         </Form.Item>
         <Button htmlType="submit" type="primary" block loading={resending}>Resend verification email</Button>
       </Form>

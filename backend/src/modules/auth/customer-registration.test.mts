@@ -17,6 +17,9 @@ const db = {
   subscriptionHistoryCreates: [] as any[],
   billingAuditCreates: [] as any[],
 };
+let existingUserRecord: any = null;
+let registrationLookupRecord: any = null;
+let existingOrganizationRecord: any = null;
 let sentVerification: { to: string; name: string; verificationUrl: string; expiresInHours: number } | null = null;
 
 const transaction = {
@@ -25,12 +28,17 @@ const transaction = {
     findUnique: async ({ where }: any) => db.emails.find((row) => row.idempotencyKey === where.idempotencyKey) ?? null,
   },
   customerRegistration: {
-    upsert: async (args: any) => {
-      db.upserts.push(args);
-      db.registration = { ...args.create, id: "registration-test-id" };
+    findUnique: async ({ where }: any) => where.tokenHash
+      ? (db.registration?.tokenHash === where.tokenHash ? db.registration : null)
+      : (db.registration?.organizationSlug === where.organizationSlug ? db.registration : null),
+    create: async ({ data }: any) => {
+      db.registration = { ...data, id: "registration-test-id" };
       return db.registration;
     },
-    findUnique: async ({ where }: any) => db.registration?.tokenHash === where.tokenHash ? db.registration : null,
+    update: async ({ data }: any) => {
+      db.registration = { ...db.registration, ...data };
+      return db.registration;
+    },
     updateMany: async (args: any) => {
       db.updateRegistration.push(args);
       db.registration = { ...db.registration, ...args.data };
@@ -55,10 +63,11 @@ const transaction = {
     catalogDecisionRef: where.catalogDecisionRef, decouplingDecisionRef: where.decouplingDecisionRef,
   }) },
   user: {
-    findFirst: async () => null,
+    findFirst: async () => existingUserRecord,
     create: async (args: any) => { db.userCreates.push(args); return { id: "user-owner" }; },
   },
   organization: {
+    findUnique: async ({ where }: any) => where.slug === existingOrganizationRecord?.slug ? existingOrganizationRecord : null,
     create: async (args: any) => { db.organizationCreates.push(args); return { id: "org-new", slug: args.data.slug }; },
   },
   billingCustomer: { create: async (args: any) => { db.billingCreates.push(args); return { id: "billing-customer-new" }; } },
@@ -72,12 +81,12 @@ const transaction = {
 mock.module("@/lib/prisma.mts", {
   namedExports: {
     prismaUnscoped: {
-      user: { findFirst: async () => null },
+      user: { findFirst: async () => existingUserRecord },
       customerRegistration: {
         deleteMany: async () => ({ count: 0 }),
-        findUnique: async ({ where }: any) => where.email === db.registration?.email ? db.registration : null,
+        findUnique: async ({ where }: any) => where.organizationSlug === registrationLookupRecord?.organizationSlug ? registrationLookupRecord : null,
       },
-      organization: { findUnique: async () => null },
+      organization: { findUnique: async ({ where }: any) => where.slug === existingOrganizationRecord?.slug ? existingOrganizationRecord : null },
       $transaction: async (callback: (tx: typeof transaction) => unknown) => callback(transaction),
     },
   },
@@ -152,6 +161,74 @@ test("email verification creates a billing-locked tenant and owner once", async 
   }
 });
 
+test("an email already used by another account can register a separate organization-scoped Buyer account", async () => {
+  const original = {
+    nodeEnv: process.env.NODE_ENV,
+    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
+    outbox: process.env.EMAIL_OUTBOX_ENABLED,
+    existingUserRecord,
+  };
+  process.env.NODE_ENV = "test";
+  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
+  process.env.EMAIL_OUTBOX_ENABLED = "true";
+  existingUserRecord = { id: "existing-vendor-or-admin", email: "owner@example.test", role: "VENDOR" };
+  const input = { ...validInput(), organizationName: "Second Organization", organizationSlug: "second-organization" };
+  const priorOrganizationCount = db.organizationCreates.length;
+  const priorUserCount = db.userCreates.length;
+  const priorEmailCount = db.emails.length;
+  try {
+    const service = new CustomerRegistrationService();
+    await service.start(input);
+    assert.equal(db.emails.length, priorEmailCount + 1);
+    assert.equal(db.emails.at(-1)?.recipient, "owner@example.test");
+    const token = new URL(db.emails.at(-1)!.payload.verificationUrl).hash.slice("#token=".length);
+    const result = await service.verify(token);
+    assert.equal(result.completed, true);
+    assert.equal(result.organizationSlug, "second-organization");
+    assert.equal(db.organizationCreates.length, priorOrganizationCount + 1);
+    assert.equal(db.userCreates.length, priorUserCount + 1);
+    assert.equal(db.userCreates.at(-1)?.data.email, "owner@example.test");
+    assert.equal(db.userCreates.at(-1)?.data.role, "BUYER");
+    assert.equal(db.userCreates.at(-1)?.data.organizationId, "org-new");
+  } finally {
+    existingUserRecord = original.existingUserRecord;
+    if (original.nodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = original.nodeEnv;
+    if (original.enabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED; else process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled;
+    if (original.outbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED; else process.env.EMAIL_OUTBOX_ENABLED = original.outbox;
+  }
+});
+
+test("registration resend requires the matching organization portal ID", async () => {
+  const original = {
+    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
+    outbox: process.env.EMAIL_OUTBOX_ENABLED,
+    record: registrationLookupRecord,
+  };
+  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
+  process.env.EMAIL_OUTBOX_ENABLED = "true";
+  registrationLookupRecord = {
+    id: "pending-registration-id", email: "owner@example.test", organizationSlug: "second-organization",
+    name: "Test Owner", consumedAt: null,
+  };
+  const priorEmailCount = db.emails.length;
+  const priorUpdateCount = db.updateRegistration.length;
+  try {
+    const service = new CustomerRegistrationService();
+    await service.resend({ email: "owner@example.test", organizationSlug: "wrong-organization" });
+    assert.equal(db.emails.length, priorEmailCount);
+    assert.equal(db.updateRegistration.length, priorUpdateCount);
+    await service.resend({ email: "owner@example.test", organizationSlug: "second-organization" });
+    assert.equal(db.emails.length, priorEmailCount + 1);
+    assert.equal(db.emails.at(-1)?.recipient, "owner@example.test");
+  } finally {
+    registrationLookupRecord = original.record;
+    if (original.enabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED;
+    else process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled;
+    if (original.outbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED;
+    else process.env.EMAIL_OUTBOX_ENABLED = original.outbox;
+  }
+});
+
 test("customer registration stays disabled unless the operator explicitly enables it", async () => {
   const originalNodeEnv = process.env.NODE_ENV;
   const originalEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
@@ -186,26 +263,60 @@ test("customer registration stays disabled when verification email delivery is d
   }
 });
 
-test("registration resend fails clearly when the email worker is disabled", async () => {
-  const originalEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
-  const originalOutboxEnabled = process.env.EMAIL_OUTBOX_ENABLED;
-  const originalRegistration = db.registration;
-  const emailCount = db.emails.length;
+test("registration for an existing organization slug is rejected without queuing verification email", async () => {
+  const original = {
+    nodeEnv: process.env.NODE_ENV,
+    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
+    outbox: process.env.EMAIL_OUTBOX_ENABLED,
+    organization: existingOrganizationRecord,
+  };
+  process.env.NODE_ENV = "test";
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
-  process.env.EMAIL_OUTBOX_ENABLED = "false";
-  db.registration = { id: "registration-resend-disabled", email: "resend@example.test", name: "Pending Buyer", consumedAt: null };
+  process.env.EMAIL_OUTBOX_ENABLED = "true";
+  existingOrganizationRecord = { id: "existing-org-id", slug: "synthetic-buyer-co" };
+  const priorEmails = db.emails.length;
+  const priorRegistrations = db.organizationCreates.length;
   try {
     await assert.rejects(
-      () => new CustomerRegistrationService().resend("resend@example.test"),
-      (error: any) => error.statusCode === 503 && /email delivery is unavailable/.test(error.message),
+      () => new CustomerRegistrationService().start(validInput()),
+      (error: any) => error.statusCode === 409,
     );
-    assert.equal(db.emails.length, emailCount);
+    assert.equal(db.emails.length, priorEmails);
+    assert.equal(db.organizationCreates.length, priorRegistrations);
   } finally {
-    db.registration = originalRegistration;
-    if (originalEnabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED;
-    else process.env.CUSTOMER_REGISTRATION_ENABLED = originalEnabled;
-    if (originalOutboxEnabled === undefined) delete process.env.EMAIL_OUTBOX_ENABLED;
-    else process.env.EMAIL_OUTBOX_ENABLED = originalOutboxEnabled;
+    existingOrganizationRecord = original.organization;
+    if (original.nodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = original.nodeEnv;
+    if (original.enabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED; else process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled;
+    if (original.outbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED; else process.env.EMAIL_OUTBOX_ENABLED = original.outbox;
+  }
+});
+
+test("registration resend fails closed without changing its token or queueing email when delivery is disabled", async () => {
+  const original = {
+    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
+    outbox: process.env.EMAIL_OUTBOX_ENABLED,
+    record: registrationLookupRecord,
+  };
+  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
+  process.env.EMAIL_OUTBOX_ENABLED = "false";
+  registrationLookupRecord = {
+    id: "pending-registration-id", email: "owner@example.test", organizationSlug: "second-organization",
+    name: "Test Owner", tokenHash: "original-token-hash", consumedAt: null,
+  };
+  const priorEmails = db.emails.length;
+  const priorUpdates = db.updateRegistration.length;
+  try {
+    await assert.rejects(
+      () => new CustomerRegistrationService().resend({ email: "owner@example.test", organizationSlug: "second-organization" }),
+      (error: any) => error.statusCode === 503,
+    );
+    assert.equal(db.emails.length, priorEmails);
+    assert.equal(db.updateRegistration.length, priorUpdates);
+    assert.equal(registrationLookupRecord.tokenHash, "original-token-hash");
+  } finally {
+    registrationLookupRecord = original.record;
+    if (original.enabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED; else process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled;
+    if (original.outbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED; else process.env.EMAIL_OUTBOX_ENABLED = original.outbox;
   }
 });
 
