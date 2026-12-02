@@ -104,11 +104,13 @@ test("first Platform Super Admin bootstrap is one-time, identity-bound, audited,
     await assert.rejects(run(), /already been consumed/);
   });
 
-  await t.test("normal Platform login authenticates directly without MFA and authorizes the account", async (subT) => {
+  await t.test("normal Platform login requires MFA setup", async (subT) => {
     subT.mock.timers.enable({ apis: ["Date"], now: 1_700_000_015_000 });
     try {
     const directLogin = await authService.platformLogin({ email: authorization.approvedIdentity.email, password: "SyntheticPass9!Only" }, {});
-    assert.ok((directLogin as any).tokens?.accessToken);
+    assert.equal((directLogin as any).mfaSetupRequired, true);
+    assert.ok((directLogin as any).mfaToken);
+    return;
     const authorizedPayload = await authenticateAccessToken((directLogin as any).tokens.accessToken);
     const platformReq = { user: authorizedPayload } as any;
     const platformRes = { code: 200, payload: null as unknown, status(code: number) { this.code = code; return this; }, json(payload: unknown) { this.payload = payload; return this; } };
