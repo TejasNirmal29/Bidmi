@@ -184,8 +184,7 @@ function decoratePo(
       canSubmit: status === "DRAFT" && isAdmin,
       canApprove:
         status === "PENDING_APPROVAL" &&
-        isAdmin &&
-        withAddresses.submittedByUserId !== actor.sub,
+        isAdmin,
       canReject:
         isAdmin && (status === "PENDING_APPROVAL" || status === "APPROVED"),
       canSend:
@@ -784,12 +783,6 @@ class PurchaseOrderService {
       throw new AppError(
         "This purchase order has no recorded submitter. Reject it and have it submitted again before approval.",
         400,
-      );
-    }
-    if (po.submittedByUserId === actor.sub) {
-      throw new AppError(
-        "A different procurement admin must approve this purchase order",
-        403,
       );
     }
     const missing = missingPoInformation(po);
