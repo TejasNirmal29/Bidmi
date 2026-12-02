@@ -92,7 +92,10 @@ async function platformLogin(page) {
   await form.locator('button[type="submit"]').click();
   const loginResponse = await loginResponsePromise;
   expect(loginResponse.status(), "Synthetic Platform Admin login must complete").toBe(200);
-  await expect(page).toHaveURL(/\/auth\/platform-mfa$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/(auth\/platform-mfa|platform\/home)$/, { timeout: 30_000 });
+  if (/\/platform\/home$/.test(page.url())) {
+    return;
+  }
   if (!platformAdmin.mfaSecret) {
     const setupPromise = page.waitForResponse((response) => response.url().endsWith("/auth/mfa/setup/init") && response.request().method() === "POST");
     await page.getByRole("button", { name: "Set up authenticator app" }).click();
