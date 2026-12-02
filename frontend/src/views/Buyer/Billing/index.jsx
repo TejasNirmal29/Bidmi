@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { updateUser } from "@redux/features/auth/slice";
 import {
   Alert,
   Badge,
@@ -497,6 +499,7 @@ function BillingPortalInner() {
   const [verificationStatus, setVerificationStatus] = useState(null);
   const [dismissedSuccess, setDismissedSuccess] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   // Enterprise Contact Sales Modal state
   const [contactSalesOpen, setContactSalesOpen] = useState(false);
@@ -713,6 +716,7 @@ function BillingPortalInner() {
         subscriptionQuery.refetch(),
         plansQuery.refetch(),
       ]);
+      dispatch(updateUser({ hasBillingAccess: true }));
       navigate("/buyer/home");
     } catch (err) {
       notify("error", {
