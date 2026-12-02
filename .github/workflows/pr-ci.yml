@@ -132,11 +132,16 @@ jobs:
           "$HOME/go/bin/actionlint" .github/workflows/*.yml
 
   browser-regression:
-    name: Authenticated Playwright Browser Regression
+    name: Authenticated Playwright Browser Regression (${{ matrix.shard }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/4", "2/4", "3/4", "4/4"]
     env:
       BIDMI_TEST_POSTGRES_BIN: /usr/lib/postgresql/16/bin
+      BIDMI_PHASE31_SHARD: ${{ matrix.shard }}
     steps:
       - name: Checkout
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
@@ -172,6 +177,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-failure-traces
+          name: playwright-failure-traces-${{ strategy.job-index }}
           path: frontend/test-results/
           retention-days: 7

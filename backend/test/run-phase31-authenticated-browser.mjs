@@ -667,6 +667,10 @@ let razorpayMockScenarioFilter;
     ["rate-limit-security", "e2e/phase31-rate-limit-security.spec.js"],
   ];
   const onlyGroup = process.env.BIDMI_PHASE31_ONLY_GROUP;
+  const shardSpec = process.env.BIDMI_PHASE31_SHARD;
+  const shardMatch = shardSpec ? /^(\d+)\/(\d+)$/.exec(shardSpec.trim()) : null;
+  const shardIndex = shardMatch ? Number(shardMatch[1]) : null;
+  const shardTotal = shardMatch ? Number(shardMatch[2]) : null;
   if (onlyGroup === "automatic-upgrade-demo") specs.splice(1, 0, ["automatic-upgrade-demo", "e2e/automatic-upgrade-demo.spec.js", "e2e/synthetic-upgrade-workflow.spec.js"]);
   if (onlyGroup === "synthetic-upgrade-workflow") specs.splice(1, 0, ["synthetic-upgrade-workflow", "e2e/synthetic-upgrade-workflow.spec.js"]);
   const persistentUiExploration = process.env.BIDMI_PHASE2_PERSISTENT_UI === "1";
@@ -822,7 +826,9 @@ let razorpayMockScenarioFilter;
     results.push({ name: "razorpay-adapter-mock-postgres-http", code: connected.code, passed: connectedPassed, failed: connectedFailed, skipped: connectedSkipped });
     if (connected.code !== 0) throw new Error("Connected Razorpay mock PostgreSQL HTTP acceptance failed before browser smoke");
   }
-  for (const [name, ...files] of specs) {
+  for (let specIdx = 0; specIdx < specs.length; specIdx += 1) {
+    const [name, ...files] = specs[specIdx];
+    if (shardIndex && shardTotal && (specIdx % shardTotal) !== (shardIndex - 1)) continue;
     if (onlyGroup && name !== onlyGroup && !((focusedPlanManagement || focusedTestMode || focusedEntitlementBrowser) && name === "authenticated-local")) continue;
     // Start a clean test-process rate-limit window between independent identity
     // groups. The configured rate limits remain enabled and unchanged.
