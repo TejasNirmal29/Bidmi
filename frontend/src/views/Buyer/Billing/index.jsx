@@ -713,6 +713,7 @@ function BillingPortalInner() {
         subscriptionQuery.refetch(),
         plansQuery.refetch(),
       ]);
+      navigate("/buyer/home");
     } catch (err) {
       notify("error", {
         message: "Trial Enrollment Error",
