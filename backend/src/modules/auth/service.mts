@@ -695,17 +695,43 @@ class AuthService {
       };
     }
 
-    return {
-      mfaSetupRequired: true,
-      mfaToken: mfaService.buildPendingToken({
-        userId: user.id,
+    if (
+      mfaEnforcedForActor("PLATFORM", {
+        requireMfaBuyers: false,
+        requireMfaVendors: false,
+      })
+    ) {
+      return {
+        mfaSetupRequired: true,
+        mfaToken: mfaService.buildPendingToken({
+          userId: user.id,
+          email: user.email,
+          actorType: "PLATFORM",
+          tokenVersion: user.tokenVersion,
+          purpose: "setup",
+        }),
+        user: platformUser,
+      };
+    }
+
+    const tokens = await issueTokens(
+      {
+        sub: user.id,
         email: user.email,
+        name: user.name,
         actorType: "PLATFORM",
+        role: user.role,
         tokenVersion: user.tokenVersion,
-        purpose: "setup",
-      }),
-      user: platformUser,
-    };
+        isSystemAdmin: true,
+        superAdminLevel: "PLATFORM_SUPER_ADMIN",
+        organizationId: null,
+        organizationSlug: null,
+        organizationName: null,
+        mfaVerified: false,
+      },
+      meta,
+    );
+    return { ...tokens, user: platformUser };
   }
 
   async adminLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
