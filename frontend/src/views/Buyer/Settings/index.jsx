@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useGetIravyaCatalogQuery } from "@redux/api/iravyaProcurementApi";
 import {
   Alert,
   Avatar,
@@ -56,6 +57,33 @@ function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
   const notify = useNotifier();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { data: iravyaCatalogData } = useGetIravyaCatalogQuery();
+  const industryCatalogs = Array.isArray(iravyaCatalogData?.catalogs)
+    ? iravyaCatalogData.catalogs
+    : Array.isArray(iravyaCatalogData?.data?.catalogs)
+      ? iravyaCatalogData.data.catalogs
+      : Array.isArray(iravyaCatalogData)
+        ? iravyaCatalogData
+        : [];
+  const mappedCatalogs = industryCatalogs
+    .map((c) => c?.name || c?.title || c?.label)
+    .filter(Boolean);
+  const organizationTypeOptions = mappedCatalogs.length
+    ? mappedCatalogs.map((name) => ({ value: name, label: name }))
+    : [
+        { value: "Manufacturing", label: "Manufacturing" },
+        { value: "Construction & Infrastructure", label: "Construction & Infrastructure" },
+        { value: "IT & Software Services", label: "IT & Software Services" },
+        { value: "Healthcare & Pharma", label: "Healthcare & Pharma" },
+        { value: "Retail & E-Commerce", label: "Retail & E-Commerce" },
+        { value: "Logistics & Supply Chain", label: "Logistics & Supply Chain" },
+        { value: "Energy & Utilities", label: "Energy & Utilities" },
+        { value: "Automotive & Engineering", label: "Automotive & Engineering" },
+        { value: "FMCG & Food Processing", label: "FMCG & Food Processing" },
+        { value: "Education & Research", label: "Education & Research" },
+        { value: "Government / Public Sector", label: "Government / Public Sector" },
+        { value: "Other", label: "Other" },
+      ];
   const [profileForm] = Form.useForm();
 
   const startEditing = () => {
@@ -271,6 +299,33 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { data: iravyaCatalogData } = useGetIravyaCatalogQuery();
+  const industryCatalogs = Array.isArray(iravyaCatalogData?.catalogs)
+    ? iravyaCatalogData.catalogs
+    : Array.isArray(iravyaCatalogData?.data?.catalogs)
+      ? iravyaCatalogData.data.catalogs
+      : Array.isArray(iravyaCatalogData)
+        ? iravyaCatalogData
+        : [];
+  const mappedCatalogs = industryCatalogs
+    .map((c) => c?.name || c?.title || c?.label)
+    .filter(Boolean);
+  const organizationTypeOptions = mappedCatalogs.length
+    ? mappedCatalogs.map((name) => ({ value: name, label: name }))
+    : [
+        { value: "Manufacturing", label: "Manufacturing" },
+        { value: "Construction & Infrastructure", label: "Construction & Infrastructure" },
+        { value: "IT & Software Services", label: "IT & Software Services" },
+        { value: "Healthcare & Pharma", label: "Healthcare & Pharma" },
+        { value: "Retail & E-Commerce", label: "Retail & E-Commerce" },
+        { value: "Logistics & Supply Chain", label: "Logistics & Supply Chain" },
+        { value: "Energy & Utilities", label: "Energy & Utilities" },
+        { value: "Automotive & Engineering", label: "Automotive & Engineering" },
+        { value: "FMCG & Food Processing", label: "FMCG & Food Processing" },
+        { value: "Education & Research", label: "Education & Research" },
+        { value: "Government / Public Sector", label: "Government / Public Sector" },
+        { value: "Other", label: "Other" },
+      ];
   const [loadError, setLoadError] = useState(false);
 
   const load = async () => {
@@ -336,25 +391,12 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
           <Row gutter={[16, 0]}>
             <Col xs={24} md={12}><Form.Item name="companyName" label="Legal/business name" rules={[{ max: 200 }]}><Input maxLength={200} /></Form.Item></Col>
             <Col xs={24} md={12}>
-              <Form.Item name="companyType" label="Organization type">
+              <Form.Item name="companyType" label="Industry type">
                 <Select
                   allowClear
                   showSearch
-                  placeholder="Select organization type"
-                  options={[
-                    { value: "Manufacturing", label: "Manufacturing" },
-                    { value: "Construction & Infrastructure", label: "Construction & Infrastructure" },
-                    { value: "IT & Software Services", label: "IT & Software Services" },
-                    { value: "Healthcare & Pharma", label: "Healthcare & Pharma" },
-                    { value: "Retail & E-Commerce", label: "Retail & E-Commerce" },
-                    { value: "Logistics & Supply Chain", label: "Logistics & Supply Chain" },
-                    { value: "Energy & Utilities", label: "Energy & Utilities" },
-                    { value: "Automotive & Engineering", label: "Automotive & Engineering" },
-                    { value: "FMCG & Food Processing", label: "FMCG & Food Processing" },
-                    { value: "Education & Research", label: "Education & Research" },
-                    { value: "Government / Public Sector", label: "Government / Public Sector" },
-                    { value: "Other", label: "Other" },
-                  ]}
+                  placeholder="Select industry type"
+                  options={organizationTypeOptions}
                 />
               </Form.Item>
             </Col>
@@ -499,12 +541,47 @@ export default function Settings() {
       label: "Plan & usage",
       children: <PlanUsageCard />,
     },
+    ...(canManageMfaPolicy(profile)
+      ? [
+          {
+            key: "organization",
+            label: "Organization",
+            children: <OrganizationSettingsTab canEdit profile={profile} onProfileRefresh={refetch} />,
+          },
+        ]
+      : profile?.organizationId
+        ? [
+            {
+              key: "organization",
+              label: "Organization",
+              children: <OrganizationSettingsTab canEdit={false} profile={profile} onProfileRefresh={refetch} />,
+            },
+          ]
+        : []),
+    ...(canManageMfaPolicy(profile)
+      ? [
+          {
+            key: "lists",
+            label: "Departments & Categories",
+            children: <RfqListsPanel />,
+          },
+          ...(showPurchaseOrders
+            ? [
+                {
+                  key: "po-pdf",
+                  label: "Purchase orders",
+                  children: <PoBrandingPanel />,
+                },
+              ]
+            : []),
+        ]
+      : []),
     {
       key: "security",
       label: "Security",
       children: (
         <>
-          <MfaSecurityPanel />
+          <MfaSecurityPanel showPolicyControls={canManageMfaPolicy(profile)} />
           <PasswordTab />
         </>
       ),
@@ -515,40 +592,6 @@ export default function Settings() {
       children: <HelpSupportPanel key={helpSubTab} defaultTab={helpSubTab} />,
     },
   ];
-
-  if (canManageMfaPolicy(profile)) {
-    tabItems.splice(1, 0, {
-      key: "organization",
-      label: "Organization",
-      children: <OrganizationSettingsTab canEdit profile={profile} onProfileRefresh={refetch} />,
-    });
-  } else if (profile?.organizationId) {
-    tabItems.splice(1, 0, {
-      key: "organization",
-      label: "Organization",
-      children: <OrganizationSettingsTab canEdit={false} profile={profile} onProfileRefresh={refetch} />,
-    });
-  }
-
-  if (canManageMfaPolicy(profile)) {
-    tabItems.push({
-      key: "lists",
-      label: "Departments & Categories",
-      children: <RfqListsPanel />,
-    });
-    if (showPurchaseOrders) {
-      tabItems.push({
-        key: "po-pdf",
-        label: "Purchase orders",
-        children: <PoBrandingPanel />,
-      });
-    }
-    tabItems.push({
-      key: "mfa-policy",
-      label: "MFA Policy",
-      children: <MfaSecurityPanel showPolicyControls policyOnly />,
-    });
-  }
 
   return (
     <AppLayout>

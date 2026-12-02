@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Button, Form, Input, Select, Typography, message } from "antd";
+import { Button, Form, Input, Select, Typography } from "antd";
+import { useNotifier } from "@components/NotificationProvider";
 
 const ORGANIZATION_TYPE_OPTIONS = [
   { value: "Manufacturing", label: "Manufacturing" },
@@ -28,6 +29,7 @@ export default function BuyerRegister() {
   const [submittedEmail, setSubmittedEmail] = useState("");
   const [resending, setResending] = useState(false);
   const navigate = useNavigate();
+  const notify = useNotifier();
 
   const onFinish = async (values) => {
     setLoading(true);
@@ -43,7 +45,13 @@ export default function BuyerRegister() {
       setSubmittedEmail(values.email.trim());
       setSubmitted(true);
     } catch (error) {
-      message.error(error?.response?.data?.message || "Registration could not be started. Check the details and try again.");
+      notify("error", {
+        message: "Registration failed",
+        description:
+          error?.data?.message ||
+          error?.response?.data?.message ||
+          "Registration could not be started. Check the details and try again.",
+      });
     } finally {
       setLoading(false);
     }
@@ -54,9 +62,18 @@ export default function BuyerRegister() {
     setResending(true);
     try {
       await Services.resendCustomerRegistration({ email: submittedEmail });
-      message.success("If a pending registration is eligible, a new verification email will be sent.");
+      notify("success", {
+        message: "Verification email requested",
+        description: "If a pending registration is eligible, a new verification email will be sent.",
+      });
     } catch (error) {
-      message.error(error?.response?.data?.message || "Unable to request another verification email right now.");
+      notify("error", {
+        message: "Unable to resend verification",
+        description:
+          error?.data?.message ||
+          error?.response?.data?.message ||
+          "Unable to request another verification email right now.",
+      });
     } finally {
       setResending(false);
     }

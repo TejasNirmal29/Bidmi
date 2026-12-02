@@ -33,7 +33,7 @@ export default function CreateRequest() {
   const [createRequest, createState] = useCreateIravyaRequestMutation();
   const configQuery = useGetIravyaConfigQuery();
   const config = configQuery.data;
-  const industry = config?.defaultIndustry;
+  const industry = user?.organization?.companyType || user?.companyType || config?.defaultIndustry;
   const catalogQuery = useGetIravyaCatalogQuery({ industry }, { skip: !industry });
   const catalogRows = catalogQuery.data ?? [];
   const categories = useMemo(
