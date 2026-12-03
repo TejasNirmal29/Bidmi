@@ -82,6 +82,14 @@ test("synthetic Buyer and Vendor complete private RFQ to quotation, evaluation, 
     const procurement = fixtures.phase19ProcurementRuns?.[fixtureIndex] ?? fixtures.phase18Procurement;
     expect(procurement?.vendor?.code).toBeTruthy();
     const buyerToken = await login(buyerPage, procurement.buyer, "buyer", procurement.organization.slug);
+    // This lifecycle explicitly verifies the enabled self-approval path. New
+    // organizations default to disabled, so configure the disposable tenant
+    // through the authorized organization-settings API before creating its PO.
+    const selfApprovalPolicy = await api(buyerPage, buyerToken, "PATCH", "/bid/options/po-branding", {
+      allowAdminSelfApproval: true,
+    });
+    expect(selfApprovalPolicy.response.status(), JSON.stringify(selfApprovalPolicy.payload)).toBe(200);
+    expect(selfApprovalPolicy.data.allowAdminSelfApproval).toBe(true);
     buyerWorkflowToken = buyerToken;
     buyerStorageState = await buyerPage.context().storageState();
     const options = await api(buyerPage, buyerToken, "GET", "/bid/options/rfq-form");
