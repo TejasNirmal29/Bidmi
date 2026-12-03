@@ -39,7 +39,8 @@ interface RegistrationVerificationMailOptions {
 
 interface BillingLifecycleMailOptions {
   to: string;
-  template: "TRIAL_EXPIRED" | "SUBSCRIPTION_ACTIVATED" | "RENEWAL_SUCCEEDED" | "PAYMENT_FAILED" | "SUBSCRIPTION_CANCELED" | "SUBSCRIPTION_EXPIRED";
+  template: "TRIAL_EXPIRED" | "TRIAL_EXPIRY_REMINDER" | "SUBSCRIPTION_ACTIVATED" | "RENEWAL_SUCCEEDED" | "PAYMENT_FAILED" | "SUBSCRIPTION_CANCELED" | "SUBSCRIPTION_EXPIRED";
+  daysRemaining?: 1 | 3 | 7;
 }
 
 interface EnterpriseInquiryMailOptions {
@@ -394,6 +395,11 @@ class MailService {
       TRIAL_EXPIRED: {
         subject: "Your Bidmi trial has ended", title: "Your trial has ended",
         body: "The trial period for your Bidmi organization has ended. Review Billing Settings for the current subscription status and available options.",
+      },
+      TRIAL_EXPIRY_REMINDER: {
+        subject: `Your Bidmi Basic trial ends in ${opts.daysRemaining ?? 0} day${opts.daysRemaining === 1 ? "" : "s"}`,
+        title: "Your Basic trial is ending soon",
+        body: `Your non-chargeable Basic trial is scheduled to end in ${opts.daysRemaining ?? 0} day${opts.daysRemaining === 1 ? "" : "s"}. It will not automatically convert to a paid plan or charge you. Review Billing Settings for available options.`,
       },
       SUBSCRIPTION_ACTIVATED: {
         subject: "Your Bidmi subscription is active", title: "Subscription active",

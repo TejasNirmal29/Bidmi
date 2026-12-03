@@ -1986,6 +1986,7 @@ model OrganizationSubscription {
   providerSnapshotEventAt DateTime?                @db.Timestamptz(6)
   providerSnapshotVerifiedAt DateTime?             @db.Timestamptz(3)
   trialEndsAt            DateTime?                 @db.Timestamptz(3)
+  trialWelcomeAcknowledgedAt DateTime?             @db.Timestamptz(3)
   cancelAtPeriodEnd      Boolean                   @default(false)
   version                Int                       @default(1)
   createdAt              DateTime                  @default(now())

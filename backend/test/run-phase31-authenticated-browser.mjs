@@ -151,6 +151,7 @@ function syntheticTestModePolicy() {
   };
 }
 
+const localBillingPlanNamespace = randomUUID().replaceAll("-", "").slice(0, 12);
 const localBillingPrices = [
   { planCode: "BASIC", interval: "MONTH", amountMinor: 1_180_000, baseMinor: 1_000_000, taxMinor: 180_000, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" },
   { planCode: "BASIC", interval: "YEAR", amountMinor: 14_160_000, baseMinor: 12_000_000, taxMinor: 2_160_000, razorpayPlanId: "plan_Tvc75n4yVR7qjF" },
@@ -158,7 +159,15 @@ const localBillingPrices = [
   { planCode: "BUSINESS", interval: "YEAR", amountMinor: 28_320_000, baseMinor: 24_000_000, taxMinor: 4_320_000, razorpayPlanId: "plan_TvcBEI2cTJOFAs" },
   { planCode: "ENTERPRISE", interval: "MONTH", amountMinor: 3_540_000, baseMinor: 3_000_000, taxMinor: 540_000, razorpayPlanId: "plan_TvcE02k1frJswL" },
   { planCode: "ENTERPRISE", interval: "YEAR", amountMinor: 42_480_000, baseMinor: 36_000_000, taxMinor: 6_480_000, razorpayPlanId: "plan_TvcGQZNV9Ss9Nc" },
-].map((price) => ({ ...price, currency: "INR", approved: true, approvalRef: "local-e2e-synthetic-price" }));
+].map((price) => ({
+  ...price,
+  // Never reuse a real or seeded provider plan identifier in the isolated
+  // local fake-provider database. Each disposable run gets unique mappings.
+  razorpayPlanId: `plan_local_${price.planCode.toLowerCase()}_${price.interval.toLowerCase()}_${localBillingPlanNamespace}`,
+  currency: "INR",
+  approved: true,
+  approvalRef: "local-e2e-synthetic-price",
+}));
 
 function localBillingPolicy() {
   return {
@@ -235,6 +244,15 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic Trial Buyer',$2,$3,'Synthetic Trial Buyer Ltd',true,now())`, [trialOrganizationId, trialSlug, onboardingPlan.rows[0].id]);
     await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Synthetic Trial Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [trialUserId, trialAccount.email, trialPasswordHash, trialOrganizationId]);
     await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), trialOrganizationId, trialAccount.email]);
+    // Trial enrollment is intentionally available only to an organization
+    // produced by verified customer registration. Model that completed
+    // verification in this isolated browser fixture rather than weakening
+    // the repository eligibility predicate.
+    const verifiedAt = new Date();
+    await client.query(`INSERT INTO customer_registrations
+      (id,email,name,"passwordHash","organizationName","organizationSlug","tokenHash","expiresAt","verifiedAt","consumedAt","updatedAt")
+      VALUES ($1,$2,'Synthetic Trial Buyer','CONSUMED','Synthetic Trial Buyer Ltd',$3,$4,$5,$6,$6,$6)`,
+    [randomUUID(), trialAccount.email, trialSlug, randomBytes(32).toString("hex"), new Date(Date.now() + 86_400_000), verifiedAt]);
     buyers.push({ trial: true, organizationId: trialOrganizationId, slug: trialSlug, account: trialAccount });
     const planChangeSuffix = randomUUID().replaceAll("-", "").slice(0, 12);
     const planChangeOrganizationId = randomUUID();
@@ -470,10 +488,14 @@ try {
   command = await run(process.execPath, [path.join(backendDirectory, "test/phase14-create-synthetic-fixtures.mjs")], { cwd: backendDirectory, env: setupEnv });
   if (command.code !== 0) throw new Error("Synthetic Buyer, Vendor and Platform fixture setup failed");
   const automaticUpgradeDemo = ["automatic-upgrade-demo", "synthetic-upgrade-workflow"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP);
-  const reconciledBillingRun = !process.env.BIDMI_PHASE31_ONLY_GROUP || process.env.BIDMI_PHASE31_ONLY_GROUP === "buyer-billing-management" || process.env.BIDMI_PHASE31_LOCAL_POLICY === "true";
+  const reconciledBillingRun = !process.env.BIDMI_PHASE31_ONLY_GROUP || ["buyer-billing-management", "local-billing-e2e", "platform-trial-management"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP) || process.env.BIDMI_PHASE31_LOCAL_POLICY === "true";
   const browserSeedEnv = {
     ...setupEnv,
     BIDMI_PHASE14_FIXTURE_FILE: fixturePath,
+    BIDMI_PHASE31_ONLY_GROUP: process.env.BIDMI_PHASE31_ONLY_GROUP,
+    BIDMI_PHASE31_LOCAL_PRICE_PLAN_IDS: JSON.stringify(Object.fromEntries(
+      localBillingPrices.map((price) => [`${price.planCode}:${price.interval}`, price.razorpayPlanId]),
+    )),
     ...(automaticUpgradeDemo ? {
       BIDMI_PHASE31_ONLY_GROUP: "automatic-upgrade-demo",
     } : {}),
@@ -580,9 +602,11 @@ let razorpayMockScenarioFilter;
     BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED: "false",
     BILLING_RAZORPAY_TEST_APPROVED: "false",
     BILLING_RAZORPAY_WEBHOOK_ENABLED: "false",
-    // This enables only the disposable Phase 31 test trial; provider checkout remains disabled.
+    // These trial-only gates enable the disposable Phase 31 registration flow.
+    // Paid checkout and external provider access remain disabled in this harness.
     BILLING_ENTITLEMENT_BRIDGE_ENABLED: "true",
     BILLING_TRIAL_CATALOG_ENABLED: "true",
+    BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED: "true",
     ...(automaticUpgradeDemo ? {
       BIDMI_AUTOMATIC_UPGRADE_DEMO_API_ENABLED: "true",
       BIDMI_UPGRADE_DEMO_DATABASE_CONFIRMED: "DISPOSABLE_POSTGRES_ONLY",
@@ -656,12 +680,17 @@ let razorpayMockScenarioFilter;
   const playwright = path.join(frontendDirectory, "node_modules/@playwright/test/cli.js");
   const specs = [
     ["phase31-real-registration", "e2e/phase31-real-registration.spec.js"],
+    ["platform-trial-management", "e2e/platform-trial-management.spec.js"],
     ["authenticated-local", "e2e/phase14-authenticated-local.spec.js"],
     ["authenticated-route-smoke", "e2e/authenticated-route-smoke.spec.js"],
     ["procurement-ui", "e2e/buyer-rfq-ui-lifecycle.spec.js"],
     ["procurement", "e2e/procurement-workflow.spec.js"],
     ["iravya-procurement-po", "--grep-invert", "three vendors quote separate items|three Vendor item costs", "e2e/iravya-procurement-po-lifecycle.spec.js"],
-    ["iravya-mixed-award", "--grep", "three vendors quote separate items|three Vendor item costs", "e2e/iravya-procurement-po-lifecycle.spec.js"],
+    // These cases share persisted demo state: the tier-offer case configures
+    // the request, the L3 selection case creates its three POs, and the final
+    // case closes the resulting delivery workflow. Keep the dependency chain
+    // together on one worker when this group is assigned to a CI shard.
+    ["iravya-mixed-award", "--workers=1", "--grep", "L1, L2 and L3 persist independent Vendors and prices across refresh|L3 selection creates Vendor-specific POs with its own prices and no Procurement GST|three vendors quote separate items: Internal delivery tracking permits closure after all POs complete", "e2e/iravya-procurement-po-lifecycle.spec.js"],
     ["pricing-and-public-plans", "e2e/phase9-pricing-responsive.spec.js", "e2e/public-plan-selection.spec.js"],
     ["vendor-portal", "e2e/vendor-portal.spec.js"],
     ["rate-limit-security", "e2e/phase31-rate-limit-security.spec.js"],
@@ -680,10 +709,11 @@ let razorpayMockScenarioFilter;
   const focusedSyntheticUpgrade = onlyGroup === "synthetic-upgrade-workflow";
   const focusedRazorpayMockUpgrade = onlyGroup === "razorpay-mock-upgrade-workflow";
   const focusedLocalBilling = onlyGroup === "local-billing-e2e";
+  const focusedTrialManagement = onlyGroup === "platform-trial-management";
   const focusedEntitlementBrowser = focusedLocalBilling && process.env.BIDMI_LOCAL_BILLING_ENTITLEMENT_BROWSER_ONLY === "true";
   const focusedPriceApproval = onlyGroup === "platform-billing-price-approval";
   const focusedProductionBundle = onlyGroup === "production-bundle";
-  if (onlyGroup && !focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedProductionBundle && !specs.some(([name]) => name === onlyGroup)) {
+  if (onlyGroup && !focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedProductionBundle && !specs.some(([name]) => name === onlyGroup)) {
     throw new Error("BIDMI_PHASE31_ONLY_GROUP must name an existing guarded Playwright group, buyer-billing-management, local-billing-e2e, platform-billing-price-approval, platform-plan-management, platform-billing-test-mode, or production-bundle");
   }
   if (persistentUiExploration) {
@@ -829,13 +859,16 @@ let razorpayMockScenarioFilter;
   for (let specIdx = 0; specIdx < specs.length; specIdx += 1) {
     const [name, ...files] = specs[specIdx];
     if (shardIndex && shardTotal && (specIdx % shardTotal) !== (shardIndex - 1)) continue;
-    if (onlyGroup && name !== onlyGroup && !((focusedPlanManagement || focusedTestMode || focusedEntitlementBrowser) && name === "authenticated-local")) continue;
+    if (focusedTrialManagement && name === "platform-trial-management") continue;
+    if (onlyGroup && name !== onlyGroup && !((focusedPlanManagement || focusedTestMode || focusedEntitlementBrowser || focusedTrialManagement) && name === "authenticated-local")) continue;
     // Start a clean test-process rate-limit window between independent identity
     // groups. The configured rate limits remain enabled and unchanged.
     if (name.startsWith("procurement") || name.startsWith("iravya-") || name === "authenticated-route-smoke" || name === "rate-limit-security") await restartApi();
     process.stdout.write(`\n=== Phase 31 Playwright group: ${name} ===\n`);
     const testRuns = name === "authenticated-local"
-      ? focusedEntitlementBrowser
+      ? focusedTrialManagement
+        ? [{ label: "authenticated-local-platform-admin-enrollment", args: ["--grep", "real Platform Admin enrolls MFA and can inspect Core billing"] }]
+        : focusedEntitlementBrowser
         ? [{ label: "authenticated-local-platform-admin-enrollment", args: ["--grep", "real Platform Admin enrolls MFA and can inspect Core billing"] }]
         : [
           { label: "authenticated-local-portals", args: ["--grep-invert", "Platform Admin"] },
@@ -863,7 +896,7 @@ let razorpayMockScenarioFilter;
     results.push({ name, code: groupCode, passed: groupPassed, failed: groupFailed, skipped: groupSkipped });
   }
 
-  if (!onlyGroup || focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedProductionBundle) {
+  if (!onlyGroup || focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedTrialManagement || focusedPriceApproval || focusedProductionBundle) {
   if (!focusedProductionBundle && !focusedSyntheticUpgrade) {
   const billingStateDirectory = path.join(tempDirectory, "billing-states");
   await restartApi(localBillingRuntimeEnv ?? workerEnv);
@@ -877,6 +910,22 @@ let razorpayMockScenarioFilter;
       if (enrollment.code !== 0) throw new Error("Guarded Platform Admin MFA enrollment failed before price approval E2E");
       await restartApi(workerEnv);
     }
+  const authenticatedLocalSpecIndex = specs.findIndex(([name]) => name === "authenticated-local");
+  const authenticatedLocalShard = shardIndex && shardTotal && authenticatedLocalSpecIndex >= 0
+    && authenticatedLocalSpecIndex % shardTotal === shardIndex - 1;
+  if (shardIndex && shardTotal && !authenticatedLocalShard) {
+    // Every shard owns a fresh database. The guarded MFA enrollment cannot be
+    // inherited from another shard, so enroll the synthetic Platform Admin
+    // through the same authenticated E2E before creating billing state files.
+    // This preserves the account MFA requirement; it does not synthesize or
+    // bypass an MFA secret.
+    process.stdout.write("\n=== Guarded Platform Admin MFA enrollment for this isolated browser shard ===\n");
+    const enrollment = await runBrowserGroup(playwright, ["test", "e2e/phase14-authenticated-local.spec.js", "--grep", "real Platform Admin enrolls MFA and can inspect Core billing"], `shard-${shardIndex}-platform-admin-mfa-enrollment`, { ...playEnv, PLAYWRIGHT_NO_WEB_SERVER: "1" });
+    process.stdout.write(enrollment.stdout);
+    if (enrollment.stderr) process.stderr.write(enrollment.stderr);
+    if (enrollment.code !== 0) throw new Error(`Guarded Platform Admin MFA enrollment failed on browser shard ${shardIndex}/${shardTotal}`);
+    await restartApi(workerEnv);
+  }
   const billingStates = await run(process.execPath, [path.join(frontendDirectory, "e2e/create-billing-storage-states.mjs")], {
     cwd: frontendDirectory,
     env: {
@@ -889,7 +938,7 @@ let razorpayMockScenarioFilter;
       PHASE31_BUYER_STATES_ONLY: focusedLocalBilling && process.env.BIDMI_LOCAL_BILLING_ENTITLEMENT_BROWSER_ONLY !== "true" ? "1" : "0",
       PHASE31_BUYER_ADMIN_ONLY: focusedLocalBilling && process.env.BIDMI_LOCAL_BILLING_ENTITLEMENT_BROWSER_ONLY !== "true" ? "1" : "0",
       BIDMI_LOCAL_BUYER_STATES_ONLY: focusedRazorpayMockUpgrade ? "1" : undefined,
-      BIDMI_PHASE31_SEED_RECONCILED_BILLING: (!onlyGroup || focusedBuyerBilling) ? "true" : undefined,
+      BIDMI_PHASE31_SEED_RECONCILED_BILLING: (!onlyGroup || focusedBuyerBilling || focusedTrialManagement) ? "true" : undefined,
     },
     capture: true,
   });
@@ -1034,6 +1083,17 @@ let razorpayMockScenarioFilter;
       PLAYWRIGHT_BILLING_PLATFORM_STATE: path.join(billingStateDirectory, "platform-admin.json"),
       PLAYWRIGHT_BILLING_FOREIGN_OPERATION_ID: String(fixture.foreignCheckoutOperationId),
     };
+    if (focusedTrialManagement) {
+      process.stdout.write("\n=== MFA-authenticated Platform Admin Basic trial recovery browser acceptance ===\n");
+      const trialResult = await runBrowserGroup(playwright, ["test", "e2e/platform-trial-management.spec.js"], "platform-trial-management", billingEnv);
+      process.stdout.write(trialResult.stdout);
+      if (trialResult.stderr) process.stderr.write(trialResult.stderr);
+      const trialPassed = [...trialResult.stdout.matchAll(/(\d+) passed(?:\s*\([^\n]+\))?/g)].at(-1)?.[1];
+      const trialFailed = [...trialResult.stdout.matchAll(/(\d+) failed(?:\s*\([^\n]+\))?/g)].at(-1)?.[1];
+      const trialSkipped = [...trialResult.stdout.matchAll(/(\d+) skipped/g)].at(-1)?.[1];
+      results.push({ name: "platform-trial-management", code: trialResult.code, passed: Number(trialPassed ?? 0), failed: Number(trialFailed ?? 0), skipped: Number(trialSkipped ?? 0) });
+      if (trialResult.code !== 0) throw new Error(`Platform Admin trial recovery browser acceptance failed: ${getApiTail()}`);
+    }
     if (focusedPriceApproval) {
       billingEnv.PLAYWRIGHT_BILLING_SUBMITTER_STATE = path.join(billingStateDirectory, "platform-submitter.json");
       billingEnv.PLAYWRIGHT_BILLING_REVIEWER_STATE = path.join(billingStateDirectory, "platform-reviewer.json");
@@ -1080,7 +1140,7 @@ let razorpayMockScenarioFilter;
       results.push({ name: "platform-billing-price-approval", code: approvalResult.code, passed: Number(approvalPassed ?? 0), failed: Number(approvalFailed ?? 0), skipped: Number(approvalSkipped ?? 0) });
       await restartApi(workerEnv);
     }
-    if (!focusedPlanManagement && !focusedTestMode && !focusedLocalBilling && !focusedPriceApproval && !focusedRazorpayMockUpgrade && onlyGroup !== "synthetic-upgrade-workflow") {
+    if (!focusedPlanManagement && !focusedTestMode && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedRazorpayMockUpgrade && onlyGroup !== "synthetic-upgrade-workflow") {
       process.stdout.write("\n=== Phase 31 Playwright group: authenticated-billing-management ===\n");
       const billingGroupName = focusedBuyerBilling ? "buyer-billing-management" : "authenticated-billing-management";
       const billingArgs = focusedBuyerBilling
@@ -1095,7 +1155,7 @@ let razorpayMockScenarioFilter;
       results.push({ name: billingGroupName, code: result.code, passed: Number(summary ?? 0), failed: Number(failures ?? 0), skipped: Number(skips ?? 0) });
     }
 
-    if (!focusedTestMode && !focusedBuyerBilling && !focusedLocalBilling && !focusedPriceApproval && !focusedRazorpayMockUpgrade) {
+    if (!focusedTestMode && !focusedBuyerBilling && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedRazorpayMockUpgrade) {
       process.stdout.write("\n=== Phase 43 Playwright group: platform-plan-management ===\n");
       const planManagement = await runBrowserGroup(playwright, ["test", "e2e/plan-management.spec.js"], "platform-plan-management", billingEnv);
       process.stdout.write(planManagement.stdout);
@@ -1115,7 +1175,7 @@ let razorpayMockScenarioFilter;
       results.push({ name: "platform-billing-operations-review", code: platformBillingReview.code, passed: Number(platformBillingPassed ?? 0), failed: Number(platformBillingFailed ?? 0), skipped: Number(platformBillingSkipped ?? 0) });
     }
 
-    if (!focusedPlanManagement && !focusedLocalBilling && !focusedPriceApproval && !focusedRazorpayMockUpgrade && (!onlyGroup || focusedTestMode)) {
+    if (!focusedPlanManagement && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedRazorpayMockUpgrade && (!onlyGroup || focusedTestMode)) {
       process.stdout.write("\n=== Phase 44 Playwright group: synthetic Test Mode activation and disable ===\n");
       await prepareSyntheticTestModeEvidence(connectionString, fixture.platformAdmin.email);
       const syntheticPolicy = JSON.stringify(syntheticTestModePolicy());
@@ -1194,6 +1254,7 @@ let razorpayMockScenarioFilter;
       }
       if (planBuyers.length > 0) await restartApi(localBillingRuntimeEnv);
       if (!selectedPlans?.length) {
+      if (process.env.BIDMI_LOCAL_BILLING_SKIP_LIFECYCLE !== "true") {
       const lifecycleResult = await runBrowserGroup(playwright, ["test", "e2e/local-billing-lifecycle.spec.js"], "local-billing-lifecycle", localBillingEnv);
       process.stdout.write(lifecycleResult.stdout);
       if (lifecycleResult.stderr) process.stderr.write(lifecycleResult.stderr);
@@ -1219,6 +1280,7 @@ let razorpayMockScenarioFilter;
           }
           process.stdout.write(`LOCAL_BILLING_FAILURE_PERSISTED ${JSON.stringify(row)}\n`);
         } finally { await audit.end(); }
+      }
       }
       const trialResult = await runBrowserGroup(playwright, ["test", "e2e/local-billing-trial.spec.js"], "local-billing-trial", localBillingEnv);
       process.stdout.write(trialResult.stdout);

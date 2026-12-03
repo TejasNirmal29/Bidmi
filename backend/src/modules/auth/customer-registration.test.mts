@@ -166,6 +166,7 @@ test("an email already used by another account can register a separate organizat
     nodeEnv: process.env.NODE_ENV,
     enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
     outbox: process.env.EMAIL_OUTBOX_ENABLED,
+    policy: process.env.BILLING_COMMERCIAL_POLICY_JSON,
     existingUserRecord,
   };
   process.env.NODE_ENV = "test";
@@ -354,7 +355,7 @@ test("approved versioned policy atomically enrolls a verified organization in a 
     enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
     outbox: process.env.EMAIL_OUTBOX_ENABLED,
     policy: process.env.BILLING_COMMERCIAL_POLICY_JSON,
-    bridge: process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED,
+    bridge: process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED,
     catalogEnabled: process.env.BILLING_TRIAL_CATALOG_ENABLED,
     registration: db.registration,
   };
@@ -362,7 +363,7 @@ test("approved versioned policy atomically enrolls a verified organization in a 
   process.env.NODE_ENV = "test";
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "true";
-  process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED = "true";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "true";
   const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
   policy.checkoutEnabled = false;
   policy.prices = [];
@@ -393,8 +394,52 @@ test("approved versioned policy atomically enrolls a verified organization in a 
     process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled ?? "";
     process.env.EMAIL_OUTBOX_ENABLED = original.outbox ?? "";
     process.env.BILLING_COMMERCIAL_POLICY_JSON = original.policy ?? "";
-    process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED = original.bridge ?? "";
+    process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = original.bridge ?? "";
     process.env.BILLING_TRIAL_CATALOG_ENABLED = original.catalogEnabled ?? "";
+    db.registration = original.registration;
+  }
+});
+
+test("verified registration reports and audits disabled trial activation without claiming access", async () => {
+  const original = {
+    nodeEnv: process.env.NODE_ENV,
+    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
+    outbox: process.env.EMAIL_OUTBOX_ENABLED,
+    policy: process.env.BILLING_COMMERCIAL_POLICY_JSON,
+    catalogEnabled: process.env.BILLING_TRIAL_CATALOG_ENABLED,
+    trialBridge: process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED,
+    registration: db.registration,
+  };
+  const token = "e".repeat(64);
+  process.env.NODE_ENV = "test";
+  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
+  process.env.EMAIL_OUTBOX_ENABLED = "true";
+  process.env.BILLING_TRIAL_CATALOG_ENABLED = "false";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "false";
+  delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
+  const subscriptionCount = db.subscriptionCreates.length;
+  db.registration = {
+    id: "registration-trial-disabled-test", email: "trial-disabled@example.test", name: "Trial Owner", passwordHash: "hash:StrongPass1!",
+    organizationName: "Trial Disabled Organization", organizationSlug: "trial-disabled-organization", companyType: null,
+    tokenHash: crypto.createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000), consumedAt: null,
+  };
+  try {
+    const result = await new CustomerRegistrationService().verify(token);
+    assert.equal(result.trialStarted, false);
+    assert.equal(result.trialActivationState, "TRIAL_POLICY_DISABLED");
+    assert.match(result.trialActivationReason ?? "", /disabled by runtime configuration/);
+    const diagnostic = db.billingAuditCreates.at(-1)?.data;
+    assert.equal(diagnostic?.action, "TRIAL_ACTIVATION_UNAVAILABLE");
+    assert.equal(diagnostic?.details.outcome, "TRIAL_POLICY_DISABLED");
+    assert.equal(db.subscriptionCreates.length, subscriptionCount);
+  } finally {
+    process.env.NODE_ENV = original.nodeEnv ?? "";
+    process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled ?? "";
+    process.env.EMAIL_OUTBOX_ENABLED = original.outbox ?? "";
+    process.env.BILLING_TRIAL_CATALOG_ENABLED = original.catalogEnabled ?? "";
+    process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = original.trialBridge ?? "";
+    if (original.policy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
+    else process.env.BILLING_COMMERCIAL_POLICY_JSON = original.policy;
     db.registration = original.registration;
   }
 });

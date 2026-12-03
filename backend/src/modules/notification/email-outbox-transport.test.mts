@@ -12,11 +12,13 @@ test("outbox transport dispatches registration and lifecycle templates through i
   });
   await transport({ to: "a@example.invalid", template: "REGISTRATION_VERIFICATION", payload: { name: "Synthetic", verificationUrl: "https://example.invalid/verify?token=synthetic", expiresInHours: 24 } });
   await transport({ to: "a@example.invalid", template: "PAYMENT_FAILED", payload: { subscriptionId: "sub_synthetic" } });
+  await transport({ to: "a@example.invalid", template: "TRIAL_EXPIRY_REMINDER", payload: { daysRemaining: 3 } });
   await transport({ to: "a@example.invalid", template: "PURCHASE_ORDER_ISSUED", payload: { poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "PO-TEST-1", vendorName: "Synthetic Vendor", rfqCode: "IRV-TEST-1", rfqTitle: "Desk", amountLabel: "₹1.00", portalUrl: "https://bidmi.example/vendor/purchase-orders/550e8400-e29b-41d4-a716-446655440000" } });
   assert.equal(sent[0]?.kind, "registration");
   assert.equal(sent[0]?.values.verificationUrl, "https://example.invalid/verify?token=synthetic");
   assert.deepEqual(sent[1], { kind: "billing", values: { to: "a@example.invalid", template: "PAYMENT_FAILED" } });
-  assert.deepEqual(sent[2], { kind: "purchase-order", values: { to: "a@example.invalid", poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "PO-TEST-1", vendorName: "Synthetic Vendor", rfqCode: "IRV-TEST-1", rfqTitle: "Desk", amountLabel: "₹1.00", portalUrl: "https://bidmi.example/vendor/purchase-orders/550e8400-e29b-41d4-a716-446655440000" } });
+  assert.deepEqual(sent[2], { kind: "billing", values: { to: "a@example.invalid", template: "TRIAL_EXPIRY_REMINDER", daysRemaining: 3 } });
+  assert.deepEqual(sent[3], { kind: "purchase-order", values: { to: "a@example.invalid", poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "PO-TEST-1", vendorName: "Synthetic Vendor", rfqCode: "IRV-TEST-1", rfqTitle: "Desk", amountLabel: "₹1.00", portalUrl: "https://bidmi.example/vendor/purchase-orders/550e8400-e29b-41d4-a716-446655440000" } });
 });
 
 test("outbox registration transport rejects malformed or non-HTTPS verification links", async () => {

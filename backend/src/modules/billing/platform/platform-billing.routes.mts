@@ -4,13 +4,15 @@ import { validate } from "@/lib/validator.mts";
 import { requirePlatformBillingAdministrator } from "./platform-billing.authorization.mts";
 import { platformBillingController } from "./platform-billing.controller.mts";
 import { planPricingController } from "./plan-pricing.controller.mts";
-import { PlatformBillingListQuery, PlatformBillingInvoiceParams, PlatformBillingOperationParams, PlatformBillingReconciliationDto, PlatformBillingSubscriptionParams, PlanChangeDecisionDto, PlanChangeRequestParams, RazorpayTestControlDto, InvoiceReconciliationJobParams, InvoiceReconciliationRetryDto, PlatformBillingWebhookParams, PlatformBillingWebhookReplayDto } from "./platform-billing.dto.mts";
+import { PlatformBillingListQuery, PlatformBillingInvoiceParams, PlatformBillingOperationParams, PlatformBillingReconciliationDto, PlatformBillingSubscriptionParams, PlanChangeDecisionDto, PlanChangeRequestParams, RazorpayTestControlDto, InvoiceReconciliationJobParams, InvoiceReconciliationRetryDto, PlatformBillingWebhookParams, PlatformBillingWebhookReplayDto, PlatformTrialRecoveryDto, PlatformTrialRecoveryParams } from "./platform-billing.dto.mts";
 import { LinkPlanPriceProviderDto, PlanPriceIdParams, ReviewPlanPriceDto, SavePlanPriceDraftDto, SubmitPlanPriceApprovalDto, SyncRazorpayPlanDto } from "./plan-pricing.dto.mts";
 
 const router = Router();
 router.use(requirePlatformBillingAdministrator);
 router.get("/summary", asyncHandler(platformBillingController.summary));
 router.get("/readiness", asyncHandler(platformBillingController.readiness));
+router.get("/trials", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.trials));
+router.post("/trials/organizations/:organizationId/recover", validate(PlatformTrialRecoveryParams, "params"), validate(PlatformTrialRecoveryDto), asyncHandler(platformBillingController.recoverTrial));
 router.get("/test-mode", asyncHandler(platformBillingController.testModeStatus));
 router.get("/test-mode/mappings", asyncHandler(platformBillingController.testModeMappings));
 router.post("/test-mode/provider-verification", validate(RazorpayTestControlDto), asyncHandler(platformBillingController.verifyTestProvider));

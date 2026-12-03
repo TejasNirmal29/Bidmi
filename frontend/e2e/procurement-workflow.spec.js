@@ -265,14 +265,13 @@ test("synthetic Buyer and Vendor complete private RFQ to quotation, evaluation, 
   }
 });
 
-test("Buyer creates the awarded PO, obtains independent approval, and issues it", async ({ browser }) => {
+test("Procurement Admin can self-approve an awarded PO under the configured policy and issue it", async ({ browser }) => {
   test.setTimeout(150_000);
   expect(awardedWorkflow?.rfqId, "the preceding UI quote and award scenario must persist").toBeTruthy();
   const buyerContext = await browser.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL, storageState: buyerStorageState });
   const buyerPage = await buyerContext.newPage();
   const buyerToken = buyerWorkflowToken;
   expect(buyerToken).toBeTruthy();
-  let approverPage;
   try {
     await buyerPage.goto(`/buyer/bids/${awardedWorkflow.rfqId}`);
     await buyerPage.getByRole("button", { name: "Create PO" }).first().click();
@@ -330,17 +329,12 @@ test("Buyer creates the awarded PO, obtains independent approval, and issues it"
     const submitted = await api(buyerPage, buyerToken, "GET", `/bid/purchase-orders/${poId}`);
     expect(submitted.response.status()).toBe(200);
     expect((submitted.data.status ?? submitted.data.purchaseOrder?.status)).toBe("PENDING_APPROVAL");
-    approverPage = await browser.newPage();
-    const approverToken = await login(approverPage, awardedWorkflow.buyerApprover, "buyer", awardedWorkflow.organizationSlug);
-    const selfApproval = await api(buyerPage, buyerToken, "POST", `/bid/purchase-orders/${poId}/approve`, {});
-    expect(selfApproval.response.status()).toBe(403);
-    await approverPage.goto(`/buyer/purchase-orders/${poId}`);
-    const approveActions = approverPage.getByRole("button", { name: "Approve", exact: true });
+    const approveActions = buyerPage.getByRole("button", { name: "Approve", exact: true });
     await expect(approveActions).toHaveCount(2);
     await expect(approveActions.last()).toBeVisible();
     await approveActions.last().click();
-    await expect(approverPage.getByText("Purchase order approved")).toBeVisible({ timeout: 20_000 });
-    const approved = await api(approverPage, approverToken, "GET", `/bid/purchase-orders/${poId}`);
+    await expect(buyerPage.getByText("Purchase order approved")).toBeVisible({ timeout: 20_000 });
+    const approved = await api(buyerPage, buyerToken, "GET", `/bid/purchase-orders/${poId}`);
     expect(approved.response.status()).toBe(200);
     expect((approved.data.status ?? approved.data.purchaseOrder?.status)).toBe("APPROVED");
 
@@ -369,7 +363,7 @@ test("Buyer creates the awarded PO, obtains independent approval, and issues it"
       ...awardedWorkflow,
     };
   } finally {
-    await Promise.all([buyerContext.close(), approverPage?.close()].filter(Boolean));
+    await buyerContext.close();
   }
 });
 

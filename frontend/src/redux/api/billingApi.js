@@ -36,6 +36,11 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       providesTags: ["BillingSubscription"],
     }),
+    acknowledgeTrialWelcome: builder.mutation({
+      query: () => ({ url: "/billing/trial/welcome-ack", method: "POST", data: {} }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription"],
+    }),
     getBillingCheckoutOperation: builder.query({
       query: (operationId) => ({ url: `/billing/checkout/${encodeURIComponent(operationId)}`, method: "GET" }),
       transformResponse: unwrapResponse,
@@ -290,6 +295,7 @@ export const {
   useUpdatePlatformEnterpriseInquiryStatusMutation,
   useGetBillingPlansQuery,
   useGetBillingSubscriptionQuery,
+  useAcknowledgeTrialWelcomeMutation,
   useGetBillingCheckoutOperationQuery,
   useVerifyBillingCheckoutMutation,
   useReconcileBillingSubscriptionMutation,

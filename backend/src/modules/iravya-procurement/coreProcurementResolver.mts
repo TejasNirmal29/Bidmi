@@ -188,7 +188,7 @@ export async function resolveActiveProcurementSubscriptionLegacyDisabled(
         trialCatalog.decouplingDecisionRef,
       );
       const trialRuntimeEnabled = process.env.BILLING_TRIAL_CATALOG_ENABLED === "true";
-      const bridgeEnabled = process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true";
+      const bridgeEnabled = process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true";
       const activationAllowed = entitlementActivationPolicyBlockers(policy).length === 0;
 
       const trialEndsAt = row.trialEndsAt;
@@ -211,7 +211,7 @@ export async function resolveActiveProcurementSubscriptionLegacyDisabled(
       );
 
       if (
-        row.trialMonthlyRequestLimit != null && row.trialMonthlyRequestLimit > 0 &&
+        (row.trialMonthlyRequestLimit == null || row.trialMonthlyRequestLimit > 0) &&
         trialPolicyApproved &&
         trialCatalogPolicyApproved &&
         trialRuntimeEnabled &&

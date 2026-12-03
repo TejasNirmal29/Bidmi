@@ -51,6 +51,7 @@ router.post("/subscription/change/pending/:requestId/authorize", requirePermissi
 router.post("/subscription/change/pending/:requestId/confirm", requirePermission("PROCUREMENT_ADMIN"), validate(PlanChangeRequestParams, "params"), asyncHandler(billingController.confirmPlanChangePayment));
 router.post("/checkout", requirePermission("PROCUREMENT_ADMIN"), validate(CoreCheckoutDto), asyncHandler(billingController.createCoreCheckout));
 router.post("/trial", requirePermission("PROCUREMENT_ADMIN"), validate(TrialEnrollmentDto), asyncHandler(billingController.enrollTrial));
+router.post("/trial/welcome-ack", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.acknowledgeTrialWelcome));
 router.post("/simulator/capture", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.simulateCapture));
 router.post("/simulator/fail", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.simulateFail));
 router.post("/simulator/approve-plan-change", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.simulateApprovePlanChange));

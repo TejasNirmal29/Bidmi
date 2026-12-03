@@ -10,6 +10,8 @@ export interface TrialEnrollmentInput {
   planCode: string;
   interval: "MONTH" | "YEAR";
   idempotencyKey: string;
+  actorType?: "BUYER" | "PLATFORM";
+  recoveryReason?: string;
 }
 
 export interface TrialEnrollmentRepository {
@@ -22,6 +24,9 @@ export class TrialEnrollmentService {
   async enroll(input: TrialEnrollmentInput) {
     if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(input.planCode)) throw new TrialEnrollmentError(400, "Plan code is invalid");
     if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{7,119}$/.test(input.idempotencyKey)) throw new TrialEnrollmentError(400, "A valid idempotency key is required");
+    if (input.actorType === "PLATFORM" && (!input.recoveryReason || input.recoveryReason.trim().length < 10)) {
+      throw new TrialEnrollmentError(400, "Platform trial recovery requires a recorded reason");
+    }
     const trial = this.policy.trial;
     if (!trial.approved || !trial.decisionRef || trial.enabled !== true || !trial.durationDays || !trial.perOrganizationLimit ||
       trial.paymentMethodRequired !== false || trial.postExpiryBehavior !== "SUSPEND") {

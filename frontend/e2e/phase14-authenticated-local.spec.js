@@ -242,7 +242,8 @@ test("real Iravya Vendor login has no assignment or quotation workflow", async (
   await login(page, "vendor", fixtures.iravyaVendor, fixtures.iravyaVendorOrganization?.slug ?? fixtures.organization.slug);
   await expect(page).toHaveURL(/\/vendor\/home/);
   await expect(page.getByRole("textbox", { name: "Search modules" })).toBeVisible();
-  await expect(page.getByText("Company Profile", { exact: true })).toBeVisible();
+  // Company Profile is intentionally omitted from the home tile grid.
+  await expect(page.getByText("Company Profile", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Assigned Procurement Items", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Iravya Sourcing", { exact: true })).toHaveCount(0);
   const accessToken = await token(page);

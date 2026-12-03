@@ -267,9 +267,9 @@ test("Legacy PLATINUM subscription preserves PLATINUM tier", async () => {
   assert.equal(sub.monthlyRequestLimit, 50);
 });
 
-test("Core Trialing subscription with approved trial policy grants TRIAL tier with quota", async () => {
+test("Core Basic trial grants unlimited Iravya Procurement without requiring paid billing bridge", async () => {
   const now = new Date("2026-06-05T00:00:00.000Z");
-  process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED = "true";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "true";
   process.env.BILLING_TRIAL_CATALOG_ENABLED = "true";
   process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify({
     checkoutEnabled: true,
@@ -281,7 +281,7 @@ test("Core Trialing subscription with approved trial policy grants TRIAL tier wi
       approved: true,
       decisionRef: "approved-tc-ref",
       enabled: true,
-      code: "BASIC_TRIAL_30D",
+      code: "BASIC_FREE_TRIAL",
       version: 1,
       planCode: "BASIC",
       decoupledFromPaidPricing: true,
@@ -312,9 +312,9 @@ test("Core Trialing subscription with approved trial policy grants TRIAL tier wi
     razorpayPlanId: null,
     trialCatalogId: "tc-1",
     trialDurationDays: 30,
-    trialMonthlyRequestLimit: 5,
+    trialMonthlyRequestLimit: null,
     trialCatalogEnabled: true,
-    trialCatalogCode: "BASIC_TRIAL_30D",
+    trialCatalogCode: "BASIC_FREE_TRIAL",
     trialCatalogVersion: 1,
     entitlementTier: null,
     entitlementEnabled: true,
@@ -332,7 +332,7 @@ test("Core Trialing subscription with approved trial policy grants TRIAL tier wi
   const sub = await resolveActiveProcurementSubscription("org-trial", now);
   assert.ok(sub);
   assert.equal(sub.tier, "TRIAL");
-  assert.equal(sub.monthlyRequestLimit, 5);
+  assert.equal(sub.monthlyRequestLimit, null);
   assert.equal(sub.source, "CORE_SUBSCRIPTION");
 });
 

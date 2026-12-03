@@ -196,8 +196,8 @@ try {
       if (fixtures.phase31Legacy?.account?.email && fixtures.phase31Legacy?.organization?.slug) {
         await saveBuyerState(fixtures.phase31Legacy.account, "legacy-buyer.json", fixtures.phase31Legacy.organization.slug);
       }
-      if (fixtures.phase31Billing?.account?.email && fixtures.phase31Billing?.organization?.slug) {
-        await saveBuyerState(fixtures.phase31Billing.account, "trial-buyer.json", fixtures.phase31Billing.organization.slug, /\/buyer\/(?:home|billing)/);
+      if (fixtures.phase31TrialBilling?.account?.email && fixtures.phase31TrialBilling?.organization?.slug) {
+        await saveBuyerState(fixtures.phase31TrialBilling.account, "trial-buyer.json", fixtures.phase31TrialBilling.organization.slug, /\/buyer\/(?:home|billing)/);
       }
       await saveVendorState();
       if (!platformApprovalStates && process.env.PHASE31_SKIP_PLATFORM_STATE !== "1") await savePlatformState();

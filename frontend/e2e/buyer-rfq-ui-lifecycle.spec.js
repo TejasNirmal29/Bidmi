@@ -93,7 +93,11 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   const invitedVendorCode = page.getByText(procurement.vendor.code);
   await expect(invitedVendorCode).toBeVisible();
   await invitedVendorCode.click();
-  await expect(page.getByText(/1 vendor\(s\) selected\./)).toBeVisible();
+  await expect(page.getByText("1 selected", { exact: true })).toBeVisible();
+  const vendorSelectionCheckboxes = page.getByRole("checkbox");
+  await expect(vendorSelectionCheckboxes).toHaveCount(2);
+  await expect(vendorSelectionCheckboxes.nth(0)).toBeChecked();
+  await expect(vendorSelectionCheckboxes.nth(1)).not.toBeChecked();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   const lineName = page.getByPlaceholder("Item name");
   await expect(lineName).toBeVisible();
@@ -288,7 +292,9 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await submitApprovalButtons.first().click();
   await expect(page.getByText(/Submitted for approval/i)).toBeVisible({ timeout: 20_000 });
   expect((await poRecord(page, auth)).status).toBe("PENDING_APPROVAL");
-  await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
+  const submitterAdminApproveButtons = page.getByRole("button", { name: "Approve", exact: true });
+  await expect(submitterAdminApproveButtons).toHaveCount(2);
+  await expect(submitterAdminApproveButtons.first()).toBeVisible();
 
   const staffToken = await loginAs(staffPage, procurement.buyerStaff);
   await staffPage.goto(`/buyer/purchase-orders/${poId}`);

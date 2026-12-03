@@ -51,6 +51,35 @@ EMAIL_OUTBOX_POLL_INTERVAL_MS="$(sanitize_one_line "${EMAIL_OUTBOX_POLL_INTERVAL
 EMAIL_OUTBOX_BATCH_SIZE="$(sanitize_one_line "${EMAIL_OUTBOX_BATCH_SIZE:-}" "20")"
 EMAIL_OUTBOX_HEALTH_PORT="$(sanitize_one_line "${EMAIL_OUTBOX_HEALTH_PORT:-}" "8090")"
 BILLING_TRIAL_CATALOG_ENABLED="$(sanitize_one_line "${BILLING_TRIAL_CATALOG_ENABLED:-}" "false")"
+BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED="$(sanitize_one_line "${BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED:-}" "false")"
+BILLING_COMMERCIAL_POLICY_JSON="${BILLING_COMMERCIAL_POLICY_JSON:-}"
+if [ -n "$BILLING_COMMERCIAL_POLICY_JSON" ]; then
+  if ! BILLING_COMMERCIAL_POLICY_JSON="$(printf '%s' "$BILLING_COMMERCIAL_POLICY_JSON" | node -e 'let s="";process.stdin.setEncoding("utf8");process.stdin.on("data",c=>s+=c);process.stdin.on("end",()=>{try{process.stdout.write(JSON.stringify(JSON.parse(s)))}catch{process.exit(2)}})')"; then
+    echo "ERROR: BILLING_COMMERCIAL_POLICY_JSON must be valid JSON" >&2
+    exit 1
+  fi
+fi
+if [ "$BILLING_TRIAL_CATALOG_ENABLED" != "$BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED" ]; then
+  echo "ERROR: trial catalog and dedicated trial entitlement bridge switches must be enabled together" >&2
+  exit 1
+fi
+if [ "$BILLING_TRIAL_CATALOG_ENABLED" = "true" ]; then
+  if [ -z "$BILLING_COMMERCIAL_POLICY_JSON" ]; then
+    echo "ERROR: approved commercial policy JSON is required when trial activation is enabled" >&2
+    exit 1
+  fi
+  if ! printf '%s' "$BILLING_COMMERCIAL_POLICY_JSON" | node -e '
+    let s=""; process.stdin.setEncoding("utf8"); process.stdin.on("data", c => s += c);
+    process.stdin.on("end", () => {
+      try {
+        const p=JSON.parse(s), ok=p.trial?.approved===true && !!p.trial?.decisionRef && p.trial?.enabled===true && p.trial?.policyVersion && p.trial?.durationDays===30 && p.trial?.perOrganizationLimit===1 && p.trial?.paymentMethodRequired===false && p.trial?.postExpiryBehavior==="SUSPEND" && p.entitlementActivation?.approved===true && !!p.entitlementActivation?.decisionRef && p.entitlementActivation?.enabled===true && p.trialCatalog?.approved===true && !!p.trialCatalog?.decisionRef && p.trialCatalog?.enabled===true && p.trialCatalog?.code && p.trialCatalog?.version>0 && p.trialCatalog?.planCode==="BASIC" && p.trialCatalog?.decoupledFromPaidPricing===true && !!p.trialCatalog?.decouplingDecisionRef;
+        if (!ok) process.exit(2);
+      } catch { process.exit(2); }
+    });' ; then
+    echo "ERROR: trial policy is not a complete approved 30-day non-chargeable Basic policy" >&2
+    exit 1
+  fi
+fi
 PLATFORM_MFA_REQUIRED="$(sanitize_one_line "${PLATFORM_MFA_REQUIRED:-}" "true")"
 BILLING_MODE="$(sanitize_one_line "${BILLING_MODE:-}" "disabled")"
 BACKEND_IMAGE_REF="${BACKEND_IMAGE_REF:-}"
@@ -104,6 +133,7 @@ BACKEND_IMAGE_REF="${BACKEND_IMAGE_REF}"
 FRONTEND_IMAGE_REF="${FRONTEND_IMAGE_REF}"
 BILLING_MODE=${BILLING_MODE}
 BILLING_TRIAL_CATALOG_ENABLED=${BILLING_TRIAL_CATALOG_ENABLED}
+BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED=${BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED}
 PLATFORM_MFA_REQUIRED=${PLATFORM_MFA_REQUIRED}
 
 DB_NAME="${DB_NAME:-bidmi_production}"
@@ -163,6 +193,7 @@ write_env_var "BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED" "false"
 write_env_var "BILLING_RAZORPAY_TEST_APPROVED" "false"
 write_env_var "BILLING_RAZORPAY_WEBHOOK_ENABLED" "false"
 write_env_var "BILLING_ENTITLEMENT_BRIDGE_ENABLED" "false"
+write_env_var "BILLING_COMMERCIAL_POLICY_JSON" "$BILLING_COMMERCIAL_POLICY_JSON"
 write_env_var "RIPL_PROCUREMENT_WEBHOOK_URL" "${RIPL_PROCUREMENT_WEBHOOK_URL:-https://crm.raccainfotech.com/api/v1/iravya-procurement/webhook}"
 write_env_var "RIPL_PROCUREMENT_WEBHOOK_SECRET" "${RIPL_PROCUREMENT_WEBHOOK_SECRET:-}"
 write_env_var "BIDMI_PUBLIC_API_URL" "${BIDMI_PUBLIC_API_URL:-https://bidmi.raccainfotech.com}"

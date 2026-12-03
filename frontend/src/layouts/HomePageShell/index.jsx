@@ -62,11 +62,10 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
   const count = visibleHomeItems.length;
 
   // Logic for columns
-  const cols = screens.xl
-    ? Math.min(count, 3)
-    : screens.md
-      ? Math.min(count, 2)
-      : 1;
+  const cols = Math.max(
+    1,
+    screens.xl ? Math.min(count, 3) : screens.md ? Math.min(count, 2) : 1,
+  );
 
   const footerInset = screens.md ? 24 : 16;
   const tileGridWidth = screens.md
