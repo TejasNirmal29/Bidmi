@@ -686,7 +686,11 @@ let razorpayMockScenarioFilter;
     ["procurement-ui", "e2e/buyer-rfq-ui-lifecycle.spec.js"],
     ["procurement", "e2e/procurement-workflow.spec.js"],
     ["iravya-procurement-po", "--grep-invert", "three vendors quote separate items|three Vendor item costs", "e2e/iravya-procurement-po-lifecycle.spec.js"],
-    ["iravya-mixed-award", "--grep", "three vendors quote separate items|three Vendor item costs", "e2e/iravya-procurement-po-lifecycle.spec.js"],
+    // These cases share persisted demo state: the tier-offer case configures
+    // the request, the L3 selection case creates its three POs, and the final
+    // case closes the resulting delivery workflow. Keep the dependency chain
+    // together on one worker when this group is assigned to a CI shard.
+    ["iravya-mixed-award", "--workers=1", "--grep", "L1, L2 and L3 persist independent Vendors and prices across refresh|L3 selection creates Vendor-specific POs with its own prices and no Procurement GST|three vendors quote separate items: Internal delivery tracking permits closure after all POs complete", "e2e/iravya-procurement-po-lifecycle.spec.js"],
     ["pricing-and-public-plans", "e2e/phase9-pricing-responsive.spec.js", "e2e/public-plan-selection.spec.js"],
     ["vendor-portal", "e2e/vendor-portal.spec.js"],
     ["rate-limit-security", "e2e/phase31-rate-limit-security.spec.js"],
@@ -906,6 +910,22 @@ let razorpayMockScenarioFilter;
       if (enrollment.code !== 0) throw new Error("Guarded Platform Admin MFA enrollment failed before price approval E2E");
       await restartApi(workerEnv);
     }
+  const authenticatedLocalSpecIndex = specs.findIndex(([name]) => name === "authenticated-local");
+  const authenticatedLocalShard = shardIndex && shardTotal && authenticatedLocalSpecIndex >= 0
+    && authenticatedLocalSpecIndex % shardTotal === shardIndex - 1;
+  if (shardIndex && shardTotal && !authenticatedLocalShard) {
+    // Every shard owns a fresh database. The guarded MFA enrollment cannot be
+    // inherited from another shard, so enroll the synthetic Platform Admin
+    // through the same authenticated E2E before creating billing state files.
+    // This preserves the account MFA requirement; it does not synthesize or
+    // bypass an MFA secret.
+    process.stdout.write("\n=== Guarded Platform Admin MFA enrollment for this isolated browser shard ===\n");
+    const enrollment = await runBrowserGroup(playwright, ["test", "e2e/phase14-authenticated-local.spec.js", "--grep", "real Platform Admin enrolls MFA and can inspect Core billing"], `shard-${shardIndex}-platform-admin-mfa-enrollment`, { ...playEnv, PLAYWRIGHT_NO_WEB_SERVER: "1" });
+    process.stdout.write(enrollment.stdout);
+    if (enrollment.stderr) process.stderr.write(enrollment.stderr);
+    if (enrollment.code !== 0) throw new Error(`Guarded Platform Admin MFA enrollment failed on browser shard ${shardIndex}/${shardTotal}`);
+    await restartApi(workerEnv);
+  }
   const billingStates = await run(process.execPath, [path.join(frontendDirectory, "e2e/create-billing-storage-states.mjs")], {
     cwd: frontendDirectory,
     env: {

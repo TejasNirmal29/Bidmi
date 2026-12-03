@@ -17,7 +17,7 @@ import {
   SettingOutlined,
   HomeOutlined,
 } from "@ant-design/icons";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { NAV_CONFIG } from "@components/NavigationConfig";
 import Logo from "@components/Logo";
@@ -92,7 +92,7 @@ const AppHeader = () => {
             {
               key: "settings",
               icon: <SettingOutlined />,
-              label: "Settings",
+              label: <Link to={getSettingsPathForUser(user)} style={{ color: "inherit" }}>Settings</Link>,
             },
             { type: "divider" },
           ]
@@ -100,14 +100,10 @@ const AppHeader = () => {
       {
         key: "logout",
         icon: <LogoutOutlined />,
-        label: "Logout",
+        label: <Link to="/auth/logout" style={{ color: "inherit" }}>Logout</Link>,
         danger: true,
       },
     ],
-    onClick: ({ key }) => {
-      if (key === "logout") handleLogout();
-      if (key === "settings") navigate(getSettingsPathForUser(user));
-    },
   };
 
   return (
