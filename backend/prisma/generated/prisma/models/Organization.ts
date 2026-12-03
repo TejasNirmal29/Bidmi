@@ -80,6 +80,7 @@ export type OrganizationMinAggregateOutputType = {
   poFooterImageUrl: string | null
   poRequireApproval: boolean | null
   poApprovalThreshold: runtime.Decimal | null
+  allowAdminSelfApproval: boolean | null
   poDefaultTerms: string | null
   defaultCurrency: string | null
   defaultGstPercent: runtime.Decimal | null
@@ -130,6 +131,7 @@ export type OrganizationMaxAggregateOutputType = {
   poFooterImageUrl: string | null
   poRequireApproval: boolean | null
   poApprovalThreshold: runtime.Decimal | null
+  allowAdminSelfApproval: boolean | null
   poDefaultTerms: string | null
   defaultCurrency: string | null
   defaultGstPercent: runtime.Decimal | null
@@ -180,6 +182,7 @@ export type OrganizationCountAggregateOutputType = {
   poFooterImageUrl: number
   poRequireApproval: number
   poApprovalThreshold: number
+  allowAdminSelfApproval: number
   poDefaultTerms: number
   defaultCurrency: number
   defaultGstPercent: number
@@ -257,6 +260,7 @@ export type OrganizationMinAggregateInputType = {
   poFooterImageUrl?: true
   poRequireApproval?: true
   poApprovalThreshold?: true
+  allowAdminSelfApproval?: true
   poDefaultTerms?: true
   defaultCurrency?: true
   defaultGstPercent?: true
@@ -307,6 +311,7 @@ export type OrganizationMaxAggregateInputType = {
   poFooterImageUrl?: true
   poRequireApproval?: true
   poApprovalThreshold?: true
+  allowAdminSelfApproval?: true
   poDefaultTerms?: true
   defaultCurrency?: true
   defaultGstPercent?: true
@@ -357,6 +362,7 @@ export type OrganizationCountAggregateInputType = {
   poFooterImageUrl?: true
   poRequireApproval?: true
   poApprovalThreshold?: true
+  allowAdminSelfApproval?: true
   poDefaultTerms?: true
   defaultCurrency?: true
   defaultGstPercent?: true
@@ -497,6 +503,7 @@ export type OrganizationGroupByOutputType = {
   poFooterImageUrl: string | null
   poRequireApproval: boolean
   poApprovalThreshold: runtime.Decimal
+  allowAdminSelfApproval: boolean
   poDefaultTerms: string | null
   defaultCurrency: string
   defaultGstPercent: runtime.Decimal
@@ -573,6 +580,7 @@ export type OrganizationWhereInput = {
   poFooterImageUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poRequireApproval?: Prisma.BoolFilter<"Organization"> | boolean
   poApprovalThreshold?: Prisma.DecimalFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFilter<"Organization"> | boolean
   poDefaultTerms?: Prisma.StringNullableFilter<"Organization"> | string | null
   defaultCurrency?: Prisma.StringFilter<"Organization"> | string
   defaultGstPercent?: Prisma.DecimalFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -658,6 +666,7 @@ export type OrganizationOrderByWithRelationInput = {
   poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poRequireApproval?: Prisma.SortOrder
   poApprovalThreshold?: Prisma.SortOrder
+  allowAdminSelfApproval?: Prisma.SortOrder
   poDefaultTerms?: Prisma.SortOrderInput | Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
@@ -746,6 +755,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   poFooterImageUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poRequireApproval?: Prisma.BoolFilter<"Organization"> | boolean
   poApprovalThreshold?: Prisma.DecimalFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFilter<"Organization"> | boolean
   poDefaultTerms?: Prisma.StringNullableFilter<"Organization"> | string | null
   defaultCurrency?: Prisma.StringFilter<"Organization"> | string
   defaultGstPercent?: Prisma.DecimalFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -831,6 +841,7 @@ export type OrganizationOrderByWithAggregationInput = {
   poFooterImageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   poRequireApproval?: Prisma.SortOrder
   poApprovalThreshold?: Prisma.SortOrder
+  allowAdminSelfApproval?: Prisma.SortOrder
   poDefaultTerms?: Prisma.SortOrderInput | Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
@@ -892,6 +903,7 @@ export type OrganizationScalarWhereWithAggregatesInput = {
   poFooterImageUrl?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   poRequireApproval?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
   poApprovalThreshold?: Prisma.DecimalWithAggregatesFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
   poDefaultTerms?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   defaultCurrency?: Prisma.StringWithAggregatesFilter<"Organization"> | string
   defaultGstPercent?: Prisma.DecimalWithAggregatesFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -944,6 +956,7 @@ export type OrganizationCreateInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1029,6 +1042,7 @@ export type OrganizationUncheckedCreateInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1112,6 +1126,7 @@ export type OrganizationUpdateInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1197,6 +1212,7 @@ export type OrganizationUncheckedUpdateInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1281,6 +1297,7 @@ export type OrganizationCreateManyInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1333,6 +1350,7 @@ export type OrganizationUpdateManyMutationInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1386,6 +1404,7 @@ export type OrganizationUncheckedUpdateManyInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -1454,6 +1473,7 @@ export type OrganizationCountOrderByAggregateInput = {
   poFooterImageUrl?: Prisma.SortOrder
   poRequireApproval?: Prisma.SortOrder
   poApprovalThreshold?: Prisma.SortOrder
+  allowAdminSelfApproval?: Prisma.SortOrder
   poDefaultTerms?: Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
@@ -1518,6 +1538,7 @@ export type OrganizationMaxOrderByAggregateInput = {
   poFooterImageUrl?: Prisma.SortOrder
   poRequireApproval?: Prisma.SortOrder
   poApprovalThreshold?: Prisma.SortOrder
+  allowAdminSelfApproval?: Prisma.SortOrder
   poDefaultTerms?: Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
@@ -1568,6 +1589,7 @@ export type OrganizationMinOrderByAggregateInput = {
   poFooterImageUrl?: Prisma.SortOrder
   poRequireApproval?: Prisma.SortOrder
   poApprovalThreshold?: Prisma.SortOrder
+  allowAdminSelfApproval?: Prisma.SortOrder
   poDefaultTerms?: Prisma.SortOrder
   defaultCurrency?: Prisma.SortOrder
   defaultGstPercent?: Prisma.SortOrder
@@ -2159,6 +2181,7 @@ export type OrganizationCreateWithoutPlanInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2242,6 +2265,7 @@ export type OrganizationUncheckedCreateWithoutPlanInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2355,6 +2379,7 @@ export type OrganizationScalarWhereInput = {
   poFooterImageUrl?: Prisma.StringNullableFilter<"Organization"> | string | null
   poRequireApproval?: Prisma.BoolFilter<"Organization"> | boolean
   poApprovalThreshold?: Prisma.DecimalFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFilter<"Organization"> | boolean
   poDefaultTerms?: Prisma.StringNullableFilter<"Organization"> | string | null
   defaultCurrency?: Prisma.StringFilter<"Organization"> | string
   defaultGstPercent?: Prisma.DecimalFilter<"Organization"> | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2407,6 +2432,7 @@ export type OrganizationCreateWithoutBidUsageEventsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2491,6 +2517,7 @@ export type OrganizationUncheckedCreateWithoutBidUsageEventsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2589,6 +2616,7 @@ export type OrganizationUpdateWithoutBidUsageEventsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2673,6 +2701,7 @@ export type OrganizationUncheckedUpdateWithoutBidUsageEventsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2755,6 +2784,7 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2839,6 +2869,7 @@ export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -2937,6 +2968,7 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3021,6 +3053,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3103,6 +3136,7 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3187,6 +3221,7 @@ export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3285,6 +3320,7 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3369,6 +3405,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3451,6 +3488,7 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3535,6 +3573,7 @@ export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3633,6 +3672,7 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3717,6 +3757,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3799,6 +3840,7 @@ export type OrganizationCreateWithoutUsersInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3883,6 +3925,7 @@ export type OrganizationUncheckedCreateWithoutUsersInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -3981,6 +4024,7 @@ export type OrganizationUpdateWithoutUsersInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4065,6 +4109,7 @@ export type OrganizationUncheckedUpdateWithoutUsersInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4147,6 +4192,7 @@ export type OrganizationCreateWithoutVendorsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4231,6 +4277,7 @@ export type OrganizationUncheckedCreateWithoutVendorsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4329,6 +4376,7 @@ export type OrganizationUpdateWithoutVendorsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4413,6 +4461,7 @@ export type OrganizationUncheckedUpdateWithoutVendorsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4495,6 +4544,7 @@ export type OrganizationCreateWithoutRfqsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4579,6 +4629,7 @@ export type OrganizationUncheckedCreateWithoutRfqsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4677,6 +4728,7 @@ export type OrganizationUpdateWithoutRfqsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4761,6 +4813,7 @@ export type OrganizationUncheckedUpdateWithoutRfqsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4843,6 +4896,7 @@ export type OrganizationCreateWithoutQuotationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -4927,6 +4981,7 @@ export type OrganizationUncheckedCreateWithoutQuotationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5025,6 +5080,7 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5109,6 +5165,7 @@ export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5191,6 +5248,7 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5275,6 +5333,7 @@ export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5373,6 +5432,7 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5457,6 +5517,7 @@ export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5539,6 +5600,7 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5623,6 +5685,7 @@ export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5721,6 +5784,7 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5805,6 +5869,7 @@ export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5887,6 +5952,7 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -5971,6 +6037,7 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6069,6 +6136,7 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6153,6 +6221,7 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6235,6 +6304,7 @@ export type OrganizationCreateWithoutNotificationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6319,6 +6389,7 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6417,6 +6488,7 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6501,6 +6573,7 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6583,6 +6656,7 @@ export type OrganizationCreateWithoutEmailOutboxInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6667,6 +6741,7 @@ export type OrganizationUncheckedCreateWithoutEmailOutboxInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6765,6 +6840,7 @@ export type OrganizationUpdateWithoutEmailOutboxInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6849,6 +6925,7 @@ export type OrganizationUncheckedUpdateWithoutEmailOutboxInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -6931,6 +7008,7 @@ export type OrganizationCreateWithoutEntityCountersInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7015,6 +7093,7 @@ export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7113,6 +7192,7 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7197,6 +7277,7 @@ export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7279,6 +7360,7 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7363,6 +7445,7 @@ export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7461,6 +7544,7 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7545,6 +7629,7 @@ export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7627,6 +7712,7 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7711,6 +7797,7 @@ export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7809,6 +7896,7 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7893,6 +7981,7 @@ export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -7975,6 +8064,7 @@ export type OrganizationCreateWithoutBillingCustomerInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8059,6 +8149,7 @@ export type OrganizationUncheckedCreateWithoutBillingCustomerInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8157,6 +8248,7 @@ export type OrganizationUpdateWithoutBillingCustomerInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8241,6 +8333,7 @@ export type OrganizationUncheckedUpdateWithoutBillingCustomerInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8323,6 +8416,7 @@ export type OrganizationCreateWithoutBillingSubscriptionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8407,6 +8501,7 @@ export type OrganizationUncheckedCreateWithoutBillingSubscriptionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8505,6 +8600,7 @@ export type OrganizationUpdateWithoutBillingSubscriptionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8589,6 +8685,7 @@ export type OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8671,6 +8768,7 @@ export type OrganizationCreateWithoutPlanChangeRequestsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8755,6 +8853,7 @@ export type OrganizationUncheckedCreateWithoutPlanChangeRequestsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8853,6 +8952,7 @@ export type OrganizationUpdateWithoutPlanChangeRequestsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -8937,6 +9037,7 @@ export type OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9019,6 +9120,7 @@ export type OrganizationCreateWithoutBillingUpgradeQuotesInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9103,6 +9205,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9201,6 +9304,7 @@ export type OrganizationUpdateWithoutBillingUpgradeQuotesInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9285,6 +9389,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9367,6 +9472,7 @@ export type OrganizationCreateWithoutBillingUpgradeAttributionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9451,6 +9557,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput = 
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9549,6 +9656,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAttributionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9633,6 +9741,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput = 
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9715,6 +9824,7 @@ export type OrganizationCreateWithoutBillingUpgradeCreditReservationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9799,6 +9909,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsIn
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9897,6 +10008,7 @@ export type OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -9981,6 +10093,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsIn
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10063,6 +10176,7 @@ export type OrganizationCreateWithoutBillingUpgradeAuditEventsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10147,6 +10261,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10245,6 +10360,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAuditEventsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10329,6 +10445,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10411,6 +10528,7 @@ export type OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10495,6 +10613,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsI
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10593,6 +10712,7 @@ export type OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10677,6 +10797,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsI
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10759,6 +10880,7 @@ export type OrganizationCreateWithoutPlanChangePaymentOperationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10843,6 +10965,7 @@ export type OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput =
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -10941,6 +11064,7 @@ export type OrganizationUpdateWithoutPlanChangePaymentOperationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11025,6 +11149,7 @@ export type OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput =
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11107,6 +11232,7 @@ export type OrganizationCreateWithoutPaymentTransactionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11191,6 +11317,7 @@ export type OrganizationUncheckedCreateWithoutPaymentTransactionsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11289,6 +11416,7 @@ export type OrganizationUpdateWithoutPaymentTransactionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11373,6 +11501,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentTransactionsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11455,6 +11584,7 @@ export type OrganizationCreateWithoutBillingInvoicesInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11539,6 +11669,7 @@ export type OrganizationUncheckedCreateWithoutBillingInvoicesInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11637,6 +11768,7 @@ export type OrganizationUpdateWithoutBillingInvoicesInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11721,6 +11853,7 @@ export type OrganizationUncheckedUpdateWithoutBillingInvoicesInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11803,6 +11936,7 @@ export type OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11887,6 +12021,7 @@ export type OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsIn
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -11985,6 +12120,7 @@ export type OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12069,6 +12205,7 @@ export type OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsIn
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12151,6 +12288,7 @@ export type OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12235,6 +12373,7 @@ export type OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInpu
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12333,6 +12472,7 @@ export type OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12417,6 +12557,7 @@ export type OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInpu
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12499,6 +12640,7 @@ export type OrganizationCreateWithoutBillingProviderOperationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12583,6 +12725,7 @@ export type OrganizationUncheckedCreateWithoutBillingProviderOperationsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12681,6 +12824,7 @@ export type OrganizationUpdateWithoutBillingProviderOperationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12765,6 +12909,7 @@ export type OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12847,6 +12992,7 @@ export type OrganizationCreateWithoutBillingAuditLogsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -12931,6 +13077,7 @@ export type OrganizationUncheckedCreateWithoutBillingAuditLogsInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13029,6 +13176,7 @@ export type OrganizationUpdateWithoutBillingAuditLogsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13113,6 +13261,7 @@ export type OrganizationUncheckedUpdateWithoutBillingAuditLogsInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13195,6 +13344,7 @@ export type OrganizationCreateManyPlanInput = {
   poFooterImageUrl?: string | null
   poRequireApproval?: boolean
   poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: string | null
   defaultCurrency?: string
   defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13247,6 +13397,7 @@ export type OrganizationUpdateWithoutPlanInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13330,6 +13481,7 @@ export type OrganizationUncheckedUpdateWithoutPlanInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13413,6 +13565,7 @@ export type OrganizationUncheckedUpdateManyWithoutPlanInput = {
   poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
   poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
   defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
@@ -13749,6 +13902,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   poFooterImageUrl?: boolean
   poRequireApproval?: boolean
   poApprovalThreshold?: boolean
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
@@ -13835,6 +13989,7 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   poFooterImageUrl?: boolean
   poRequireApproval?: boolean
   poApprovalThreshold?: boolean
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
@@ -13889,6 +14044,7 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   poFooterImageUrl?: boolean
   poRequireApproval?: boolean
   poApprovalThreshold?: boolean
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
@@ -13943,6 +14099,7 @@ export type OrganizationSelectScalar = {
   poFooterImageUrl?: boolean
   poRequireApproval?: boolean
   poApprovalThreshold?: boolean
+  allowAdminSelfApproval?: boolean
   poDefaultTerms?: boolean
   defaultCurrency?: boolean
   defaultGstPercent?: boolean
@@ -13964,7 +14121,7 @@ export type OrganizationSelectScalar = {
   deletionReason?: boolean
 }
 
-export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "status" | "isIravyaVendorTenant" | "billingEnforced" | "planId" | "storageUsedBytes" | "entitlementPolicyVersion" | "customMaxEmployees" | "customEmployeesUnlimited" | "customMaxSuperAdmins" | "customSuperAdminsUnlimited" | "customStorageMb" | "customStorageUnlimited" | "companyName" | "companyType" | "companyWebsite" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "billingEmail" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "createdAt" | "updatedAt" | "deletedAt" | "deletionReason", ExtArgs["result"]["organization"]>
+export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "status" | "isIravyaVendorTenant" | "billingEnforced" | "planId" | "storageUsedBytes" | "entitlementPolicyVersion" | "customMaxEmployees" | "customEmployeesUnlimited" | "customMaxSuperAdmins" | "customSuperAdminsUnlimited" | "customStorageMb" | "customStorageUnlimited" | "companyName" | "companyType" | "companyWebsite" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "billingEmail" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "allowAdminSelfApproval" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "createdAt" | "updatedAt" | "deletedAt" | "deletionReason", ExtArgs["result"]["organization"]>
 export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
   bidUsageEvents?: boolean | Prisma.Organization$bidUsageEventsArgs<ExtArgs>
@@ -14075,6 +14232,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     poFooterImageUrl: string | null
     poRequireApproval: boolean
     poApprovalThreshold: runtime.Decimal
+    allowAdminSelfApproval: boolean
     poDefaultTerms: string | null
     defaultCurrency: string
     defaultGstPercent: runtime.Decimal
@@ -14583,6 +14741,7 @@ export interface OrganizationFieldRefs {
   readonly poFooterImageUrl: Prisma.FieldRef<"Organization", 'String'>
   readonly poRequireApproval: Prisma.FieldRef<"Organization", 'Boolean'>
   readonly poApprovalThreshold: Prisma.FieldRef<"Organization", 'Decimal'>
+  readonly allowAdminSelfApproval: Prisma.FieldRef<"Organization", 'Boolean'>
   readonly poDefaultTerms: Prisma.FieldRef<"Organization", 'String'>
   readonly defaultCurrency: Prisma.FieldRef<"Organization", 'String'>
   readonly defaultGstPercent: Prisma.FieldRef<"Organization", 'Decimal'>

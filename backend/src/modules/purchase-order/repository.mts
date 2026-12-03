@@ -346,6 +346,65 @@ export const purchaseOrderRepository = {
     return this.findById(id);
   },
 
+  async approvePendingWithOrganizationPolicy(input: {
+    id: string;
+    organizationId: string;
+    actorUserId: string;
+  }) {
+    const approved = await prisma.$transaction(async (tx) => {
+      const [organization] = await tx.$queryRaw<Array<{ allowAdminSelfApproval: boolean }>>`
+        SELECT "allowAdminSelfApproval"
+        FROM "organizations"
+        WHERE "id" = ${input.organizationId} AND "deletedAt" IS NULL
+        FOR SHARE
+      `;
+      if (!organization) throw new AppError("Organization not found", 404);
+
+      const [purchaseOrder] = await tx.$queryRaw<Array<{
+        id: string;
+        organizationId: string;
+        status: string;
+        submittedByUserId: string | null;
+      }>>`
+        SELECT "id", "organizationId", "status", "submittedByUserId"
+        FROM "purchase_orders"
+        WHERE "id" = ${input.id} AND "organizationId" = ${input.organizationId}
+        FOR UPDATE
+      `;
+      if (!purchaseOrder) throw new AppError("Purchase order not found", 404);
+      if (purchaseOrder.status !== "PENDING_APPROVAL") {
+        throw new AppError("This purchase order is no longer pending approval", 409);
+      }
+      if (!purchaseOrder.submittedByUserId) {
+        throw new AppError(
+          "This purchase order has no recorded submitter. Reject it and have it submitted again before approval.",
+          400,
+        );
+      }
+      if (
+        purchaseOrder.submittedByUserId === input.actorUserId &&
+        organization.allowAdminSelfApproval !== true
+      ) {
+        throw new AppError(
+          "Your organization does not allow administrators to approve Purchase Orders they submitted. Ask an independent authorized approver to approve this PO.",
+          403,
+        );
+      }
+
+      await tx.purchaseOrder.update({
+        where: { id: purchaseOrder.id },
+        data: {
+          status: "APPROVED",
+          approvedAt: new Date(),
+          approvedByUserId: input.actorUserId,
+          rejectionReason: null,
+        },
+      });
+      return true;
+    });
+    return approved ? this.findById(input.id) : null;
+  },
+
   async issueIfApproved(id: string) {
     const moved = await prisma.purchaseOrder.updateMany({
       where: { id, status: "APPROVED" },

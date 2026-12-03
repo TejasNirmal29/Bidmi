@@ -293,8 +293,12 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await expect(page.getByText(/Submitted for approval/i)).toBeVisible({ timeout: 20_000 });
   expect((await poRecord(page, auth)).status).toBe("PENDING_APPROVAL");
   const submitterAdminApproveButtons = page.getByRole("button", { name: "Approve", exact: true });
-  await expect(submitterAdminApproveButtons).toHaveCount(2);
-  await expect(submitterAdminApproveButtons.first()).toBeVisible();
+  await expect(submitterAdminApproveButtons).toHaveCount(0);
+  const rejectedSelfApproval = await page.request.post(`${backendBase}/api/v1/bid/purchase-orders/${poId}/approve`, {
+    headers: { Authorization: `Bearer ${auth}` },
+  });
+  expect(rejectedSelfApproval.status()).toBe(403);
+  expect((await poRecord(page, auth)).status).toBe("PENDING_APPROVAL");
 
   const staffToken = await loginAs(staffPage, procurement.buyerStaff);
   await staffPage.goto(`/buyer/purchase-orders/${poId}`);

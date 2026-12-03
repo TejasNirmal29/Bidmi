@@ -2,7 +2,8 @@ name: Bidmi — PR Validation CI
 
 on:
   pull_request:
-    branches: [main]
+    # Also validate stacked feature PRs that target the active trial branch.
+    branches: [main, fix/basic-free-trial-lifecycle]
   workflow_call:
 
 concurrency:

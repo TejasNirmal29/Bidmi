@@ -488,7 +488,7 @@ try {
   command = await run(process.execPath, [path.join(backendDirectory, "test/phase14-create-synthetic-fixtures.mjs")], { cwd: backendDirectory, env: setupEnv });
   if (command.code !== 0) throw new Error("Synthetic Buyer, Vendor and Platform fixture setup failed");
   const automaticUpgradeDemo = ["automatic-upgrade-demo", "synthetic-upgrade-workflow"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP);
-  const reconciledBillingRun = !process.env.BIDMI_PHASE31_ONLY_GROUP || ["buyer-billing-management", "local-billing-e2e", "platform-trial-management"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP) || process.env.BIDMI_PHASE31_LOCAL_POLICY === "true";
+  const reconciledBillingRun = !process.env.BIDMI_PHASE31_ONLY_GROUP || ["buyer-billing-management", "local-billing-e2e", "platform-trial-management", "po-self-approval-settings"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP) || process.env.BIDMI_PHASE31_LOCAL_POLICY === "true";
   const browserSeedEnv = {
     ...setupEnv,
     BIDMI_PHASE14_FIXTURE_FILE: fixturePath,
@@ -682,6 +682,7 @@ let razorpayMockScenarioFilter;
     ["phase31-real-registration", "e2e/phase31-real-registration.spec.js"],
     ["platform-trial-management", "e2e/platform-trial-management.spec.js"],
     ["authenticated-local", "e2e/phase14-authenticated-local.spec.js"],
+    ["po-self-approval-settings", "e2e/po-self-approval-settings.spec.js"],
     ["authenticated-route-smoke", "e2e/authenticated-route-smoke.spec.js"],
     ["procurement-ui", "e2e/buyer-rfq-ui-lifecycle.spec.js"],
     ["procurement", "e2e/procurement-workflow.spec.js"],
