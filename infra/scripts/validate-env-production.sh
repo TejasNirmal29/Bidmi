@@ -59,6 +59,12 @@ for setting in BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED BILLING_RAZORPAY_TEST_APPR
     exit 1
   fi
 done
+TRIAL_CATALOG_ENABLED="$(read_env_value BILLING_TRIAL_CATALOG_ENABLED)"
+TRIAL_BRIDGE_ENABLED="$(read_env_value BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED)"
+if [ "$TRIAL_CATALOG_ENABLED" != "$TRIAL_BRIDGE_ENABLED" ]; then
+  echo "ERROR: trial catalog and dedicated trial entitlement bridge switches must match" >&2
+  exit 1
+fi
 for setting in "$REGISTRATION_ENABLED" "$OUTBOX_ENABLED" "$ROTATION_APPROVED"; do
   if [ "$setting" != "true" ] && [ "$setting" != "false" ]; then
     echo "ERROR: registration/outbox switches must be explicitly rendered as true or false" >&2

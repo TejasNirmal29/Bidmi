@@ -271,7 +271,24 @@ export class CustomerBillingService {
     return {
       ...result,
       keyId: this.env.RAZORPAY_KEY_ID ?? null,
-      subscription: { ...result.subscription, entitlementActive, paidAccessActive, paidAccessStatus, trialActive, trialDaysRemaining },
+      subscription: {
+        ...result.subscription,
+        entitlementActive,
+        paidAccessActive,
+        paidAccessStatus,
+        trialActive,
+        trialDaysRemaining,
+        ...(typeof (result.subscription as { trialWelcomeAcknowledgedAt?: Date | null }).trialWelcomeAcknowledgedAt !== "undefined"
+          ? { trialWelcomeAcknowledged: Boolean((result.subscription as { trialWelcomeAcknowledgedAt?: Date | null }).trialWelcomeAcknowledgedAt) }
+          : { trialWelcomeAcknowledged: false }),
+      } as typeof result.subscription & {
+        entitlementActive: boolean;
+        paidAccessActive: boolean;
+        paidAccessStatus: string;
+        trialActive: boolean;
+        trialDaysRemaining: number | null;
+        trialWelcomeAcknowledged: boolean;
+      },
     };
   }
 

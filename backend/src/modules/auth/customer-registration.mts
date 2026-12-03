@@ -40,19 +40,43 @@ const GENERIC_VERIFY =
   "The verification link is invalid or expired. Request a new email and try again.";
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-function automaticTrialPolicy(env: NodeJS.ProcessEnv = process.env) {
-  let policy;
-  try { policy = readCommercialPolicy(env); } catch { return null; }
+type TrialActivationState =
+  | "TRIAL_ACTIVATED"
+  | "TRIAL_POLICY_DISABLED"
+  | "TRIAL_POLICY_NOT_APPROVED"
+  | "TRIAL_POLICY_INVALID"
+  | "ENTITLEMENT_BRIDGE_UNAVAILABLE"
+  | "TRIAL_CATALOG_DISABLED"
+  | "TRIAL_CATALOG_NOT_APPROVED"
+  | "TRIAL_CATALOG_MISSING"
+  | "TRIAL_ALREADY_CONSUMED"
+  | "TRIAL_ACTIVATION_FAILED";
+
+function automaticTrialPolicy(env: NodeJS.ProcessEnv = process.env):
+  | { policy: ReturnType<typeof readCommercialPolicy>; state: "READY" }
+  | { policy: null; state: Exclude<TrialActivationState, "TRIAL_ACTIVATED">; reason: string } {
+  let policy: ReturnType<typeof readCommercialPolicy>;
+  try { policy = readCommercialPolicy(env); }
+  catch { return { policy: null, state: "TRIAL_POLICY_INVALID", reason: "Commercial trial policy could not be parsed or validated." }; }
   const trial = policy.trial;
-  if (!trial.approved || !trial.decisionRef || !trial.policyVersion || trial.enabled !== true ||
-    trial.durationDays !== 30 || trial.perOrganizationLimit !== 1 || trial.paymentMethodRequired !== false ||
-    trial.postExpiryBehavior !== "SUSPEND" || env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true" ||
-    !policy.entitlementActivation.approved || !policy.entitlementActivation.decisionRef ||
-    policy.entitlementActivation.enabled !== true || !policy.trialCatalog.approved || !policy.trialCatalog.decisionRef ||
+  if (env.BILLING_TRIAL_CATALOG_ENABLED !== "true" || trial.enabled === false || policy.trialCatalog.enabled === false) {
+    return { policy: null, state: "TRIAL_POLICY_DISABLED", reason: "Basic trial activation is disabled by runtime configuration." };
+  }
+  if (!trial.approved || !trial.decisionRef || !trial.policyVersion ||
+    !policy.entitlementActivation.approved || !policy.entitlementActivation.decisionRef || policy.entitlementActivation.enabled !== true ||
+    !policy.trialCatalog.approved || !policy.trialCatalog.decisionRef || !policy.trialCatalog.decouplingDecisionRef) {
+    return { policy: null, state: "TRIAL_POLICY_NOT_APPROVED", reason: "Required trial and entitlement approvals are not present in the configured commercial policy." };
+  }
+  if (trial.enabled !== true || trial.durationDays !== 30 || trial.perOrganizationLimit !== 1 ||
+    trial.paymentMethodRequired !== false || trial.postExpiryBehavior !== "SUSPEND" ||
     policy.trialCatalog.enabled !== true || policy.trialCatalog.planCode !== "BASIC" ||
-    policy.trialCatalog.decoupledFromPaidPricing !== true || !policy.trialCatalog.decouplingDecisionRef || !policy.trialCatalog.code || !policy.trialCatalog.version ||
-    env.BILLING_TRIAL_CATALOG_ENABLED !== "true") return null;
-  return { policy };
+    policy.trialCatalog.decoupledFromPaidPricing !== true || !policy.trialCatalog.code || !policy.trialCatalog.version) {
+    return { policy: null, state: "TRIAL_POLICY_INVALID", reason: "Configured trial terms do not match the approved 30-day non-chargeable Basic policy." };
+  }
+  if (env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED !== "true") {
+    return { policy: null, state: "ENTITLEMENT_BRIDGE_UNAVAILABLE", reason: "The dedicated trial entitlement bridge is disabled." };
+  }
+  return { policy, state: "READY" };
 }
 
 function hashToken(token: string): string {
@@ -148,18 +172,36 @@ export class CustomerRegistrationService {
     return { message: GENERIC_START };
   }
 
-  async verify(token: string): Promise<{ completed: boolean; organizationSlug?: string; trialStarted?: boolean; trialEndsAt?: string; trialPolicyVersion?: string; message: string }> {
+  async verify(token: string): Promise<{ completed: boolean; organizationSlug?: string; trialStarted?: boolean; trialEndsAt?: string; trialPolicyVersion?: string; trialActivationState?: TrialActivationState; trialActivationReason?: string; message: string }> {
     if (!registrationEnabled()) throw new AppError("Customer registration is not enabled in this environment.", 503);
     const tokenHash = hashToken(VerifyCustomerRegistrationSchema.parse({ token }).token);
     const result = await prisma.$transaction(async (tx) => {
       const registration = await tx.customerRegistration.findUnique({ where: { tokenHash } });
       if (!registration) return null;
       if (registration.expiresAt <= new Date()) return null;
-      if (registration.consumedAt) return { completed: true as const, organizationSlug: registration.organizationSlug, trialStarted: false };
+      if (registration.consumedAt) {
+        const organization = await tx.organization.findUnique({ where: { slug: registration.organizationSlug }, select: {
+          id: true,
+          billingSubscriptions: { where: { trialEndsAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 1,
+            select: { status: true, trialEndsAt: true, trialCatalogEntry: { select: { policyVersion: true } } } },
+          billingAuditLogs: { where: { action: "TRIAL_ACTIVATION_UNAVAILABLE" }, orderBy: { occurredAt: "desc" }, take: 1, select: { details: true } },
+        } });
+        const trial = organization?.billingSubscriptions[0];
+        if (trial?.trialEndsAt) return { completed: true as const, organizationSlug: registration.organizationSlug,
+          trialStarted: true, trialEndsAt: trial.trialEndsAt.toISOString(), trialPolicyVersion: trial.trialCatalogEntry?.policyVersion,
+          trialActivationState: "TRIAL_ALREADY_CONSUMED" as const };
+        const diagnostic = organization?.billingAuditLogs[0]?.details as { reason?: string } | null | undefined;
+        return { completed: true as const, organizationSlug: registration.organizationSlug,
+          trialStarted: false, trialActivationState: "TRIAL_ACTIVATION_FAILED" as const,
+          trialActivationReason: diagnostic?.reason ?? "Email verification was completed previously, but no trial subscription exists. Platform Admin recovery may be required." };
+      }
 
       const now = new Date();
-      const automaticTrial = automaticTrialPolicy();
-      let selectedPlanId: string;
+      const trialResolution = automaticTrialPolicy();
+      const automaticTrial = trialResolution.state === "READY" ? trialResolution : null;
+      let trialActivationState: TrialActivationState = trialResolution.state === "READY" ? "TRIAL_ACTIVATION_FAILED" : trialResolution.state;
+      let trialActivationReason = "reason" in trialResolution ? trialResolution.reason : "Trial activation did not complete.";
+      let selectedPlanId: string | null = null;
       let trialCatalog: { id: string; policyVersion: string; trialDecisionRef: string; entitlementDecisionRef: string; catalogDecisionRef: string; decouplingDecisionRef: string; durationDays: number; perOrganizationLimit: number; paymentMethodRequired: boolean; postExpiryBehavior: string } | null = null;
       if (automaticTrial) {
         const basic = await tx.plan.findFirst({
@@ -174,10 +216,15 @@ export class CustomerRegistrationService {
           entitlementDecisionRef: automaticTrial.policy.entitlementActivation.decisionRef!, catalogDecisionRef: automaticTrial.policy.trialCatalog.decisionRef!,
           decouplingDecisionRef: automaticTrial.policy.trialCatalog.decouplingDecisionRef!, effectiveFrom: { lte: now }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
         } });
-        if (!catalog) throw new AppError("Approved BASIC trial catalog configuration is unavailable.", 503);
-        trialCatalog = catalog;
-        selectedPlanId = basic.id;
-      } else {
+        if (catalog) {
+          trialCatalog = catalog;
+          selectedPlanId = basic.id;
+        } else {
+          trialActivationState = "TRIAL_CATALOG_MISSING";
+          trialActivationReason = "Approved trial policy is configured but its matching active catalog entry is missing.";
+        }
+      }
+      if (!trialCatalog) {
         const onboardingPlan = await tx.plan.findFirst({
           where: { code: "ONBOARDING_PENDING", isActive: true, isInternal: true },
           select: {
@@ -215,6 +262,7 @@ export class CustomerRegistrationService {
         if (!planIsClosed) throw new AppError("Onboarding plan configuration is unsafe.", 503);
         selectedPlanId = onboardingPlan.id;
       }
+      if (!selectedPlanId) throw new AppError("Organization plan configuration is unavailable.", 503);
       const organization = await tx.organization.create({
         data: {
           name: registration.organizationName,
@@ -270,13 +318,19 @@ export class CustomerRegistrationService {
           entityType: "OrganizationSubscription", entityId: subscription.id,
           details: { ...trialMetadata, trialEndsAt: trialEndsAt.toISOString() }, occurredAt: now,
         } });
+      } else {
+        await tx.billingAuditLog.create({ data: {
+          organizationId: organization.id, actorUserId: user.id, action: "TRIAL_ACTIVATION_UNAVAILABLE",
+          entityType: "CustomerRegistration", entityId: registration.id,
+          details: { outcome: trialActivationState, reason: trialActivationReason, retryable: true }, occurredAt: now,
+        } });
       }
       await tx.notification.create({
         data: {
           userId: user.id,
           organizationId: organization.id,
           title: "Organization setup complete",
-          bodyText: trialEndsAt ? "Your BASIC trial is active for 30 days. It will not automatically convert to a paid plan." : "Your organization is ready. Billing configuration is pending, so product access is not active yet.",
+          bodyText: trialEndsAt ? "Your BASIC trial is active for 30 days. It will not automatically convert to a paid plan." : "Your organization is verified, but the Basic trial is not active yet. Please contact your administrator for assistance.",
           actionUrl: "/buyer/billing",
           dedupeKey: `customer-onboarding:${organization.id}:welcome`,
         },
@@ -298,11 +352,17 @@ export class CustomerRegistrationService {
         data: { verifiedAt: new Date(), consumedAt: new Date(), passwordHash: "CONSUMED" },
       });
       if (consumed.count !== 1) throw new AppError(GENERIC_VERIFY, 400);
-      return { completed: true as const, organizationSlug: organization.slug, trialStarted: Boolean(trialEndsAt), ...(trialEndsAt ? { trialEndsAt: trialEndsAt.toISOString(), trialPolicyVersion: automaticTrial?.policy.trial.policyVersion ?? undefined } : {}) };
+      return { completed: true as const, organizationSlug: organization.slug, trialStarted: Boolean(trialEndsAt),
+        trialActivationState: trialEndsAt ? "TRIAL_ACTIVATED" as const : trialActivationState,
+        ...(!trialEndsAt ? { trialActivationReason } : {}),
+        ...(trialEndsAt ? { trialEndsAt: trialEndsAt.toISOString(), trialPolicyVersion: automaticTrial?.policy.trial.policyVersion ?? undefined } : {}) };
     }, { isolationLevel: "Serializable" });
 
     if (!result) throw new AppError(GENERIC_VERIFY, 400);
-    return { ...result, message: result.trialStarted ? "Email verified. Your BASIC trial is active; sign in to continue." : "Email verified. Sign in to continue to billing setup." };
+    if (result.trialActivationState === "TRIAL_ALREADY_CONSUMED") {
+      return { ...result, message: "Email verification was already completed. Sign in to check your current trial and billing status." };
+    }
+    return { ...result, message: result.trialStarted ? "Email verified. Your BASIC trial is active; sign in to continue." : "Email verified. Your organization is active, but the Basic trial could not be activated. Contact your administrator before using paid or restricted features." };
   }
 }
 

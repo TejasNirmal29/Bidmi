@@ -260,12 +260,13 @@ export class PlatformBillingRepository {
     const q = page(query);
     const values = [q.search ? `%${q.search}%` : null, q.limit, q.offset];
     const [rows, count] = await Promise.all([
-      this.database.query(`SELECT events.id,events.action,events."entityType",events."entityId",events."occurredAt",events."organizationName",events."organizationSlug"
+      this.database.query(`SELECT events.id,events.action,events."entityType",events."entityId",events."occurredAt",events."organizationName",events."organizationSlug",events.details
         FROM (
-          SELECT a.id,a.action,a."entityType",a."entityId",a."occurredAt",o.name AS "organizationName",o.slug AS "organizationSlug"
+          SELECT a.id,a.action,a."entityType",a."entityId",a."occurredAt",o.name AS "organizationName",o.slug AS "organizationSlug",
+            CASE WHEN a.action='TRIAL_ACTIVATION_UNAVAILABLE' THEN a.details ELSE NULL::jsonb END AS details
           FROM billing_audit_logs a JOIN organizations o ON o.id=a."organizationId"
           UNION ALL
-          SELECT a.id,a.action,a."entityType",a."entityId",a."occurredAt",NULL::text AS "organizationName",NULL::text AS "organizationSlug"
+          SELECT a.id,a.action,a."entityType",a."entityId",a."occurredAt",NULL::text AS "organizationName",NULL::text AS "organizationSlug",NULL::jsonb AS details
           FROM audit_logs a
           WHERE a."organizationId" IS NULL AND a."entityType"='PlanPrice'
             AND a.action IN ('PLATFORM_BILLING_PRICE_DRAFT_CREATED','PLATFORM_BILLING_PRICE_DRAFT_SUBMITTED',

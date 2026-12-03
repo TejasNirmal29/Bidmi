@@ -765,7 +765,7 @@ export const billingController = {
       const service = new TrialEnrollmentService(
         new PostgresTrialEnrollmentRepository(pool),
         policy,
-        process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true",
+        process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true",
         process.env.BILLING_TRIAL_CATALOG_ENABLED === "true",
       );
       const result = await service.enroll({
@@ -779,6 +779,33 @@ export const billingController = {
       if (error instanceof TrialEnrollmentError) throw new AppError(error.message, error.statusCode);
       throw error;
     }
+  },
+  acknowledgeTrialWelcome: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const now = new Date();
+    const updated = await pool.query<{ id: string; trialWelcomeAcknowledgedAt: Date }>(
+      `WITH applicable_trial AS (
+         SELECT s."id" FROM "organization_subscriptions" s
+         JOIN "trial_catalog_entries" tc ON tc."id"=s."trialCatalogEntryId"
+         JOIN "plans" p ON p."id"=tc."planId"
+         WHERE s."organizationId"=$1 AND s."status"='TRIALING' AND s."trialEndsAt" IS NOT NULL AND s."trialEndsAt">$2
+           AND tc.enabled=true AND p."code"='BASIC'
+         ORDER BY s."createdAt" DESC LIMIT 1 FOR UPDATE OF s
+       )
+       UPDATE "organization_subscriptions" s
+       SET "trialWelcomeAcknowledgedAt" = COALESCE("trialWelcomeAcknowledgedAt", $2), "updatedAt" = $2
+       FROM applicable_trial t WHERE s."id"=t."id"
+       RETURNING s."id", s."trialWelcomeAcknowledgedAt"`,
+      [organizationId, now],
+    );
+    if (!updated.rowCount) {
+      throw new AppError("No active trial found to acknowledge.", 404);
+    }
+    HttpResponse.ok(res, {
+      acknowledged: true,
+      trialWelcomeAcknowledgedAt: updated.rows[0]!.trialWelcomeAcknowledgedAt.toISOString(),
+    }, "Trial welcome acknowledged");
   },
   simulateCapture: async (req: Request, res: Response) => {
     if (process.env.BIDMI_LOCAL_BILLING_FAKE_PROVIDER !== "enabled") {

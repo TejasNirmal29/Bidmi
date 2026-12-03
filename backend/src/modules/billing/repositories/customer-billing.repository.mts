@@ -132,20 +132,20 @@ export class PrismaCustomerBillingRepository {
   async getSubscription(organizationId: string, pagination: BillingPaginationQueryType) {
     const rows = await prisma.$queryRaw<Array<{
       currentPlanCode: string; currentPlanName: string; subscriptionId: string | null;
-      status: string | null; planCode: string | null; subscriptionPlanName: string | null; providerSubscriptionId: string | null; interval: "MONTH" | "YEAR" | null; amountMinor: number | null; currency: string | null;
-      currentPeriodStart: Date | null; currentPeriodEnd: Date | null; trialEndsAt: Date | null;
+      status: string | null; planCode: string | null; subscriptionPlanName: string | null; providerSubscriptionId: string | null; trialCatalogEntryId: string | null; interval: "MONTH" | "YEAR" | null; amountMinor: number | null; currency: string | null;
+      currentPeriodStart: Date | null; currentPeriodEnd: Date | null; trialEndsAt: Date | null; trialWelcomeAcknowledgedAt: Date | null;
       providerPaidCount: number | null; providerTotalCount: number | null; providerChargeAt: Date | null;
       providerStartAt: Date | null; providerEndedAt: Date | null; providerSnapshotSubscriptionId: string | null; providerSnapshotVerifiedAt: Date | null;
       cancelAtPeriodEnd: boolean | null; paymentStatus: string | null; providerStatus: string | null; checkoutOperationId: string | null;
       currentPlanAmountMinor: number | null; currentPlanInterval: "MONTH" | "YEAR" | null; currentPlanCurrency: string | null;
     }>>`
       SELECT current_plan."code" AS "currentPlanCode",current_plan."name" AS "currentPlanName",
-        s."id" AS "subscriptionId",s."status"::text AS status,s."razorpaySubscriptionId" AS "providerSubscriptionId",COALESCE(paid_plan."code",trial_plan."code") AS "planCode",
+        s."id" AS "subscriptionId",s."status"::text AS status,s."razorpaySubscriptionId" AS "providerSubscriptionId",s."trialCatalogEntryId",COALESCE(paid_plan."code",trial_plan."code") AS "planCode",
         COALESCE(paid_plan."name",trial_plan."name") AS "subscriptionPlanName",
-        COALESCE(pp."interval"::text, trial_plan_price.interval) AS interval,
-        COALESCE(CASE WHEN pp."isApproved" THEN pp."amountMinor" ELSE NULL END, trial_plan_price."amountMinor") AS "amountMinor",
-        COALESCE(CASE WHEN pp."isApproved" THEN pp."currency" ELSE NULL END, trial_plan_price.currency) AS currency,
-        s."currentPeriodStart",s."currentPeriodEnd",s."trialEndsAt",s."cancelAtPeriodEnd",s."providerStatus",
+        pp."interval"::text AS interval,
+        CASE WHEN pp."isApproved" THEN pp."amountMinor" ELSE NULL END AS "amountMinor",
+        CASE WHEN pp."isApproved" THEN pp."currency" ELSE NULL END AS currency,
+        s."currentPeriodStart",s."currentPeriodEnd",s."trialEndsAt",s."trialWelcomeAcknowledgedAt",s."cancelAtPeriodEnd",s."providerStatus",
         CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerPaidCount" END AS "providerPaidCount",
         CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerTotalCount" END AS "providerTotalCount",
         CASE WHEN s."providerSnapshotSubscriptionId"=s."razorpaySubscriptionId" THEN s."providerChargeAt" END AS "providerChargeAt",
@@ -182,14 +182,6 @@ export class PrismaCustomerBillingRepository {
       LEFT JOIN "plans" paid_plan ON paid_plan."id"=pp."planId"
       LEFT JOIN "trial_catalog_entries" trial_catalog ON trial_catalog."id"=s."trialCatalogEntryId"
       LEFT JOIN "plans" trial_plan ON trial_plan."id"=trial_catalog."planId"
-      LEFT JOIN LATERAL (
-        SELECT tpp."amountMinor", tpp."interval"::text AS interval, tpp."currency"
-        FROM "plan_prices" tpp
-        WHERE tpp."planId"=trial_catalog."planId" AND tpp."isApproved"=true
-          AND tpp."effectiveFrom"<=CURRENT_TIMESTAMP
-          AND (tpp."effectiveUntil" IS NULL OR tpp."effectiveUntil">CURRENT_TIMESTAMP)
-        ORDER BY CASE WHEN tpp."interval"='MONTH' THEN 0 ELSE 1 END, tpp."version" DESC, tpp."effectiveFrom" DESC LIMIT 1
-      ) trial_plan_price ON true
       WHERE o."id"=${organizationId} AND o."status"='ACTIVE' AND o."deletedAt" IS NULL
     `;
     const current = rows[0];
@@ -228,6 +220,7 @@ export class PrismaCustomerBillingRepository {
       subscription: current.subscriptionId ? {
         id: current.subscriptionId,
         status: current.status,
+        trialCatalogEntryId: current.trialCatalogEntryId,
         planCode: current.planCode,
         planName: current.subscriptionPlanName,
         providerSubscriptionId: current.providerSubscriptionId,
@@ -245,6 +238,7 @@ export class PrismaCustomerBillingRepository {
         providerEndedAt: current.providerEndedAt,
         providerSnapshotVerifiedAt: current.providerSnapshotVerifiedAt,
         trialEndsAt: current.trialEndsAt,
+        trialWelcomeAcknowledgedAt: current.trialWelcomeAcknowledgedAt,
         cancelAtPeriodEnd: current.cancelAtPeriodEnd,
         paymentStatus: current.paymentStatus,
         providerStatus: current.providerStatus,
@@ -323,6 +317,7 @@ export class PrismaCustomerBillingRepository {
           decouplingDecisionRef: row.trialDecouplingDecisionRef!, effectiveFrom: row.trialEffectiveFrom!, effectiveUntil: row.trialEffectiveUntil,
         } : null,
         entitlementBridgeEnabled: process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true",
+        trialEntitlementBridgeEnabled: process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true",
         trialCatalogRuntimeEnabled: process.env.BILLING_TRIAL_CATALOG_ENABLED === "true",
         successfulPayments: payments,
       },

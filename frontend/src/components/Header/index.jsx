@@ -93,7 +93,6 @@ const AppHeader = () => {
               key: "settings",
               icon: <SettingOutlined />,
               label: "Settings",
-              onClick: () => navigate(getSettingsPathForUser(user)),
             },
             { type: "divider" },
           ]
@@ -103,9 +102,12 @@ const AppHeader = () => {
         icon: <LogoutOutlined />,
         label: "Logout",
         danger: true,
-        onClick: handleLogout,
       },
     ],
+    onClick: ({ key }) => {
+      if (key === "logout") handleLogout();
+      if (key === "settings") navigate(getSettingsPathForUser(user));
+    },
   };
 
   return (

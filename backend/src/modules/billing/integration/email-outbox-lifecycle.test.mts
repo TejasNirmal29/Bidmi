@@ -9,10 +9,43 @@ import { PENDING_COMMERCIAL_POLICY } from "../domain/commercial-policy.mts";
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "../domain/commercial-policy.fixture.mts";
 import { processEmailOutboxBatch } from "@/modules/notification/email-outbox.mts";
 import { hasEffectiveBillingEntitlement } from "../domain/entitlement-access.mts";
-import { expireEndedBillingTrials } from "@/jobs/billingTrialExpiry.job.mts";
+import { enqueueTrialExpiryReminders, expireEndedBillingTrials } from "@/jobs/billingTrialExpiry.job.mts";
 
 const pool = process.env.BILLING_TEST_DATABASE_URL ? new Pool({ connectionString: process.env.BILLING_TEST_DATABASE_URL }) : undefined;
 after(async () => { await pool?.end(); });
+
+test("7, 3, and 1-day trial reminders are durably queued once through the email outbox", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+  assert.ok(pool);
+  const suffix = randomUUID(); const org = randomUUID(); const customer = randomUUID(); const sub = randomUUID(); const catalogId = randomUUID();
+  const recipient = `trial-reminder-${suffix.slice(0, 8)}@example.invalid`;
+  const now = new Date(); const startsAt = new Date(now.getTime() - 60_000); const endsAt = new Date(now.getTime() + 6.5 * 86_400_000);
+  const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
+  await prisma.organization.create({ data: { id: org, name: "Trial reminder fixture", slug: `trial-reminder-${suffix.slice(0, 16)}`, planId: basic.id, billingEnforced: true, billingEmail: recipient } });
+  await prisma.billingCustomer.create({ data: { id: customer, organizationId: org, contactEmail: recipient } });
+  await prisma.trialCatalogEntry.create({ data: { id: catalogId, code: `TRIAL_REMINDER_${suffix.slice(0, 8)}`, version: 1, planId: basic.id,
+    durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND", policyVersion: "synthetic-reminder-test-v1",
+    trialDecisionRef: "synthetic-reminder-trial", entitlementDecisionRef: "synthetic-reminder-entitlement", catalogDecisionRef: "synthetic-reminder-catalog",
+    decouplingDecisionRef: "synthetic-reminder-decoupling", effectiveFrom: startsAt, enabled: true } });
+  await prisma.organizationSubscription.create({ data: { id: sub, organizationId: org, billingCustomerId: customer, trialCatalogEntryId: catalogId,
+    idempotencyKey: `trial-reminder-${suffix}`, status: "TRIALING", version: 1, currentPeriodStart: startsAt, currentPeriodEnd: endsAt, trialEndsAt: endsAt } });
+  try {
+    assert.equal(await enqueueTrialExpiryReminders(now), 1);
+    assert.equal(await enqueueTrialExpiryReminders(now), 0, "replay must not enqueue duplicate reminder rows");
+    const message = await prisma.emailOutbox.findFirstOrThrow({ where: { organizationId: org, template: "TRIAL_EXPIRY_REMINDER" } });
+    assert.equal(message.recipient, recipient);
+    assert.equal(message.idempotencyKey, `trial-expiry-reminder:${sub}:7`);
+    assert.deepEqual(message.payload, { daysRemaining: 7 });
+    let delivered: any;
+    const result = await processEmailOutboxBatch(async (item) => { delivered = item; }, 1, prisma, { idempotencyKeys: [message.idempotencyKey] });
+    assert.equal(result.sent, 1);
+    assert.equal(delivered.template, "TRIAL_EXPIRY_REMINDER");
+  } finally {
+    await prisma.emailOutbox.deleteMany({ where: { organizationId: org } });
+    await prisma.organizationSubscription.deleteMany({ where: { id: sub } });
+    await prisma.billingCustomer.deleteMany({ where: { id: customer } });
+    await prisma.organization.deleteMany({ where: { id: org } });
+  }
+});
 
 test("trial expiry commits state and one tenant-scoped EmailOutbox message, then fake delivery reaches SENT", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
   assert.ok(pool);

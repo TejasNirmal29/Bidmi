@@ -11,7 +11,9 @@ export class PostgresTrialEnrollmentRepository implements TrialEnrollmentReposit
     try {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock(hashtext($1),hashtext('bidmi_core_trial'))", [input.organizationId]);
-      const actor = await client.query(`SELECT id FROM users WHERE id=$1 AND "organizationId"=$2 AND role='BUYER' AND "buyerPermission"='PROCUREMENT_ADMIN' AND "isActive"=true`, [input.actorUserId, input.organizationId]);
+      const actor = input.actorType === "PLATFORM"
+        ? await client.query(`SELECT id FROM users WHERE id=$1 AND "organizationId" IS NULL AND role='PLATFORM_SUPER_ADMIN' AND "isActive"=true`, [input.actorUserId])
+        : await client.query(`SELECT id FROM users WHERE id=$1 AND "organizationId"=$2 AND role='BUYER' AND "buyerPermission"='PROCUREMENT_ADMIN' AND "isActive"=true`, [input.actorUserId, input.organizationId]);
       if (!actor.rowCount) throw new Error("An active organization billing administrator is required");
 
       const prior = await client.query<{ id: string; planCode: string; trialEndsAt: Date | null }>(`
@@ -31,6 +33,9 @@ export class PostgresTrialEnrollmentRepository implements TrialEnrollmentReposit
         WHERE o.id=$1 AND o.status='ACTIVE' AND o."deletedAt" IS NULL AND o."billingEnforced"=true
           AND current.code='ONBOARDING_PENDING' AND current."isInternal"=true
           AND NOT EXISTS (SELECT 1 FROM iravya_procurement_subscriptions legacy WHERE legacy."organizationId"=o.id)
+          AND EXISTS (SELECT 1 FROM customer_registrations cr WHERE cr."organizationSlug"=o.slug AND cr."verifiedAt" IS NOT NULL AND cr."consumedAt" IS NOT NULL)
+          AND NOT EXISTS (SELECT 1 FROM organization_subscriptions prior WHERE prior."organizationId"=o.id)
+          AND NOT EXISTS (SELECT 1 FROM payment_transactions payment WHERE payment."organizationId"=o.id)
         FOR UPDATE OF o
       `, [input.organizationId]);
       const organization = organizationRows.rows[0];
@@ -61,8 +66,11 @@ export class PostgresTrialEnrollmentRepository implements TrialEnrollmentReposit
       const trialEndsAt = inserted.rows[0]!.trialEndsAt;
       const assigned = await client.query(`UPDATE organizations SET "planId"=$2,"updatedAt"=now() WHERE id=$1 AND "planId"=$3 AND "billingEnforced"=true`, [input.organizationId, catalog.planId, organization.planId]);
       if (assigned.rowCount !== 1) throw new Error("Organization plan changed during trial enrollment");
-      await client.query(`INSERT INTO subscription_history (id,"subscriptionId","idempotencyKey","toStatus",source,reason,metadata,"occurredAt") VALUES ($1,$2,$3,'TRIALING','BUYER_TRIAL_ENROLLMENT','Approved free trial enrollment',$4::jsonb,now())`, [randomUUID(), subscriptionId, `trial-start:${subscriptionId}`, JSON.stringify({ planCode: input.planCode, durationDays: input.catalog.durationDays, trialCatalogCode: input.catalog.code, trialCatalogVersion: input.catalog.version, policyVersion: input.catalog.policyVersion, trialDecisionRef: input.catalog.trialDecisionRef, entitlementDecisionRef: input.catalog.entitlementDecisionRef, catalogDecisionRef: input.catalog.catalogDecisionRef, decouplingDecisionRef: input.catalog.decouplingDecisionRef })]);
-      await client.query(`INSERT INTO billing_audit_logs (id,"organizationId","actorUserId",action,"entityType","entityId",details,"occurredAt") VALUES ($1,$2,$3,'CORE_TRIAL_ENROLLED','OrganizationSubscription',$4,$5::jsonb,now())`, [randomUUID(), input.organizationId, input.actorUserId, subscriptionId, JSON.stringify({ planCode: input.planCode, durationDays: input.catalog.durationDays, trialCatalogCode: input.catalog.code, trialCatalogVersion: input.catalog.version, policyVersion: input.catalog.policyVersion, trialDecisionRef: input.catalog.trialDecisionRef, entitlementDecisionRef: input.catalog.entitlementDecisionRef, catalogDecisionRef: input.catalog.catalogDecisionRef, decouplingDecisionRef: input.catalog.decouplingDecisionRef, trialEndsAt: trialEndsAt.toISOString() })]);
+      const enrollmentSource = input.actorType === "PLATFORM" ? "PLATFORM_ADMIN_TRIAL_RECOVERY" : "BUYER_TRIAL_ENROLLMENT";
+      const enrollmentReason = input.actorType === "PLATFORM" ? input.recoveryReason!.trim() : "Approved free trial enrollment";
+      const auditDetails = { planCode: input.planCode, durationDays: input.catalog.durationDays, trialCatalogCode: input.catalog.code, trialCatalogVersion: input.catalog.version, policyVersion: input.catalog.policyVersion, trialDecisionRef: input.catalog.trialDecisionRef, entitlementDecisionRef: input.catalog.entitlementDecisionRef, catalogDecisionRef: input.catalog.catalogDecisionRef, decouplingDecisionRef: input.catalog.decouplingDecisionRef, trialEndsAt: trialEndsAt.toISOString(), source: enrollmentSource, ...(input.actorType === "PLATFORM" ? { recoveryReason: enrollmentReason } : {}) };
+      await client.query(`INSERT INTO subscription_history (id,"subscriptionId","idempotencyKey","toStatus",source,reason,metadata,"occurredAt") VALUES ($1,$2,$3,'TRIALING',$4,$5,$6::jsonb,now())`, [randomUUID(), subscriptionId, `trial-start:${subscriptionId}`, enrollmentSource, enrollmentReason, JSON.stringify(auditDetails)]);
+      await client.query(`INSERT INTO billing_audit_logs (id,"organizationId","actorUserId",action,"entityType","entityId",details,"occurredAt") VALUES ($1,$2,$3,$4,'OrganizationSubscription',$5,$6::jsonb,now())`, [randomUUID(), input.organizationId, input.actorUserId, input.actorType === "PLATFORM" ? "PLATFORM_ADMIN_TRIAL_RECOVERY" : "CORE_TRIAL_ENROLLED", subscriptionId, JSON.stringify(auditDetails)]);
       // Count signup-enrolled and manually enrolled trials alike. A historical
       // trial must still consume the organization's one-trial allowance after
       // its subscription expires.

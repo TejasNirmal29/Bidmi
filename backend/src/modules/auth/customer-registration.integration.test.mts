@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { CustomerRegistrationService } from "./customer-registration.mts";
 import { processEmailOutboxBatch } from "@/modules/notification/email-outbox.mts";
+import { APPROVED_TEST_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.fixture.mts";
 
 test("verified registration persists one owner, a locked organization and billing setup on the disposable database", async () => {
   const previousEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
@@ -72,5 +73,64 @@ test("verified registration persists one owner, a locked organization and billin
     else process.env.CUSTOMER_REGISTRATION_ENABLED = previousEnabled;
     if (previousOutboxEnabled === undefined) delete process.env.EMAIL_OUTBOX_ENABLED;
     else process.env.EMAIL_OUTBOX_ENABLED = previousOutboxEnabled;
+  }
+});
+
+test("approved Basic trial starts only at verification without paid prices or Razorpay configuration", async () => {
+  const names = ["CUSTOMER_REGISTRATION_ENABLED", "EMAIL_OUTBOX_ENABLED", "BILLING_COMMERCIAL_POLICY_JSON", "BILLING_TRIAL_CATALOG_ENABLED", "BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED", "BILLING_MODE", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"] as const;
+  const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+  const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+  const email = `trial-${suffix}@example.invalid`;
+  const slug = `trial-${suffix}`;
+  const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
+  policy.trial = { approved: true, decisionRef: "SYNTHETIC-TRIAL-APPROVAL", policyVersion: "basic-free-trial-test-v1", enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND" };
+  policy.entitlementActivation = { approved: true, decisionRef: "SYNTHETIC-ENTITLEMENT-APPROVAL", enabled: true };
+  policy.trialCatalog = { approved: true, decisionRef: "SYNTHETIC-CATALOG-APPROVAL", enabled: true, code: "SYNTHETIC_BASIC_FREE_TRIAL", version: 1, planCode: "BASIC", decoupledFromPaidPricing: true, decouplingDecisionRef: "SYNTHETIC-DECOUPLING-APPROVAL" };
+  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
+  process.env.EMAIL_OUTBOX_ENABLED = "true";
+  process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policy);
+  process.env.BILLING_TRIAL_CATALOG_ENABLED = "true";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "true";
+  process.env.BILLING_MODE = "disabled";
+  delete process.env.RAZORPAY_KEY_ID;
+  delete process.env.RAZORPAY_KEY_SECRET;
+  try {
+    const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
+    assert.equal(await prisma.planPrice.count({ where: { planId: basic.id, isApproved: true, amountMinor: { not: null }, effectiveFrom: { lte: new Date() }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] } }), 0, "the trial workflow must not rely on approved paid prices");
+    await prisma.trialCatalogEntry.create({ data: {
+      code: policy.trialCatalog.code!, version: 1, planId: basic.id, durationDays: 30, perOrganizationLimit: 1,
+      paymentMethodRequired: false, postExpiryBehavior: "SUSPEND", policyVersion: policy.trial.policyVersion!,
+      trialDecisionRef: policy.trial.decisionRef!, entitlementDecisionRef: policy.entitlementActivation.decisionRef!,
+      catalogDecisionRef: policy.trialCatalog.decisionRef!, decouplingDecisionRef: policy.trialCatalog.decouplingDecisionRef!,
+      effectiveFrom: new Date(Date.now() - 60_000), enabled: true,
+    } });
+    const service = new CustomerRegistrationService();
+    await service.start({ name: "Synthetic Trial Buyer", email, password: "StrongTrialPass1!", organizationName: "Synthetic Trial Org", organizationSlug: slug });
+    assert.equal(await prisma.organization.findUnique({ where: { slug } }), null, "trial must not start before email verification");
+    const outbox = await prisma.emailOutbox.findFirstOrThrow({ where: { recipient: email, template: "REGISTRATION_VERIFICATION" }, orderBy: { createdAt: "desc" } });
+    let message: any;
+    await processEmailOutboxBatch(async (item) => { message = item; }, 1, prisma, { idempotencyKeys: [outbox.idempotencyKey] });
+    const token = new URL(String(message.payload.verificationUrl)).hash.slice("#token=".length);
+    const verified = await service.verify(token);
+    assert.equal(verified.trialActivationState, "TRIAL_ACTIVATED");
+    const organization = await prisma.organization.findUniqueOrThrow({ where: { slug }, include: { plan: true, billingSubscriptions: true } });
+    assert.equal(organization.plan.code, "BASIC");
+    assert.equal(organization.billingSubscriptions.length, 1);
+    const subscription = organization.billingSubscriptions[0]!;
+    assert.equal(subscription.status, "TRIALING");
+    assert.equal(subscription.planPriceId, null);
+    assert.ok(subscription.trialCatalogEntryId);
+    assert.equal(subscription.trialEndsAt!.getTime() - subscription.currentPeriodStart!.getTime(), 30 * 86_400_000);
+    assert.equal(await prisma.paymentTransaction.count({ where: { organizationId: organization.id } }), 0);
+    assert.equal(await prisma.billingAuditLog.count({ where: { organizationId: organization.id, action: "CORE_TRIAL_ENROLLED" } }), 1);
+    const replay = await service.verify(token);
+    assert.equal(replay.trialActivationState, "TRIAL_ALREADY_CONSUMED");
+    assert.equal(await prisma.organizationSubscription.count({ where: { organizationId: organization.id } }), 1);
+    assert.equal((await prisma.organizationSubscription.findFirstOrThrow({ where: { organizationId: organization.id } })).trialEndsAt!.getTime(), subscription.trialEndsAt!.getTime());
+  } finally {
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
   }
 });

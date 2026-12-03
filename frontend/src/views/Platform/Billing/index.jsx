@@ -27,6 +27,8 @@ import Constants from "@constants";
 import https from "@services/https";
 import {
   useGetPlatformBillingReadinessQuery,
+  useListPlatformBillingTrialsQuery,
+  useRecoverPlatformBillingTrialMutation,
   useGetPlatformBillingOperationQuery,
   useGetPlatformBillingSubscriptionQuery,
   useGetPlatformBillingSummaryQuery,
@@ -83,6 +85,9 @@ export default function PlatformBilling() {
   const [planChangeReview, setPlanChangeReview] = useState(null);
   const [planChangeReviewReason, setPlanChangeReviewReason] = useState("");
   const [planChangeReviewError, setPlanChangeReviewError] = useState("");
+  const [trialRecovery, setTrialRecovery] = useState(null);
+  const [trialRecoveryReason, setTrialRecoveryReason] = useState("");
+  const [trialRecoveryError, setTrialRecoveryError] = useState("");
 
   const query = useMemo(() => ({ limit: PAGE_SIZE, offset, ...(search ? { search } : {}), ...(status ? { status } : {}) }), [offset, search, status]);
   const summaryQuery = useGetPlatformBillingSummaryQuery();
@@ -96,10 +101,12 @@ export default function PlatformBilling() {
   const invoiceReconciliationQuery = useListPlatformBillingInvoiceReconciliationQuery({ limit: 50, offset: 0 }, { skip: tab !== "invoiceReconciliation" });
   const runsQuery = useListPlatformBillingReconciliationRunsQuery(query, { skip: tab !== "reconciliation" });
   const auditQuery = useListPlatformBillingAuditQuery(query, { skip: tab !== "audit" });
+  const trialsQuery = useListPlatformBillingTrialsQuery(query, { skip: tab !== "trials" });
   const detailQuery = useGetPlatformBillingSubscriptionQuery(detailId, { skip: !detailId });
   const operationDetailQuery = useGetPlatformBillingOperationQuery(operationId, { skip: !operationId });
   const [reconcile, reconcileState] = useReconcilePlatformBillingMutation();
   const [decidePlanChange, decidePlanChangeState] = useDecidePlatformBillingPlanChangeRequestMutation();
+  const [recoverTrial, recoverTrialState] = useRecoverPlatformBillingTrialMutation();
 
   async function downloadPlatformInvoice(invoiceId, invoiceNumber) {
     try {
@@ -135,6 +142,7 @@ export default function PlatformBilling() {
     invoiceReconciliation: invoiceReconciliationQuery,
     reconciliation: runsQuery,
     audit: auditQuery,
+    trials: trialsQuery,
   }[tab];
   const result = activeQuery?.data;
   const tableItems = Array.isArray(result) ? result : (result?.items ?? []);
@@ -357,8 +365,19 @@ export default function PlatformBilling() {
     audit: [
       { title: "Action", dataIndex: "action" },
       { title: "Organization", dataIndex: "organizationName" },
+      { title: "Trial activation diagnostic", key: "trialDiagnostic", render: (_, row) => row.action === "TRIAL_ACTIVATION_UNAVAILABLE" ? row.details?.reason ?? row.details?.outcome ?? "Retry required" : "—" },
       { title: "Entity", key: "entity", render: (_, row) => `${row.entityType} · ${String(row.entityId).slice(0, 8)}` },
       { title: "Occurred", dataIndex: "occurredAt", render: formatDate },
+    ],
+    trials: [
+      { title: "Organization", key: "organization", render: (_, row) => <Space direction="vertical" size={0}><Text strong>{row.organizationName}</Text><Text type="secondary">{row.slug}</Text></Space> },
+      { title: "Registered / verified", key: "registered", render: (_, row) => <>{formatDate(row.registeredAt)}<br /><Text type="secondary">{formatDate(row.verifiedAt)}</Text></> },
+      { title: "Trial status", dataIndex: "trialManagementStatus", render: (value) => <StatusTag value={value} /> },
+      { title: "Trial dates", key: "trialDates", render: (_, row) => row.trialEndsAt ? <>{formatDate(row.trialStartedAt)}<br /><Text type="secondary">Ends {formatDate(row.trialEndsAt)}</Text></> : "—" },
+      { title: "Policy", key: "policy", render: (_, row) => row.trialCode ? `${row.trialCode} v${row.trialVersion} · ${row.policyVersion}` : "—" },
+      { title: "History", dataIndex: "previousTrialCount" },
+      { title: "Activation diagnostic", key: "diagnostic", render: (_, row) => row.activationFailure?.reason ?? row.activationFailure?.outcome ?? row.recoveryBlocker ?? "—" },
+      { title: "Recovery", key: "recovery", render: (_, row) => row.recoveryEligible ? <Button type="primary" size="small" onClick={() => { setTrialRecovery(row); setTrialRecoveryReason(""); setTrialRecoveryError(""); }}>Recover eligible trial</Button> : "—" },
     ],
   }[tab] ?? [];
 
@@ -412,6 +431,7 @@ export default function PlatformBilling() {
     { key: "pricing", label: "Plan pricing" },
     { key: "testMode", label: "Razorpay Test Mode" },
     { key: "subscriptions", label: "Core subscriptions" },
+    { key: "trials", label: "Basic trials" },
     { key: "organizations", label: "Customers and legacy plans" },
     { key: "operations", label: "Provider operations" },
     { key: "payments", label: "Payments & invoices" },
@@ -458,13 +478,14 @@ export default function PlatformBilling() {
             title={tab === "pricing" ? "Fixed-plan pricing review" : tab === "testMode" ? "Razorpay Test Mode setup and control" : "Billing records"}
             extra={tab === "pricing" || tab === "testMode" ? null : <Space wrap>
               <Input.Search aria-label="Search billing records" allowClear placeholder="Search organization or record" value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setOffset(0); }} onSearch={(value) => { setSearch(value.trim()); setOffset(0); }} style={{ width: 260 }} />
-              <Select aria-label="Filter billing status" allowClear placeholder="All statuses" value={status} onChange={(value) => { setStatus(value); setOffset(0); }} style={{ width: 180 }} options={["ACTIVE", "PAST_DUE", "PENDING_AUTHORIZATION", "REQUESTED", "APPROVED", "REJECTED", "PROCESSING", "COMPLETED", "WITHDRAWN", "AMBIGUOUS", "RECONCILIATION_REQUIRED", "FAILED", "QUARANTINED", "SUCCEEDED", "RUNNING", "PARTIAL"].map((value) => ({ value, label: value.replaceAll("_", " ") }))} />
+              <Select aria-label="Filter billing status" allowClear placeholder="All statuses" value={status} onChange={(value) => { setStatus(value); setOffset(0); }} style={{ width: 180 }} options={["ACTIVE", "ACTIVE_TRIAL", "ELIGIBLE_MISSING_TRIAL", "ACTIVATION_FAILURE", "EXPIRED", "PAID", "INELIGIBLE", "PAST_DUE", "PENDING_AUTHORIZATION", "REQUESTED", "APPROVED", "REJECTED", "PROCESSING", "COMPLETED", "WITHDRAWN", "AMBIGUOUS", "RECONCILIATION_REQUIRED", "FAILED", "QUARANTINED", "SUCCEEDED", "RUNNING", "PARTIAL"].map((value) => ({ value, label: value.replaceAll("_", " ") }))} />
               <Button icon={<ReloadOutlined />} onClick={() => activeQuery?.refetch()} loading={activeQuery?.isFetching}>Refresh</Button>
               <Button type="primary" disabled={!canReconcile} onClick={() => { setReconcileOpen(true); setReconcileResult(null); }} loading={reconcileState.isLoading}>Run test-mode reconciliation</Button>
             </Space>}
           >
             <Tabs activeKey={tab} items={tabs} onChange={setTabAndReset} />
-              {tab === "testMode" ? <TestModeControls /> : tab === "pricing" ? <DraftPricingPanel /> : tab === "enterprise" ? <EnterpriseInquiries /> : <>
+            {tab === "testMode" ? <TestModeControls /> : tab === "pricing" ? <DraftPricingPanel /> : tab === "enterprise" ? <EnterpriseInquiries /> : <>
+              {tab === "trials" ? <Alert type="info" showIcon message="Trial recovery is restricted to verified organizations with no subscription, payment, legacy procurement subscription, or prior trial. Recovery starts a new 30-day period only when current approved policy and catalog gates pass; it cannot extend an existing trial." /> : null}
               {activeQuery?.isError ? <Alert type="warning" message="Could not load this billing view. Retry after checking the platform connection." /> : null}
               <Table
                 rowKey="id"
@@ -480,6 +501,33 @@ export default function PlatformBilling() {
             </>}
           </Card>
         </Space>
+
+        <Modal
+          title={`Recover Basic trial${trialRecovery ? ` for ${trialRecovery.organizationName}` : ""}`}
+          open={Boolean(trialRecovery)}
+          confirmLoading={recoverTrialState.isLoading}
+          okText="Start 30-day trial"
+          okButtonProps={{ disabled: trialRecoveryReason.trim().length < 10 }}
+          onCancel={() => { if (!recoverTrialState.isLoading) setTrialRecovery(null); }}
+          onOk={async () => {
+            if (!trialRecovery || trialRecoveryReason.trim().length < 10) return;
+            try {
+              await recoverTrial({ organizationId: trialRecovery.organizationId, reason: trialRecoveryReason.trim() }).unwrap();
+              setTrialRecovery(null);
+              await trialsQuery.refetch();
+            } catch (error) {
+              setTrialRecoveryError(error?.data?.message || "Trial recovery was rejected by the current eligibility or approval checks.");
+            }
+          }}
+          destroyOnClose
+        >
+          <Space direction="vertical" style={{ width: "100%" }}>
+            <Alert type="warning" showIcon message="This starts one approved 30-day trial from the recovery time. It does not extend or replace a paid or previously consumed trial." />
+            <Text>Record the reason for this recovery. The action is transactional and audited.</Text>
+            <Input.TextArea rows={4} maxLength={500} value={trialRecoveryReason} onChange={(event) => setTrialRecoveryReason(event.target.value)} aria-label="Trial recovery reason" />
+            {trialRecoveryError ? <Alert type="error" message={trialRecoveryError} /> : null}
+          </Space>
+        </Modal>
 
         <Modal title="Core subscription detail" open={Boolean(detailId)} onCancel={() => setDetailId(null)} footer={<Button onClick={() => setDetailId(null)}>Close</Button>} width={900} destroyOnClose>
           {detailQuery.isLoading ? <Spin /> : detailQuery.data ? <Space direction="vertical" style={{ width: "100%" }}>

@@ -122,11 +122,12 @@ await prisma.planProcurementEntitlement.create({
   },
 });
 fixture.phase31AutoTrial = { code: trialCatalog.code, version: trialCatalog.version, decisionRef: approvalRef, decouplingDecisionRef: approvalRef };
+let reconciledTrialCatalog: typeof trialCatalog | null = null;
 if (process.env.BIDMI_PHASE31_SEED_RECONCILED_BILLING === "true") {
   // The full Phase 31 runner uses localBillingPolicy(), whose approved
   // catalog references intentionally differ from testOnlyPolicy(). Seed an
   // isolated row for that policy so registration can exercise trial creation.
-  await prisma.trialCatalogEntry.create({ data: {
+  reconciledTrialCatalog = await prisma.trialCatalogEntry.create({ data: {
     code: "BASIC_TRIAL_30D", version: 1, planId: publicBasicPlan.id, durationDays: 30,
     perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND",
     policyVersion: "v1", trialDecisionRef: "local-e2e-synthetic-trial",
@@ -187,6 +188,88 @@ const subscription = await prisma.organizationSubscription.create({
   },
 });
 fixture.phase31Billing = { organization: { id: organization.id, slug: organization.slug }, account, planCode, planPriceId: planPrice.id, subscriptionId: subscription.id, razorpayPlanId };
+
+if (reconciledTrialCatalog) {
+  const trialTag = randomUUID().replaceAll("-", "").slice(0, 12);
+  const trialAccount = { email: `phase31-basic-trial-${trialTag}@example.invalid`, password: randomBytes(24).toString("base64url") };
+  const trialOrganization = await prisma.organization.create({ data: {
+    name: "Phase 31 Synthetic Basic Free Trial Organization",
+    slug: `phase31-basic-trial-${trialTag}`,
+    companyName: "Phase 31 Synthetic Basic Free Trial Organization",
+    billingEmail: trialAccount.email,
+    planId: publicBasicPlan.id,
+    billingEnforced: true,
+  } });
+  await prisma.user.create({ data: {
+    email: trialAccount.email,
+    name: "Phase 31 Synthetic Basic Trial Administrator",
+    passwordHash: await bcrypt.hash(trialAccount.password, 12),
+    role: "BUYER",
+    buyerPermission: "PROCUREMENT_ADMIN",
+    organizationId: trialOrganization.id,
+  } });
+  const trialCustomer = await prisma.billingCustomer.create({ data: { organizationId: trialOrganization.id, contactEmail: trialAccount.email } });
+  const trialStartedAt = new Date();
+  const trialEndsAt = new Date(trialStartedAt.getTime() + reconciledTrialCatalog.durationDays * 86_400_000);
+  const trialSubscription = await prisma.organizationSubscription.create({ data: {
+    organizationId: trialOrganization.id,
+    billingCustomerId: trialCustomer.id,
+    planPriceId: null,
+    trialCatalogEntryId: reconciledTrialCatalog.id,
+    status: "TRIALING",
+    version: 1,
+    idempotencyKey: `phase31-basic-trial-${trialTag}`,
+    currentPeriodStart: trialStartedAt,
+    currentPeriodEnd: trialEndsAt,
+    trialEndsAt,
+  } });
+  fixture.phase31TrialBilling = {
+    organization: { id: trialOrganization.id, slug: trialOrganization.slug },
+    account: trialAccount,
+    subscriptionId: trialSubscription.id,
+    trialCatalogCode: reconciledTrialCatalog.code,
+  };
+
+  if (process.env.BIDMI_PHASE31_ONLY_GROUP === "platform-trial-management") {
+    const recoveryTag = randomUUID().replaceAll("-", "").slice(0, 12);
+    const recoveryEmail = `phase31-trial-recovery-${recoveryTag}@example.invalid`;
+    const recoveryPassword = randomBytes(24).toString("base64url");
+    const onboardingPlan = await prisma.plan.findUnique({ where: { code: "ONBOARDING_PENDING" } });
+    if (!onboardingPlan) throw new Error("Platform trial recovery fixture requires the internal onboarding plan");
+    const recoveryOrganization = await prisma.organization.create({ data: {
+      name: `Phase 31 Trial Recovery ${recoveryTag}`,
+      slug: `phase31-trial-recovery-${recoveryTag}`,
+      companyName: `Phase 31 Trial Recovery ${recoveryTag}`,
+      billingEmail: recoveryEmail,
+      planId: onboardingPlan.id,
+      billingEnforced: true,
+    } });
+    await prisma.billingCustomer.create({ data: { organizationId: recoveryOrganization.id, contactEmail: recoveryEmail } });
+    await prisma.customerRegistration.create({ data: {
+      email: recoveryEmail,
+      name: "Phase 31 Trial Recovery Buyer",
+      passwordHash: await bcrypt.hash(recoveryPassword, 12),
+      organizationName: recoveryOrganization.name,
+      organizationSlug: recoveryOrganization.slug,
+      tokenHash: randomUUID(),
+      expiresAt: new Date(Date.now() + 86_400_000),
+      verifiedAt: new Date(),
+      consumedAt: new Date(),
+    } });
+    await prisma.user.create({ data: {
+      email: recoveryEmail,
+      name: "Phase 31 Trial Recovery Buyer",
+      passwordHash: await bcrypt.hash(recoveryPassword, 12),
+      role: "BUYER",
+      buyerPermission: "PROCUREMENT_ADMIN",
+      organizationId: recoveryOrganization.id,
+    } });
+    fixture.phase31TrialRecovery = {
+      organization: { id: recoveryOrganization.id, name: recoveryOrganization.name, slug: recoveryOrganization.slug },
+      account: { email: recoveryEmail, password: recoveryPassword },
+    };
+  }
+}
 
 if (process.env.BIDMI_PHASE31_ONLY_GROUP === "automatic-upgrade-demo") {
   // Static provider evidence in a disposable database permits exercising the
@@ -377,22 +460,27 @@ if (process.env.BIDMI_PHASE31_SEED_RECONCILED_BILLING === "true") {
   const billingCustomer = await prisma.billingCustomer.create({ data: { organizationId: organization.id, contactEmail: buyerAccount.email } });
   const basicPlan = await prisma.plan.findUnique({ where: { code: "BASIC" } });
   if (!basicPlan) throw new Error("Reconciled billing fixture requires the existing public Basic plan");
+  const configuredPlanIds = JSON.parse(process.env.BIDMI_PHASE31_LOCAL_PRICE_PLAN_IDS ?? "{}") as Record<string, unknown>;
   const catalog = [
-    { code: "BASIC", interval: "MONTH" as const, amountMinor: 1_180_000, providerId: "plan_Tvc4oiPXLmRGAv" },
-    { code: "BASIC", interval: "YEAR" as const, amountMinor: 14_160_000, providerId: "plan_Tvc75n4yVR7qjF" },
-    { code: "BUSINESS", interval: "MONTH" as const, amountMinor: 2_360_000, providerId: "plan_Tvc97TN170jln4" },
-    { code: "BUSINESS", interval: "YEAR" as const, amountMinor: 28_320_000, providerId: "plan_TvcBEI2cTJOFAs" },
-    { code: "ENTERPRISE", interval: "MONTH" as const, amountMinor: 3_540_000, providerId: "plan_TvcE02k1frJswL" },
-    { code: "ENTERPRISE", interval: "YEAR" as const, amountMinor: 42_480_000, providerId: "plan_TvcGQZNV9Ss9Nc" },
+    { code: "BASIC", interval: "MONTH" as const, amountMinor: 1_180_000 },
+    { code: "BASIC", interval: "YEAR" as const, amountMinor: 14_160_000 },
+    { code: "BUSINESS", interval: "MONTH" as const, amountMinor: 2_360_000 },
+    { code: "BUSINESS", interval: "YEAR" as const, amountMinor: 28_320_000 },
+    { code: "ENTERPRISE", interval: "MONTH" as const, amountMinor: 3_540_000 },
+    { code: "ENTERPRISE", interval: "YEAR" as const, amountMinor: 42_480_000 },
   ];
   const prices = new Map<string, { id: string; amountMinor: number }>();
   for (const item of catalog) {
     const plan = await prisma.plan.findUnique({ where: { code: item.code } });
     if (!plan) throw new Error(`Reconciled billing fixture requires the existing ${item.code} plan`);
+    const providerPlanId = configuredPlanIds[`${item.code}:${item.interval}`];
+    if (typeof providerPlanId !== "string" || !providerPlanId.startsWith("plan_local_")) {
+      throw new Error(`Reconciled billing fixture requires a local-only provider plan mapping for ${item.code}:${item.interval}`);
+    }
     const version = ((await prisma.planPrice.aggregate({ where: { planId: plan.id, interval: item.interval }, _max: { version: true } }))._max.version ?? 0) + 1;
     const price = await prisma.planPrice.create({ data: {
       planId: plan.id, version, interval: item.interval, currency: "INR", amountMinor: item.amountMinor,
-      isApproved: true, razorpayPlanId: item.providerId, effectiveFrom: new Date(Date.now() - 60_000),
+      isApproved: true, razorpayPlanId: providerPlanId, effectiveFrom: new Date(Date.now() - 60_000),
     } });
     prices.set(`${item.code}:${item.interval}`, { id: price.id, amountMinor: item.amountMinor });
   }

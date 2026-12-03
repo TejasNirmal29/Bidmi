@@ -19,6 +19,16 @@ export const platformApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       providesTags: ["PlatformBilling"],
     }),
+    listPlatformBillingTrials: builder.query({
+      query: (params) => ({ url: "/platform/billing/trials", method: "GET", params }),
+      transformResponse: unwrapResponse,
+      providesTags: ["PlatformBilling"],
+    }),
+    recoverPlatformBillingTrial: builder.mutation({
+      query: ({ organizationId, ...body }) => ({ url: `/platform/billing/trials/organizations/${encodeURIComponent(organizationId)}/recover`, method: "POST", body }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["PlatformBilling"],
+    }),
     getPlatformBillingTestMode: builder.query({
       query: () => ({ url: "/platform/billing/test-mode", method: "GET" }),
       transformResponse: unwrapResponse,
@@ -517,6 +527,8 @@ export const {
   useGetPlatformAuditQuery,
   useGetPlatformBillingSummaryQuery,
   useGetPlatformBillingReadinessQuery,
+  useListPlatformBillingTrialsQuery,
+  useRecoverPlatformBillingTrialMutation,
   useGetPlatformBillingTestModeQuery,
   useGetPlatformBillingTestModeMappingsQuery,
   useLazyGetPlatformBillingTestModeMappingsQuery,

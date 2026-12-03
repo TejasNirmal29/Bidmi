@@ -304,6 +304,10 @@ export default function BuyerPurchaseOrderDetail() {
     if (canEdit) {
       try {
         await updatePo({ id, ...(await payloadFromForm()) }).unwrap();
+        // Let the update's tag invalidation settle before submitting. Otherwise
+        // an in-flight DRAFT read can finish after the submit response and
+        // overwrite the PENDING_APPROVAL view in the query cache.
+        await refetch().unwrap();
       } catch (err) {
         if (err?.errorFields) {
           handleFormError(err);
@@ -333,7 +337,7 @@ export default function BuyerPurchaseOrderDetail() {
             ? "All required fields are complete. You can now send this PO to the vendor."
             : "An approver will review this PO before it can be sent.",
       });
-      refetch();
+      await refetch().unwrap();
     } catch (err) {
       notify("error", {
         message: "Submit failed",
@@ -346,7 +350,7 @@ export default function BuyerPurchaseOrderDetail() {
     try {
       await approvePo(id).unwrap();
       notify("success", { message: "Purchase order approved" });
-      refetch();
+      await refetch();
     } catch (err) {
       notify("error", {
         message: "Approval failed",

@@ -8130,6 +8130,7 @@ export const OrganizationSubscriptionScalarFieldEnum = {
   providerSnapshotEventAt: 'providerSnapshotEventAt',
   providerSnapshotVerifiedAt: 'providerSnapshotVerifiedAt',
   trialEndsAt: 'trialEndsAt',
+  trialWelcomeAcknowledgedAt: 'trialWelcomeAcknowledgedAt',
   cancelAtPeriodEnd: 'cancelAtPeriodEnd',
   version: 'version',
   createdAt: 'createdAt',

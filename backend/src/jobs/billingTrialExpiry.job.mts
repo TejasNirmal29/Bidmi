@@ -3,6 +3,7 @@ import cron from "node-cron";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { PrismaBillingRepository } from "@/modules/billing/repositories/billing.repository.mts";
 import { SubscriptionConcurrencyError, SubscriptionLifecycleService } from "@/modules/billing/services/subscription-lifecycle.service.mts";
+import { randomUUID } from "node:crypto";
 
 const BATCH_SIZE = 100;
 const CRON_SCHEDULE = process.env.BILLING_TRIAL_EXPIRY_CRON ?? "*/15 * * * *";
@@ -10,10 +11,37 @@ const lifecycle = new SubscriptionLifecycleService(new PrismaBillingRepository()
 let isRunning = false;
 let task: ScheduledTask | null = null;
 
+/** Queue at most one reminder per trial and threshold; the expiry transition queues TRIAL_EXPIRED separately. */
+export async function enqueueTrialExpiryReminders(now = new Date()): Promise<number> {
+  let queued = 0;
+  for (const daysRemaining of [7, 3, 1] as const) {
+    const lowerBound = new Date(now.getTime() + (daysRemaining - 1) * 86_400_000);
+    const upperBound = new Date(now.getTime() + daysRemaining * 86_400_000);
+    const trials = await prisma.organizationSubscription.findMany({
+      where: { status: "TRIALING", trialCatalogEntryId: { not: null }, trialEndsAt: { gt: lowerBound, lte: upperBound }, organization: { deletedAt: null } },
+      select: { id: true, organizationId: true, billingCustomer: { select: { contactEmail: true } }, organization: { select: { billingEmail: true } } },
+      orderBy: [{ trialEndsAt: "asc" }, { id: "asc" }], take: BATCH_SIZE,
+    });
+    for (const trial of trials) {
+      const recipient = trial.billingCustomer.contactEmail ?? trial.organization.billingEmail;
+      if (!recipient) continue;
+      const result = await prisma.emailOutbox.createMany({
+        data: [{ id: randomUUID(), organizationId: trial.organizationId, recipient, template: "TRIAL_EXPIRY_REMINDER",
+          payload: { daysRemaining },
+          idempotencyKey: `trial-expiry-reminder:${trial.id}:${daysRemaining}` }],
+        skipDuplicates: true,
+      });
+      queued += result.count;
+    }
+  }
+  return queued;
+}
+
 export async function expireEndedBillingTrials(now = new Date()): Promise<number> {
   if (isRunning) return 0;
   isRunning = true;
   try {
+    await enqueueTrialExpiryReminders(now);
     const due = await prisma.organizationSubscription.findMany({
       where: { status: "TRIALING", trialEndsAt: { lte: now }, organization: { deletedAt: null } },
       orderBy: [{ trialEndsAt: "asc" }, { id: "asc" }],
