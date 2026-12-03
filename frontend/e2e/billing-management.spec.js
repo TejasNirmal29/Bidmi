@@ -140,6 +140,8 @@ test("synthetic approved trial state and expiry are persisted in Billing Setting
   await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
   await expect(page.getByText("Trial active", { exact: true })).toBeVisible();
   await expect(page.getByText("Trial ends", { exact: true })).toBeVisible();
+  await expect(page.getByText("Subscription Renewal & Cancellation Policy", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Cancellation effective timing", { exact: true })).toHaveCount(0);
   const response = await apiGet(page, "/billing/subscription");
   const invoicesResponse = await apiGet(page, "/billing/invoices");
   expect(response.status()).toBe(200);
@@ -149,8 +151,15 @@ test("synthetic approved trial state and expiry are persisted in Billing Setting
   expect(invoices.data.items.every((invoice) => invoice.documentAvailable === false)).toBe(true);
   const result = await response.json();
   expect(result.data.subscription.status).toBe("TRIALING");
+  expect(result.data.subscription.trialActive).toBe(true);
+  expect(result.data.subscription.planCode).toBe("BASIC");
+  expect(result.data.subscription.paidAccessActive).toBe(false);
+  expect(result.data.subscription.providerSubscriptionId).toBeFalsy();
+  expect(result.data.subscription.trialCatalogEntryId).toBeTruthy();
   expect(new Date(result.data.subscription.trialEndsAt).getTime()).toBeGreaterThan(Date.now());
-  expect(result.data.subscription.interval).toBe("YEAR");
+  expect(result.data.subscription.interval).toBeNull();
+  expect(result.data.subscription.amountMinor).toBeNull();
+  expect(result.data.subscription.currency).toBeNull();
   const plansResponse = await apiGet(page, "/billing/plans");
   expect(plansResponse.status()).toBe(200);
   expect((await plansResponse.json()).data.checkoutAvailable).toBe(false);

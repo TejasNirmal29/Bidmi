@@ -4,12 +4,14 @@ import { useSelector } from "react-redux";
 import routes from "./routes";
 import NoMatch from "@views/NoMatch";
 import { getHomePathForRole, getLoginPathForRole } from "@utils/auth/roles";
+import BuyerTrialWelcomeGate from "@components/BuyerTrialWelcomeGate";
 
 function Navigation() {
   const { accessToken, user } = useSelector((state) => state.auth);
   const location = useLocation();
 
   return (
+    <>
     <Routes>
       {routes.map((Page) => {
         if (Page.protected) {
@@ -38,6 +40,10 @@ function Navigation() {
       })}
       <Route path="*" element={<NoMatch />} />
     </Routes>
+    {accessToken && user?.role?.toUpperCase?.() === "BUYER" && location.pathname.startsWith("/buyer/")
+      ? <BuyerTrialWelcomeGate user={user} />
+      : null}
+    </>
   );
 }
 

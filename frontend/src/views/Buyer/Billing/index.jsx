@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { updateUser } from "@redux/features/auth/slice";
 import {
   Alert,
   Badge,
@@ -74,7 +76,6 @@ import { PlanComparisonTable } from "./components/PlanComparisonTable";
 import { PlanChangeModal } from "./components/PlanChangeModal";
 import { FreeTrialModal } from "./components/FreeTrialModal";
 import { PendingChangeBanner } from "./components/PendingChangeBanner";
-import { TrialActiveBanner } from "./components/TrialActiveBanner";
 import { ExpiredSubscriptionBanner } from "./components/ExpiredSubscriptionBanner";
 import { shouldShowPlanChangeRecovery } from "./components/planChangePaymentStatus.mjs";
 import { SyntheticUpgradePanel } from "./components/SyntheticUpgradePanel";
@@ -497,6 +498,7 @@ function BillingPortalInner() {
   const [verificationStatus, setVerificationStatus] = useState(null);
   const [dismissedSuccess, setDismissedSuccess] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   // Enterprise Contact Sales Modal state
   const [contactSalesOpen, setContactSalesOpen] = useState(false);
@@ -545,6 +547,7 @@ function BillingPortalInner() {
   const currentPlanCode = subscription?.planCode ?? organizationPlan?.code ?? "BASIC";
   const currentPlanIsEntitled = Boolean(subscription?.entitlementActive);
   const currentPlanIsPaid = Boolean(subscription?.paidAccessActive);
+  const activeBasicTrial = subscription?.status === "TRIALING" && subscription?.trialActive === true;
   const currentPlanInterval = subscription?.interval ?? organizationPlan?.approvedPrice?.interval ?? null;
   const paidPlanCode = currentPlanIsPaid ? currentPlanCode : null;
   const providerCycleProgressAvailable = Number.isSafeInteger(subscription?.providerPaidCount) &&
@@ -713,6 +716,8 @@ function BillingPortalInner() {
         subscriptionQuery.refetch(),
         plansQuery.refetch(),
       ]);
+      dispatch(updateUser({ hasBillingAccess: true }));
+      navigate("/buyer/home");
     } catch (err) {
       notify("error", {
         message: "Trial Enrollment Error",
@@ -1526,28 +1531,30 @@ function BillingPortalInner() {
                   <SafetyCertificateOutlined style={{ color: BRAND, fontSize: 18 }} />
                   <Title level={5} style={{ margin: 0 }}>
                     <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)" }}>Current subscription overview</span>
-                    <span>{paidPlanCode ? "Current paid subscription" : "Current organization plan"}</span>
+                    <span>{activeBasicTrial ? "Basic free trial" : paidPlanCode ? "Current paid subscription" : "Current organization plan"}</span>
                   </Title>
                 </Flex>
                 <Space wrap>
-                  <Button
+                  {!activeBasicTrial ? <Button
                     size="small"
                     icon={<ReloadOutlined spin={reconciling} />}
                     loading={reconciling}
                     onClick={handleManualReconcile}
                   >
                     Sync Status
-                  </Button>
+                  </Button> : null}
                   {paidPlanCode ? (
                     <Tag color="green" style={{ fontSize: 13, padding: "2px 10px" }}>
                       Subscription active
                     </Tag>
+                  ) : activeBasicTrial ? (
+                    <Tag color="green" style={{ fontSize: 13, padding: "2px 10px" }}>Trial active</Tag>
                   ) : pending ? (
                     <Tag color="gold" style={{ fontSize: 13, padding: "2px 10px" }}>
                       Awaiting payment
                     </Tag>
                   ) : (
-                    <Tag style={{ fontSize: 13, padding: "2px 10px" }}>Active base plan</Tag>
+                    <Tag style={{ fontSize: 13, padding: "2px 10px" }}>{subscription ? customerStatus(subscription.status) : "No paid subscription"}</Tag>
                   )}
                 </Space>
               </Flex>
@@ -1576,15 +1583,6 @@ function BillingPortalInner() {
                   paymentsQuery.refetch();
                 }}
                 notify={notify}
-              />
-            ) : null}
-
-            {subscription?.status === "TRIALING" ? (
-              <TrialActiveBanner
-                trialDaysRemaining={subscription.trialDaysRemaining}
-                trialEndsAt={subscription.trialEndsAt}
-                trialDurationDays={subscription.trialDurationDays ?? 30}
-                onUpgradeClick={() => plansSectionRef.current?.scrollIntoView({ behavior: "smooth" })}
               />
             ) : null}
 
@@ -1639,7 +1637,14 @@ function BillingPortalInner() {
             ) : null}
 
             {/* KPI Summary Cards */}
-            <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+            {activeBasicTrial ? (
+              <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+                <Col xs={24} sm={12} lg={6}><Card size="small"><Statistic title="Plan" value="Basic — Free Trial" /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card size="small"><Statistic title="Status" value="Trial Active" valueStyle={{ color: "#389e0d" }} /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card size="small"><Statistic title="Trial ends" value={formatDate(subscription.trialEndsAt)} /></Card></Col>
+                <Col xs={24} sm={12} lg={6}><Card size="small"><Statistic title="Remaining" value={`${subscription.trialDaysRemaining ?? 0} days`} /></Card></Col>
+              </Row>
+            ) : <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
               <Col xs={24} sm={12} lg={6}>
                 <Card size="small" style={{ borderRadius: 10, background: "#fafafa", height: "100%", border: "1px solid #f0f0f0" }}>
                   <Statistic
@@ -1709,9 +1714,24 @@ function BillingPortalInner() {
                   </Text>
                 </Card>
               </Col>
-            </Row>
+            </Row>}
 
-            <Descriptions
+            {activeBasicTrial ? <Descriptions size="small" bordered column={{ xs: 1, sm: 2, lg: 3 }}>
+              <Descriptions.Item label="Current plan">Basic — Free Trial</Descriptions.Item>
+              <Descriptions.Item label="Trial amount">INR 0</Descriptions.Item>
+              <Descriptions.Item label="Trial start">{formatDate(subscription.currentPeriodStart)}</Descriptions.Item>
+              <Descriptions.Item label="Trial expiry">{formatDate(subscription.trialEndsAt)}</Descriptions.Item>
+              <Descriptions.Item label="Remaining time">{subscription.trialDaysRemaining ?? 0} days</Descriptions.Item>
+              <Descriptions.Item label="Payment">No payment required</Descriptions.Item>
+              <Descriptions.Item label="Automatic renewal">None. No automatic charges.</Descriptions.Item>
+              <Descriptions.Item label="Employee usage">{usageQuery.data?.usage?.employees ?? "—"} / {usageQuery.data?.plan?.limits?.maxEmployees ?? 2}</Descriptions.Item>
+              <Descriptions.Item label="Organization Super Admins">{usageQuery.data?.usage?.superAdmins ?? "—"} / {usageQuery.data?.plan?.limits?.maxSuperAdmins ?? 1}</Descriptions.Item>
+              <Descriptions.Item label="Published Buyer RFQs this month">{usageQuery.data?.usage?.monthlyBids ?? "—"} / {usageQuery.data?.plan?.limits?.monthlyBidLimit ?? 250}</Descriptions.Item>
+              <Descriptions.Item label="RFQs remaining this month">{usageQuery.data?.remaining?.monthlyBids ?? "—"}</Descriptions.Item>
+              <Descriptions.Item label="Next RFQ quota reset">{formatDate(usageQuery.data?.monthlyBidWindow?.resetAt)}</Descriptions.Item>
+              <Descriptions.Item label="Vendors">Unlimited</Descriptions.Item>
+              <Descriptions.Item label="Subscription storage quota">None</Descriptions.Item>
+            </Descriptions> : <Descriptions
               size="small"
               bordered
               column={{ xs: 1, sm: 2, lg: 3 }}
@@ -1822,7 +1842,7 @@ function BillingPortalInner() {
                   "—"
                 )}
               </Descriptions.Item>
-            </Descriptions>
+            </Descriptions>}
 
             {subscription?.paidAccessActive && paidPlanCode ? (
               <Alert
@@ -1855,7 +1875,10 @@ function BillingPortalInner() {
                   <Descriptions.Item label="Vendors">{usageQuery.data?.usage?.vendors ?? "—"} / {usageQuery.data?.plan?.limits?.maxVendors ?? "Unlimited"}</Descriptions.Item>
                   <Descriptions.Item label="Employees">{usageQuery.data?.usage?.employees ?? "—"} / {usageQuery.data?.plan?.limits?.maxEmployees ?? "Unlimited"}</Descriptions.Item>
                   <Descriptions.Item label="Super admins">{usageQuery.data?.usage?.superAdmins ?? "—"} / {usageQuery.data?.plan?.limits?.maxSuperAdmins ?? "Unlimited"}</Descriptions.Item>
-                  <Descriptions.Item label="Storage">{usageQuery.data?.usage?.storageUsedMb ?? "—"} MB / {usageQuery.data?.plan?.limits?.storageMb == null ? "Unlimited" : formatStorageFromMb(usageQuery.data.plan.limits.storageMb)}</Descriptions.Item>
+                  <Descriptions.Item label={activeBasicTrial ? "Document storage used (no subscription quota)" : "Storage"}>{usageQuery.data?.usage?.storageUsedMb ?? "—"} MB / {usageQuery.data?.plan?.limits?.storageMb == null ? (activeBasicTrial ? "No subscription quota" : "Unlimited") : formatStorageFromMb(usageQuery.data.plan.limits.storageMb)}</Descriptions.Item>
+                  <Descriptions.Item label="Published Buyer RFQs this month">{usageQuery.data?.usage?.monthlyBids ?? "—"} / {usageQuery.data?.plan?.limits?.monthlyBidLimit ?? "Unlimited"}</Descriptions.Item>
+                  <Descriptions.Item label="RFQs remaining this month">{usageQuery.data?.remaining?.monthlyBids ?? "Unlimited"}</Descriptions.Item>
+                  <Descriptions.Item label="Next RFQ quota reset">{formatDate(usageQuery.data?.monthlyBidWindow?.resetAt)}</Descriptions.Item>
                 </Descriptions>
                 <Row gutter={[8, 8]} style={{ marginTop: 16 }}>
                   {featureRows.map((feature) => {
@@ -1879,7 +1902,7 @@ function BillingPortalInner() {
           {/* ─────────────────────────────────────────────────────────────────
               2. AVAILABLE PLANS AND PRICING
              ───────────────────────────────────────────────────────────────── */}
-          <div ref={plansSectionRef} data-testid="billing-plans-section">
+          <div id="billing-plans-section" ref={plansSectionRef} data-testid="billing-plans-section" style={{ scrollMarginTop: 88 }}>
           <Card
             title={
               <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
@@ -1955,7 +1978,7 @@ function BillingPortalInner() {
           {/* ─────────────────────────────────────────────────────────────────
               3. SUBSCRIPTION MANAGEMENT
              ───────────────────────────────────────────────────────────────── */}
-          <Card
+          {!activeBasicTrial ? <Card
             title={
               <Title level={5} style={{ margin: 0 }}>
                 3. Subscription management
@@ -2038,7 +2061,7 @@ function BillingPortalInner() {
                 </Descriptions.Item>
               </Descriptions>
             </Space>
-          </Card>
+          </Card> : null}
 
           {/* ─────────────────────────────────────────────────────────────────
               4. PAYMENT HISTORY

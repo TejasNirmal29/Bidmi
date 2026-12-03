@@ -27,6 +27,8 @@ export const PlanChangeDecisionDto = z.object({
   decision: z.enum(["APPROVED", "REJECTED"]),
   reason: z.string().trim().min(10).max(500),
 }).strict();
+export const PlatformTrialRecoveryDto = z.object({ reason: z.string().trim().min(10).max(500) }).strict();
+export const PlatformTrialRecoveryParams = z.object({ organizationId: z.string().uuid() }).strict();
 
 export type PlatformBillingListQueryType = z.infer<typeof PlatformBillingListQuery>;
 export type PlatformBillingReconciliationDtoType = z.infer<typeof PlatformBillingReconciliationDto>;

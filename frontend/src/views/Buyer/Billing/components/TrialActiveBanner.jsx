@@ -7,11 +7,10 @@ const { Text } = Typography;
 export function TrialActiveBanner({
   trialDaysRemaining,
   trialEndsAt,
-  trialDurationDays = 30,
   onUpgradeClick,
 }) {
   const endDateStr = trialEndsAt
-    ? new Date(trialEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(trialEndsAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })
     : null;
 
   return (
@@ -29,13 +28,12 @@ export function TrialActiveBanner({
               </Tag>
             </Space>
             <div style={{ fontSize: 13, marginTop: 2, color: "#595959" }}>
-              Your {trialDurationDays}-day free trial gives you full access to Basic procurement features until {endDateStr || "the end of your trial"}.
-              No automatic charge will occur. Paid plan changes are available after the trial ends.
+              Your Basic free trial is active until {endDateStr || "the end date shown in Billing"}. No payment is required and it will not automatically convert to a paid plan.
             </div>
           </div>
           {onUpgradeClick && (
             <Button type="primary" size="small" icon={<ThunderboltOutlined />} onClick={onUpgradeClick}>
-              View paid plans
+              View Plans
             </Button>
           )}
         </div>

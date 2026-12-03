@@ -5,8 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "build": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node24 --packages=external --sourcemap --outfile=dist/index.mjs && esbuild src/email-outbox-worker.mts --bundle --platform=node --format=esm --target=node24 --packages=external --sourcemap --outfile=dist/email-outbox-worker.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node24 --packages=external --outfile=dist/seed.mjs",
-    "build:production": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/index.mjs && esbuild src/email-outbox-worker.mts --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/email-outbox-worker.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/seed.mjs",
+    "build": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node24 --packages=external --sourcemap --outfile=dist/index.mjs && esbuild src/email-outbox-worker.mts --bundle --platform=node --format=esm --target=node24 --packages=external --sourcemap --outfile=dist/email-outbox-worker.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node24 --packages=external --outfile=dist/seed.mjs && esbuild scripts/provision-basic-trial-catalog.mjs --bundle --platform=node --format=esm --target=node24 --packages=external --outfile=dist/provision-basic-trial-catalog.mjs",
+    "build:production": "esbuild src/index.mts --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/index.mjs && esbuild src/email-outbox-worker.mts --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/email-outbox-worker.mjs && esbuild prisma/seed.mts --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/seed.mjs && esbuild scripts/provision-basic-trial-catalog.mjs --bundle --platform=node --format=esm --target=node24 --packages=external --minify --outfile=dist/provision-basic-trial-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node test/run-fresh-isolated-tests.mjs",
     "test:isolation-policy": "node --test test/isolation-policy.test.mjs",
@@ -48,7 +48,8 @@
     "generate:production": "dotenv -e .env.production -- prisma generate",
     "db:setup:production": "dotenv -e .env.production -- prisma migrate deploy && dotenv -e .env.production -- prisma generate",
     "start:docker": "prisma migrate deploy && node dist/index.mjs",
-    "seed": "node dist/seed.mjs"
+    "seed": "node dist/seed.mjs",
+    "provision:basic-trial:production": "node dist/provision-basic-trial-catalog.mjs"
   },
   "author": "",
   "license": "ISC",

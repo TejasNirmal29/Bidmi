@@ -3,6 +3,7 @@
  * All config fields live on Organization; this repository is the access layer.
  */
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { Prisma } from "@prisma/client";
 import {
   DEPARTMENTS,
   RFQ_CATEGORIES,
@@ -41,6 +42,7 @@ const CONFIG_SELECT = {
   poFooterImageUrl: true,
   poRequireApproval: true,
   poApprovalThreshold: true,
+  allowAdminSelfApproval: true,
   poDefaultTerms: true,
   rfqCodePrefix: true,
   poCodePrefix: true,
@@ -171,6 +173,7 @@ export const platformConfigRepository = {
       poFooterImageUrl: true,
       poRequireApproval: true,
       poApprovalThreshold: true,
+      allowAdminSelfApproval: true,
       poDefaultTerms: true,
     } as const;
     const id = resolveOrgId(organizationId);
@@ -201,6 +204,7 @@ export const platformConfigRepository = {
       poFooterImageUrl: row?.poFooterImageUrl ?? null,
       poRequireApproval: row?.poRequireApproval ?? true,
       poApprovalThreshold: Number(row?.poApprovalThreshold ?? 0),
+      allowAdminSelfApproval: row?.allowAdminSelfApproval ?? false,
       poDefaultTerms: row?.poDefaultTerms ?? null,
     };
   },
@@ -226,6 +230,7 @@ export const platformConfigRepository = {
       poFooterImageUrl: true,
       poRequireApproval: true,
       poApprovalThreshold: true,
+      allowAdminSelfApproval: true,
       poDefaultTerms: true,
     } as const;
     const id = resolveOrgId(organizationId);
@@ -233,6 +238,53 @@ export const platformConfigRepository = {
       where: { id },
       data,
       select: sel,
+    });
+  },
+
+  async updateAdminSelfApprovalPolicy(input: {
+    organizationId: string;
+    actorUserId: string;
+    allowAdminSelfApproval: boolean;
+    ipAddress?: string;
+  }) {
+    return prisma.$transaction(async (tx) => {
+      const [current] = await tx.$queryRaw<Array<{ allowAdminSelfApproval: boolean }>>`
+        SELECT "allowAdminSelfApproval"
+        FROM "organizations"
+        WHERE "id" = ${input.organizationId} AND "deletedAt" IS NULL
+        FOR UPDATE
+      `;
+      if (!current) throw new AppError("Organization not found", 404);
+
+      const previousValue = current.allowAdminSelfApproval;
+      const updated = await tx.organization.update({
+        where: { id: input.organizationId },
+        data: { allowAdminSelfApproval: input.allowAdminSelfApproval },
+        select: { allowAdminSelfApproval: true },
+      });
+
+      if (previousValue !== updated.allowAdminSelfApproval) {
+        await tx.auditLog.create({
+          data: {
+            organizationId: input.organizationId,
+            performedByUserId: input.actorUserId,
+            entityType: "Organization",
+            entityId: input.organizationId,
+            action: "Organization.PoSelfApprovalPolicyChanged",
+            description: input.allowAdminSelfApproval
+              ? "Purchase Order administrator self-approval enabled"
+              : "Purchase Order administrator self-approval disabled",
+            changePayload: {
+              allowAdminSelfApproval: {
+                previousValue,
+                newValue: updated.allowAdminSelfApproval,
+              },
+            } as Prisma.InputJsonValue,
+            ipAddress: input.ipAddress,
+          },
+        });
+      }
+      return updated;
     });
   },
 };

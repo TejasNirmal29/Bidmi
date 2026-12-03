@@ -24,6 +24,19 @@ export function assertAdmin(actor: JWTPayload): void {
   }
 }
 
+/** Tenant Super Admin is represented by the authenticated Procurement Admin claim. */
+export function assertOrganizationSuperAdmin(actor: JWTPayload): void {
+  if (
+    actor.actorType !== "BUYER" ||
+    actor.role !== "BUYER" ||
+    !actor.organizationId ||
+    actor.buyerPermission !== "PROCUREMENT_ADMIN" ||
+    actor.superAdminLevel !== "PROCUREMENT_ADMIN"
+  ) {
+    throw new AppError("Forbidden: organization Super Admin access required", 403);
+  }
+}
+
 export function assertBuyerCanAward(actor: JWTPayload): void {
   assertProcurementAdmin(actor);
 }

@@ -185,11 +185,13 @@ test("Iravya Vendor has no sourcing workflow or assignment API", async ({ page, 
   await login(page, "vendor", fixtures.iravyaVendor, fixtures.iravyaVendorOrganization?.slug ?? fixtures.organization.slug);
   await page.goto("/vendor/home");
   await expect(page.getByRole("textbox", { name: "Search modules" })).toBeVisible();
-  await expect(page.getByText("Company Profile", { exact: true })).toBeVisible();
+  // The profile tile is intentionally hidden from the home grid; the route
+  // itself remains directly accessible to the authenticated Vendor.
+  await expect(page.getByText("Company Profile", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Assigned Procurement Items", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Iravya Sourcing", { exact: true })).toHaveCount(0);
   await page.goto("/vendor/profile");
-  await expect(page.locator("#root")).not.toBeEmpty();
+  await expect(page.getByRole("heading", { name: "Company Profile" })).toBeVisible();
   const persisted = await page.evaluate(() => {
     const root = JSON.parse(localStorage.getItem("persist:root") ?? "{}");
     return typeof root.auth === "string" ? JSON.parse(root.auth) : root.auth;

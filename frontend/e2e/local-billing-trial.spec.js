@@ -33,10 +33,17 @@ test("Buyer enrolls in a persisted 30-day card-free trial and checkout cannot ch
     await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Monthly" }).click();
     const card = page.locator(".ant-card").filter({ hasText: /^Basic/ }).first();
     await card.getByRole("button", { name: "Start 30-day free trial" }).click();
-    await expect(page.getByText("TRIALING", { exact: true })).toBeVisible();
+    await expect(page.getByText("Trial active", { exact: true })).toBeVisible();
+    await expect(page.getByText("Subscription Renewal & Cancellation Policy", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Cancellation effective timing", { exact: true })).toHaveCount(0);
 
     const state = await buyerGet(page, "/billing/subscription?limit=10&offset=0", accessToken);
-    expect(state.subscription).toMatchObject({ status: "TRIALING", paidAccessActive: false, interval: "MONTH", amountMinor: 1_180_000 });
+    expect(state.subscription).toMatchObject({ status: "TRIALING", trialActive: true, planCode: "BASIC", paidAccessActive: false });
+    expect(state.subscription.providerSubscriptionId).toBeFalsy();
+    expect(state.subscription.trialCatalogEntryId).toBeTruthy();
+    expect(state.subscription.interval).toBeNull();
+    expect(state.subscription.amountMinor).toBeNull();
+    expect(state.subscription.currency).toBeNull();
     expect(state.subscription.trialEndsAt).toBeTruthy();
     const remaining = new Date(state.subscription.trialEndsAt).getTime() - Date.now();
     expect(remaining).toBeGreaterThan(29 * 86_400_000);

@@ -22,7 +22,7 @@ test("free unlimited Procurement access is independent of billing plans while te
 }, async () => {
   assert.ok(pool);
   const db = pool;
-  process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED = "true";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "true";
   process.env.BILLING_TRIAL_CATALOG_ENABLED = "true";
   process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify({
     ...APPROVED_TEST_COMMERCIAL_POLICY,
@@ -39,7 +39,7 @@ test("free unlimited Procurement access is independent of billing plans while te
       approved: true,
       decisionRef: "TEST_TRIAL_CATALOG_REF",
       enabled: true,
-      code: "BASIC",
+      code: "BASIC_FREE_TRIAL",
       version: 1,
       planCode: "BASIC",
       decoupledFromPaidPricing: true,
@@ -204,12 +204,12 @@ test("free unlimited Procurement access is independent of billing plans while te
             "postExpiryBehavior", "policyVersion", "trialDecisionRef", "entitlementDecisionRef",
             "catalogDecisionRef", "decouplingDecisionRef", "effectiveFrom", enabled)
          VALUES
-           ($1, $2, 1, $3, 30, 5, 1, false, 'SUSPEND', '1.0', 'REF_TRIAL', 'REF_ENT', 'REF_CAT', 'REF_DEC', $4::timestamptz, true)
+           ($1, $2, 1, $3, 30, NULL, 1, false, 'SUSPEND', '1.0', 'REF_TRIAL', 'REF_ENT', 'REF_CAT', 'REF_DEC', $4::timestamptz, true)
          ON CONFLICT (code, version) DO NOTHING
          RETURNING id`,
-        [trialEntryId, input.planCode, actualPlanId, periodStart]
+        [trialEntryId, "BASIC_FREE_TRIAL", actualPlanId, periodStart]
       );
-      const res = await db.query<{ id: string }>(`SELECT id FROM trial_catalog_entries WHERE code = $1 AND version = 1`, [input.planCode]);
+      const res = await db.query<{ id: string }>(`SELECT id FROM trial_catalog_entries WHERE code = $1 AND version = 1`, ["BASIC_FREE_TRIAL"]);
       trialEntryId = res.rows[0]?.id ?? trialEntryId;
     }
 

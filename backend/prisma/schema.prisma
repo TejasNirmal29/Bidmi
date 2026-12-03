@@ -460,6 +460,7 @@ model Organization {
   poFooterImageUrl            String?
   poRequireApproval           Boolean  @default(true)
   poApprovalThreshold         Decimal  @default(0) @db.Decimal(15, 2)
+  allowAdminSelfApproval      Boolean  @default(false)
   poDefaultTerms              String?  @db.Text
   defaultCurrency             String   @default("INR")
   defaultGstPercent           Decimal  @default(18) @db.Decimal(5, 2)
@@ -1986,6 +1987,7 @@ model OrganizationSubscription {
   providerSnapshotEventAt DateTime?                @db.Timestamptz(6)
   providerSnapshotVerifiedAt DateTime?             @db.Timestamptz(3)
   trialEndsAt            DateTime?                 @db.Timestamptz(3)
+  trialWelcomeAcknowledgedAt DateTime?             @db.Timestamptz(3)
   cancelAtPeriodEnd      Boolean                   @default(false)
   version                Int                       @default(1)
   createdAt              DateTime                  @default(now())

@@ -105,6 +105,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
         effectiveUntil: subscription.trialCatalogEntry.effectiveUntil,
       } : null,
       entitlementBridgeEnabled: process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true",
+      trialEntitlementBridgeEnabled: process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true",
       trialCatalogRuntimeEnabled: process.env.BILLING_TRIAL_CATALOG_ENABLED === "true",
       successfulPayments: subscription.payments.map((payment) => ({
         amountMinor: payment.amountMinor,

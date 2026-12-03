@@ -38,6 +38,7 @@ export interface EntitlementEvidence {
       effectiveUntil: Date | null;
     } | null;
     entitlementBridgeEnabled?: boolean;
+    trialEntitlementBridgeEnabled?: boolean;
     trialCatalogRuntimeEnabled?: boolean;
     successfulPayments: Array<{ amountMinor: number; currency: string; providerCreatedAt: Date | null; providerPaymentId: string | null }>;
   };
@@ -80,7 +81,7 @@ export function hasEffectiveBillingEntitlement(
       const catalog = subscription.trialCatalog;
       const catalogApproved = policy.trialCatalog.approved && Boolean(policy.trialCatalog.decisionRef) &&
         policy.entitlementActivation.approved && Boolean(policy.entitlementActivation.decisionRef) && policy.entitlementActivation.enabled === true &&
-        subscription.entitlementBridgeEnabled === true && subscription.trialCatalogRuntimeEnabled === true &&
+        (subscription.trialEntitlementBridgeEnabled ?? subscription.entitlementBridgeEnabled) === true && subscription.trialCatalogRuntimeEnabled === true &&
         policy.trialCatalog.enabled === true && policy.trialCatalog.planCode === "BASIC" &&
         policy.trialCatalog.code === catalog.code && policy.trialCatalog.version === catalog.version &&
         policy.trialCatalog.decoupledFromPaidPricing === true &&
