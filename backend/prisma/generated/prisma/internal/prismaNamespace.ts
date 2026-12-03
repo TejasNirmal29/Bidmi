@@ -7079,6 +7079,7 @@ export const OrganizationScalarFieldEnum = {
   poFooterImageUrl: 'poFooterImageUrl',
   poRequireApproval: 'poRequireApproval',
   poApprovalThreshold: 'poApprovalThreshold',
+  allowAdminSelfApproval: 'allowAdminSelfApproval',
   poDefaultTerms: 'poDefaultTerms',
   defaultCurrency: 'defaultCurrency',
   defaultGstPercent: 'defaultGstPercent',

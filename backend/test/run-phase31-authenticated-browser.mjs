@@ -657,6 +657,7 @@ let razorpayMockScenarioFilter;
   const specs = [
     ["phase31-real-registration", "e2e/phase31-real-registration.spec.js"],
     ["authenticated-local", "e2e/phase14-authenticated-local.spec.js"],
+    ["po-self-approval-settings", "e2e/po-self-approval-settings.spec.js"],
     ["authenticated-route-smoke", "e2e/authenticated-route-smoke.spec.js"],
     ["procurement-ui", "e2e/buyer-rfq-ui-lifecycle.spec.js"],
     ["procurement", "e2e/procurement-workflow.spec.js"],

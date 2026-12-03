@@ -693,6 +693,7 @@ export default function BuyerPurchaseOrderDetail() {
   const hasWorkflowActions =
     (workflow.canSubmit && workflow.approvalRequired) ||
     workflow.canApprove ||
+    workflow.selfApprovalBlockedByPolicy ||
     workflow.canReject ||
     showSendAction;
   const workflowActions = (sendSize) => (
@@ -1500,6 +1501,15 @@ export default function BuyerPurchaseOrderDetail() {
 
           {hasWorkflowActions && !sent ? (
             <Card style={{ borderRadius: 12 }}>
+              {workflow.selfApprovalBlockedByPolicy ? (
+                <Alert
+                  type="info"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                  message="Independent approval required"
+                  description="Your organization does not allow administrators to approve Purchase Orders they submitted. Ask another authorized organization administrator to review this PO."
+                />
+              ) : null}
               <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
                 <Text type="secondary">
                   {canEdit

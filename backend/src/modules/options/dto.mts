@@ -44,6 +44,7 @@ export const UpdatePoBrandingDto = z.object({
   poFooterImageUrl: brandingUrl,
   poRequireApproval: z.boolean().optional(),
   poApprovalThreshold: z.coerce.number().nonnegative().optional(),
+  allowAdminSelfApproval: z.boolean().optional(),
   poDefaultTerms: z.string().max(12000).trim().nullable().optional(),
   companyName: optStr,
   companyType: optStr,
