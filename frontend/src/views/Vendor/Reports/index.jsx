@@ -1,5 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { Col, Flex, Row, Spin } from "antd";
+import { Button, Col, DatePicker, Flex, message, Row, Space, Spin } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
+import dayjs from "dayjs";
 import AppLayout from "@layouts/index";
 import PageShell from "@layouts/PageShell";
 import EmptyState from "@components/common/EmptyState";
@@ -20,6 +22,11 @@ import { formatCurrency, formatDateTime, getStatusMeta } from "@utils/buyer/form
 import { exportSectionToCsv } from "@utils/reports/export";
 import { downloadVendorReportExport } from "@utils/downloadExport";
 import useExcelExport from "@hooks/useExcelExport";
+import {
+  buildVendorReportSummaryRows,
+  escapeReportHtml,
+  formatVendorReportPeriod,
+} from "./vendorReportExport.mjs";
 
 function labelStatus(name) {
   return RFQ_STATUS[name]?.label ?? name;
@@ -251,17 +258,14 @@ export default function VendorReports() {
     },
   ];
 
-  const summaryRows = [
-    { metric: "RFQs Invited", value: kpis.rfqsInvited ?? 0 },
-    { metric: "RFQs Participated", value: kpis.rfqsParticipated ?? 0 },
-    { metric: "Quotations Submitted", value: kpis.quotationsSubmitted ?? 0 },
-    { metric: "Win Rate %", value: kpis.winRate ?? 0 },
-    { metric: "Awarded Value", value: kpis.totalAwardedValue ?? 0 },
-    { metric: "Total PO Value", value: kpis.totalPoValue ?? 0 },
+  const summaryRows = buildVendorReportSummaryRows(kpis);
+  const exportRows = [
+    { metric: "Report Period", value: formatVendorReportPeriod(params) },
+    ...summaryRows,
   ];
 
   const handleExportCsv = () => {
-    exportSectionToCsv("vendor-analytics-summary", summaryRows, [
+    exportSectionToCsv("vendor-analytics-summary", exportRows, [
       { title: "Metric", dataIndex: "metric" },
       { title: "Value", dataIndex: "value" },
     ]);
@@ -272,11 +276,14 @@ export default function VendorReports() {
 
   const handleExportPdf = () => {
     const printWin = window.open("", "_blank", "width=900,height=700");
-    if (!printWin) return;
-    const rowsHtml = summaryRows
+    if (!printWin) {
+      message.warning("Allow pop-ups to export this report as PDF.");
+      return;
+    }
+    const rowsHtml = exportRows
       .map(
         (r) =>
-          `<tr><td style="padding:8px 12px;border:1px solid #e5e7eb;">${r.metric}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;">${r.value}</td></tr>`,
+          `<tr><td style="padding:8px 12px;border:1px solid #e5e7eb;">${escapeReportHtml(r.metric)}</td><td style="padding:8px 12px;border:1px solid #e5e7eb;">${escapeReportHtml(r.value)}</td></tr>`,
       )
       .join("");
     printWin.document.write(`
@@ -284,7 +291,7 @@ export default function VendorReports() {
         <head><title>Vendor Analytics Center</title></head>
         <body style="font-family:Arial,sans-serif;padding:24px;color:#111827;">
           <h2 style="margin-bottom:4px;color:#701a40;">Vendor Analytics Center</h2>
-          <p style="margin-top:0;color:#6b7280;">${currentTab?.label ?? "Executive Dashboard"}</p>
+          <p style="margin-top:0;color:#6b7280;">${escapeReportHtml(currentTab?.label ?? "Executive Dashboard")} · ${escapeReportHtml(formatVendorReportPeriod(params))}</p>
           <table style="border-collapse:collapse;width:100%;margin-top:16px;">
             <thead>
               <tr style="background:#f9fafb;text-align:left;">
@@ -309,13 +316,31 @@ export default function VendorReports() {
         subtitle="Participation, win rate, awards, and commercial performance"
         backPath={VENDOR_ROUTES.home}
       >
-        <Flex justify="flex-end" style={{ marginBottom: 16 }}>
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
+          <DatePicker.RangePicker
+            value={range}
+            onChange={(nextRange) => setRange(nextRange)}
+            allowClear
+            format="DD MMM YYYY"
+            presets={[
+              { label: "Last 30 days", value: [dayjs().subtract(30, "day"), dayjs()] },
+              { label: "Last 90 days", value: [dayjs().subtract(90, "day"), dayjs()] },
+              { label: "This year", value: [dayjs().startOf("year"), dayjs()] },
+            ]}
+            aria-label="Vendor report date range"
+          />
+          <Space wrap>
+            <Button icon={<ReloadOutlined />} onClick={() => refetch()} loading={isFetching}>
+              Refresh
+            </Button>
           <ExportPopoverButton
             title="Export vendor report"
+            subtitle="Exports use the selected report period."
+            showDateRange={false}
             loading={isFetching || exporting}
-            onDownload={({ fromDate, toDate, format }) => {
+            onDownload={({ format }) => {
               if (format === "xlsx") {
-                runExcelExport({ fromDate, toDate });
+                runExcelExport(params);
               } else if (format === "csv") {
                 handleExportCsv();
               } else if (format === "pdf") {
@@ -323,6 +348,7 @@ export default function VendorReports() {
               }
             }}
           />
+          </Space>
         </Flex>
 
         {error ? (

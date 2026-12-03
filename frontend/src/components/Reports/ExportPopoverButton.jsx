@@ -15,6 +15,7 @@ export default function ExportPopoverButton({
   subtitle = "Select a date range and format.",
   loading = false,
   formats = FORMAT_OPTIONS,
+  showDateRange = true,
   onDownload,
 }) {
   const [open, setOpen] = useState(false);
@@ -32,41 +33,43 @@ export default function ExportPopoverButton({
   };
 
   const content = (
-    <div style={{ width: 320, padding: 4 }}>
+    <div style={{ width: showDateRange ? 320 : 240, padding: 4 }}>
       <Title level={5} style={{ margin: 0 }}>
         {title}
       </Title>
       <Text type="secondary" style={{ display: "block", marginBottom: 14, fontSize: 13 }}>
         {subtitle}
       </Text>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
-        <div>
-          <Text style={{ display: "block", marginBottom: 4, fontSize: 12, fontWeight: 500 }}>
-            From
-          </Text>
-          <DatePicker
-            value={fromDate}
-            onChange={setFromDate}
-            placeholder="From date"
-            format="DD MMM YYYY"
-            getPopupContainer={(trigger) => trigger.parentElement}
-            style={{ width: "100%", borderRadius: 8 }}
-          />
+      {showDateRange ? (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+          <div>
+            <Text style={{ display: "block", marginBottom: 4, fontSize: 12, fontWeight: 500 }}>
+              From
+            </Text>
+            <DatePicker
+              value={fromDate}
+              onChange={setFromDate}
+              placeholder="From date"
+              format="DD MMM YYYY"
+              getPopupContainer={(trigger) => trigger.parentElement}
+              style={{ width: "100%", borderRadius: 8 }}
+            />
+          </div>
+          <div>
+            <Text style={{ display: "block", marginBottom: 4, fontSize: 12, fontWeight: 500 }}>
+              To
+            </Text>
+            <DatePicker
+              value={toDate}
+              onChange={setToDate}
+              placeholder="To date"
+              format="DD MMM YYYY"
+              getPopupContainer={(trigger) => trigger.parentElement}
+              style={{ width: "100%", borderRadius: 8 }}
+            />
+          </div>
         </div>
-        <div>
-          <Text style={{ display: "block", marginBottom: 4, fontSize: 12, fontWeight: 500 }}>
-            To
-          </Text>
-          <DatePicker
-            value={toDate}
-            onChange={setToDate}
-            placeholder="To date"
-            format="DD MMM YYYY"
-            getPopupContainer={(trigger) => trigger.parentElement}
-            style={{ width: "100%", borderRadius: 8 }}
-          />
-        </div>
-      </div>
+      ) : null}
       <div style={{ marginBottom: 16 }}>
         <Text style={{ display: "block", marginBottom: 4, fontSize: 12, fontWeight: 500 }}>
           Format
