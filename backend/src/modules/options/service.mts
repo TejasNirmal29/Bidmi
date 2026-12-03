@@ -1,6 +1,6 @@
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
-import { assertBuyer, assertAdmin } from "@/modules/shared/lib/guards.mts";
+import { assertBuyer, assertAdmin, assertOrganizationSuperAdmin } from "@/modules/shared/lib/guards.mts";
 import { vendorRepository } from "@/modules/shared/repositories/vendor.repository.mts";
 import { platformConfigRepository } from "@/modules/shared/repositories/platform-config.repository.mts";
 import { organizationProfileForBuyer } from "./organization-profile-visibility.mts";
@@ -169,7 +169,25 @@ class OptionsService {
     if (!actor.organizationId) {
       throw new AppError("Organization context required", 403);
     }
-    await assertPoBrandingEntitlements(actor.organizationId, dto);
+    const { allowAdminSelfApproval, ...brandingDto } = dto;
+    if (allowAdminSelfApproval !== undefined) {
+      if (Object.values(brandingDto).some((value) => value !== undefined)) {
+        throw new AppError("Update the approval workflow setting separately from organization or Purchase Order branding settings", 400);
+      }
+      assertOrganizationSuperAdmin(actor);
+      await platformConfigRepository.updateAdminSelfApprovalPolicy({
+        organizationId: actor.organizationId,
+        actorUserId: actor.sub,
+        allowAdminSelfApproval,
+        ipAddress: ip,
+      });
+    }
+
+    const hasBrandingChanges = Object.values(brandingDto).some((value) => value !== undefined);
+    if (!hasBrandingChanges) {
+      return platformConfigRepository.getPoBranding(actor.organizationId);
+    }
+    await assertPoBrandingEntitlements(actor.organizationId, brandingDto);
     const emptyToNull = (value?: string | null) => {
       if (value == null || value.trim() === "") return null;
       return value;
@@ -182,12 +200,12 @@ class OptionsService {
     ] as const;
     const patch: Record<string, unknown> = {};
     for (const key of strFields) {
-      if ((dto as Record<string, unknown>)[key] !== undefined) {
-        patch[key] = emptyToNull((dto as Record<string, unknown>)[key] as string);
+      if ((brandingDto as Record<string, unknown>)[key] !== undefined) {
+        patch[key] = emptyToNull((brandingDto as Record<string, unknown>)[key] as string);
       }
     }
-    if (dto.companyWebsite !== undefined) {
-      const raw = (dto.companyWebsite ?? "").trim();
+    if (brandingDto.companyWebsite !== undefined) {
+      const raw = (brandingDto.companyWebsite ?? "").trim();
       if (!raw) {
         patch.companyWebsite = null;
       } else {
@@ -196,8 +214,8 @@ class OptionsService {
           : `https://${raw.replace(/^\/+/, "")}`;
       }
     }
-    if (dto.poRequireApproval !== undefined) patch.poRequireApproval = dto.poRequireApproval;
-    if (dto.poApprovalThreshold !== undefined) patch.poApprovalThreshold = dto.poApprovalThreshold;
+    if (brandingDto.poRequireApproval !== undefined) patch.poRequireApproval = brandingDto.poRequireApproval;
+    if (brandingDto.poApprovalThreshold !== undefined) patch.poApprovalThreshold = brandingDto.poApprovalThreshold;
 
     const updated = await platformConfigRepository.updatePoBranding(patch);
 
@@ -206,12 +224,12 @@ class OptionsService {
       entityType: "Organization",
       entityId: actor.organizationId,
       performedByUserId: actor.sub,
-      description: dto.poDefaultTerms !== undefined
+      description: brandingDto.poDefaultTerms !== undefined
         ? "Purchase order Terms of Purchase updated"
-        : (dto.companyName !== undefined || dto.companyType !== undefined || dto.billingEmail !== undefined ||
-          dto.companyAddress !== undefined || dto.companyCity !== undefined || dto.companyState !== undefined ||
-          dto.companyPincode !== undefined || dto.companyPhone !== undefined || dto.companyGstNumber !== undefined ||
-          dto.companyContactName !== undefined || dto.companyWebsite !== undefined)
+        : (brandingDto.companyName !== undefined || brandingDto.companyType !== undefined || brandingDto.billingEmail !== undefined ||
+          brandingDto.companyAddress !== undefined || brandingDto.companyCity !== undefined || brandingDto.companyState !== undefined ||
+          brandingDto.companyPincode !== undefined || brandingDto.companyPhone !== undefined || brandingDto.companyGstNumber !== undefined ||
+          brandingDto.companyContactName !== undefined || brandingDto.companyWebsite !== undefined)
           ? "Organization business and billing profile updated"
           : "Purchase order PDF header and footer branding updated",
       ipAddress: ip,

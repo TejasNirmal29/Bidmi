@@ -12,6 +12,7 @@ import {
   Row,
   Select,
   Space,
+  Switch,
   Tabs,
   Typography,
   Divider,
@@ -294,11 +295,14 @@ function FlexRowCopy({ value, onCopy }) {
   );
 }
 
-function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
+function OrganizationSettingsTab({ canEdit, canManageSelfApproval, profile, onProfileRefresh }) {
   const notify = useNotifier();
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [allowAdminSelfApproval, setAllowAdminSelfApproval] = useState(false);
+  const [savingSelfApproval, setSavingSelfApproval] = useState(false);
+  const [selfApprovalLoaded, setSelfApprovalLoaded] = useState(false);
   const { data: iravyaCatalogData } = useGetIravyaCatalogQuery();
   const industryCatalogs = Array.isArray(iravyaCatalogData?.catalogs)
     ? iravyaCatalogData.catalogs
@@ -333,6 +337,8 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
     setLoadError(false);
     try {
       const data = await rfqOptionsAPI.getPoBranding();
+      setAllowAdminSelfApproval(data.allowAdminSelfApproval === true);
+      setSelfApprovalLoaded(true);
       form.setFieldsValue({
         companyName: data.companyName ?? profile?.companyName ?? profile?.organizationName ?? "",
         companyType: data.companyType ?? "",
@@ -348,6 +354,7 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
       });
     } catch (error) {
       setLoadError(true);
+      setSelfApprovalLoaded(false);
       notify("error", { message: "Organization settings unavailable", description: Helpers.errorHandler(error) });
     } finally {
       setLoading(false);
@@ -382,6 +389,19 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
     }
   };
 
+  const saveSelfApprovalPolicy = async (enabled) => {
+    setSavingSelfApproval(true);
+    try {
+      const data = await rfqOptionsAPI.updatePoBranding({ allowAdminSelfApproval: enabled });
+      setAllowAdminSelfApproval(data.allowAdminSelfApproval === true);
+      notify("success", { message: "Approval workflow setting saved" });
+    } catch (error) {
+      notify("error", { message: "Approval workflow setting was not saved", description: Helpers.errorHandler(error) });
+    } finally {
+      setSavingSelfApproval(false);
+    }
+  };
+
   return (
     <Space direction="vertical" size={16} style={{ width: "100%" }}>
       <Card title="Organization profile" loading={loading} style={{ borderRadius: 12 }}>
@@ -412,6 +432,34 @@ function OrganizationSettingsTab({ canEdit, profile, onProfileRefresh }) {
           </Row>
           {canEdit ? <Button type="primary" htmlType="submit" loading={saving}>Save organization</Button> : <Alert type="info" showIcon message="Organization administrators can edit these details." />}
         </Form>
+      </Card>
+      <Card title="Approval Workflow" loading={loading} style={{ borderRadius: 12 }}>
+        <Space direction="vertical" size={14} style={{ width: "100%" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+            <div>
+              <Text strong>Allow administrator self-approval</Text>
+              <div>
+                <Text type="secondary">
+                  Allow authorized organization administrators to approve Purchase Orders they created themselves. This does not bypass the organization’s configured approval threshold or required approval workflow.
+                </Text>
+              </div>
+            </div>
+            <Switch
+              aria-label="Allow administrator self-approval"
+              checked={allowAdminSelfApproval}
+              loading={savingSelfApproval}
+              disabled={!canManageSelfApproval || loading || savingSelfApproval || !selfApprovalLoaded}
+              onChange={saveSelfApprovalPolicy}
+            />
+          </div>
+          {loadError ? <Alert type="error" showIcon message="The saved approval setting could not be loaded. Retry organization settings before changing it." action={<Button onClick={load}>Retry</Button>} /> : null}
+          {!canManageSelfApproval ? <Alert type="info" showIcon message="Only an organization Super Admin can change this setting." /> : null}
+          {allowAdminSelfApproval ? (
+            <Alert type="warning" showIcon message="Administrator self-approval is enabled for this organization." />
+          ) : (
+            <Alert type="info" showIcon message="Self-approval is disabled. An independent authorized approver must approve the creator’s Purchase Order." />
+          )}
+        </Space>
       </Card>
       <Card title="Workspace management" style={{ borderRadius: 12 }}>
         <Space wrap>
@@ -542,6 +590,13 @@ export default function Settings() {
       children: (
         <OrganizationSettingsTab
           canEdit={canManageMfaPolicy(profile)}
+          canManageSelfApproval={
+            canManageMfaPolicy(profile) &&
+            profile?.actorType === "BUYER" &&
+            profile?.role === "BUYER" &&
+            profile?.superAdminLevel === "PROCUREMENT_ADMIN" &&
+            Boolean(profile?.organizationId)
+          }
           profile={profile}
           onProfileRefresh={refetch}
         />

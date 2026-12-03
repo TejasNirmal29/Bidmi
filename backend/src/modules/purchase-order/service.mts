@@ -128,6 +128,7 @@ function decoratePo(
   config?: {
     poRequireApproval?: boolean | null;
     poApprovalThreshold?: Decimalish;
+    allowAdminSelfApproval?: boolean;
     poDefaultTerms?: string | null;
     companyName?: string | null;
     companyAddress?: string | null;
@@ -184,7 +185,13 @@ function decoratePo(
       canSubmit: status === "DRAFT" && isAdmin,
       canApprove:
         status === "PENDING_APPROVAL" &&
-        isAdmin,
+        isAdmin &&
+        (po.submittedByUserId !== actor.sub || config?.allowAdminSelfApproval === true),
+      selfApprovalBlockedByPolicy:
+        status === "PENDING_APPROVAL" &&
+        isAdmin &&
+        po.submittedByUserId === actor.sub &&
+        config?.allowAdminSelfApproval !== true,
       canReject:
         isAdmin && (status === "PENDING_APPROVAL" || status === "APPROVED"),
       canSend:
@@ -773,17 +780,13 @@ class PurchaseOrderService {
 
   async approvePurchaseOrder(id: string, actor: JWTPayload, ip?: string) {
     assertAdmin(actor);
+    if (!actor.organizationId) throw new AppError("Organization context required", 403);
     const po = await purchaseOrderRepository.findById(id);
     if (!po) throw new AppError("Purchase order not found", 404);
+    assertPurchaseOrderOrganization(po, actor);
     assertBuyerVisiblePurchaseOrder(po, actor);
     if (po.status !== "PENDING_APPROVAL") {
       throw new AppError("Only POs pending approval can be approved", 400);
-    }
-    if (!po.submittedByUserId) {
-      throw new AppError(
-        "This purchase order has no recorded submitter. Reject it and have it submitted again before approval.",
-        400,
-      );
     }
     const missing = missingPoInformation(po);
     if (missing.length) {
@@ -793,19 +796,15 @@ class PurchaseOrderService {
       );
     }
 
-    const updated = await purchaseOrderRepository.updateStatus(
+    const updated = await purchaseOrderRepository.approvePendingWithOrganizationPolicy({
       id,
-      {
-        status: "APPROVED",
-        approvedAt: new Date(),
-        approvedByUserId: actor.sub,
-        rejectionReason: null,
-      },
-      "PENDING_APPROVAL",
-    );
+      organizationId: actor.organizationId,
+      actorUserId: actor.sub,
+    });
     if (!updated) {
       throw new AppError("This purchase order is no longer pending approval", 409);
     }
+    const config = await platformConfigRepository.get(actor.organizationId);
     auditFire({
       entityType: "PurchaseOrder",
       entityId: id,
@@ -815,7 +814,6 @@ class PurchaseOrderService {
       vendorId: po.vendorId,
       ipAddress: ip,
     });
-    const config = await platformConfigRepository.get();
     return decoratePo(
       updated,
       actor,
