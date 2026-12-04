@@ -19,7 +19,7 @@ export async function enqueueTrialExpiryReminders(now = new Date()): Promise<num
     const upperBound = new Date(now.getTime() + daysRemaining * 86_400_000);
     const trials = await prisma.organizationSubscription.findMany({
       where: { status: "TRIALING", trialCatalogEntryId: { not: null }, trialEndsAt: { gt: lowerBound, lte: upperBound }, organization: { deletedAt: null } },
-      select: { id: true, organizationId: true, billingCustomer: { select: { contactEmail: true } }, organization: { select: { billingEmail: true } } },
+      select: { id: true, organizationId: true, currentPeriodStart: true, trialEndsAt: true, billingCustomer: { select: { contactEmail: true } }, organization: { select: { billingEmail: true } } },
       orderBy: [{ trialEndsAt: "asc" }, { id: "asc" }], take: BATCH_SIZE,
     });
     for (const trial of trials) {
@@ -27,7 +27,7 @@ export async function enqueueTrialExpiryReminders(now = new Date()): Promise<num
       if (!recipient) continue;
       const result = await prisma.emailOutbox.createMany({
         data: [{ id: randomUUID(), organizationId: trial.organizationId, recipient, template: "TRIAL_EXPIRY_REMINDER",
-          payload: { daysRemaining },
+          payload: { daysRemaining, ...(trial.currentPeriodStart ? { trialStartsAt: trial.currentPeriodStart.toISOString() } : {}), ...(trial.trialEndsAt ? { trialEndsAt: trial.trialEndsAt.toISOString() } : {}) },
           idempotencyKey: `trial-expiry-reminder:${trial.id}:${daysRemaining}` }],
         skipDuplicates: true,
       });

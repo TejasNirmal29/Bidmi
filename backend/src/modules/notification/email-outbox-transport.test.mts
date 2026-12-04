@@ -6,24 +6,59 @@ test("outbox transport dispatches registration and lifecycle templates through i
   const sent: Array<{ kind: string; values: Record<string, unknown> }> = [];
   const transport = createEmailOutboxTransport({
     sendRegistrationVerificationEmail: async (input) => { sent.push({ kind: "registration", values: input }); },
+    sendAccountActivatedEmail: async (input) => { sent.push({ kind: "account-activated", values: input }); },
+    sendBasicTrialWelcomeEmail: async (input) => { sent.push({ kind: "trial-welcome", values: input }); },
     sendBillingLifecycleEmail: async (input) => { sent.push({ kind: "billing", values: input }); },
     sendPurchaseOrderIssuedEmail: async (input) => { sent.push({ kind: "purchase-order", values: input }); },
     sendEnterpriseInquiryNotification: async (input) => { sent.push({ kind: "enterprise", values: input }); },
   });
   await transport({ to: "a@example.invalid", template: "REGISTRATION_VERIFICATION", payload: { name: "Synthetic", verificationUrl: "https://example.invalid/verify?token=synthetic", expiresInHours: 24 } });
+  await transport({ to: "a@example.invalid", template: "ACCOUNT_ACTIVATED", payload: { name: "Synthetic", organizationName: "Synthetic Co", billingUrl: "https://example.invalid/buyer/billing" } });
   await transport({ to: "a@example.invalid", template: "PAYMENT_FAILED", payload: { subscriptionId: "sub_synthetic" } });
-  await transport({ to: "a@example.invalid", template: "TRIAL_EXPIRY_REMINDER", payload: { daysRemaining: 3 } });
+  await transport({ to: "a@example.invalid", template: "TRIAL_EXPIRY_REMINDER", payload: { daysRemaining: 3, trialStartsAt: "2026-12-04T00:00:00.000Z", trialEndsAt: "2027-01-03T00:00:00.000Z" } });
+  await transport({ to: "a@example.invalid", template: "TRIAL_EXPIRED", payload: { trialStartsAt: "2026-12-04T00:00:00.000Z", trialEndsAt: "2027-01-03T00:00:00.000Z" } });
   await transport({ to: "a@example.invalid", template: "PURCHASE_ORDER_ISSUED", payload: { poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "PO-TEST-1", vendorName: "Synthetic Vendor", rfqCode: "IRV-TEST-1", rfqTitle: "Desk", amountLabel: "₹1.00", portalUrl: "https://bidmi.example/vendor/purchase-orders/550e8400-e29b-41d4-a716-446655440000" } });
   assert.equal(sent[0]?.kind, "registration");
   assert.equal(sent[0]?.values.verificationUrl, "https://example.invalid/verify?token=synthetic");
-  assert.deepEqual(sent[1], { kind: "billing", values: { to: "a@example.invalid", template: "PAYMENT_FAILED" } });
-  assert.deepEqual(sent[2], { kind: "billing", values: { to: "a@example.invalid", template: "TRIAL_EXPIRY_REMINDER", daysRemaining: 3 } });
-  assert.deepEqual(sent[3], { kind: "purchase-order", values: { to: "a@example.invalid", poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "PO-TEST-1", vendorName: "Synthetic Vendor", rfqCode: "IRV-TEST-1", rfqTitle: "Desk", amountLabel: "₹1.00", portalUrl: "https://bidmi.example/vendor/purchase-orders/550e8400-e29b-41d4-a716-446655440000" } });
+  assert.deepEqual(sent[1], { kind: "account-activated", values: { to: "a@example.invalid", name: "Synthetic", organizationName: "Synthetic Co", billingUrl: "https://example.invalid/buyer/billing" } });
+  assert.deepEqual(sent[2], { kind: "billing", values: { to: "a@example.invalid", template: "PAYMENT_FAILED" } });
+  assert.deepEqual(sent[3], { kind: "billing", values: { to: "a@example.invalid", template: "TRIAL_EXPIRY_REMINDER", daysRemaining: 3, trialStartsAt: "2026-12-04T00:00:00.000Z", trialEndsAt: "2027-01-03T00:00:00.000Z" } });
+  assert.deepEqual(sent[4], { kind: "billing", values: { to: "a@example.invalid", template: "TRIAL_EXPIRED", trialStartsAt: "2026-12-04T00:00:00.000Z", trialEndsAt: "2027-01-03T00:00:00.000Z" } });
+  assert.deepEqual(sent[5], { kind: "purchase-order", values: { to: "a@example.invalid", poId: "550e8400-e29b-41d4-a716-446655440000", poCode: "PO-TEST-1", vendorName: "Synthetic Vendor", rfqCode: "IRV-TEST-1", rfqTitle: "Desk", amountLabel: "₹1.00", portalUrl: "https://bidmi.example/vendor/purchase-orders/550e8400-e29b-41d4-a716-446655440000" } });
+});
+
+test("outbox transport validates Basic trial welcome and delivers persisted dates and entitlements", async () => {
+  let delivered: Record<string, unknown> | undefined;
+  const transport = createEmailOutboxTransport({
+    sendRegistrationVerificationEmail: async () => {},
+    sendAccountActivatedEmail: async () => {},
+    sendBasicTrialWelcomeEmail: async (input) => { delivered = input as unknown as Record<string, unknown>; },
+    sendBillingLifecycleEmail: async () => {},
+    sendPurchaseOrderIssuedEmail: async () => {},
+    sendEnterpriseInquiryNotification: async () => {},
+  });
+  await transport({ to: "owner@example.invalid", template: "BASIC_TRIAL_WELCOME", payload: {
+    name: "Ada", organizationName: "Example Org", trialStartsAt: "2026-12-04T00:00:00.000Z", trialEndsAt: "2027-01-03T00:00:00.000Z",
+    durationDays: 30, employeeLimit: 2, administratorLimit: 1, monthlyRfqLimit: 250, vendorLimit: null,
+    procurementEnabled: true, procurementRequestLimit: null, paymentMethodRequired: false, automaticCharge: false,
+    billingUrl: "https://app.example.invalid/buyer/billing",
+  } });
+  assert.equal(delivered?.to, "owner@example.invalid");
+  assert.equal(delivered?.durationDays, 30);
+  assert.equal(delivered?.trialEndsAt, "2027-01-03T00:00:00.000Z");
+  await assert.rejects(transport({ to: "owner@example.invalid", template: "BASIC_TRIAL_WELCOME", payload: {
+    name: "Ada", organizationName: "Example Org", trialStartsAt: "2026-12-04T00:00:00.000Z", trialEndsAt: "2027-01-03T00:00:00.000Z",
+    durationDays: 30, employeeLimit: 2, administratorLimit: 1, monthlyRfqLimit: 250, vendorLimit: null,
+    procurementEnabled: true, procurementRequestLimit: null, paymentMethodRequired: false, automaticCharge: true,
+    billingUrl: "https://app.example.invalid/buyer/billing",
+  } }));
 });
 
 test("outbox registration transport rejects malformed or non-HTTPS verification links", async () => {
   const transport = createEmailOutboxTransport({
     sendRegistrationVerificationEmail: async () => {},
+    sendAccountActivatedEmail: async () => {},
+    sendBasicTrialWelcomeEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async () => {},
     sendEnterpriseInquiryNotification: async () => {},
@@ -36,6 +71,8 @@ test("Iravya PO email carries the PDF attachment and no Vendor Portal URL", asyn
   let delivered: Record<string, unknown> | undefined;
   const transport = createEmailOutboxTransport({
     sendRegistrationVerificationEmail: async () => {},
+    sendAccountActivatedEmail: async () => {},
+    sendBasicTrialWelcomeEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async (input) => { delivered = input as unknown as Record<string, unknown>; },
     sendEnterpriseInquiryNotification: async () => {},

@@ -203,12 +203,14 @@ export class CustomerRegistrationService {
       let trialActivationReason = "reason" in trialResolution ? trialResolution.reason : "Trial activation did not complete.";
       let selectedPlanId: string | null = null;
       let trialCatalog: { id: string; policyVersion: string; trialDecisionRef: string; entitlementDecisionRef: string; catalogDecisionRef: string; decouplingDecisionRef: string; durationDays: number; perOrganizationLimit: number; paymentMethodRequired: boolean; postExpiryBehavior: string } | null = null;
+      let trialPlanEntitlements: { maxEmployees: number | null; maxSuperAdmins: number | null; monthlyBidLimit: number | null; maxVendors: number | null; procurementEntitlement: { enabled: boolean; monthlyRequestLimit: number | null } | null } | null = null;
       if (automaticTrial) {
         const basic = await tx.plan.findFirst({
           where: { code: "BASIC", isActive: true, isInternal: false, publicationStatus: "PUBLIC", trialDurationDays: 30 },
-          select: { id: true },
+          select: { id: true, maxEmployees: true, maxSuperAdmins: true, monthlyBidLimit: true, maxVendors: true, procurementEntitlement: { select: { enabled: true, monthlyRequestLimit: true } } },
         });
         if (!basic) throw new AppError("BASIC trial plan configuration is unavailable.", 503);
+        trialPlanEntitlements = basic;
         const catalog = await tx.trialCatalogEntry.findFirst({ where: {
           code: automaticTrial.policy.trialCatalog.code!, version: automaticTrial.policy.trialCatalog.version!, planId: basic.id,
           enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND",
@@ -318,12 +320,43 @@ export class CustomerRegistrationService {
           entityType: "OrganizationSubscription", entityId: subscription.id,
           details: { ...trialMetadata, trialEndsAt: trialEndsAt.toISOString() }, occurredAt: now,
         } });
+        const procurement = trialPlanEntitlements?.procurementEntitlement;
+        const billingUrl = `${resolvePortalOrigin()}/buyer/billing`;
+        await enqueueEmail(tx, {
+          recipient: registration.email,
+          template: "BASIC_TRIAL_WELCOME",
+          organizationId: organization.id,
+          idempotencyKey: `basic-trial-welcome:${subscription.id}`,
+          payload: {
+            name: registration.name,
+            organizationName: organization.name,
+            trialStartsAt: now.toISOString(),
+            trialEndsAt: trialEndsAt.toISOString(),
+            durationDays: trialCatalog.durationDays,
+            employeeLimit: trialPlanEntitlements?.maxEmployees ?? null,
+            administratorLimit: trialPlanEntitlements?.maxSuperAdmins ?? null,
+            monthlyRfqLimit: trialPlanEntitlements?.monthlyBidLimit ?? null,
+            vendorLimit: trialPlanEntitlements?.maxVendors ?? null,
+            procurementEnabled: procurement?.enabled ?? false,
+            procurementRequestLimit: procurement?.monthlyRequestLimit ?? null,
+            paymentMethodRequired: trialCatalog.paymentMethodRequired,
+            automaticCharge: false,
+            billingUrl,
+          },
+        });
       } else {
         await tx.billingAuditLog.create({ data: {
           organizationId: organization.id, actorUserId: user.id, action: "TRIAL_ACTIVATION_UNAVAILABLE",
           entityType: "CustomerRegistration", entityId: registration.id,
           details: { outcome: trialActivationState, reason: trialActivationReason, retryable: true }, occurredAt: now,
         } });
+        await enqueueEmail(tx, {
+          recipient: registration.email,
+          template: "ACCOUNT_ACTIVATED",
+          organizationId: organization.id,
+          idempotencyKey: `customer-account-activated:${organization.id}`,
+          payload: { name: registration.name, organizationName: organization.name, billingUrl: `${resolvePortalOrigin()}/buyer/billing` },
+        });
       }
       await tx.notification.create({
         data: {

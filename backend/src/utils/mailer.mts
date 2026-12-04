@@ -1,6 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { assertMailAddressHeaders } from "./mail-address-guard.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
+import { assertSafeEmailSubject, assertTrustedEmailUrl, emailTemplateSubject, escapeEmailHtml, renderBrandedEmail, validateEmailTemplate, type EmailTemplateId } from "@/modules/notification/email-template-system.mts";
 
 /**
  * Outbound mail map (all via SMTP → MailService):
@@ -18,8 +19,8 @@ import { AppError } from "@/middlewares/error.middleware.mts";
  *      MAIL_FROM_ADDRESS, MAIL_FROM_NAME, FRONTEND_URL
  */
 
-const BRAND = "#701a40";
-const BRAND_SOFT = "#f8eef3";
+const BRAND = "#5C1333";
+const BRAND_SOFT = "#FAF6F8";
 
 interface PasswordResetMailOptions {
   to: string;
@@ -37,10 +38,32 @@ interface RegistrationVerificationMailOptions {
   expiresInHours: number;
 }
 
+interface AccountActivatedMailOptions { to: string; name: string; organizationName: string; billingUrl: string; }
+
+interface BasicTrialWelcomeMailOptions {
+  to: string;
+  name: string;
+  organizationName: string;
+  trialStartsAt: string;
+  trialEndsAt: string;
+  durationDays: 30;
+  employeeLimit: number | null;
+  administratorLimit: number | null;
+  monthlyRfqLimit: number | null;
+  vendorLimit: number | null;
+  procurementEnabled: boolean;
+  procurementRequestLimit: number | null;
+  paymentMethodRequired: false;
+  automaticCharge: false;
+  billingUrl: string;
+}
+
 interface BillingLifecycleMailOptions {
   to: string;
   template: "TRIAL_EXPIRED" | "TRIAL_EXPIRY_REMINDER" | "SUBSCRIPTION_ACTIVATED" | "RENEWAL_SUCCEEDED" | "PAYMENT_FAILED" | "SUBSCRIPTION_CANCELED" | "SUBSCRIPTION_EXPIRED";
   daysRemaining?: 1 | 3 | 7;
+  trialStartsAt?: string;
+  trialEndsAt?: string;
 }
 
 interface EnterpriseInquiryMailOptions {
@@ -118,142 +141,10 @@ function mailFromHeader(): string {
   return `"${process.env.MAIL_FROM_NAME ?? "Bidmi"}" <${mailFromAddress()}>`;
 }
 
-export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+export const escapeHtml = escapeEmailHtml;
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/p>/gi, "\n\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-function ctaButton(label: string, url: string): string {
-  return `
-    <table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 8px;">
-      <tr>
-        <td style="border-radius:8px;background:${BRAND};">
-          <a href="${escapeHtml(url)}"
-             style="display:inline-block;padding:12px 22px;color:#ffffff;text-decoration:none;font-weight:600;font-size:14px;">
-            ${escapeHtml(label)}
-          </a>
-        </td>
-      </tr>
-    </table>`;
-}
-
-function detailsTable(
-  rows: Array<{ label: string; value: string; href?: string }>,
-): string {
-  if (!rows.length) return "";
-  const body = rows
-    .map((row) => {
-      const valueHtml = row.href
-        ? `<a href="${escapeHtml(row.href)}" style="color:${BRAND};word-break:break-all;">${escapeHtml(row.value)}</a>`
-        : escapeHtml(row.value);
-      return `
-        <tr>
-          <td style="padding:10px 0;color:#666;width:140px;vertical-align:top;font-size:14px;">${escapeHtml(row.label)}</td>
-          <td style="padding:10px 0;font-weight:600;font-size:14px;color:#1f1f1f;">${valueHtml}</td>
-        </tr>`;
-    })
-    .join("");
-  return `
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-           style="width:100%;border-collapse:collapse;margin:8px 0 20px;border-top:1px solid #f0f0f0;border-bottom:1px solid #f0f0f0;">
-      ${body}
-    </table>`;
-}
-
-function renderEmail(opts: {
-  preheader?: string;
-  eyebrow?: string;
-  title: string;
-  greeting: string;
-  introHtml: string;
-  details?: Array<{ label: string; value: string; href?: string }>;
-  stepsHtml?: string;
-  cta?: { label: string; url: string };
-  afterCtaHtml?: string;
-  footerNote: string;
-}): { html: string; text: string } {
-  const preheader = opts.preheader
-    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(opts.preheader)}</div>`
-    : "";
-
-  const html = `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
-<body style="margin:0;padding:0;background:#f5f5f5;">
-  ${preheader}
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:24px 12px;">
-    <tr>
-      <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
-               style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #ececec;">
-          <tr>
-            <td style="background:${BRAND};color:#fff;padding:22px 24px;">
-              <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.88;">
-                ${escapeHtml(opts.eyebrow ?? "Bidmi")}
-              </div>
-              <div style="font-size:22px;font-weight:650;margin-top:6px;line-height:1.3;">
-                ${escapeHtml(opts.title)}
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="padding:24px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f1f1f;line-height:1.55;font-size:15px;">
-              <p style="margin:0 0 14px;">Hi ${escapeHtml(opts.greeting)},</p>
-              <div style="margin:0 0 8px;">${opts.introHtml}</div>
-              ${detailsTable(opts.details ?? [])}
-              ${opts.stepsHtml ?? ""}
-              ${opts.cta ? ctaButton(opts.cta.label, opts.cta.url) : ""}
-              ${opts.afterCtaHtml ?? ""}
-              <div style="margin-top:28px;padding-top:16px;border-top:1px solid #f0f0f0;color:#888;font-size:12px;line-height:1.5;">
-                ${opts.footerNote}
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td style="background:${BRAND_SOFT};padding:14px 24px;text-align:center;color:#8a6a78;font-size:12px;font-family:Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
-              Sent by Bidmi · Do not share secure links from this email
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>`;
-
-  const textParts = [
-    opts.title,
-    "",
-    `Hi ${opts.greeting},`,
-    "",
-    stripHtml(opts.introHtml),
-    "",
-    ...(opts.details ?? []).map((d) => `${d.label}: ${d.value}`),
-    opts.cta ? `\n${opts.cta.label}: ${opts.cta.url}` : "",
-    "",
-    stripHtml(opts.footerNote),
-  ];
-
-  return { html, text: textParts.filter(Boolean).join("\n") };
+function renderEmail(opts: Parameters<typeof renderBrandedEmail>[0]): { html: string; text: string } {
+  return renderBrandedEmail(opts);
 }
 
 function createTransporter(): Transporter {
@@ -302,6 +193,8 @@ async function sendMailSafe(
 ): Promise<void> {
   try {
     assertMailAddressHeaders(options);
+    if (typeof options.subject !== "string") throw new TypeError("Email subject is required");
+    assertSafeEmailSubject(options.subject);
     await transporter.sendMail(options);
   } catch (err) {
     rethrowMailError(err);
@@ -344,6 +237,9 @@ class MailService {
   static async sendPasswordResetEmail(
     opts: PasswordResetMailOptions,
   ): Promise<void> {
+    validateEmailTemplate("PASSWORD_RESET", opts);
+    assertTrustedEmailUrl(opts.resetUrl);
+    if (opts.loginUrl) assertTrustedEmailUrl(opts.loginUrl);
     const portal = opts.portalLabel ?? "Bidmi account";
     const { html, text } = renderEmail({
       preheader: `Reset your ${portal} password. Link expires in ${opts.expiresInMinutes} minutes.`,
@@ -363,7 +259,7 @@ class MailService {
     await sendMailSafe(MailService.transporter, {
       from: mailFromHeader(),
       to: opts.to,
-      subject: "Reset your Bidmi password",
+      subject: emailTemplateSubject("PASSWORD_RESET", opts),
       html,
       text,
     });
@@ -372,6 +268,8 @@ class MailService {
   static async sendRegistrationVerificationEmail(
     opts: RegistrationVerificationMailOptions,
   ): Promise<void> {
+    validateEmailTemplate("REGISTRATION_VERIFICATION", opts);
+    assertTrustedEmailUrl(opts.verificationUrl);
     const { html, text } = renderEmail({
       preheader: "Verify your email to finish setting up your Bidmi organization.",
       eyebrow: "Bidmi Account Security",
@@ -384,55 +282,114 @@ class MailService {
     await sendMailSafe(MailService.transporter, {
       from: mailFromHeader(),
       to: opts.to,
-      subject: "Verify your Bidmi email address",
+      subject: emailTemplateSubject("REGISTRATION_VERIFICATION", opts),
       html,
       text,
     });
   }
 
+  static async sendAccountActivatedEmail(opts: AccountActivatedMailOptions): Promise<void> {
+    validateEmailTemplate("ACCOUNT_ACTIVATED", opts);
+    assertTrustedEmailUrl(opts.billingUrl);
+    const { html, text } = renderEmail({
+      preheader: `Your ${opts.organizationName} organization account is ready in BID MI.`,
+      eyebrow: "BID MI Organization Setup",
+      title: "Welcome to BID MI — Your account is ready",
+      greeting: opts.name,
+      introHtml: `<p style="margin:0 0 12px;">Your organization <strong>${escapeHtml(opts.organizationName)}</strong> has completed email verification and account activation.</p><p style="margin:0;color:#667085;">A free trial is not active on this account at this time. Review Billing for the current setup details. No payment or automatic charge has been initiated.</p>`,
+      stepsHtml: `<div style="background:${BRAND_SOFT};border-radius:6px;padding:14px 16px;margin:16px 0 4px;"><p style="margin:0 0 6px;font-weight:600;">Next steps</p><ol style="margin:0;padding-left:18px;color:#667085;font-size:14px;"><li>Sign in to BID MI with your verified email.</li><li>Review your organization and billing setup.</li><li>Contact support if you need help completing onboarding.</li></ol></div>`,
+      cta: { label: "Review account setup", url: opts.billingUrl },
+      footerNote: "Keep your password private. BID MI support will never ask you to send it by email.",
+    });
+    await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: emailTemplateSubject("ACCOUNT_ACTIVATED", opts), html, text });
+  }
+
+  static async sendBasicTrialWelcomeEmail(opts: BasicTrialWelcomeMailOptions): Promise<void> {
+    validateEmailTemplate("BASIC_TRIAL_WELCOME", opts);
+    assertTrustedEmailUrl(opts.billingUrl);
+    const formatDate = (value: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(value));
+    const details = [
+      { label: "Organization", value: opts.organizationName },
+      { label: "Plan", value: "Basic — Free Trial" },
+      { label: "Trial period", value: `${formatDate(opts.trialStartsAt)} to ${formatDate(opts.trialEndsAt)} (${opts.durationDays} days)` },
+      { label: "Employees", value: opts.employeeLimit === null ? "Unlimited" : String(opts.employeeLimit) },
+      { label: "Organization Super Admins", value: opts.administratorLimit === null ? "Unlimited" : String(opts.administratorLimit) },
+      { label: "Published Buyer RFQs per month", value: opts.monthlyRfqLimit === null ? "Unlimited" : String(opts.monthlyRfqLimit) },
+      { label: "Vendors", value: opts.vendorLimit === null ? "Unlimited" : String(opts.vendorLimit) },
+      { label: "Iravya Procurement", value: opts.procurementEnabled ? opts.procurementRequestLimit === null ? "Included — unlimited requests" : `Included — ${opts.procurementRequestLimit} requests` : "Not available" },
+      { label: "Trial price", value: "INR 0" },
+      { label: "Payment method", value: "Not required" },
+      { label: "Automatic charges", value: "None" },
+    ];
+    const { html, text } = renderEmail({
+      preheader: "Your 30-day BID MI Basic free trial is active. No payment or automatic charge is required.",
+      eyebrow: "BID MI Free Trial",
+      title: "Welcome to BID MI — Let's get started",
+      greeting: opts.name,
+      introHtml: `<p style="margin:0 0 12px;">Your organization <strong>${escapeHtml(opts.organizationName)}</strong> has been activated. Your Basic free trial is active and the information below reflects the persisted trial and current configured limits.</p><p style="margin:0;color:#667085;">Use BID MI to manage vendors, publish RFQs and coordinate procurement with your organization.</p>`,
+      details,
+      cta: { label: "Get started", url: opts.billingUrl },
+      afterCtaHtml: `<p style="margin:14px 0 0;font-size:13px;color:#667085;">You can review your plan and usage from Billing at any time. The trial will not automatically convert to a paid subscription.</p>`,
+      footerNote: "If you did not create this organization, contact your organization administrator. Never share your password or verification links.",
+    });
+    await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: emailTemplateSubject("BASIC_TRIAL_WELCOME", opts), html, text });
+  }
+
   static async sendBillingLifecycleEmail(opts: BillingLifecycleMailOptions): Promise<void> {
+    validateEmailTemplate(opts.template as EmailTemplateId, opts);
     const content = {
       TRIAL_EXPIRED: {
-        subject: "Your Bidmi trial has ended", title: "Your trial has ended",
-        body: "The trial period for your Bidmi organization has ended. Review Billing Settings for the current subscription status and available options.",
+        title: "Your Basic trial has ended",
+        body: opts.trialEndsAt
+          ? `Your Basic free trial ended on ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(opts.trialEndsAt))}. It did not automatically convert to a paid plan or charge you. Review Billing for your current access and available options.`
+          : "Your Basic free trial has ended. It did not automatically convert to a paid plan or charge you. Review Billing for your current access and available options.",
       },
       TRIAL_EXPIRY_REMINDER: {
-        subject: `Your Bidmi Basic trial ends in ${opts.daysRemaining ?? 0} day${opts.daysRemaining === 1 ? "" : "s"}`,
         title: "Your Basic trial is ending soon",
         body: `Your non-chargeable Basic trial is scheduled to end in ${opts.daysRemaining ?? 0} day${opts.daysRemaining === 1 ? "" : "s"}. It will not automatically convert to a paid plan or charge you. Review Billing Settings for available options.`,
       },
       SUBSCRIPTION_ACTIVATED: {
-        subject: "Your Bidmi subscription is active", title: "Subscription active",
+        title: "Subscription active",
         body: "Your subscription authorization has been verified. Review Billing Settings for the current plan and billing period.",
       },
       RENEWAL_SUCCEEDED: {
-        subject: "Your Bidmi subscription renewal was recorded", title: "Renewal recorded",
+        title: "Renewal recorded",
         body: "A verified subscription renewal was recorded. Review Billing Settings for the payment history and current billing period.",
       },
       PAYMENT_FAILED: {
-        subject: "Action may be needed for your Bidmi subscription", title: "Payment was not completed",
+        title: "Payment was not completed",
         body: "The payment provider reported a failed payment. Review Billing Settings for the current status and contact support if you need assistance.",
       },
       SUBSCRIPTION_CANCELED: {
-        subject: "Your Bidmi subscription status changed", title: "Cancellation confirmed",
+        title: "Cancellation confirmed",
         body: "A provider-confirmed cancellation update was recorded. Review Billing Settings for the effective date and current access status.",
       },
       SUBSCRIPTION_EXPIRED: {
-        subject: "Your Bidmi subscription has ended", title: "Subscription ended",
+        title: "Subscription ended",
         body: "Your subscription has ended. Review Billing Settings or contact support for available options.",
       },
     }[opts.template];
+    const trialDates = (opts.template === "TRIAL_EXPIRY_REMINDER" || opts.template === "TRIAL_EXPIRED") && (opts.trialStartsAt || opts.trialEndsAt)
+      ? [
+          ...(opts.trialStartsAt ? [{ label: "Trial started", value: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(opts.trialStartsAt)) }] : []),
+          ...(opts.trialEndsAt ? [{ label: "Trial expires", value: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(opts.trialEndsAt)) }] : []),
+        ]
+      : [];
     const { html, text } = renderEmail({
+      preheader: emailTemplateSubject(opts.template, opts),
       eyebrow: "Bidmi Billing",
       title: content.title,
       greeting: "there",
       introHtml: `<p style="margin:0;color:#444;">${escapeHtml(content.body)}</p>`,
+      ...(trialDates.length ? { details: trialDates } : {}),
       footerNote: "Subscription access and payment status are determined by verified billing records. This message does not itself change your subscription.",
     });
-    await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: content.subject, html, text });
+    await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: emailTemplateSubject(opts.template, opts), html, text });
   }
 
   static async sendEnterpriseInquiryNotification(opts: EnterpriseInquiryMailOptions): Promise<void> {
+    validateEmailTemplate("ENTERPRISE_INQUIRY_RECEIVED", opts);
+    assertTrustedEmailUrl(opts.inquiryUrl);
     const { html, text } = renderEmail({
       preheader: `Enterprise inquiry ${opts.inquiryId} is ready for review.`,
       eyebrow: "Bidmi Enterprise Sales",
@@ -450,13 +407,17 @@ class MailService {
       footerNote: "Customer-submitted inquiry text is available only in the authenticated Platform Admin view.",
     });
     await sendMailSafe(MailService.transporter, {
-      from: mailFromHeader(), to: opts.to, subject: `Enterprise inquiry ${opts.inquiryId}`, html, text,
+      from: mailFromHeader(), to: opts.to, subject: emailTemplateSubject("ENTERPRISE_INQUIRY_RECEIVED", opts), html, text,
     });
   }
 
   static async sendVendorInviteEmail(
     opts: VendorInviteMailOptions,
   ): Promise<void> {
+    validateEmailTemplate("VENDOR_INVITE", opts);
+    assertTrustedEmailUrl(opts.setPasswordUrl);
+    assertTrustedEmailUrl(opts.loginUrl);
+    assertTrustedEmailUrl(opts.portalHomeUrl);
     const invitedBy = opts.invitedByName
       ? ` by <strong>${escapeHtml(opts.invitedByName)}</strong>`
       : "";
@@ -506,7 +467,7 @@ class MailService {
     await sendMailSafe(MailService.transporter, {
       from: mailFromHeader(),
       to: opts.to,
-      subject: `You're invited to Bidmi — ${opts.vendorTradingName}`,
+      subject: emailTemplateSubject("VENDOR_INVITE", opts),
       html,
       text,
     });
@@ -515,6 +476,8 @@ class MailService {
   static async sendPurchaseOrderIssuedEmail(
     opts: PurchaseOrderIssuedMailOptions,
   ): Promise<void> {
+    validateEmailTemplate("PURCHASE_ORDER_ISSUED", opts);
+    if (opts.portalUrl) assertTrustedEmailUrl(opts.portalUrl);
     const details: Array<{ label: string; value: string }> = [
       { label: "PO number", value: opts.poCode },
       { label: "Amount", value: opts.amountLabel },
@@ -549,7 +512,7 @@ class MailService {
       to: opts.to,
       ...(opts.cc ? { cc: opts.cc } : {}),
       ...(opts.attachments?.length ? { attachments: opts.attachments } : {}),
-      subject: `Purchase Order ${opts.poCode}`,
+      subject: emailTemplateSubject("PURCHASE_ORDER_ISSUED", opts),
       html,
       text,
     });
@@ -558,6 +521,9 @@ class MailService {
   static async sendRfqInvitationEmail(
     opts: RfqInvitationMailOptions,
   ): Promise<void> {
+    validateEmailTemplate("RFQ_INVITATION", opts);
+    assertTrustedEmailUrl(opts.portalUrl);
+    if (opts.loginUrl) assertTrustedEmailUrl(opts.loginUrl);
     const details: Array<{ label: string; value: string }> = [
       { label: "RFQ", value: opts.rfqCode },
       { label: "Title", value: opts.rfqTitle },
@@ -592,7 +558,7 @@ class MailService {
       from: mailFromHeader(),
       to: opts.to,
       ...(opts.cc ? { cc: opts.cc } : {}),
-      subject: `RFQ Invitation: ${opts.rfqCode} — ${opts.rfqTitle}`,
+      subject: emailTemplateSubject("RFQ_INVITATION", opts),
       html,
       text,
     });
@@ -601,6 +567,9 @@ class MailService {
   static async sendRfqClosingSoonEmail(
     opts: RfqClosingSoonMailOptions,
   ): Promise<void> {
+    validateEmailTemplate("RFQ_CLOSING_SOON", opts);
+    assertTrustedEmailUrl(opts.portalUrl);
+    if (opts.loginUrl) assertTrustedEmailUrl(opts.loginUrl);
     const details: Array<{ label: string; value: string }> = [
       { label: "RFQ", value: opts.rfqCode },
       { label: "Title", value: opts.rfqTitle },
@@ -631,7 +600,7 @@ class MailService {
       from: mailFromHeader(),
       to: opts.to,
       ...(opts.cc ? { cc: opts.cc } : {}),
-      subject: `Closing soon: ${opts.rfqCode} — ${opts.rfqTitle}`,
+      subject: emailTemplateSubject("RFQ_CLOSING_SOON", opts),
       html,
       text,
     });

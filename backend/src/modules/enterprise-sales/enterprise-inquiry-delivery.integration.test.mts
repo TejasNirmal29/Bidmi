@@ -18,6 +18,8 @@ test("isolated PostgreSQL inquiry transaction creates one deliverable, retryable
   let attempts = 0;
   const transport = createEmailOutboxTransport({
     sendRegistrationVerificationEmail: async () => {},
+    sendAccountActivatedEmail: async () => {},
+    sendBasicTrialWelcomeEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async () => {},
     sendEnterpriseInquiryNotification: async (message) => {

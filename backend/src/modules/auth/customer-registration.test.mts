@@ -46,7 +46,8 @@ const transaction = {
     },
   },
   plan: { findFirst: async ({ where }: any) => where.code === "BASIC" ? ({
-    id: "plan-basic",
+    id: "plan-basic", maxEmployees: 2, maxSuperAdmins: 1, monthlyBidLimit: 250, maxVendors: null,
+    procurementEntitlement: { enabled: true, monthlyRequestLimit: null },
   }) : ({
     id: "plan-onboarding",
     maxVendors: 0, maxSuperAdmins: 0, maxEmployees: 0, storageMb: 0,
@@ -68,7 +69,7 @@ const transaction = {
   },
   organization: {
     findUnique: async ({ where }: any) => where.slug === existingOrganizationRecord?.slug ? existingOrganizationRecord : null,
-    create: async (args: any) => { db.organizationCreates.push(args); return { id: "org-new", slug: args.data.slug }; },
+    create: async (args: any) => { db.organizationCreates.push(args); return { id: "org-new", slug: args.data.slug, name: args.data.name }; },
   },
   billingCustomer: { create: async (args: any) => { db.billingCreates.push(args); return { id: "billing-customer-new" }; } },
   organizationSubscription: { create: async (args: any) => { db.subscriptionCreates.push(args); return { id: "trial-subscription" }; } },
@@ -389,6 +390,20 @@ test("approved versioned policy atomically enrolls a verified organization in a 
     assert.equal(created.trialCatalogEntryId, "trial-catalog-basic-v1");
     assert.equal(created.currentPeriodEnd.getTime() - created.currentPeriodStart.getTime(), 30 * 86_400_000);
     assert.equal(db.billingAuditCreates.at(-1)?.data.details.policyVersion, "basic-30-day-v1");
+    const welcome = db.emails.at(-1);
+    assert.equal(welcome.template, "BASIC_TRIAL_WELCOME");
+    assert.equal(welcome.idempotencyKey, "basic-trial-welcome:trial-subscription");
+    assert.equal(welcome.payload.trialStartsAt, created.currentPeriodStart.toISOString());
+    assert.equal(welcome.payload.trialEndsAt, created.trialEndsAt.toISOString());
+    assert.equal(welcome.payload.durationDays, 30);
+    assert.equal(welcome.payload.employeeLimit, 2);
+    assert.equal(welcome.payload.administratorLimit, 1);
+    assert.equal(welcome.payload.monthlyRfqLimit, 250);
+    assert.equal(welcome.payload.paymentMethodRequired, false);
+    assert.equal(welcome.payload.automaticCharge, false);
+    const outboxRowsBeforeReplay = db.emails.length;
+    await new CustomerRegistrationService().verify(token);
+    assert.equal(db.emails.length, outboxRowsBeforeReplay, "repeated verification must not duplicate the welcome email");
   } finally {
     process.env.NODE_ENV = original.nodeEnv ?? "";
     process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled ?? "";
@@ -431,6 +446,10 @@ test("verified registration reports and audits disabled trial activation without
     const diagnostic = db.billingAuditCreates.at(-1)?.data;
     assert.equal(diagnostic?.action, "TRIAL_ACTIVATION_UNAVAILABLE");
     assert.equal(diagnostic?.details.outcome, "TRIAL_POLICY_DISABLED");
+    const activationNotice = db.emails.at(-1);
+    assert.equal(activationNotice.template, "ACCOUNT_ACTIVATED");
+    assert.equal(activationNotice.payload.organizationName, "Trial Disabled Organization");
+    assert.equal(activationNotice.payload.trialEndsAt, undefined, "account activation must not falsely claim trial dates");
     assert.equal(db.subscriptionCreates.length, subscriptionCount);
   } finally {
     process.env.NODE_ENV = original.nodeEnv ?? "";

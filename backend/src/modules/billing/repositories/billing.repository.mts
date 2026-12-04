@@ -17,6 +17,8 @@ type SubscriptionRow = {
   version: number;
   planPriceId?: string;
   billingCustomerId?: string;
+  currentPeriodStart?: Date | null;
+  trialEndsAt?: Date | null;
 };
 
 export class ActiveSubscriptionExistsError extends CoreCheckoutRepositoryConflictError {
@@ -249,7 +251,7 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
     this.validateIdempotencyKey(input.idempotencyKey);
     return prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<SubscriptionRow[]>`
-        SELECT "id", "organizationId", "status", "version"
+        SELECT "id", "organizationId", "status", "version", "currentPeriodStart", "trialEndsAt"
         FROM "organization_subscriptions"
         WHERE "organizationId" = ${input.organizationId} AND "id" = ${input.subscriptionId}
         FOR UPDATE
@@ -302,7 +304,13 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
         if (recipient && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
           await tx.emailOutbox.createMany({ data: [{
             organizationId: input.organizationId, recipient: recipient.toLowerCase(), template: lifecycleTemplate,
-            payload: { subscriptionId: input.subscriptionId }, idempotencyKey: `billing-transition:${input.idempotencyKey}:${lifecycleTemplate}`,
+            payload: lifecycleTemplate === "TRIAL_EXPIRED"
+              ? {
+                  ...(current.currentPeriodStart ? { trialStartsAt: current.currentPeriodStart.toISOString() } : {}),
+                  ...(current.trialEndsAt ? { trialEndsAt: current.trialEndsAt.toISOString() } : {}),
+                }
+              : { subscriptionId: input.subscriptionId },
+            idempotencyKey: `billing-transition:${input.idempotencyKey}:${lifecycleTemplate}`,
           }], skipDuplicates: true });
         }
       }

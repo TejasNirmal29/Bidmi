@@ -63,6 +63,17 @@ test("verified registration persists one owner, a locked organization and billin
     assert.equal(organization.users[0]?.buyerPermission, "PROCUREMENT_ADMIN");
     assert.equal(organization.users[0]?.organizationId, organization.id);
     assert.equal(await prisma.notification.count({ where: { userId: organization.users[0]!.id, dedupeKey: `customer-onboarding:${organization.id}:welcome` } }), 1);
+    const activationEmail = await prisma.emailOutbox.findFirstOrThrow({ where: { organizationId: organization.id, template: "ACCOUNT_ACTIVATED" } });
+    const activationPayload = activationEmail.payload as { organizationName?: string; billingUrl?: string; trialEndsAt?: string };
+    assert.equal(activationPayload.organizationName, "Phase 28 Synthetic Organization");
+    assert.equal(activationPayload.trialEndsAt, undefined, "non-trial activation must not claim trial access");
+    const activationDelivery = await processEmailOutboxBatch(async (item) => {
+      assert.equal(item.template, "ACCOUNT_ACTIVATED");
+      assert.equal(item.to, email);
+      assert.equal((item.payload as typeof activationPayload).trialEndsAt, undefined);
+    }, 10, prisma, { idempotencyKeys: [activationEmail.idempotencyKey] });
+    assert.equal(activationDelivery.sent, 1);
+    assert.equal((await prisma.emailOutbox.findUniqueOrThrow({ where: { id: activationEmail.id } })).status, "SENT");
 
     const replay = await service.verify(verificationToken);
     assert.equal(replay.completed, true);
@@ -121,6 +132,23 @@ test("approved Basic trial starts only at verification without paid prices or Ra
     assert.equal(subscription.planPriceId, null);
     assert.ok(subscription.trialCatalogEntryId);
     assert.equal(subscription.trialEndsAt!.getTime() - subscription.currentPeriodStart!.getTime(), 30 * 86_400_000);
+    const welcome = await prisma.emailOutbox.findFirstOrThrow({ where: { organizationId: organization.id, template: "BASIC_TRIAL_WELCOME" } });
+    const welcomePayload = welcome.payload as { trialStartsAt?: string; trialEndsAt?: string; durationDays?: number; employeeLimit?: number; administratorLimit?: number; monthlyRfqLimit?: number; paymentMethodRequired?: boolean; automaticCharge?: boolean };
+    assert.equal(welcomePayload.trialStartsAt, subscription.currentPeriodStart!.toISOString());
+    assert.equal(welcomePayload.trialEndsAt, subscription.trialEndsAt!.toISOString());
+    assert.equal(welcomePayload.durationDays, 30);
+    assert.equal(welcomePayload.employeeLimit, basic.maxEmployees);
+    assert.equal(welcomePayload.administratorLimit, basic.maxSuperAdmins);
+    assert.equal(welcomePayload.monthlyRfqLimit, basic.monthlyBidLimit);
+    assert.equal(welcomePayload.paymentMethodRequired, false);
+    assert.equal(welcomePayload.automaticCharge, false);
+    const welcomeDelivery = await processEmailOutboxBatch(async (item) => {
+      assert.equal(item.template, "BASIC_TRIAL_WELCOME");
+      assert.equal(item.to, email);
+      assert.equal((item.payload as typeof welcomePayload).trialEndsAt, subscription.trialEndsAt!.toISOString());
+    }, 10, prisma, { idempotencyKeys: [welcome.idempotencyKey] });
+    assert.equal(welcomeDelivery.sent, 1);
+    assert.equal((await prisma.emailOutbox.findUniqueOrThrow({ where: { id: welcome.id } })).status, "SENT");
     assert.equal(await prisma.paymentTransaction.count({ where: { organizationId: organization.id } }), 0);
     assert.equal(await prisma.billingAuditLog.count({ where: { organizationId: organization.id, action: "CORE_TRIAL_ENROLLED" } }), 1);
     const replay = await service.verify(token);

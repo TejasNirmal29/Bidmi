@@ -101,6 +101,8 @@ test("enterprise inquiry outbox retries transient delivery through the actual tr
   let deliveryAttempts = 0;
   const transport = createEmailOutboxTransport({
     sendRegistrationVerificationEmail: async () => {},
+    sendAccountActivatedEmail: async () => {},
+    sendBasicTrialWelcomeEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async () => {},
     sendEnterpriseInquiryNotification: async (message) => {

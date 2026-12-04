@@ -26,6 +26,7 @@
     "dev": "nodemon",
     "start": "node dist/index.mjs",
     "start:email-outbox": "node dist/email-outbox-worker.mjs",
+    "email:preview": "node --import tsx scripts/preview-email-templates.mts",
     "staging": "cross-env NODE_ENV=staging node dist/index.mjs",
     "production": "cross-env NODE_ENV=production node dist/index.mjs",
     "migrate": "prisma migrate dev",

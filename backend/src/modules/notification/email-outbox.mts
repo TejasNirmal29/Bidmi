@@ -2,12 +2,9 @@ import { z } from "zod";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prismaUnscoped } from "@/lib/prisma.mts";
 import { randomUUID } from "node:crypto";
+import { EMAIL_TEMPLATE_REGISTRY, type EmailTemplateId } from "./email-template-system.mts";
 
-export const EmailTemplateSchema = z.enum([
-  "REGISTRATION_VERIFICATION", "TRIAL_EXPIRED", "TRIAL_EXPIRY_REMINDER", "SUBSCRIPTION_ACTIVATED",
-  "RENEWAL_SUCCEEDED", "PAYMENT_FAILED", "SUBSCRIPTION_CANCELED", "SUBSCRIPTION_EXPIRED",
-  "PURCHASE_ORDER_ISSUED", "ENTERPRISE_INQUIRY_RECEIVED",
-]);
+export const EmailTemplateSchema = z.enum(Object.keys(EMAIL_TEMPLATE_REGISTRY) as [EmailTemplateId, ...EmailTemplateId[]]);
 const recipientSchema = z.string().trim().max(254).email().transform((value) => value.toLowerCase());
 export type EmailOutboxTransaction = Prisma.TransactionClient;
 

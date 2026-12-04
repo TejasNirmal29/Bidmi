@@ -34,7 +34,7 @@ test("7, 3, and 1-day trial reminders are durably queued once through the email 
     const message = await prisma.emailOutbox.findFirstOrThrow({ where: { organizationId: org, template: "TRIAL_EXPIRY_REMINDER" } });
     assert.equal(message.recipient, recipient);
     assert.equal(message.idempotencyKey, `trial-expiry-reminder:${sub}:7`);
-    assert.deepEqual(message.payload, { daysRemaining: 7 });
+    assert.deepEqual(message.payload, { daysRemaining: 7, trialStartsAt: startsAt.toISOString(), trialEndsAt: endsAt.toISOString() });
     let delivered: any;
     const result = await processEmailOutboxBatch(async (item) => { delivered = item; }, 1, prisma, { idempotencyKeys: [message.idempotencyKey] });
     assert.equal(result.sent, 1);
@@ -56,7 +56,8 @@ test("trial expiry commits state and one tenant-scoped EmailOutbox message, then
   await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEmail","updatedAt") VALUES ($1,'Lifecycle test',$2,$3,$4,$5)`, [org, `lifecycle-${suffix}`, plan, recipient, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",interval,"updatedAt") VALUES ($1,$2,'MONTH',$3)`, [price, plan, now]);
-  await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"trialEndsAt","updatedAt") VALUES ($1,$2,$3,$4,$5,'TRIALING',1,$6,$7)`, [sub, org, customer, price, `lifecycle-${suffix}`, new Date(now.getTime() - 1000), now]);
+  const trialEndsAt = new Date(now.getTime() - 1000);
+  await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"trialEndsAt","updatedAt") VALUES ($1,$2,$3,$4,$5,'TRIALING',1,$6,$7)`, [sub, org, customer, price, `lifecycle-${suffix}`, trialEndsAt, now]);
 
   const lifecycle = new SubscriptionLifecycleService(new PrismaBillingRepository());
   const input = { organizationId: org, subscriptionId: sub, targetStatus: "EXPIRED" as const, expectedVersion: 1, idempotencyKey: `trial-expiry:${sub}:1`, context: { source: "SYSTEM_EXPIRY" as const }, reason: "Approved trial term ended" };
@@ -67,7 +68,7 @@ test("trial expiry commits state and one tenant-scoped EmailOutbox message, then
   assert.equal(rows.length, 1);
   assert.equal(rows[0]?.recipient, recipient);
   assert.equal(rows[0]?.idempotencyKey, `billing-transition:${input.idempotencyKey}:TRIAL_EXPIRED`);
-  assert.deepEqual(rows[0]?.payload, { subscriptionId: sub });
+  assert.deepEqual(rows[0]?.payload, { trialEndsAt: trialEndsAt.toISOString() });
   let message: any;
   const delivered = await processEmailOutboxBatch(async (value) => { message = value; }, 10, prisma, { idempotencyKeys: [rows[0]!.idempotencyKey] });
   assert.equal(delivered.sent, 1);
