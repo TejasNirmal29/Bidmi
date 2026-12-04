@@ -38,7 +38,15 @@ export function TrialActiveBanner({
           )}
         </div>
       }
-      style={{ marginBottom: 16, borderRadius: 8, border: "1px solid #91caff", background: "#e6f4ff" }}
+      style={{
+        marginBottom: 16,
+        paddingBottom: 24,
+        borderRadius: 8,
+        border: "1px solid #91caff",
+        backgroundColor: "#f5f9ff",
+        backgroundImage: "linear-gradient(rgba(22, 119, 255, 0.018) 1px, transparent 1px), linear-gradient(90deg, rgba(22, 119, 255, 0.018) 1px, transparent 1px)",
+        backgroundSize: "24px 24px",
+      }}
     />
   );
 }
