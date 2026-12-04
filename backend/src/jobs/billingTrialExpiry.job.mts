@@ -3,7 +3,7 @@ import cron from "node-cron";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { PrismaBillingRepository } from "@/modules/billing/repositories/billing.repository.mts";
 import { SubscriptionConcurrencyError, SubscriptionLifecycleService } from "@/modules/billing/services/subscription-lifecycle.service.mts";
-import { randomUUID } from "node:crypto";
+import { enqueueEmail } from "@/modules/notification/email-outbox.mts";
 
 const BATCH_SIZE = 100;
 const CRON_SCHEDULE = process.env.BILLING_TRIAL_EXPIRY_CRON ?? "*/15 * * * *";
@@ -25,13 +25,18 @@ export async function enqueueTrialExpiryReminders(now = new Date()): Promise<num
     for (const trial of trials) {
       const recipient = trial.billingCustomer.contactEmail ?? trial.organization.billingEmail;
       if (!recipient) continue;
-      const result = await prisma.emailOutbox.createMany({
-        data: [{ id: randomUUID(), organizationId: trial.organizationId, recipient, template: "TRIAL_EXPIRY_REMINDER",
-          payload: { daysRemaining, ...(trial.currentPeriodStart ? { trialStartsAt: trial.currentPeriodStart.toISOString() } : {}), ...(trial.trialEndsAt ? { trialEndsAt: trial.trialEndsAt.toISOString() } : {}) },
-          idempotencyKey: `trial-expiry-reminder:${trial.id}:${daysRemaining}` }],
-        skipDuplicates: true,
+      const result = await enqueueEmail(prisma, {
+        organizationId: trial.organizationId,
+        recipient,
+        template: "TRIAL_EXPIRY_REMINDER",
+        payload: {
+          daysRemaining,
+          ...(trial.currentPeriodStart ? { trialStartsAt: trial.currentPeriodStart.toISOString() } : {}),
+          ...(trial.trialEndsAt ? { trialEndsAt: trial.trialEndsAt.toISOString() } : {}),
+        },
+        idempotencyKey: `trial-expiry-reminder:${trial.id}:${daysRemaining}`,
       });
-      queued += result.count;
+      if (result.created) queued += 1;
     }
   }
   return queued;

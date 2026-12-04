@@ -97,14 +97,20 @@ test("createInquiryWithAdminNotifications enqueues notification and outbox email
 });
 
 test("enterprise inquiry outbox retries transient delivery through the actual transport adapter", async () => {
+  const previousFrontend = process.env.FRONTEND_URL;
+  process.env.FRONTEND_URL = "https://bidmi.example";
   const sentMessages: Array<Record<string, unknown>> = [];
   let deliveryAttempts = 0;
   const transport = createEmailOutboxTransport({
+    sendPasswordResetEmail: async () => {},
     sendRegistrationVerificationEmail: async () => {},
     sendAccountActivatedEmail: async () => {},
     sendBasicTrialWelcomeEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
+    sendVendorInviteEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async () => {},
+    sendRfqInvitationEmail: async () => {},
+    sendRfqClosingSoonEmail: async () => {},
     sendEnterpriseInquiryNotification: async (message) => {
       deliveryAttempts += 1;
       if (deliveryAttempts === 1) throw new Error("synthetic transient delivery failure");
@@ -146,4 +152,5 @@ test("enterprise inquiry outbox retries transient delivery through the actual tr
   assert.equal(sentMessages[0]?.organization, "Enterprise Corp");
   assert.equal(sentMessages[0]?.inquiryUrl, job.payload.inquiryUrl);
   assert.equal("message" in sentMessages[0]!, false);
+  if (previousFrontend === undefined) delete process.env.FRONTEND_URL; else process.env.FRONTEND_URL = previousFrontend;
 });

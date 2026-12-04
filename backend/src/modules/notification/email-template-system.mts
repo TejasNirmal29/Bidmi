@@ -19,16 +19,40 @@ export const EMAIL_TEMPLATE_REGISTRY = {
   SUBSCRIPTION_EXPIRED: { category: "Billing and trial", source: "billing.webhook-synchronizer", requiredVariables: [] as const, schema: z.object({ to: recipient, template: z.literal("SUBSCRIPTION_EXPIRED") }).strict() },
   ENTERPRISE_INQUIRY_RECEIVED: { category: "Platform administration", source: "enterprise-sales/repository", requiredVariables: ["inquiryId", "organization", "contactName", "email", "selectedPlan", "interval", "inquiryUrl", "submittedAt"] as const, schema: z.object({ to: recipient, inquiryId: z.string().uuid(), organization: shortText(160), contactName: shortText(120), email: z.string().email().max(254), phone: z.string().max(40).nullable(), selectedPlan: z.enum(["BASIC", "BUSINESS", "ENTERPRISE"]), interval: z.enum(["MONTH", "YEAR"]), inquiryUrl: safeUrl, submittedAt: z.string().datetime() }).strict() },
   VENDOR_INVITE: { category: "Vendor access", source: "auth/password-reset + vendor/service", requiredVariables: ["contactName", "organizationName", "vendorTradingName", "vendorCode", "loginEmail", "setPasswordUrl", "loginUrl", "portalHomeUrl", "expiresInMinutes"] as const, schema: z.object({ to: recipient, contactName: shortText(200), organizationName: shortText(200), vendorTradingName: shortText(200), vendorCode: shortText(80), loginEmail: z.string().email().max(254), setPasswordUrl: safeUrl, loginUrl: safeUrl, portalHomeUrl: safeUrl, expiresInMinutes: z.number().int().positive().max(1440), invitedByName: shortText(200).optional() }).strict() },
-  PURCHASE_ORDER_ISSUED: { category: "Purchase orders", source: "purchase-order/repository", requiredVariables: ["poCode", "vendorName", "rfqCode", "rfqTitle", "amountLabel"] as const, schema: z.object({ to: recipient, cc: optionalRecipients, vendorName: shortText(200), organizationName: shortText(200).optional(), poCode: shortText(80), rfqCode: z.string().max(100), rfqTitle: z.string().max(200), amountLabel: shortText(80), portalUrl: safeUrl.optional(), origin: z.enum(["IRAVYA", "LIVE", "LEGACY"]).optional(), attachments: z.array(z.object({ filename: shortText(200), content: z.instanceof(Buffer), contentType: z.string().max(120).optional() }).strict()).max(5).optional() }).strict() },
+  PURCHASE_ORDER_ISSUED: { category: "Purchase orders", source: "purchase-order/repository", requiredVariables: ["poCode", "vendorName", "rfqCode", "rfqTitle", "amountLabel"] as const, schema: z.object({ to: recipient, cc: optionalRecipients, poId: z.string().uuid().optional(), vendorName: shortText(200), organizationName: shortText(200).optional(), poCode: shortText(80), rfqCode: z.string().max(100), rfqTitle: z.string().max(200), amountLabel: shortText(80), portalUrl: safeUrl.optional(), origin: z.enum(["IRAVYA", "LIVE", "LEGACY"]).optional(), attachment: z.object({ filename: shortText(200), contentType: z.literal("application/pdf"), contentBase64: z.string().min(1).max(12_000_000) }).strict().optional(), attachments: z.array(z.object({ filename: shortText(200), content: z.instanceof(Buffer), contentType: z.string().max(120).optional() }).strict()).max(5).optional() }).strict() },
   RFQ_INVITATION: { category: "RFQ", source: "shared/code-generators", requiredVariables: ["vendorName", "rfqCode", "rfqTitle", "portalUrl"] as const, schema: z.object({ to: recipient, cc: optionalRecipients, vendorName: shortText(200), organizationName: shortText(200).optional(), rfqCode: shortText(100), rfqTitle: shortText(200), portalUrl: safeUrl, loginUrl: safeUrl.optional(), submissionDeadlineLabel: shortText(120).optional() }).strict() },
   RFQ_CLOSING_SOON: { category: "RFQ reminders", source: "jobs/closingReminder.job", requiredVariables: ["vendorName", "rfqCode", "rfqTitle", "portalUrl", "submissionDeadlineLabel", "hoursRemainingLabel"] as const, schema: z.object({ to: recipient, cc: optionalRecipients, vendorName: shortText(200), organizationName: shortText(200).optional(), rfqCode: shortText(100), rfqTitle: shortText(200), portalUrl: safeUrl, loginUrl: safeUrl.optional(), submissionDeadlineLabel: shortText(120), hoursRemainingLabel: shortText(80) }).strict() },
 } as const;
 
 export type EmailTemplateId = keyof typeof EMAIL_TEMPLATE_REGISTRY;
 export type EmailTemplatePayload<K extends EmailTemplateId> = z.infer<(typeof EMAIL_TEMPLATE_REGISTRY)[K]["schema"]>;
+export type EmailOutboxPayload<K extends EmailTemplateId> = K extends EmailTemplateId
+  ? Omit<EmailTemplatePayload<K>, "to"> & { to: string }
+  : never;
 
 export function validateEmailTemplate<K extends EmailTemplateId>(template: K, input: unknown): EmailTemplatePayload<K> {
   return EMAIL_TEMPLATE_REGISTRY[template].schema.parse(input) as EmailTemplatePayload<K>;
+}
+
+const LIFECYCLE_TEMPLATES = new Set<EmailTemplateId>([
+  "TRIAL_EXPIRED",
+  "TRIAL_EXPIRY_REMINDER",
+  "SUBSCRIPTION_ACTIVATED",
+  "RENEWAL_SUCCEEDED",
+  "PAYMENT_FAILED",
+  "SUBSCRIPTION_CANCELED",
+  "SUBSCRIPTION_EXPIRED",
+]);
+
+export function validateOutboxPayload<K extends EmailTemplateId>(
+  template: K,
+  to: string,
+  payload: Record<string, unknown>,
+): EmailOutboxPayload<K> {
+  const input = LIFECYCLE_TEMPLATES.has(template)
+    ? { template, ...payload, to }
+    : { ...payload, to };
+  return validateEmailTemplate(template, input) as EmailOutboxPayload<K>;
 }
 
 const templateSubject = {

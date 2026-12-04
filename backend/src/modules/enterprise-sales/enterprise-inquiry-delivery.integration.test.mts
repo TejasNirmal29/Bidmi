@@ -17,11 +17,15 @@ test("isolated PostgreSQL inquiry transaction creates one deliverable, retryable
   const delivered: Array<Record<string, unknown>> = [];
   let attempts = 0;
   const transport = createEmailOutboxTransport({
+    sendPasswordResetEmail: async () => {},
     sendRegistrationVerificationEmail: async () => {},
     sendAccountActivatedEmail: async () => {},
     sendBasicTrialWelcomeEmail: async () => {},
     sendBillingLifecycleEmail: async () => {},
+    sendVendorInviteEmail: async () => {},
     sendPurchaseOrderIssuedEmail: async () => {},
+    sendRfqInvitationEmail: async () => {},
+    sendRfqClosingSoonEmail: async () => {},
     sendEnterpriseInquiryNotification: async (message) => {
       attempts += 1;
       if (attempts === 1) throw new Error("synthetic transient SMTP failure");

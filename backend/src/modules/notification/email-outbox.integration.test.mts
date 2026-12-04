@@ -5,7 +5,12 @@ import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { EmailOutboxWorker, enqueueEmail, processEmailOutboxBatch, MAX_EMAIL_ATTEMPTS } from "./email-outbox.mts";
 
 async function queued(key = randomUUID()) {
-  await enqueueEmail(prisma, { recipient: `${key.slice(0, 12)}@example.invalid`, template: "REGISTRATION_VERIFICATION", payload: { name: "Synthetic" }, idempotencyKey: key });
+  await enqueueEmail(prisma, {
+    recipient: `${key.slice(0, 12)}@example.invalid`,
+    template: "REGISTRATION_VERIFICATION",
+    payload: { name: "Synthetic", verificationUrl: "https://app.example.invalid/verify?token=synthetic", expiresInHours: 24 },
+    idempotencyKey: key,
+  });
   return prisma.emailOutbox.findUniqueOrThrow({ where: { idempotencyKey: key } });
 }
 
@@ -65,7 +70,12 @@ test("maximum attempts produce terminal failure", async () => {
 
 test("duplicate key is idempotent and conflicting ownership is rejected", async () => {
   const key = randomUUID();
-  const input = { recipient: "one@example.invalid", template: "REGISTRATION_VERIFICATION" as const, payload: {}, idempotencyKey: key };
+  const input = {
+    recipient: "one@example.invalid",
+    template: "REGISTRATION_VERIFICATION" as const,
+    payload: { name: "Synthetic", verificationUrl: "https://app.example.invalid/verify?token=synthetic", expiresInHours: 24 },
+    idempotencyKey: key,
+  };
   assert.deepEqual(await enqueueEmail(prisma, input), { created: true });
   assert.deepEqual(await enqueueEmail(prisma, input), { created: false });
   await assert.rejects(() => enqueueEmail(prisma, { ...input, recipient: "two@example.invalid" }));

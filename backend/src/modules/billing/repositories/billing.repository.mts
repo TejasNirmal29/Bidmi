@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { enqueueEmail } from "@/modules/notification/email-outbox.mts";
 import type { CommercialPolicy } from "../domain/commercial-policy.mts";
 import { assertCheckoutCommercialPolicyReady } from "../domain/test-sandbox-policy.mts";
 import type { BillingSubscriptionStatus, SubscriptionTransitionContext } from "../domain/subscription-state.mts";
@@ -302,16 +303,18 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
         `;
         const recipient = recipients[0]?.recipient;
         if (recipient && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
-          await tx.emailOutbox.createMany({ data: [{
-            organizationId: input.organizationId, recipient: recipient.toLowerCase(), template: lifecycleTemplate,
+          await enqueueEmail(tx, {
+            organizationId: input.organizationId,
+            recipient,
+            template: lifecycleTemplate,
             payload: lifecycleTemplate === "TRIAL_EXPIRED"
               ? {
                   ...(current.currentPeriodStart ? { trialStartsAt: current.currentPeriodStart.toISOString() } : {}),
                   ...(current.trialEndsAt ? { trialEndsAt: current.trialEndsAt.toISOString() } : {}),
                 }
-              : { subscriptionId: input.subscriptionId },
+              : {},
             idempotencyKey: `billing-transition:${input.idempotencyKey}:${lifecycleTemplate}`,
-          }], skipDuplicates: true });
+          });
         }
       }
       return { status: result.status, version: result.version, replayed: false };

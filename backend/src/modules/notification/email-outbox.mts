@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prismaUnscoped } from "@/lib/prisma.mts";
 import { randomUUID } from "node:crypto";
-import { EMAIL_TEMPLATE_REGISTRY, type EmailTemplateId } from "./email-template-system.mts";
+import { EMAIL_TEMPLATE_REGISTRY, validateOutboxPayload, type EmailTemplateId } from "./email-template-system.mts";
 
 export const EmailTemplateSchema = z.enum(Object.keys(EMAIL_TEMPLATE_REGISTRY) as [EmailTemplateId, ...EmailTemplateId[]]);
 const recipientSchema = z.string().trim().max(254).email().transform((value) => value.toLowerCase());
@@ -14,6 +14,7 @@ export async function enqueueEmail(
 ) {
   const recipient = recipientSchema.parse(input.recipient);
   const template = EmailTemplateSchema.parse(input.template);
+  validateOutboxPayload(template, recipient, input.payload);
   if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) throw new TypeError("Invalid email idempotency key");
   const created = await tx.emailOutbox.createMany({
     data: [{ recipient, template, payload: input.payload as Prisma.InputJsonValue, idempotencyKey: input.idempotencyKey, organizationId: input.organizationId ?? null }],
