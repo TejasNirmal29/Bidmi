@@ -29,6 +29,8 @@ export default function AppTable({
   getSearchText,
   extraToolbar,
   searchDelay = 400,
+  emptyText = "No data",
+  emptySearchText = "No matching records",
   ...rest
 }) {
   const [query, setQuery] = useState("");
@@ -79,6 +81,10 @@ export default function AppTable({
       {...rest}
       columns={processed}
       dataSource={filteredSource}
+      locale={{
+        ...rest.locale,
+        emptyText: query.trim() ? emptySearchText : emptyText,
+      }}
       pagination={resolvedPagination}
       onChange={(pag, filters, sorter, extra) => {
         if (pagination !== false && pag) {

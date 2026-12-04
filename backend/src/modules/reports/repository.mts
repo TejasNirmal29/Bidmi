@@ -142,6 +142,12 @@ export const reportsRepository = {
           select: {
             id: true,
             poCode: true,
+            origin: true,
+            currency: true,
+            vendorNameSnapshot: true,
+            createdAt: true,
+            submittedAt: true,
+            approvedAt: true,
             netPayableAmount: true,
             issuedAt: true,
             status: true,
@@ -175,6 +181,7 @@ export const reportsRepository = {
             purchaseOrder: {
               select: {
                 id: true,
+                currency: true,
                 poCode: true,
                 netPayableAmount: true,
                 issuedAt: true,
@@ -211,6 +218,22 @@ export const reportsRepository = {
         }),
       ]);
 
+    const [rfqCount, vendorCount, auditLogCount, negotiationCount, purchaseOrderCount, spendTransactionCount, rfqStatusGroups, poStatusGroups] = await Promise.all([
+      prisma.rfq.count({ where: rfqWhere }),
+      prisma.vendor.count(),
+      prisma.auditLog.count({ where: createdAt ? { occurredAt: createdAt } : {} }),
+      prisma.negotiation.count({ where: rfqWhere.createdAt ? { rfq: { createdAt: rfqWhere.createdAt } } : {} }),
+      prisma.purchaseOrder.count({ where: createdAt ? { createdAt } : {} }),
+      prisma.budgetTransaction.count({ where: { type: "SPEND", ...(createdAt ? { occurredAt: createdAt } : {}) } }),
+      prisma.rfq.groupBy({ by: ["status"], where: rfqWhere, _count: { _all: true } }),
+      prisma.purchaseOrder.groupBy({
+        by: ["status", "origin", "currency"],
+        where: createdAt ? { createdAt } : {},
+        _count: { _all: true },
+        _sum: { netPayableAmount: true },
+      }),
+    ]);
+
     return {
       rfqs,
       vendors,
@@ -218,6 +241,7 @@ export const reportsRepository = {
       negotiations,
       purchaseOrders,
       spendTransactions,
+      counts: { rfqs: rfqCount, vendors: vendorCount, auditLogs: auditLogCount, negotiations: negotiationCount, purchaseOrders: purchaseOrderCount, spendTransactions: spendTransactionCount, rfqStatusGroups, poStatusGroups },
     };
   },
 
@@ -361,6 +385,15 @@ export const reportsRepository = {
         }),
       ]);
 
+    const [invitationCount, quotationCount, rankingCount, purchaseOrderCount, negotiationCount, spendTransactionCount] = await Promise.all([
+      prisma.rfqVendor.count({ where: rfqVendorWhere }),
+      prisma.quotation.count({ where: { vendorId, ...(createdAt ? { createdAt } : {}) } }),
+      prisma.bidRanking.count({ where: { vendorId, OR: [{ publishedAt: { not: null } }, { rfq: { awardedVendorId: vendorId } }] } }),
+      prisma.purchaseOrder.count({ where: { vendorId, ...(createdAt ? { createdAt } : {}) } }),
+      prisma.negotiation.count({ where: { vendorId, ...(createdAt ? { createdAt } : {}) } }),
+      prisma.budgetTransaction.count({ where: { type: "SPEND", purchaseOrder: { vendorId }, ...(createdAt ? { occurredAt: createdAt } : {}) } }),
+    ]);
+
     return {
       invitations,
       quotations,
@@ -368,6 +401,7 @@ export const reportsRepository = {
       purchaseOrders,
       negotiations,
       spendTransactions,
+      counts: { invitations: invitationCount, quotations: quotationCount, rankings: rankingCount, purchaseOrders: purchaseOrderCount, negotiations: negotiationCount, spendTransactions: spendTransactionCount },
     };
   },
 };

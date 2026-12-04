@@ -33,7 +33,7 @@ export function toNumber(value: Decimalish): number {
 export function daysBetween(start?: Date | string | null, end?: Date | string | null) {
   if (!start || !end) return null;
   const ms = new Date(end).getTime() - new Date(start).getTime();
-  if (ms < 0) return null;
+  if (!Number.isFinite(ms) || ms < 0) return null;
   return Math.round(ms / (1000 * 60 * 60 * 24));
 }
 
@@ -44,7 +44,14 @@ export function average(values: number[]) {
 
 export function monthKey(date: Date | string) {
   const d = new Date(date);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(d);
+  const year = parts.find((part) => part.type === "year")?.value ?? "0000";
+  const month = parts.find((part) => part.type === "month")?.value ?? "00";
+  return `${year}-${month}`;
 }
 
 export function monthLabel(key: string) {
@@ -67,7 +74,10 @@ export function monthLabel(key: string) {
 }
 
 export function yearKey(date: Date | string) {
-  return String(new Date(date).getFullYear());
+  return new Intl.DateTimeFormat("en", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+  }).format(new Date(date));
 }
 
 export function yearLabel(key: string) {
@@ -93,8 +103,8 @@ export function resolveRfqBudgetAmount(rfq: {
     };
   }
   return {
-    budgetAmount: estimateBudgetAmount(rfq),
-    budgetSource: "HIGHEST_QUOTE" as const,
+    budgetAmount: estimateBudgetAmount(rfq) || null,
+    budgetSource: estimateBudgetAmount(rfq) > 0 ? "HIGHEST_QUOTE" as const : "UNAVAILABLE" as const,
   };
 }
 
@@ -118,14 +128,19 @@ export function bucketSum<T>(
   keyFn: (item: T) => string | null | undefined,
   valueFn: (item: T) => number,
 ) {
-  const buckets: Record<string, number> = {};
+  const buckets = new Map<string, { name: string; currency?: string; value: number }>();
   for (const item of items) {
     const key = keyFn(item);
     if (!key) continue;
-    buckets[key] = (buckets[key] ?? 0) + valueFn(item);
+    const record = item as { currency?: string; rfq?: { currency?: string }; purchaseOrder?: { rfq?: { currency?: string } } };
+    const currency = record.currency ?? record.purchaseOrder?.rfq?.currency ?? record.rfq?.currency;
+    const bucketKey = currency ? `${key}\u001f${currency}` : key;
+    const bucket = buckets.get(bucketKey) ?? { name: currency ? `${key} (${currency})` : key, ...(currency ? { currency } : {}), value: 0 };
+    bucket.value += valueFn(item);
+    buckets.set(bucketKey, bucket);
   }
-  return Object.entries(buckets)
-    .map(([name, value]) => ({ name, value: Math.round(value) }))
+  return [...buckets.values()]
+    .map(({ name, currency, value }) => ({ name, ...(currency ? { currency } : {}), value: Math.round(value * 100) / 100 }))
     .sort((a, b) => b.value - a.value);
 }
 
@@ -176,14 +191,17 @@ export function estimateBudgetAmount(rfq: {
     toNumber(r.quotedAmount),
   );
   const candidates = [...quoteTotals, ...rankingTotals].filter((v) => v > 0);
-  if (!candidates.length) return toNumber(rfq.awardedAmount);
+  if (!candidates.length) return 0;
   return Math.max(...candidates);
 }
 
-export function computeSavings(budgetAmount: number, awardedAmount: number) {
+export function computeSavings(budgetAmount: number | null, awardedAmount: number) {
+  if (budgetAmount == null || budgetAmount <= 0) {
+    return { budgetAmount: null, awardedAmount, savings: null, savingsPercent: null };
+  }
   const savings = budgetAmount - awardedAmount;
   const savingsPercent =
-    budgetAmount > 0 ? Math.round((savings / budgetAmount) * 1000) / 10 : 0;
+    Math.round((savings / budgetAmount) * 1000) / 10;
   return { budgetAmount, awardedAmount, savings, savingsPercent };
 }
 
@@ -201,13 +219,10 @@ export function endOfToday() {
 
 export function isSameDay(a?: Date | string | null, b?: Date | string | null) {
   if (!a || !b) return false;
-  const da = new Date(a);
-  const db = new Date(b);
-  return (
-    da.getFullYear() === db.getFullYear() &&
-    da.getMonth() === db.getMonth() &&
-    da.getDate() === db.getDate()
-  );
+  const fmt = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  });
+  return fmt.format(new Date(a)) === fmt.format(new Date(b));
 }
 
 export function isClosingToday(deadline?: Date | string | null) {
@@ -218,5 +233,5 @@ export function isClosingToday(deadline?: Date | string | null) {
 export function isOverdue(deadline?: Date | string | null, status?: string) {
   if (!deadline || !status) return false;
   if (!isBiddingOpen(status)) return false;
-  return new Date(deadline) < new Date();
+  return new Date(deadline).getTime() < Date.now();
 }

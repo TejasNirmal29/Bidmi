@@ -1,0 +1,62 @@
+.buyer-reports-toolbar {
+  padding: 12px 14px;
+  border: 1px solid #e7e0e4;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.buyer-reports-tabs {
+  min-width: 0;
+}
+
+.buyer-reports-tabs > .ant-tabs-nav {
+  margin-bottom: 18px;
+}
+
+.buyer-reports-tabs .ant-tabs-nav-list {
+  gap: 4px;
+}
+
+.buyer-reports-tabs .ant-tabs-tab {
+  padding: 11px 14px;
+  font-weight: 500;
+}
+
+.buyer-reports-tabs .ant-tabs-tab .anticon {
+  margin-right: 6px;
+  color: #6f5a65;
+}
+
+.buyer-reports-tabs .ant-tabs-tab-active .anticon {
+  color: #5c1333;
+}
+
+.buyer-reports-tabs .ant-tabs-content-holder,
+.buyer-reports-tabs .ant-tabs-content,
+.buyer-reports-tabs .ant-tabs-tabpane {
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  .buyer-reports-toolbar {
+    align-items: stretch;
+    padding: 10px;
+  }
+
+  .buyer-reports-toolbar > .ant-flex {
+    width: 100%;
+  }
+
+  .buyer-reports-toolbar .ant-picker {
+    width: min(100%, 360px);
+  }
+
+  .buyer-reports-tabs > .ant-tabs-nav .ant-tabs-nav-wrap {
+    overflow-x: auto;
+  }
+
+  .buyer-reports-tabs .ant-tabs-tab {
+    padding: 9px 11px;
+    white-space: nowrap;
+  }
+}

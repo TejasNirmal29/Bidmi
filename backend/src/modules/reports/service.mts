@@ -34,6 +34,27 @@ type VendorDataset = Awaited<
   ReturnType<typeof reportsRepository.fetchVendorDataset>
 >;
 
+function amountsByCurrency<T>(items: T[], currencyFn: (item: T) => string, amountFn: (item: T) => number) {
+  const totals = new Map<string, number>();
+  for (const item of items) {
+    const currency = currencyFn(item) || "INR";
+    totals.set(currency, (totals.get(currency) ?? 0) + amountFn(item));
+  }
+  return [...totals].map(([currency, amount]) => ({ currency, amount: roundMoney(amount) }));
+}
+
+function currencySafeTotal(totals: Array<{ currency: string; amount: number }>) {
+  return {
+    value: totals.length > 1 ? null : (totals[0]?.amount ?? 0),
+    currency: totals[0]?.currency ?? "INR",
+    mixed: totals.length > 1,
+  };
+}
+
+function roundMoney(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
 function assertBuyer(actor: JWTPayload) {
   if (actor.actorType !== "BUYER") {
     throw new AppError("Buyer access required", 403);
@@ -47,16 +68,20 @@ function assertVendor(actor: JWTPayload) {
 }
 
 function buildMonthlyTrend(
-  items: Array<{ date: Date | string; value: number }>,
+  items: Array<{ date: Date | string; value: number; currency?: string }>,
 ) {
-  const buckets: Record<string, number> = {};
+  const buckets = new Map<string, { period: string; currency?: string; value: number }>();
   for (const item of items) {
-    const key = monthKey(item.date);
-    buckets[key] = (buckets[key] ?? 0) + item.value;
+    const period = monthKey(item.date);
+    const currency = item.currency;
+    const key = currency ? `${period}::${currency}` : period;
+    const bucket = buckets.get(key) ?? { period, ...(currency ? { currency } : {}), value: 0 };
+    bucket.value += item.value;
+    buckets.set(key, bucket);
   }
-  return Object.entries(buckets)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, value]) => ({ name: monthLabel(key), value: Math.round(value) }));
+  return [...buckets.values()]
+    .sort((a, b) => a.period.localeCompare(b.period) || (a.currency ?? "").localeCompare(b.currency ?? ""))
+    .map(({ period, currency, value }) => ({ name: `${monthLabel(period)}${currency ? ` · ${currency}` : ""}`, ...(currency ? { currency } : {}), value: Math.round(value * 100) / 100 }));
 }
 
 type SpendTransactionRow = {
@@ -67,6 +92,7 @@ type SpendTransactionRow = {
   rfqId?: string | null;
   purchaseOrderId?: string | null;
   purchaseOrder?: {
+    currency?: string;
     vendor?: { tradingName?: string | null } | null;
     rfq?: { category?: string | null; requestingDept?: string | null } | null;
   } | null;
@@ -123,86 +149,110 @@ function buildPeriodBreakdown<T extends { date?: Date | string | null }>(
     spend?: (item: T) => number;
   },
 ) {
-  const buckets: Record<
-    string,
-    {
-      value: number;
-      budgetAmount: number;
-      awardedAmount: number;
-      spend: number;
-      count: number;
-    }
-  > = {};
+  const buckets = new Map<string, { period: string; currency?: string; value: number; budgetAmount: number; awardedAmount: number; spend: number; count: number }>();
   for (const item of items) {
     if (!item.date) continue;
-    const key = keyFn(item.date);
-    if (!buckets[key]) {
-      buckets[key] = {
+    const period = keyFn(item.date);
+    const currency = (item as T & { currency?: string }).currency;
+    const key = currency ? `${period}::${currency}` : period;
+    if (!buckets.has(key)) {
+      buckets.set(key, {
+        period,
+        ...(currency ? { currency } : {}),
         value: 0,
         budgetAmount: 0,
         awardedAmount: 0,
         spend: 0,
         count: 0,
-      };
+      });
     }
-    buckets[key].value += valueFn(item);
-    buckets[key].budgetAmount += extraFns?.budgetAmount?.(item) ?? 0;
-    buckets[key].awardedAmount += extraFns?.awardedAmount?.(item) ?? 0;
-    buckets[key].spend += extraFns?.spend?.(item) ?? 0;
-    buckets[key].count += 1;
+    const bucket = buckets.get(key)!;
+    bucket.value += valueFn(item) || 0;
+    bucket.budgetAmount += extraFns?.budgetAmount?.(item) ?? 0;
+    bucket.awardedAmount += extraFns?.awardedAmount?.(item) ?? 0;
+    bucket.spend += extraFns?.spend?.(item) ?? 0;
+    bucket.count += 1;
   }
-  return Object.entries(buckets)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, bucket]) => ({
-      key,
-      name: labelFn(key),
-      value: Math.round(bucket.value),
-      budgetAmount: Math.round(bucket.budgetAmount),
-      awardedAmount: Math.round(bucket.awardedAmount),
-      spend: Math.round(bucket.spend),
+  return [...buckets.values()]
+    .sort((a, b) => a.period.localeCompare(b.period) || (a.currency ?? "").localeCompare(b.currency ?? ""))
+    .map((bucket) => ({
+      key: bucket.currency ? `${bucket.period}::${bucket.currency}` : bucket.period,
+      name: `${labelFn(bucket.period)}${bucket.currency ? ` · ${bucket.currency}` : ""}`,
+      ...(bucket.currency ? { currency: bucket.currency } : {}),
+      value: Math.round(bucket.value * 100) / 100,
+      budgetAmount: Math.round(bucket.budgetAmount * 100) / 100,
+      awardedAmount: Math.round(bucket.awardedAmount * 100) / 100,
+      spend: Math.round(bucket.spend * 100) / 100,
       rfqCount: bucket.count,
       savingsPercent:
         bucket.budgetAmount > 0
           ? Math.round((bucket.value / bucket.budgetAmount) * 1000) / 10
-          : 0,
+          : null,
     }));
 }
 
 class ReportsService {
   async getBuyerReport(params: ReportQueryDtoType, actor: JWTPayload) {
     assertBuyer(actor);
-    const { rfqs, vendors, auditLogs, negotiations, purchaseOrders, spendTransactions } =
+    const { rfqs, vendors, auditLogs, negotiations, purchaseOrders, spendTransactions, counts } =
       await reportsRepository.fetchBuyerDataset(params);
 
     const rfqRows = rfqs as BuyerRfqRow[];
-    const ledgerSpendTotal = sumLedgerSpend(spendTransactions);
     const ledgerByRfq = spendByRfqMap(spendTransactions);
-    const ledgerByPo = spendByPoMap(spendTransactions);
-    const hasLedgerSpend = ledgerSpendTotal > 0;
     const awardedRfqs = rfqRows.filter((r) =>
       ["AWARDED", "CONTRACTING", "COMPLETED"].includes(r.status),
     );
     const cancelledRfqs = rfqRows.filter((r) => r.status === "CANCELLED");
     const activeRfqs = rfqRows.filter((r) => isActiveRfq(r.status));
-    const countablePos = purchaseOrders.filter((po) => isCountablePo(po.status));
+    const truncatedSources = [
+      { name: "RFQs", total: counts.rfqs, limit: 200 }, { name: "Vendors", total: counts.vendors, limit: 500 }, { name: "Audit events", total: counts.auditLogs, limit: 300 },
+      { name: "Negotiations", total: counts.negotiations, limit: 300 }, { name: "Purchase orders", total: counts.purchaseOrders, limit: 100 }, { name: "Budget spend entries", total: counts.spendTransactions, limit: 500 },
+    ].filter((source) => source.total > source.limit).map(({ name, total, limit }) => ({ name, total, loaded: limit }));
+    const nestedLimits = [
+      { name: "RFQ vendor invitations", limit: 500, total: rfqs.reduce((sum, rfq) => sum + rfq._count.invitedVendors, 0), loaded: rfqs.reduce((sum, rfq) => sum + Math.min(rfq._count.invitedVendors, 500), 0) },
+      { name: "RFQ quotations", limit: 200, total: rfqs.reduce((sum, rfq) => sum + rfq._count.quotations, 0), loaded: rfqs.reduce((sum, rfq) => sum + Math.min(rfq._count.quotations, 200), 0) },
+    ].filter((source) => source.total > source.loaded).map(({ name, total, loaded }) => ({ name, total, loaded }));
+    truncatedSources.push(...nestedLimits);
+    const exactStatusCounts = Object.fromEntries(counts.rfqStatusGroups.map((group) => [group.status, group._count._all]));
+    const poRows = purchaseOrders.map((po) => ({
+      id: po.id,
+      poCode: po.poCode,
+      origin: po.origin,
+      status: po.status,
+      currency: po.currency,
+      amount: toNumber(po.netPayableAmount),
+      vendor: po.origin === "IRAVYA" ? "Iravya Procurement" : (po.vendorNameSnapshot ?? po.vendor?.tradingName ?? "—"),
+      rfqCode: po.rfq?.rfqCode ?? "—",
+      createdAt: po.createdAt,
+      issuedAt: po.issuedAt,
+      approvalDays: daysBetween(po.submittedAt, po.approvedAt),
+    }));
+    const poStatusGroups = counts.poStatusGroups;
+    const poCurrencyGroups = (statuses: string[]) => {
+      const byCurrency = new Map<string, number>();
+      for (const group of poStatusGroups.filter((entry) => statuses.includes(entry.status))) {
+        byCurrency.set(group.currency, (byCurrency.get(group.currency) ?? 0) + Number(group._sum.netPayableAmount ?? 0));
+      }
+      return [...byCurrency].map(([currency, amount]) => ({ currency, amount: roundMoney(amount) }));
+    };
+    const poCountForStatuses = (statuses: string[]) => poStatusGroups.filter((entry) => statuses.includes(entry.status)).reduce((sum, entry) => sum + entry._count._all, 0);
+    const approvedPoStatuses = ["APPROVED", "ISSUED", "ACKNOWLEDGED", "DELIVERED"];
+    const openPoStatuses = ["APPROVED", "ISSUED", "ACKNOWLEDGED"];
+    const approvalDurations = poRows.map((row) => row.approvalDays).filter((value): value is number => value != null);
+    const exactStatusTotal = (statuses: string[]) => statuses.reduce((sum, status) => sum + (exactStatusCounts[status] ?? 0), 0);
+    const exactAwardedCount = exactStatusTotal(["AWARDED", "CONTRACTING", "COMPLETED"]);
+    const exactCancelledCount = exactStatusTotal(["CANCELLED"]);
+    const exactActiveCount = exactStatusTotal(["PUBLISHED", "CLARIFICATION", "OPEN", "CLOSED", "EVALUATION", "NEGOTIATION", "FINAL_EVALUATION", "AWARD_RECOMMENDATION", "RE_EVALUATION"]);
 
     const awardedCurrencies = [
       ...new Set(awardedRfqs.map((r) => r.currency || "INR")),
     ];
-    const reportCurrency =
-      awardedCurrencies.length === 1 ? awardedCurrencies[0] : "INR";
-    const currencyMixed = awardedCurrencies.length > 1;
-
-    const totalSpend = awardedRfqs.reduce(
-      (sum, r) => sum + toNumber(r.awardedAmount),
-      0,
-    );
-    const poSpend = hasLedgerSpend
-      ? ledgerSpendTotal
-      : countablePos.reduce(
-          (sum, po) => sum + toNumber(po.netPayableAmount),
-          0,
-        );
+    const awardedTotalsByCurrency = amountsByCurrency(awardedRfqs, (r) => r.currency || "INR", (r) => toNumber(r.awardedAmount));
+    const awardedTotal = currencySafeTotal(awardedTotalsByCurrency);
+    const reportCurrency = awardedTotal.currency;
+    const currencyMixed = awardedTotal.mixed;
+    const spendTotalsByCurrency = amountsByCurrency(spendTransactions, (tx) => tx.purchaseOrder?.currency ?? tx.purchaseOrder?.rfq?.currency ?? tx.rfq?.currency ?? "INR", (tx) => toNumber(tx.amount));
+    const spendTotal = currencySafeTotal(spendTotalsByCurrency);
 
     const savingsItems = awardedRfqs
       .filter((r) => toNumber(r.awardedAmount) > 0)
@@ -223,19 +273,33 @@ class ReportsService {
         };
       });
 
-    const totalSavings = savingsItems.reduce((sum, s) => sum + s.savings, 0);
-    const totalBudget = savingsItems.reduce((sum, s) => sum + s.budgetAmount, 0);
-    const totalAwardedForSavings = savingsItems.reduce(
-      (sum, s) => sum + s.awardedAmount,
-      0,
-    );
-    const savingsPercent =
-      totalBudget > 0
-        ? Math.round((totalSavings / totalBudget) * 1000) / 10
-        : 0;
+    const comparableSavingsItems = savingsItems.filter((s) => s.budgetAmount != null && s.savings != null);
+    const savingsByCurrency = new Map<string, { budget: number; awarded: number; savings: number }>();
+    for (const item of comparableSavingsItems) {
+      const currency = item.currency || "INR";
+      const totals = savingsByCurrency.get(currency) ?? { budget: 0, awarded: 0, savings: 0 };
+      totals.budget += item.budgetAmount ?? 0;
+      totals.awarded += item.awardedAmount;
+      totals.savings += item.savings ?? 0;
+      savingsByCurrency.set(currency, totals);
+    }
+    const savingsTotalsByCurrency = [...savingsByCurrency].map(([currency, totals]) => ({
+      currency,
+      totalBudget: roundMoney(totals.budget),
+      totalAwarded: roundMoney(totals.awarded),
+      totalSavings: roundMoney(totals.savings),
+      savingsPercent: totals.budget > 0 ? Math.round((totals.savings / totals.budget) * 1000) / 10 : null,
+    }));
+    const savingsCurrencyMixed = savingsTotalsByCurrency.length > 1;
+    const singleSavingsCurrency = savingsTotalsByCurrency[0];
+    const hasComparableSavings = comparableSavingsItems.length > 0;
+    const totalSavings = savingsCurrencyMixed ? null : (hasComparableSavings ? singleSavingsCurrency?.totalSavings ?? 0 : null);
+    const totalBudget = savingsCurrencyMixed ? null : (hasComparableSavings ? singleSavingsCurrency?.totalBudget ?? 0 : null);
+    const totalAwardedForSavings = savingsCurrencyMixed ? null : (hasComparableSavings ? singleSavingsCurrency?.totalAwarded ?? 0 : null);
+    const savingsPercent = savingsCurrencyMixed ? null : (singleSavingsCurrency?.savingsPercent ?? null);
 
     const savingsByMonth = buildPeriodBreakdown(
-      savingsItems,
+      comparableSavingsItems,
       monthKey,
       monthLabel,
       (s) => s.savings,
@@ -245,7 +309,7 @@ class ReportsService {
       },
     );
     const savingsByYear = buildPeriodBreakdown(
-      savingsItems,
+      comparableSavingsItems,
       yearKey,
       yearLabel,
       (s) => s.savings,
@@ -258,15 +322,7 @@ class ReportsService {
     const spendItems = awardedRfqs
       .map((r) => {
         const ledgerSpend = ledgerByRfq.get(r.id) ?? 0;
-        const poTotal = (r.purchaseOrders ?? [])
-          .filter((po) => isCountablePo(po.status))
-          .reduce((sum, po) => sum + toNumber(po.netPayableAmount), 0);
-        const spend =
-          ledgerSpend > 0
-            ? ledgerSpend
-            : poTotal > 0
-              ? poTotal
-              : toNumber(r.awardedAmount);
+        const spend = ledgerSpend;
         const poDate = (r.purchaseOrders ?? []).find((po) => po.issuedAt)?.issuedAt;
         const ledgerDate = spendTransactions.find((tx) => tx.rfqId === r.id)?.occurredAt;
         return {
@@ -283,7 +339,7 @@ class ReportsService {
           date: ledgerDate ?? r.awardedAt ?? poDate ?? r.createdAt,
         };
       })
-      .filter((row) => row.spend > 0);
+      .filter((row) => row.spend !== 0);
     const spendByMonth = buildPeriodBreakdown(
       spendItems,
       monthKey,
@@ -317,7 +373,7 @@ class ReportsService {
       ? new Date(periodStart)
       : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const newVendors = vendors.filter(
-      (v) => new Date(v.createdAt) >= newVendorSince,
+      (v) => new Date(v.createdAt) >= newVendorSince && (!params.toDate || new Date(v.createdAt) <= params.toDate),
     ).length;
 
     const activeVendorIds = new Set<string>();
@@ -339,7 +395,7 @@ class ReportsService {
         lost: number;
         rankSum: number;
         rankCount: number;
-        awardedValue: number;
+        awardedValueByCurrency: Record<string, number>;
         responseTimes: number[];
       }
     > = {};
@@ -361,7 +417,7 @@ class ReportsService {
             lost: 0,
             rankSum: 0,
             rankCount: 0,
-            awardedValue: 0,
+            awardedValueByCurrency: {},
             responseTimes: [],
           };
         }
@@ -380,7 +436,8 @@ class ReportsService {
         }
         if (rfq.awardedVendorId === inv.vendorId) {
           stat.won += 1;
-          stat.awardedValue += toNumber(rfq.awardedAmount);
+          const awardCurrency = rfq.currency || "INR";
+          stat.awardedValueByCurrency[awardCurrency] = (stat.awardedValueByCurrency[awardCurrency] ?? 0) + toNumber(rfq.awardedAmount);
         } else if (
           ["AWARDED", "CONTRACTING", "COMPLETED"].includes(rfq.status) &&
           quotedVendorIds.has(inv.vendorId)
@@ -398,7 +455,9 @@ class ReportsService {
       }
     }
 
-    const vendorPerformance = Object.values(vendorStats).map((v) => ({
+    const vendorPerformance = Object.values(vendorStats).map((v) => {
+      const awardedValueByCurrency = Object.entries(v.awardedValueByCurrency).map(([currency, amount]) => ({ currency, amount: roundMoney(amount) }));
+      return {
       vendorId: v.vendorId,
       vendorCode: v.vendorCode,
       name: v.name,
@@ -409,23 +468,29 @@ class ReportsService {
       winRate:
         v.participated > 0
           ? Math.round((v.won / v.participated) * 1000) / 10
-          : 0,
+          : null,
       responseRate:
         v.invited > 0
           ? Math.round((v.participated / v.invited) * 1000) / 10
-          : 0,
+          : null,
       averageRanking:
         v.rankCount > 0
           ? Math.round((v.rankSum / v.rankCount) * 10) / 10
           : null,
       averageResponseHours:
         v.responseTimes.length > 0 ? Math.round(average(v.responseTimes)) : null,
-      totalAwardedValue: Math.round(v.awardedValue),
-    }));
+      totalAwardedValue: awardedValueByCurrency.length > 1 ? null : (awardedValueByCurrency[0]?.amount ?? 0),
+      awardedValueByCurrency,
+      awardValueCurrencyMixed: awardedValueByCurrency.length > 1,
+    };
+    });
 
-    const topVendors = topN(
-      [...vendorPerformance].sort((a, b) => b.totalAwardedValue - a.totalAwardedValue),
-    );
+    const topVendors = topN(vendorPerformance.flatMap((vendor) => vendor.awardedValueByCurrency.map(({ currency, amount }) => ({
+      ...vendor,
+      name: `${vendor.name} · ${currency}`,
+      currency,
+      totalAwardedValue: amount,
+    }))).sort((a, b) => b.totalAwardedValue - a.totalAwardedValue));
     const topPerformers = topN(
       [...vendorPerformance]
         .filter((v) => v.averageRanking != null)
@@ -443,7 +508,7 @@ class ReportsService {
 
     const buyerStats: Record<
       string,
-      { buyerId: string; name: string; rfqsManaged: number; rfqsAwarded: number; savings: number; cycleDays: number[] }
+      { buyerId: string; name: string; rfqsManaged: number; rfqsAwarded: number; savingsByCurrency: Record<string, number>; cycleDays: number[] }
     > = {};
     for (const rfq of rfqRows) {
       if (!buyerStats[rfq.createdById]) {
@@ -452,7 +517,7 @@ class ReportsService {
           name: rfq.createdBy?.name ?? "Unknown",
           rfqsManaged: 0,
           rfqsAwarded: 0,
-          savings: 0,
+          savingsByCurrency: {},
           cycleDays: [],
         };
       }
@@ -461,20 +526,28 @@ class ReportsService {
       if (["AWARDED", "CONTRACTING", "COMPLETED"].includes(rfq.status)) {
         stat.rfqsAwarded += 1;
         const saving = savingsItems.find((s) => s.rfqId === rfq.id);
-        stat.savings += saving?.savings ?? 0;
+        if (saving?.savings != null) {
+          const currency = saving.currency || "INR";
+          stat.savingsByCurrency[currency] = (stat.savingsByCurrency[currency] ?? 0) + saving.savings;
+        }
         const cycle = daysBetween(rfq.createdAt, rfq.awardedAt);
         if (cycle != null) stat.cycleDays.push(cycle);
       }
     }
 
-    const teamPerformance = Object.values(buyerStats).map((b) => ({
-      ...b,
-      avgCycleDays:
-        b.cycleDays.length > 0
-          ? Math.round(average(b.cycleDays) * 10) / 10
-          : null,
-      savingsGenerated: Math.round(b.savings),
-    }));
+    const teamPerformance = Object.values(buyerStats).map((b) => {
+      const savingsByCurrency = Object.entries(b.savingsByCurrency).map(([currency, amount]) => ({ currency, amount: roundMoney(amount) }));
+      return {
+        buyerId: b.buyerId,
+        name: b.name,
+        rfqsManaged: b.rfqsManaged,
+        rfqsAwarded: b.rfqsAwarded,
+        cycleDays: b.cycleDays,
+        avgCycleDays: b.cycleDays.length > 0 ? Math.round(average(b.cycleDays) * 10) / 10 : null,
+        savingsGenerated: savingsByCurrency.length > 1 ? null : (savingsByCurrency[0]?.amount ?? 0),
+        savingsByCurrency,
+      };
+    });
 
     const reEvaluationRfqs = rfqRows.filter(
       (r) => r.status === "RE_EVALUATION",
@@ -501,31 +574,35 @@ class ReportsService {
         fromDate: params.fromDate ?? null,
         toDate: params.toDate ?? null,
       },
+      dataQuality: { partial: truncatedSources.length > 0, truncatedSources },
       executive: {
         kpis: {
-          totalRfqs: rfqRows.length,
-          activeRfqs: activeRfqs.length,
-          awardedRfqs: awardedRfqs.length,
-          cancelledRfqs: cancelledRfqs.length,
-          totalSpend: Math.round(totalSpend),
-          poSpend: Math.round(poSpend),
-          savingsAchieved: Math.round(totalSavings),
+          totalRfqs: counts.rfqs,
+          activeRfqs: exactActiveCount,
+          awardedRfqs: exactAwardedCount,
+          cancelledRfqs: exactCancelledCount,
+          totalSpend: awardedTotal.value,
+          totalAwardedValue: awardedTotal.value,
+          awardedValueByCurrency: awardedTotalsByCurrency,
+          poSpend: spendTotal.value,
+          poSpendByCurrency: spendTotalsByCurrency,
+          poSpendCurrency: spendTotal.currency,
+          poSpendCurrencyMixed: spendTotal.mixed,
+          savingsAchieved: totalSavings,
+          savingsByCurrency: savingsTotalsByCurrency,
+          savingsCurrencyMixed,
           savingsPercent,
           currency: reportCurrency,
           currencyMixed,
           activeVendors: activeVendorIds.size,
+          vendorsInvited: activeVendorIds.size,
           newVendors,
           newVendorsHint: periodStart ? "in selected period" : "last 30 days",
-          avgRfqCycleDays: Math.round(average(cycleDays) * 10) / 10,
+          avgRfqCycleDays: cycleDays.length > 0 ? Math.round(average(cycleDays) * 10) / 10 : null,
           pendingApprovals: rfqRows.filter((r) => rfqNeedsDecision(r)).length,
         },
         charts: {
-          monthlySpend: buildMonthlyTrend(
-            awardedRfqs.map((r) => ({
-              date: periodDate(r.awardedAt, r.publishedAt, r.createdAt) ?? r.createdAt,
-              value: toNumber(r.awardedAmount),
-            })),
-          ),
+          monthlySpend: buildMonthlyTrend(spendTransactions.map((tx) => ({ date: tx.occurredAt, value: toNumber(tx.amount), currency: tx.purchaseOrder?.currency ?? tx.purchaseOrder?.rfq?.currency ?? tx.rfq?.currency ?? "INR" }))),
           rfqVolume: buildMonthlyTrend(
             rfqRows.map((r) => ({ date: r.createdAt, value: 1 })),
           ),
@@ -540,17 +617,14 @@ class ReportsService {
           savingsTrend: buildMonthlyTrend(
             savingsItems
               .filter((s) => s.date)
-              .map((s) => ({ date: s.date as Date | string, value: s.savings })),
+              .filter((s) => s.savings != null)
+              .map((s) => ({ date: s.date as Date | string, value: s.savings, currency: s.currency || "INR" })),
           ),
-          categorySpend: bucketSum(
-            savingsItems,
-            (s) => s.category,
-            (s) => s.awardedAmount,
-          ),
+          categorySpend: bucketSum(spendTransactions, (tx) => tx.category ?? tx.purchaseOrder?.rfq?.category ?? tx.rfq?.category, (tx) => toNumber(tx.amount)),
         },
       },
       rfq: {
-        statusReport: bucketCount(rfqRows, (r) => r.status),
+        statusReport: Object.entries(exactStatusCounts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value),
         agingReport: topN(agingRfqs, 20),
         completionReport: bucketCount(
           rfqRows.filter((r) =>
@@ -571,25 +645,31 @@ class ReportsService {
           department: r.requestingDept,
         })),
         metrics: {
-          avgRfqDurationDays: Math.round(average(cycleDays) * 10) / 10,
-          avgEvaluationDays: Math.round(average(evalDays) * 10) / 10,
-          avgAwardDays: Math.round(average(awardDays) * 10) / 10,
+          avgRfqDurationDays: cycleDays.length > 0 ? Math.round(average(cycleDays) * 10) / 10 : null,
+          avgEvaluationDays: evalDays.length > 0 ? Math.round(average(evalDays) * 10) / 10 : null,
+          avgAwardDays: awardDays.length > 0 ? Math.round(average(awardDays) * 10) / 10 : null,
         },
         byDepartment: bucketCount(rfqRows, (r) => r.requestingDept),
         byBuyer: bucketCount(rfqRows, (r) => r.createdBy?.name),
       },
       vendorPerformance: {
         metrics: {
-          totalVendors: vendors.length,
+          totalVendors: counts.vendors,
           activeVendors: activeVendorIds.size,
           avgWinRate:
-            vendorPerformance.length > 0
+            vendorPerformance.some((vendor) => vendor.winRate != null)
               ? Math.round(
-                  (vendorPerformance.reduce((s, v) => s + v.winRate, 0) /
-                    vendorPerformance.length) *
+                  (vendorPerformance.reduce((s, v) => s + (v.winRate ?? 0), 0) /
+                    vendorPerformance.filter((vendor) => vendor.winRate != null).length) *
                     10,
                 ) / 10
-              : 0,
+              : null,
+          totalAwards: vendorPerformance.reduce((sum, vendor) => sum + vendor.rfqsWon, 0),
+          responseRate: (() => {
+            const invited = vendorPerformance.reduce((sum, vendor) => sum + vendor.rfqsInvited, 0);
+            const participated = vendorPerformance.reduce((sum, vendor) => sum + vendor.rfqsParticipated, 0);
+            return invited > 0 ? Math.round((participated / invited) * 1000) / 10 : null;
+          })(),
         },
         leaderboard: {
           topVendors: topVendors.map((v, i) => ({ ...v, medal: i + 1 })),
@@ -600,18 +680,19 @@ class ReportsService {
       },
       savings: {
         summary: {
-          totalBudget: Math.round(totalBudget),
-          totalAwarded: Math.round(totalAwardedForSavings),
-          totalSavings: Math.round(totalSavings),
+          totalBudget,
+          totalAwarded: totalAwardedForSavings,
+          totalSavings,
           savingsPercent,
-          currency: reportCurrency,
-          currencyMixed,
+          currency: savingsCurrencyMixed ? null : (singleSavingsCurrency?.currency ?? reportCurrency),
+          currencyMixed: savingsCurrencyMixed,
+          totalsByCurrency: savingsTotalsByCurrency,
         },
-        byCategory: bucketSum(savingsItems, (s) => s.category, (s) => s.savings),
+        byCategory: bucketSum(comparableSavingsItems, (s) => s.category, (s) => s.savings ?? 0),
         byDepartment: bucketSum(
-          savingsItems,
+          comparableSavingsItems,
           (s) => s.department,
-          (s) => s.savings,
+          (s) => s.savings ?? 0,
         ),
         byRfq: savingsItems,
         byMonth: savingsByMonth,
@@ -619,7 +700,7 @@ class ReportsService {
         items: savingsItems,
       },
       negotiation: {
-        totalThreads: negotiations.length,
+        totalThreads: counts.negotiations,
         successRate:
           negotiations.length > 0
             ? Math.round(
@@ -627,14 +708,14 @@ class ReportsService {
                   negotiations.length) *
                   1000,
               ) / 10
-            : 0,
+            : null,
         avgMessages:
           negotiations.length > 0
             ? Math.round(
                 negotiations.reduce((s, n) => s + n._count.messages, 0) /
                   negotiations.length,
               )
-            : 0,
+            : null,
         history: topN(
           negotiations.map((n) => ({
             id: n.id,
@@ -648,15 +729,29 @@ class ReportsService {
           30,
         ),
       },
+      purchaseOrders: {
+        total: counts.purchaseOrders,
+        pendingApproval: poCountForStatuses(["PENDING_APPROVAL"]),
+        approved: poCountForStatuses(["APPROVED"]),
+        issued: poCountForStatuses(["ISSUED"]),
+        acknowledged: poCountForStatuses(["ACKNOWLEDGED"]),
+        delivered: poCountForStatuses(["DELIVERED"]),
+        cancelled: poCountForStatuses(["CANCELLED"]),
+        approvedValueByCurrency: poCurrencyGroups(approvedPoStatuses),
+        openCommitmentByCurrency: poCurrencyGroups(openPoStatuses),
+          averageApprovalDays: approvalDurations.length ? Math.round(average(approvalDurations) * 10) / 10 : null,
+        records: topN(poRows, 100),
+      },
       awards: {
         summary: {
-          totalAwards: awardedRfqs.length,
-          awardValue: Math.round(totalSpend),
+          totalAwards: exactAwardedCount,
+          awardValue: awardedTotal.value,
+          valueByCurrency: awardedTotalsByCurrency,
           awardSuccessRate: (() => {
-            const finished = awardedRfqs.length + cancelledRfqs.length;
+            const finished = exactAwardedCount + exactCancelledCount;
             return finished > 0
-              ? Math.round((awardedRfqs.length / finished) * 1000) / 10
-              : 0;
+              ? Math.round((exactAwardedCount / finished) * 1000) / 10
+              : null;
           })(),
           currency: reportCurrency,
           currencyMixed,
@@ -682,72 +777,26 @@ class ReportsService {
             .map((r) => ({
               date: r.awardedAt!,
               value: toNumber(r.awardedAmount),
+              currency: r.currency || "INR",
             })),
         ),
       },
       spend: {
-        byVendor: hasLedgerSpend
-          ? bucketSum(
-              spendTransactions,
-              (tx) =>
-                tx.purchaseOrder?.vendor?.tradingName ??
-                tx.rfq?.awardedVendor?.tradingName ??
-                "Unknown",
-              (tx) => toNumber(tx.amount),
-            )
-          : countablePos.length
-            ? bucketSum(
-                countablePos,
-                (po) => po.vendor?.tradingName ?? "Unknown",
-                (po) => toNumber(po.netPayableAmount),
-              )
-            : bucketSum(
-                awardedRfqs,
-                (r) => r.awardedVendor?.tradingName ?? "Unassigned",
-                (r) => toNumber(r.awardedAmount),
-              ),
-        byCategory: hasLedgerSpend
-          ? bucketSum(
-              spendTransactions,
-              (tx) =>
-                tx.category ??
-                tx.purchaseOrder?.rfq?.category ??
-                tx.rfq?.category ??
-                "Unknown",
-              (tx) => toNumber(tx.amount),
-            )
-          : countablePos.length
-            ? bucketSum(
-                countablePos,
-                (po) => po.rfq?.category ?? "Unknown",
-                (po) => toNumber(po.netPayableAmount),
-              )
-            : bucketSum(
-                awardedRfqs,
-                (r) => r.category,
-                (r) => toNumber(r.awardedAmount),
-              ),
-        byDepartment: hasLedgerSpend
-          ? bucketSum(
-              spendTransactions,
-              (tx) =>
-                tx.department ??
-                tx.purchaseOrder?.rfq?.requestingDept ??
-                tx.rfq?.requestingDept ??
-                "Unknown",
-              (tx) => toNumber(tx.amount),
-            )
-          : countablePos.length
-            ? bucketSum(
-                countablePos,
-                (po) => po.rfq?.requestingDept ?? "Unknown",
-                (po) => toNumber(po.netPayableAmount),
-              )
-            : bucketSum(
-                awardedRfqs,
-                (r) => r.requestingDept,
-                (r) => toNumber(r.awardedAmount),
-              ),
+        byVendor: bucketSum(
+          spendTransactions,
+          (tx) => tx.purchaseOrder?.vendor?.tradingName ?? tx.rfq?.awardedVendor?.tradingName ?? "Unknown",
+          (tx) => toNumber(tx.amount),
+        ),
+        byCategory: bucketSum(
+          spendTransactions,
+          (tx) => tx.category ?? tx.purchaseOrder?.rfq?.category ?? tx.rfq?.category ?? "Unknown",
+          (tx) => toNumber(tx.amount),
+        ),
+        byDepartment: bucketSum(
+          spendTransactions,
+          (tx) => tx.department ?? tx.purchaseOrder?.rfq?.requestingDept ?? tx.rfq?.requestingDept ?? "Unknown",
+          (tx) => toNumber(tx.amount),
+        ),
         byLocation: bucketSum(
           awardedRfqs,
           (r) => r.deliveryLocation ?? "Unspecified",
@@ -756,41 +805,16 @@ class ReportsService {
         byMonth: spendByMonth,
         byYear: spendByYear,
         byRfq: spendItems,
-        topVendors: topN(
-          hasLedgerSpend
-            ? bucketSum(
-                spendTransactions,
-                (tx) =>
-                  tx.purchaseOrder?.vendor?.tradingName ??
-                  tx.rfq?.awardedVendor?.tradingName ??
-                  "Unknown",
-                (tx) => toNumber(tx.amount),
-              )
-            : countablePos.length
-              ? bucketSum(
-                  countablePos,
-                  (po) => po.vendor?.tradingName ?? "Unknown",
-                  (po) => toNumber(po.netPayableAmount),
-                )
-              : bucketSum(
-                  awardedRfqs,
-                  (r) => r.awardedVendor?.tradingName ?? "Unassigned",
-                  (r) => toNumber(r.awardedAmount),
-                ),
-        ),
-        topCategories: topN(
-          bucketSum(awardedRfqs, (r) => r.category, (r) => toNumber(r.awardedAmount)),
-        ),
-        topDepartments: topN(
-          bucketSum(
-            awardedRfqs,
-            (r) => r.requestingDept,
-            (r) => toNumber(r.awardedAmount),
-          ),
-        ),
+        topVendors: topN(bucketSum(
+          spendTransactions,
+          (tx) => tx.purchaseOrder?.vendor?.tradingName ?? tx.rfq?.awardedVendor?.tradingName ?? "Unknown",
+          (tx) => toNumber(tx.amount),
+        )),
+        topCategories: topN(bucketSum(spendTransactions, (tx) => tx.category ?? tx.purchaseOrder?.rfq?.category ?? tx.rfq?.category, (tx) => toNumber(tx.amount))),
+        topDepartments: topN(bucketSum(spendTransactions, (tx) => tx.department ?? tx.purchaseOrder?.rfq?.requestingDept ?? tx.rfq?.requestingDept, (tx) => toNumber(tx.amount))),
       },
       compliance: {
-        auditTrailCount: auditLogs.length,
+        auditTrailCount: counts.auditLogs,
         reopenedCount: reEvaluationRfqs.length,
         approvalPendingCount: rfqRows.filter((r) => rfqNeedsDecision(r)).length,
         recentAudit: topN(
@@ -836,8 +860,16 @@ class ReportsService {
   async getVendorReport(params: ReportQueryDtoType, actor: JWTPayload) {
     assertVendor(actor);
     const vendorId = actor.vendorId!;
-    const { invitations, quotations, rankings, purchaseOrders, negotiations, spendTransactions } =
+    const { invitations, quotations, rankings, purchaseOrders, negotiations, spendTransactions, counts } =
       await reportsRepository.fetchVendorDataset(vendorId, params);
+    const vendorTruncatedSources = [
+      { name: "Invitations", total: counts.invitations, limit: 500 },
+      { name: "Quotations", total: counts.quotations, limit: 500 },
+      { name: "Rankings", total: counts.rankings, limit: 500 },
+      { name: "Purchase orders", total: counts.purchaseOrders, limit: 500 },
+      { name: "Negotiations", total: counts.negotiations, limit: 500 },
+      { name: "Budget spend entries", total: counts.spendTransactions, limit: 500 },
+    ].filter((source) => source.total > source.limit).map(({ name, total, limit }) => ({ name, total, loaded: limit }));
 
     const rfqRows = invitations.map((inv) => ({
       ...inv.rfq,
@@ -864,13 +896,13 @@ class ReportsService {
       (sum, r) => sum + toNumber(r.rfq.awardedAmount),
       0,
     );
-    const countablePos = purchaseOrders.filter((po) => isCountablePo(po.status));
     const ledgerSpendTotal = sumLedgerSpend(spendTransactions);
     const ledgerByPo = spendByPoMap(spendTransactions);
-    const hasLedgerSpend = ledgerSpendTotal > 0;
+    const countablePos = purchaseOrders.filter((po) => isCountablePo(po.status));
+    const hasLedgerSpend = spendTransactions.length > 0;
     const poValue = hasLedgerSpend
       ? ledgerSpendTotal
-      : countablePos.reduce(
+          : countablePos.reduce(
           (sum, po) => sum + toNumber(po.netPayableAmount),
           0,
         );
@@ -894,11 +926,11 @@ class ReportsService {
     const winRate =
       participated.length > 0
         ? Math.round((won.length / participated.length) * 1000) / 10
-        : 0;
+            : null;
     const responseRate =
       invitations.length > 0
         ? Math.round((participated.length / invitations.length) * 1000) / 10
-        : 0;
+        : null;
     const awardedCurrencies = [
       ...new Set(won.map((r) => r.rfq.currency || "INR")),
     ];
@@ -911,6 +943,7 @@ class ReportsService {
         fromDate: params.fromDate ?? null,
         toDate: params.toDate ?? null,
       },
+      dataQuality: { partial: vendorTruncatedSources.length > 0, truncatedSources: vendorTruncatedSources },
       executive: {
         kpis: {
           rfqsInvited: invitations.length,
@@ -919,8 +952,8 @@ class ReportsService {
           rfqsLost: lost.length,
           winRate,
           responseRate,
-          totalAwardedValue: Math.round(totalAwardedValue),
-          poValue: Math.round(poValue),
+          totalAwardedValue: roundMoney(totalAwardedValue),
+          poValue: roundMoney(poValue),
           currency: reportCurrency,
           currencyMixed,
           averageRanking:
@@ -1026,47 +1059,13 @@ class ReportsService {
         ),
       },
       spend: {
-        byCategory: hasLedgerSpend
-          ? bucketSum(
-              spendTransactions,
-              (tx) =>
-                tx.category ??
-                tx.purchaseOrder?.rfq?.category ??
-                "Unknown",
-              (tx) => toNumber(tx.amount),
-            )
-          : bucketSum(
-              (countablePos.length
-                ? countablePos.map((po) => ({
-                    category: po.rfq?.category ?? "Unknown",
-                    amount: toNumber(po.netPayableAmount),
-                  }))
-                : won.map((r) => ({
-                    category: r.rfq.category,
-                    amount: toNumber(r.rfq.awardedAmount),
-                  }))),
-              (item) => item.category,
-              (item) => item.amount,
-            ),
+        byCategory: bucketSum(
+          spendTransactions,
+          (tx) => tx.category ?? tx.purchaseOrder?.rfq?.category ?? "Unknown",
+          (tx) => toNumber(tx.amount),
+        ),
         byMonth: buildMonthlyTrend(
-          hasLedgerSpend
-            ? spendTransactions.map((tx) => ({
-                date: tx.occurredAt,
-                value: toNumber(tx.amount),
-              }))
-            : countablePos.length
-              ? countablePos
-                  .filter((po) => po.issuedAt)
-                  .map((po) => ({
-                    date: po.issuedAt!,
-                    value: toNumber(po.netPayableAmount),
-                  }))
-              : won
-                  .filter((r) => r.rfq.awardedAt)
-                  .map((r) => ({
-                    date: r.rfq.awardedAt!,
-                    value: toNumber(r.rfq.awardedAmount),
-                  })),
+          spendTransactions.map((tx) => ({ date: tx.occurredAt, value: toNumber(tx.amount) })),
         ),
         purchaseOrders: topN(
           countablePos.map((po) => ({

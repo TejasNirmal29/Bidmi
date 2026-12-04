@@ -103,9 +103,15 @@ export async function downloadBuyerTeamExport() {
 }
 
 export async function downloadBuyerReportExport(params = {}) {
+  const reportDate = (value) => new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date(value));
+  const period = params.fromDate && params.toDate
+    ? `${reportDate(params.fromDate)}-to-${reportDate(params.toDate)}`
+    : "all-periods";
   return downloadExcelExport("/bid/reports/buyer/export", {
     params,
-    fallbackFilename: `bidmi-buyer-reports-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    fallbackFilename: `bidmi-buyer-reports-${period}.xlsx`,
   });
 }
 

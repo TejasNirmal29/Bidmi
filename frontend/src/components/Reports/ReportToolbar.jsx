@@ -1,5 +1,5 @@
 import React from "react";
-import { Button, DatePicker, Dropdown, Flex } from "antd";
+import { Button, DatePicker, Dropdown, Flex, Typography } from "antd";
 import {
   DownloadOutlined,
   DownOutlined,
@@ -8,6 +8,9 @@ import {
   FileTextOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
+import { buildIndiaReportDatePresets } from "./reportDateRange.mjs";
+
+export { rangeToParams } from "./reportDateRange.mjs";
 
 const { RangePicker } = DatePicker;
 
@@ -18,7 +21,14 @@ export default function ReportToolbar({
   onExportCsv,
   onExportExcel,
   onExportPdf,
+  onRefresh,
+  onClear,
+  refreshedAt,
 }) {
+  const datePresets = buildIndiaReportDatePresets().map(({ label, value }) => ({
+    label,
+    value: value.map((date) => dayjs(date)),
+  }));
   const exportItems = [
     onExportExcel && {
       key: "excel",
@@ -41,33 +51,48 @@ export default function ReportToolbar({
   ].filter(Boolean);
 
   return (
-    <Flex justify="space-between" align="center" wrap="wrap" gap={12} style={{ marginBottom: 16 }}>
-      <RangePicker
-        value={range}
-        onChange={onRangeChange}
-        allowClear
-        format="DD MMM YYYY"
-        presets={[
-          { label: "Last 30 days", value: [dayjs().subtract(30, "day"), dayjs()] },
-          { label: "Last 90 days", value: [dayjs().subtract(90, "day"), dayjs()] },
-          { label: "This year", value: [dayjs().startOf("year"), dayjs()] },
-        ]}
-      />
-      {exportItems.length > 0 ? (
-        <Dropdown menu={{ items: exportItems }} trigger={["click"]} disabled={loading}>
-          <Button icon={<DownloadOutlined />} loading={loading}>
-            Export <DownOutlined />
+    <Flex
+      justify="space-between"
+      align="center"
+      wrap="wrap"
+      gap={12}
+      className="buyer-reports-toolbar"
+      style={{ marginBottom: 18 }}
+    >
+      <Flex align="center" wrap="wrap" gap={8}>
+        <RangePicker
+          value={range}
+          onChange={onRangeChange}
+          allowClear
+          format="DD MMM YYYY"
+          presets={datePresets}
+          aria-label="Filter reports by date range"
+        />
+        {range && onClear ? (
+          <Button type="text" onClick={onClear} disabled={loading}>
+            Clear filters
           </Button>
-        </Dropdown>
-      ) : null}
+        ) : null}
+        {refreshedAt ? (
+          <Typography.Text type="secondary" className="buyer-reports-updated">
+            Refreshed {dayjs(refreshedAt).format("DD MMM YYYY, h:mm A")}
+          </Typography.Text>
+        ) : null}
+      </Flex>
+      <Flex align="center" gap={8}>
+        {onRefresh ? (
+          <Button onClick={onRefresh} loading={loading} aria-label="Refresh reports">
+            Refresh
+          </Button>
+        ) : null}
+        {exportItems.length > 0 ? (
+          <Dropdown menu={{ items: exportItems }} trigger={["click"]} disabled={loading}>
+            <Button type="primary" icon={<DownloadOutlined />} loading={loading}>
+              Export <DownOutlined />
+            </Button>
+          </Dropdown>
+        ) : null}
+      </Flex>
     </Flex>
   );
-}
-
-export function rangeToParams(range) {
-  if (!range?.[0] || !range?.[1]) return {};
-  return {
-    fromDate: range[0].startOf("day").toISOString(),
-    toDate: range[1].endOf("day").toISOString(),
-  };
 }
