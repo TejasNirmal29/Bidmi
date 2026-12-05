@@ -145,12 +145,14 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByText(/published|bidding is open/i).first()).toBeVisible({ timeout: 30_000 });
-  const published = await verify();
-  expect(published.status).toBe("OPEN");
+  // The publish mutation and the UI's cache refresh can complete while a
+  // separate direct API read is still observing the pre-publish state. Keep
+  // checking the authoritative endpoint, and require it to persist as OPEN.
+  await expect.poll(async () => (await verify()).status, { timeout: 15_000 }).toBe("OPEN");
   await page.screenshot({ path: testInfo.outputPath("buyer-rfq-published.png"), fullPage: true });
   await page.reload();
   await expect(page.getByRole("button", { name: /Publish (and|&) open bidding|Publish now/i })).toHaveCount(0);
-  expect((await verify()).status).toBe("OPEN");
+  await expect.poll(async () => (await verify()).status, { timeout: 15_000 }).toBe("OPEN");
 
   const readOnly = async (targetPage, token, route) => {
     const response = await targetPage.request.get(`${backendBase}/api/v1${route}`, { headers: { Authorization: `Bearer ${token}` } });
