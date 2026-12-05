@@ -60,6 +60,7 @@ function findVendor(payload, email, vendorCode) {
   return null;
 }
 
+test.describe.serial("Procurement workflow", () => {
 test("synthetic Buyer and Vendor complete private RFQ to quotation, evaluation, and awarded L1", async ({ browser }) => {
   // Stop at the persisted award so the complete UI lifecycle stays within one
   // focused scenario budget. PO approval/issue and vendor acknowledgement run
@@ -251,7 +252,22 @@ test("synthetic Buyer and Vendor complete private RFQ to quotation, evaluation, 
     await buyerPage.getByRole("button", { name: "Award L1" }).click();
     const awardDialog = buyerPage.getByRole("dialog");
     await expect(awardDialog).toContainText(/ranked winner/i);
-    await awardDialog.getByRole("button", { name: "Award L1" }).click();
+    const confirmAwardButton = awardDialog.getByRole("button", { name: "Award L1" });
+    await expect(confirmAwardButton).toBeVisible();
+    await expect(confirmAwardButton).toBeEnabled();
+    const awardPostPromise = buyerPage.waitForResponse((response) =>
+      new URL(response.url()).pathname.endsWith(`/bid/rfqs/${rfqId}/award`)
+        && response.request().method() === "POST",
+    );
+    await confirmAwardButton.click();
+    const awardPostResponse = await awardPostPromise;
+    expect(awardPostResponse.ok(), await awardPostResponse.text()).toBeTruthy();
+    const awardResponse = await api(buyerPage, buyerToken, "GET", `/bid/rfqs/${rfqId}`);
+    expect(awardResponse.response.ok(), JSON.stringify(awardResponse.payload)).toBeTruthy();
+    await expect.poll(async () => {
+      const latest = await api(buyerPage, buyerToken, "GET", `/bid/rfqs/${rfqId}`);
+      return JSON.stringify(latest.payload);
+    }, { timeout: 20_000 }).toContain(vendor.id);
     await expect(buyerPage.getByText(/Award successful/i)).toBeVisible({ timeout: 20_000 });
     const awarded = await api(buyerPage, buyerToken, "GET", `/bid/rfqs/${rfqId}`);
     expect(awarded.response.ok(), JSON.stringify(awarded.payload)).toBeTruthy();
@@ -527,4 +543,5 @@ test("Buyer can publish and cancel a separate synthetic RFQ", async ({ page }) =
   const cancellation = await api(page, buyerToken, "POST", `/bid/rfqs/${rfqId}/cancel`, { reason: "Synthetic cancellation-path verification." });
   expect(cancellation.response.ok(), JSON.stringify(cancellation.payload)).toBeTruthy();
   expect((cancellation.data.status ?? cancellation.data.rfq?.status)).toBe("CANCELLED");
+});
 });
