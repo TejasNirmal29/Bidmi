@@ -57,6 +57,60 @@ test("commercial policy parser rejects unsafe or malformed prices", () => {
   }));
 });
 
+test("commercial policy parser rejects placeholder trial approval references", () => {
+  const validTrialPolicy = {
+    ...APPROVED_TEST_COMMERCIAL_POLICY,
+    checkoutEnabled: false,
+    prices: [],
+    trial: {
+      ...APPROVED_TEST_COMMERCIAL_POLICY.trial,
+      approved: true,
+      decisionRef: "synthetic-test-trial-approval",
+      policyVersion: "BASIC_FREE_TRIAL_V1",
+      enabled: true,
+      durationDays: 30,
+      perOrganizationLimit: 1,
+      paymentMethodRequired: false,
+      postExpiryBehavior: "SUSPEND" as const,
+    },
+    entitlementActivation: {
+      approved: true,
+      decisionRef: "synthetic-test-entitlement-approval",
+      enabled: true,
+    },
+    trialCatalog: {
+      approved: true,
+      decisionRef: "synthetic-test-catalog-approval",
+      enabled: true,
+      code: "BASIC_FREE_TRIAL",
+      version: 1,
+      planCode: "BASIC" as const,
+      decoupledFromPaidPricing: true,
+      decouplingDecisionRef: "synthetic-test-decoupling-approval",
+    },
+  };
+
+  assert.doesNotThrow(() => CommercialPolicySchema.parse(validTrialPolicy));
+  for (const [section, field] of [
+    ["trial", "decisionRef"],
+    ["entitlementActivation", "decisionRef"],
+    ["trialCatalog", "decisionRef"],
+    ["trialCatalog", "decouplingDecisionRef"],
+    ["trial", "policyVersion"],
+    ["trialCatalog", "code"],
+  ]) {
+    const policy = structuredClone(validTrialPolicy);
+    (policy[section as keyof typeof policy] as Record<string, unknown>)[field] = "REPLACE_WITH_APPROVAL_REF";
+    assert.throws(() => CommercialPolicySchema.parse(policy), `${section}.${field} must reject a placeholder`);
+  }
+  for (const placeholder of [" PLACEHOLDER ", "example-reference", "TODO-123", "TBD", "<approved ref>"]) {
+    assert.throws(() => CommercialPolicySchema.parse({
+      ...validTrialPolicy,
+      trial: { ...validTrialPolicy.trial, decisionRef: placeholder },
+    }));
+  }
+});
+
 test("trial cannot be enabled without approved, complete trial rules", () => {
   const draft = CommercialPolicySchema.parse({
     ...PENDING_COMMERCIAL_POLICY,

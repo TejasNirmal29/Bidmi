@@ -121,7 +121,10 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   await upload.setInputFiles({ name: "synthetic-spec.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% synthetic UI test\n%%EOF\n") });
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.getByText(title, { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Create RFQ" }).click();
+  // A quick duplicate submit must create one draft only. This covers the
+  // production race where two POSTs created separate RFQs and the UI published
+  // one while the test followed the other.
+  await page.getByRole("button", { name: "Create RFQ" }).dblclick();
   await expect(page).toHaveURL(/\/buyer\/bids\/[0-9a-f-]+\?publish=1/i, { timeout: 30_000 });
 
   const detailUrl = new URL(page.url());
@@ -137,6 +140,14 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   const draft = await verify();
   expect(draft.status).toBe("DRAFT");
   expect(draft.title).toBe(title);
+  const matchingRfqsResponse = await page.request.get(
+    `${backendBase}/api/v1/bid/rfqs?search=${encodeURIComponent(title)}&limit=100`,
+    { headers: { Authorization: `Bearer ${auth}` } },
+  );
+  expect(matchingRfqsResponse.status()).toBe(200);
+  const matchingRfqsBody = await matchingRfqsResponse.json();
+  const matchingRfqs = matchingRfqsBody.data?.data ?? matchingRfqsBody.data;
+  expect(matchingRfqs.filter((rfq) => rfq.title === title)).toHaveLength(1);
 
   const publishButton = page.getByRole("button", { name: /Publish (and|&) open bidding|Publish now/i }).first();
   await expect(publishButton).toBeVisible();

@@ -1,10 +1,10 @@
 # Basic 30-Day Free Trial: Production Setup and Operations
 
-This setup enables a non-chargeable Basic trial without enabling Razorpay checkout. No production configuration or database was changed while preparing this document.
+This setup enables a non-chargeable Basic trial without enabling Razorpay checkout.
 
-## Required approvals
+## Recorded trial approval
 
-The trial remains disabled until an authorized owner records actual references for the trial terms, entitlement activation, trial catalog, and decoupling from paid prices. Do not use sample references or seed data as approvals. Paid plan prices, tax, invoice, and Razorpay approvals remain separate.
+The authorized business owner approved the trial terms, catalog provisioning, entitlement activation, and independence from paid pricing. The internal approval record is [BASIC_FREE_TRIAL_V1.md](approvals/BASIC_FREE_TRIAL_V1.md). Its decision reference is `BIDMI-DECISION-BASIC-TRIAL-V1-26E9C2E6-2985-4B63-B13D-2B344E427C3D`, used for `trial.decisionRef`, `trialCatalog.decisionRef`, `entitlementActivation.decisionRef`, and `trialCatalog.decouplingDecisionRef`. Identity matches the authenticated GitHub profile; designation is self-attested and not independently checked against corporate records. Paid plan prices, tax, invoices, renewal, cancellation, and other subscription policies remain unapproved.
 
 ## GitHub configuration
 
@@ -19,9 +19,9 @@ The production `deploy.yml` renderer reads repository or environment **Variables
 | `CUSTOMER_REGISTRATION_ENABLED` | `true` only when verification email delivery is operational |
 | `EMAIL_OUTBOX_ENABLED` | `true` with validated SMTP and sender settings |
 
-`BILLING_ENTITLEMENT_BRIDGE_ENABLED` remains rendered as `false`. The trial-only bridge is separate and does not enable paid entitlements. The deployment renderer rejects mismatched trial switches and incomplete trial approval JSON. The application parses the full JSON with `CommercialPolicySchema` and fails closed on malformed input.
+`BILLING_ENTITLEMENT_BRIDGE_ENABLED` remains rendered as `false`. The trial-only bridge is separate and does not enable paid entitlements. The deployment renderer rejects mismatched trial switches, incomplete trial policy JSON, and obvious placeholder approval references. This is only a syntax/placeholder check: it cannot prove that an approval reference is genuine or authorized. The application parses the full JSON with `CommercialPolicySchema` and fails closed on malformed input.
 
-The trial JSON fields are the actual `CommercialPolicySchema` structure; preserve all other commercial decisions as pending unless separately approved. Replace every `<...>` placeholder with an actual approval record before enabling the flags. This example is intentionally not deployable:
+The trial JSON fields below use the actual `CommercialPolicySchema`; paid policy decisions remain pending. All four trial approval fields use the recorded internal decision reference. Policy version is `1`, catalog code is `BASIC_FREE_TRIAL`, and catalog version is `1`.
 
 ```json
 {
@@ -31,8 +31,8 @@ The trial JSON fields are the actual `CommercialPolicySchema` structure; preserv
   "subscriptionTerm": { "approved": false, "decisionRef": null, "cycleCounts": { "MONTH": null, "YEAR": null } },
   "trial": {
     "approved": true,
-    "decisionRef": "<approved trial policy reference>",
-    "policyVersion": "<approved version>",
+    "decisionRef": "BIDMI-DECISION-BASIC-TRIAL-V1-26E9C2E6-2985-4B63-B13D-2B344E427C3D",
+    "policyVersion": "1",
     "enabled": true,
     "durationDays": 30,
     "perOrganizationLimit": 1,
@@ -41,17 +41,17 @@ The trial JSON fields are the actual `CommercialPolicySchema` structure; preserv
   },
   "trialCatalog": {
     "approved": true,
-    "decisionRef": "<approved catalog reference>",
+    "decisionRef": "BIDMI-DECISION-BASIC-TRIAL-V1-26E9C2E6-2985-4B63-B13D-2B344E427C3D",
     "enabled": true,
-    "code": "<approved unique code>",
+    "code": "BASIC_FREE_TRIAL",
     "version": 1,
     "planCode": "BASIC",
     "decoupledFromPaidPricing": true,
-    "decouplingDecisionRef": "<approved decoupling reference>"
+    "decouplingDecisionRef": "BIDMI-DECISION-BASIC-TRIAL-V1-26E9C2E6-2985-4B63-B13D-2B344E427C3D"
   },
   "entitlementActivation": {
     "approved": true,
-    "decisionRef": "<approved entitlement reference>",
+    "decisionRef": "BIDMI-DECISION-BASIC-TRIAL-V1-26E9C2E6-2985-4B63-B13D-2B344E427C3D",
     "enabled": true
   },
   "renewal": { "approved": false, "decisionRef": null, "retryAfterDays": null, "gracePeriodDays": null, "restriction": null },
@@ -63,6 +63,17 @@ The trial JSON fields are the actual `CommercialPolicySchema` structure; preserv
   "legacyOrganizationMapping": { "approved": false, "decisionRef": null }
 }
 ```
+
+## Production verification record (2026-12-05)
+
+- Production deployment workflow: [run 47501997957](https://github.com/TejasNirmal29/Bidmi/actions/runs/47501997957); the deploy job succeeded. The overall workflow failed because Playwright shard 2/4 expected an RFQ status of `OPEN` but received `DRAFT`; other listed validation jobs passed.
+- Effective runtime trial-policy hash matched the schema-validated policy. Runtime values: `BILLING_MODE=disabled`, trial catalog and trial entitlement bridge enabled, paid entitlement bridge disabled, Razorpay checkout disabled, and Razorpay webhook processing disabled.
+- Read-only database attestation: `bidmi_production`, role `bidmi_user`; 130 migrations applied, latest `20261203120000_org_po_self_approval`.
+- The deployment backup and integrity gate completed before migrations; the deployment job passed migration and backend/frontend/email-worker health checks.
+- The guarded catalog provisioner created the approved `BASIC_FREE_TRIAL` version 1 entry. A subsequent read-only query confirmed it is enabled and currently active, with 30 days, one per organization, no payment method, `SUSPEND` expiry, policy version `1`, and all four approval references matching.
+- A controlled registration was verified by the recipient on 2026-12-05. The production verification page confirmed “Your BASIC trial is active” and displayed the persisted expiry date (Jan 4, 2027).
+- Read-only database verification found the registration verified and consumed at `2026-12-05T09:14:31.973Z`; one linked `TRIALING` subscription expires at `2027-01-04T09:14:31.838Z`. `REGISTRATION_VERIFICATION` and `BASIC_TRIAL_WELCOME` outbox messages both reached `SENT` with one attempt each.
+- The authenticated Buyer welcome popup and Billing page have not yet been visually verified. The recipient must sign in through the production login page to complete that UI check; authentication will not be automated by this operator.
 
 ## Provisioning an existing database
 
@@ -76,7 +87,7 @@ docker compose exec \
   backend npm run provision:basic-trial:production
 ```
 
-This command was not run against production. Do not run it until the policy is approved, the database backup is verified, and the expected database and role have been independently confirmed.
+This command was run against production after the owner approval was recorded, the deployment backup gate passed, and the target database and role were confirmed. It returned `Approved Basic trial catalog provisioned.` A read-only follow-up confirmed the active catalog row and matching approval references. Do not rerun with changed policy values; the command is idempotent for the matching approved row and fails closed on conflicting catalog state.
 
 ## Effective behavior and checks
 
@@ -93,6 +104,8 @@ Do not delete trial rows, subscriptions, histories, or acknowledgements. A code 
 
 ## Current release blockers
 
-- No real trial, catalog, or entitlement approval references were supplied or verified in this task; production activation must remain disabled.
-- Production PlanPrice approval and mappings were not inspected because production data access is outside the authorized scope. Paid checkout readiness is a separate unresolved check.
-- Existing-organization Platform Admin recovery, authenticated trial activation, and browser expiry/Billing flows passed in the isolated release-candidate acceptance run. This local evidence does not substitute for production approval or deployment verification.
+- Trial/catalog/entitlement approval was recorded in `approvals/BASIC_FREE_TRIAL_V1.md`, with the same decision reference in all four policy fields. Account identity matched the authenticated GitHub profile; the business designation is self-attested rather than independently verified against corporate records.
+- Production activation was verified for one controlled newly registered organization. No existing-organization recovery was run; eligible missed activations still require a read-only recovery preview and case-by-case authorized Platform Admin action.
+- The production UI popup and Billing page remain unverified pending a recipient-authenticated session. The production registration verification screen and persisted trial/outbox evidence were verified.
+- Paid `PlanPrice` approvals and provider mappings remain a separate unresolved commercial check. Paid checkout and Razorpay remain disabled; this does not block the approved non-chargeable trial.
+- The successful production deploy job used commit `77d7f6a95c930f9d121e2709ef88c2e225d80689`; the overall GitHub Actions run was not fully green because browser shard 2/4 failed on an RFQ status assertion. That regression remains a CI blocker for a clean release verdict.

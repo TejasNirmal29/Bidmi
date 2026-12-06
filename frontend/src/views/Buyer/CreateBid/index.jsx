@@ -217,6 +217,7 @@ export default function CreateBid() {
   const skipCategoryAutoSelectRef = useRef(false);
   const wizardRestoredRef = useRef(false);
   const allowPersistRef = useRef(false);
+  const createSubmissionInFlightRef = useRef(false);
   const [vendorSearch, setVendorSearch] = useState("");
   const debouncedVendorSearch = useDebouncedValue(vendorSearch);
   const [selectedVendorIds, setSelectedVendorIds] = useState([]);
@@ -870,31 +871,37 @@ export default function CreateBid() {
   };
 
   const handleCreate = async () => {
-    if (!canSave) {
-      notify("error", {
-        message: "Permission denied",
-        description: isEdit
-          ? "Your account cannot edit RFQs."
-          : "Your account cannot create RFQs.",
-      });
-      return;
-    }
+    // Lock synchronously before validation. React state and mutation loading
+    // flags update after the event loop, so rapid duplicate submits can reach
+    // the create endpoint before the button becomes disabled.
+    if (createSubmissionInFlightRef.current) return;
+    createSubmissionInFlightRef.current = true;
 
     try {
-      await bidForm.validateFields();
-    } catch {
-      return;
-    }
+      if (!canSave) {
+        notify("error", {
+          message: "Permission denied",
+          description: isEdit
+            ? "Your account cannot edit RFQs."
+            : "Your account cannot create RFQs.",
+        });
+        return;
+      }
 
-    if (validationErrors.length) {
-      notify("error", {
-        message: "Validation failed",
-        description: validationErrors[0],
-      });
-      return;
-    }
+      try {
+        await bidForm.validateFields();
+      } catch {
+        return;
+      }
 
-    try {
+      if (validationErrors.length) {
+        notify("error", {
+          message: "Validation failed",
+          description: validationErrors[0],
+        });
+        return;
+      }
+
       const values = bidForm.getFieldsValue(true);
       const merged = { ...form, ...values };
       const payload = isEdit
@@ -943,6 +950,8 @@ export default function CreateBid() {
         message: isEdit ? "Update failed" : "Create failed",
         description: Helpers.errorHandler(error),
       });
+    } finally {
+      createSubmissionInFlightRef.current = false;
     }
   };
 

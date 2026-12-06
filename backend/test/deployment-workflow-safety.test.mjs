@@ -1,11 +1,75 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const backendTestDir = path.dirname(fileURLToPath(import.meta.url));
 const workflowPath = path.resolve(backendTestDir, "../../.github/workflows/deploy.yml");
+const rendererPath = path.resolve(backendTestDir, "../../infra/scripts/render-deploy-env.sh");
+
+const approvalReferences = {
+  trial: "synthetic-test-trial-approval",
+  entitlement: "synthetic-test-entitlement-approval",
+  catalog: "synthetic-test-catalog-approval",
+  decoupling: "synthetic-test-decoupling-approval",
+};
+
+function trialPolicy(overrides = {}) {
+  return {
+    checkoutEnabled: false,
+    prices: [],
+    intervals: { approved: false, decisionRef: null },
+    subscriptionTerm: { approved: false, decisionRef: null, cycleCounts: { MONTH: null, YEAR: null } },
+    trial: {
+      approved: true, decisionRef: approvalReferences.trial, policyVersion: "BASIC_FREE_TRIAL_V1",
+      enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false,
+      postExpiryBehavior: "SUSPEND",
+    },
+    trialCatalog: {
+      approved: true, decisionRef: approvalReferences.catalog, enabled: true, code: "BASIC_FREE_TRIAL",
+      version: 1, planCode: "BASIC", decoupledFromPaidPricing: true,
+      decouplingDecisionRef: approvalReferences.decoupling,
+    },
+    renewal: { approved: false, decisionRef: null, retryAfterDays: null, gracePeriodDays: null, restriction: null },
+    cancellation: { approved: false, decisionRef: null, effectiveTiming: null, reactivationAllowed: null, retentionDays: null, retentionMode: null, retentionPolicyRef: null },
+    tax: { approved: false, decisionRef: null, pricingMode: null, placeOfSupplyRule: null, taxRateSource: null, complianceReference: null },
+    invoice: { approved: false, decisionRef: null, issuer: null, authoritativeDocument: null, numberingPolicy: null, complianceReference: null },
+    planChanges: { approved: false, decisionRef: null, enabled: null, effectiveTiming: null, prorationTreatment: null, overQuotaHandling: null },
+    enterpriseSelfService: { approved: false, decisionRef: null, enabled: null },
+    entitlementActivation: { approved: true, decisionRef: approvalReferences.entitlement, enabled: true },
+    legacyOrganizationMapping: { approved: false, decisionRef: null },
+    ...overrides,
+  };
+}
+
+async function runTrialPolicyRenderer(policy) {
+  // Keep the renderer output on the repository's volume: Git Bash's sed -i
+  // cannot atomically replace a file across Windows drive boundaries.
+  const directory = await mkdtemp(path.resolve(backendTestDir, "../../.bidmi-trial-policy-render-"));
+  const outputPath = path.join(directory, ".env.production");
+  try {
+    const result = spawnSync(process.env.BASH_BIN || "bash", [rendererPath, outputPath], {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        SystemRoot: process.env.SystemRoot,
+        BILLING_MODE: "disabled",
+        BILLING_TRIAL_CATALOG_ENABLED: "true",
+        BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED: "true",
+        BILLING_COMMERCIAL_POLICY_JSON: JSON.stringify(policy),
+        BACKEND_IMAGE_REF: `ghcr.io/acme/bidmi-backend@sha256:${"a".repeat(64)}`,
+        FRONTEND_IMAGE_REF: `ghcr.io/acme/bidmi-frontend@sha256:${"b".repeat(64)}`,
+        OWNER_LOWER: "acme",
+      },
+    });
+    const rendered = await readFile(outputPath, "utf8").catch(() => "");
+    return { ...result, rendered };
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+}
 
 test("deployment refuses occupied ports without killing host processes or pruning other app images", async () => {
   const workflow = await readFile(workflowPath, "utf8");
@@ -34,6 +98,53 @@ test("deployment carries explicit Razorpay Test Mode credentials but keeps billi
   assert.match(validator, /BILLING_MODE must be disabled or test/);
   assert.match(validator, /BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED/);
   assert.match(validator, /Test Mode requires valid Razorpay Test Mode key and account identifiers/);
+});
+
+test("trial deployment rejects placeholder approvals and accepts concrete refs without enabling paid billing", async () => {
+  const renderer = await readFile(rendererPath, "utf8");
+  assert.match(renderer, /validApprovalRef/);
+  for (const marker of ["REPLACE[_\\s-]*WITH", "PLACEHOLDER", "EXAMPLE", "TODO", "TBD"]) {
+    assert.ok(renderer.includes(marker), `deployment renderer must reject ${marker} references`);
+  }
+
+  for (const field of [
+    ["trial", "decisionRef"],
+    ["entitlementActivation", "decisionRef"],
+    ["trialCatalog", "decisionRef"],
+    ["trialCatalog", "decouplingDecisionRef"],
+  ]) {
+    const policy = trialPolicy();
+    policy[field[0]][field[1]] = "REPLACE_WITH_APPROVAL_REF";
+    const result = await runTrialPolicyRenderer(policy);
+    assert.notEqual(result.status, 0, `${field.join(".")} must reject the supplied placeholder`);
+    assert.match(result.stderr, /non-placeholder approval references/);
+  }
+
+  for (const placeholder of [" placeholder ", "example-reference", "TODO-123", "TBD", "<approved reference>"]) {
+    const policy = trialPolicy();
+    policy.trial.decisionRef = placeholder;
+    const result = await runTrialPolicyRenderer(policy);
+    assert.notEqual(result.status, 0, `${JSON.stringify(placeholder)} must be rejected`);
+  }
+
+  for (const [section, key] of [["trial", "policyVersion"], ["trialCatalog", "code"]]) {
+    const policy = trialPolicy();
+    policy[section][key] = "REPLACE_WITH_APPROVAL_REF";
+    const result = await runTrialPolicyRenderer(policy);
+    assert.notEqual(result.status, 0, `${section}.${key} must reject placeholder values`);
+  }
+
+  const accepted = await runTrialPolicyRenderer(trialPolicy());
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.match(accepted.rendered, /^BILLING_MODE=disabled$/m);
+  assert.match(accepted.rendered, /^BILLING_TRIAL_CATALOG_ENABLED=true$/m);
+  assert.match(accepted.rendered, /^BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED=true$/m);
+  assert.match(accepted.rendered, /^BILLING_ENTITLEMENT_BRIDGE_ENABLED="false"$/m);
+  assert.match(accepted.rendered, /^BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED="false"$/m);
+  assert.match(accepted.rendered, /^BILLING_COMMERCIAL_POLICY_JSON=/m);
+  assert.match(renderer, /checkoutEnabled===false && Array\.isArray\(p\.prices\) && p\.prices\.length===0/);
+  assert.match(renderer, /BILLING_ENTITLEMENT_BRIDGE_ENABLED.*false/);
+  assert.match(renderer, /BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED.*false/);
 });
 
 test("production deploy job requires explicit workflow_dispatch on main with confirmation", async () => {
