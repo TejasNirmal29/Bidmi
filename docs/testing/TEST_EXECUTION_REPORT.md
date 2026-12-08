@@ -1,6 +1,6 @@
 # Test Execution Report
 
-Date: 2026-12-08. Candidate before current edits: `b0490aa44ebdb623deb0bc081a2b100610bf7b3e`.
+Date: 2026-12-08. Final candidate: `1e2e789fa4e661ce3fd8901feb0f439cda81dbfa`.
 
 ## Verified in this task
 
@@ -30,4 +30,4 @@ Date: 2026-12-08. Candidate before current edits: `b0490aa44ebdb623deb0bc081a2b1
 
 ## Existing PR status
 
-PR #20 is open and draft at `b0490aa44ebdb623deb0bc081a2b100610bf7b3e`. The failed CI run used that commit. The current local RFQ test and deployment gate edits are not in that run.
+PR #20 is open and draft. Commit `1e2e789fa4e661ce3fd8901feb0f439cda81dbfa` is pushed to `codex/final-production-acceptance-20261206`. Run [48041577917](https://github.com/TejasNirmal29/Bidmi/actions/runs/48041577917) failed all seven jobs after about two seconds with no steps. GitGuardian passed. GitHub returned no job logs. This is consistent with Actions account or repository runner availability limits, but the exact cause is unverified.
