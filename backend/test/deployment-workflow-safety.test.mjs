@@ -182,7 +182,7 @@ test("release image publication and production deployment require the intended m
   const renderer = await readFile(path.resolve(backendTestDir, "../../infra/scripts/render-deploy-env.sh"), "utf8");
 
   assert.match(deploy, /validate:\s+name: Reusable full application validation\s+uses: \.\/\.github\/workflows\/pr-ci\.yml/);
-  assert.doesNotMatch(deploy, /needs: validate/);
+  assert.match(deploy, /build:\s+name: Build & Push Docker Images\s+runs-on: ubuntu-24\.04\s+needs: validate/);
   assert.match(deploy, /if: \(github\.event_name == 'push' && github\.ref == 'refs\/heads\/main'\) \|\| \(github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'\)/);
   assert.match(deploy, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'/);
   assert.match(deploy, /environment: production/);
@@ -236,14 +236,14 @@ test("browser CI installs Poppler and keeps every Playwright artifact under the 
     "production-bundle Playwright must not clear earlier Phase 31 failure traces from the shared test-results root");
 });
 
-test("pushes to main build validated images but never deploy production", async () => {
+test("pushes to main build images only after validation and never deploy production", async () => {
   const workflow = await readFile(workflowPath, "utf8");
   const buildStart = workflow.indexOf("\n  build:");
   const deployStart = workflow.indexOf("\n  deploy:");
   assert.ok(buildStart >= 0 && deployStart > buildStart);
   const buildJob = workflow.slice(buildStart, deployStart);
   const deployJob = workflow.slice(deployStart);
-  assert.doesNotMatch(buildJob, /needs: validate/);
+  assert.match(buildJob, /needs: validate/);
   assert.match(deployJob, /if: github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main' && github\.event\.inputs\.confirm_production_deploy == 'DEPLOY_PRODUCTION'/);
   assert.doesNotMatch(deployJob, /github\.event_name == 'push'/);
 });
