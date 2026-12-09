@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 
 const catalog = {
   plans: [
-    { code: "BASIC", name: "Basic", description: "Basic organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "SILVER", offerTiers: ["L1"] }, prices: [] },
-    { code: "BUSINESS", name: "Business", description: "Business organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "GOLD", offerTiers: ["L1", "L2"] }, prices: [] },
-    { code: "ENTERPRISE", name: "Enterprise", description: "Enterprise organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "DIAMOND", offerTiers: ["L1", "L2", "L3"] }, prices: [], contactSales: true },
+    { code: "BASIC", name: "Basic", description: "Basic organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [] },
+    { code: "BUSINESS", name: "Business", description: "Business organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [] },
+    { code: "ENTERPRISE", name: "Enterprise", description: "Enterprise organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [], contactSales: true },
   ],
   availableIntervals: [],
   trial: null,
@@ -20,7 +20,7 @@ const viewports = [
   { name: "mobile", width: 375, height: 812 },
 ];
 
-test("database plan pricing remains responsive, accessible, and explicit about Procurement mapping", async ({ page }, testInfo) => {
+test("database plan pricing remains responsive, accessible, and shows universal Procurement access", async ({ page }, testInfo) => {
   await page.route("**/api/v1/billing/catalog", (route) => route.fulfill({ json: { success: true, data: catalog } }));
 
   for (const viewport of viewports) {
@@ -28,10 +28,8 @@ test("database plan pricing remains responsive, accessible, and explicit about P
     await page.goto("/plans");
     await expect(page.getByRole("main")).toBeVisible({ timeout: 30000 });
     await expect(page.getByRole("heading", { level: 1, name: "Choose a plan for your team" })).toBeVisible();
-    await expect(page.getByText("SILVER · L1 · planned")).toBeVisible();
-    await expect(page.getByText("GOLD · L1 + L2 · planned")).toBeVisible();
-    await expect(page.getByText("DIAMOND · L1 + L2 + L3 · planned")).toBeVisible();
-    await expect(page.getByText("The mapping alone does not activate Procurement access. Existing organization authorization remains in effect.").first()).toBeVisible();
+    await expect(page.getByText("Included · Unlimited", { exact: true })).toHaveCount(3);
+    await expect(page.getByText(/SILVER|GOLD|DIAMOND|mapping alone does not activate/i)).toHaveCount(0);
     await expect(page.getByText("Commercial approvals are pending")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Pricing pending approval" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Create buyer profile to view plans" }).first()).toBeEnabled();
