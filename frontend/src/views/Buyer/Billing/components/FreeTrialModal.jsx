@@ -15,7 +15,7 @@ export function FreeTrialModal({
 }) {
   const [startTrial, { isLoading }] = useStartBillingTrialMutation();
 
-  if (!open || !plan) return null;
+  if (!open || !plan || String(plan.code).toUpperCase() !== "BASIC") return null;
 
   const trialDays = plan.trialDurationDays || 30;
 
@@ -42,12 +42,12 @@ export function FreeTrialModal({
   };
 
   const trialFeatures = [
-    `Full access to ${plan.name} plan capabilities for ${trialDays} days`,
-    "Up to 15 RFQs and procurement workflow access",
-    "Silver procurement status badge for supplier discovery",
-    "Encrypted document storage and compliance audit trail",
-    "No credit card or upfront payment authorization required",
-    "No automatic charges when the trial ends — access simply pauses until you choose to subscribe",
+    `Basic plan access for ${trialDays} days`,
+    "Up to 2 employees and 1 organization Super Admin",
+    "250 published Buyer RFQs per calendar month",
+    "Unlimited vendors and Iravya Procurement",
+    "No payment method or credit card required",
+    "No automatic charges or paid conversion when the trial ends",
   ];
 
   return (

@@ -3,9 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { Alert, Button, Card, Col, Empty, Flex, Form, Grid, Input, Modal, Row, Segmented, Skeleton, Space, Tag, Typography, message } from "antd";
 import { CheckCircleFilled } from "@ant-design/icons";
-import { CUSTOMER_PLAN_FEATURE_DEFS, formatStorageFromMb } from "@config/planFeatures";
+import { CUSTOMER_PLAN_FEATURE_DEFS, formatCustomerPlanLimit, getCustomerPlanPolicy, isCustomerPlanFeatureIncluded } from "@config/planFeatures";
 import { useCreateEnterpriseInquiryMutation, useGetBillingPlansQuery, useGetPublicBillingCatalogQuery } from "@redux/api/billingApi";
-import { formatSupportTier } from "@config/planFeatures";
 
 const { Title, Text, Paragraph } = Typography;
 const { useBreakpoint } = Grid;
@@ -17,10 +16,6 @@ function money(price) {
   } catch {
     return null;
   }
-}
-
-function limit(value, fallback = "Unlimited") {
-  return value == null ? fallback : new Intl.NumberFormat().format(value);
 }
 
 function buyerBillingTarget(code, interval) {
@@ -129,9 +124,8 @@ export default function PublicPricing() {
                           {configured ? plan.description || "Plan details are managed by BID MI." : "Plan features and enforced limits are pending approval."}
                         </Paragraph>
                         <div>
-                          <Text strong>Bundled Procurement tier (plan mapping)</Text>
-                          <div><Tag>{plan.procurement?.enabled ? `${plan.procurement.tier}${plan.procurement.offerTiers?.length ? ` · ${plan.procurement.offerTiers.join(" + ")}` : ""} · planned` : "Not included"}</Tag></div>
-                          <Text type="secondary">The mapping alone does not activate Procurement access. Existing organization authorization remains in effect.</Text>
+                          <Text strong>Iravya Procurement</Text>
+                          <div><Tag color="green">Included · Unlimited</Tag></div>
                         </div>
                         <div>
                           <Title level={3} style={{ margin: 0, color: "#701a40" }}>{formattedPrice ?? (plan.contactSales ? "Custom pricing" : "Pricing pending approval")}</Title>
@@ -139,11 +133,13 @@ export default function PublicPricing() {
                         </div>
                         {configured ? (
                           <>
-                            <div><Text strong>Limits</Text><div>Vendors: {limit(plan.limits?.maxVendors)}</div><div>Super admins: {limit(plan.limits?.maxSuperAdmins, "Customized")}</div><div>Employees: {limit(plan.limits?.maxEmployees)}</div><div>Storage: {plan.limits?.storageMb == null ? "Customized" : formatStorageFromMb(plan.limits.storageMb)}</div><div>Support: {formatSupportTier(plan.supportTier)}</div></div>
+                            <div><Text strong>Plan allowances</Text><div>Vendors: {formatCustomerPlanLimit(plan, "maxVendors")}</div><div>Super Admins: {formatCustomerPlanLimit(plan, "maxSuperAdmins")}</div><div>Employees: {formatCustomerPlanLimit(plan, "maxEmployees")}</div><div>Published Buyer RFQs per month: {formatCustomerPlanLimit(plan, "monthlyBidLimit")}</div></div>
                             <div aria-label={`${plan.name} included features`}>
                               <Text strong>Included features</Text>
                               {CUSTOMER_PLAN_FEATURE_DEFS.map((feature) => {
-                                const included = plan.features?.[feature.key] === true;
+                                const included = getCustomerPlanPolicy(plan)
+                                  ? isCustomerPlanFeatureIncluded(plan, feature.key)
+                                  : plan.features?.[feature.key] === true;
                                 return <Flex key={feature.key} align="center" gap={8} style={{ paddingBlock: 3 }}><CheckCircleFilled style={{ color: included ? "#389e0d" : "#bfbfbf" }} /><Text type={included ? undefined : "secondary"}>{feature.label}</Text></Flex>;
                               })}
                             </div>

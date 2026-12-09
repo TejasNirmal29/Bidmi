@@ -46,7 +46,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 130, "the integrated trial and PO self-approval chain currently contains 130 migrations; update the audit on chain change");
+  assert.equal(names.length, 131, "the integrated trial, PO self-approval, and universal procurement chain currently contains 131 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");
@@ -60,6 +60,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   assert.ok(names.includes("20261122140000_webhook_provider_timestamp_utc"), "webhook provider timestamp conversion must remain in the audited chain");
   assert.ok(names.includes("20261202183000_add_trial_welcome_acknowledged_at"), "the additive trial welcome acknowledgement migration must remain in the audited chain");
   assert.ok(names.includes("20261203120000_org_po_self_approval"), "the additive organization PO self-approval migration must remain in the audited chain");
+  assert.ok(names.includes("20261208120000_universal_iravya_plan"), "the additive universal Iravya plan enum migration must remain in the audited chain");
   assert.deepEqual(names, [...names].sort(), "Prisma migration directory order must remain chronological and deterministic");
   const lock = await readFile(path.join(migrationsPath, "migration_lock.toml"), "utf8");
   assert.match(lock, /provider\s*=\s*"postgresql"/);
@@ -87,6 +88,12 @@ test("Procurement ownership migration deliberately retains legacy schema and dat
   const migration = removeSqlComments(await readFile(path.join(migrationsPath, "20261019130000_bidmi_owned_procurement", "migration.sql"), "utf8"));
   assert.doesNotMatch(migration, /\b(?:DROP\s+(?:TABLE|COLUMN)|TRUNCATE|DELETE\s+FROM)\b/i);
   assert.doesNotMatch(migration, /\b(?:ALTER\s+TABLE|UPDATE|INSERT\s+INTO|CREATE\s+TABLE)\b/i);
+});
+
+test("universal procurement tier migration is additive and preserves historic tiers", async () => {
+  const migration = removeSqlComments(await readFile(path.join(migrationsPath, "20261208120000_universal_iravya_plan", "migration.sql"), "utf8"));
+  assert.match(migration, /ALTER\s+TYPE\s+"IravyaProcurementTier"\s+ADD\s+VALUE\s+IF\s+NOT\s+EXISTS\s+'UNIVERSAL'/i);
+  assert.doesNotMatch(migration, /\b(?:DROP|DELETE|TRUNCATE|UPDATE)\b/i);
 });
 
 test("Prisma schema reconciliation preserves durable external test mutation accounting", async () => {

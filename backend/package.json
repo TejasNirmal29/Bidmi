@@ -111,6 +111,7 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
+    "unzipper": "0.12.5",
     "ws": "~8.23.1",
     "@prisma/config": {
       "effect": "3.22.1"

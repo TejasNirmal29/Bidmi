@@ -44,7 +44,6 @@ export default function BuyerTrialWelcomeGate({ user, children }) {
     superAdmins: limits.maxSuperAdmins,
     monthlyRfqs: limits.monthlyBidLimit,
     vendorsUnlimited: limits.maxVendors == null,
-    noSubscriptionStorageQuota: limits.storageMb == null,
     unlimitedIravya: procurementQuery.data?.status === "ACTIVE" && procurementQuery.data?.monthlyRequestLimit == null,
     commonCapabilities: Object.entries(featureLabels).filter(([key]) => usageQuery.data?.plan?.features?.[key] === true).map(([, label]) => label),
   } : null;

@@ -72,7 +72,7 @@ test("repeated Procurement configuration GETs resolve free unlimited access with
   assert.equal(requestCountReads, 2);
   assert.equal(subscriptionWrites, 0);
   assert.deepEqual((first.body as { data: unknown }).data, {
-    tier: "DIAMOND",
+    tier: "UNIVERSAL",
     monthlyRequestLimit: null,
     requestsUsedThisMonth: 3,
     requestsRemaining: null,
@@ -101,6 +101,6 @@ test("configuration GET does not mutate legacy subscription rows", async () => {
   assert.equal(first.statusCode, 200);
   assert.equal(subscriptionReads, 0);
   assert.equal(subscriptionWrites, 0);
-  assert.equal((first.body as { data: { tier: string } }).data.tier, "DIAMOND");
+  assert.equal((first.body as { data: { tier: string } }).data.tier, "UNIVERSAL");
   assert.equal(currentSubscription.tier, "TRIAL");
 });

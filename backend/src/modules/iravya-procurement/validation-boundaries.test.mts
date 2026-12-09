@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PlatformSaveOffersDto } from "./validation.mts";
+import { ConfigureSubscriptionDto, PlatformSaveOffersDto } from "./validation.mts";
 
 const validOffer = (unitPrice: string | number) => ({
   expectedUpdatedAt: "2026-11-03T00:00:00.000Z",
@@ -29,4 +29,18 @@ test("incomplete offers may be saved but an unavailable or missing tier cannot b
   assert.equal(hasSelectableBuyerOfferTier(incomplete, "L1"), true);
   assert.equal(hasSelectableBuyerOfferTier(incomplete, "L2"), false);
   assert.equal(hasSelectableBuyerOfferTier([{ tierOffers: [] }], "L1"), false);
+});
+
+test("universal Iravya configuration rejects legacy tiers and monthly request limits", () => {
+  const config = {
+    status: "ACTIVE",
+    tier: "UNIVERSAL",
+    monthlyRequestLimit: null,
+    catalogIndustries: ["Manufacturing"],
+    defaultIndustry: "Manufacturing",
+    allowVendorNameVisibility: false,
+  };
+  assert.equal(ConfigureSubscriptionDto.safeParse(config).success, true);
+  assert.equal(ConfigureSubscriptionDto.safeParse({ ...config, monthlyRequestLimit: 50 }).success, false);
+  assert.equal(ConfigureSubscriptionDto.safeParse({ ...config, tier: "DIAMOND" }).success, false);
 });

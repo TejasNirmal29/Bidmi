@@ -25,28 +25,26 @@ test("Platform Admin creates and edits a database plan while draft pricing stays
   await modal.getByLabel("Code").fill(code);
   await modal.getByLabel("Plan name").fill("Phase 43 Synthetic Draft");
   await modal.getByLabel("Trial duration (days)").fill("14");
-  await modal.getByLabel("Include Iravya Procurement in this plan").click();
-  const tier = modal.getByRole("combobox", { name: "Included Procurement tier" });
-  await tier.click();
-  await tier.press("ArrowDown");
-  await tier.press("ArrowDown");
-  await tier.press("Enter");
-  const offers = modal.getByRole("combobox", { name: "Available offer tiers" });
-  await offers.fill("L1");
-  await expect(page.locator(".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option").filter({ hasText: /^L1$/ })).toBeVisible();
-  await offers.press("Enter");
-  await offers.press("Escape");
-  const offerField = modal.locator(".ant-form-item").filter({ hasText: "Available offer tiers" });
-  await expect(offerField.locator(".ant-select-selection-item")).toHaveText(["L1"]);
+  await expect(modal.getByLabel("Include Iravya Procurement in this plan")).toHaveCount(0);
+  await expect(modal.getByRole("combobox", { name: "Included Procurement tier" })).toHaveCount(0);
   await modal.getByRole("button", { name: "OK" }).click();
   await expect(modal).toBeHidden();
 
   let response = await page.request.get(`${apiBase()}/platform/plans`, { headers: await headers() });
   expect(response.status()).toBe(200);
   let plan = (await response.json()).data.find((item) => item.code === code);
-  expect(plan).toMatchObject({ name: "Phase 43 Synthetic Draft", publicationStatus: "DRAFT", trialDurationDays: 14 });
-  expect(plan.procurement).toMatchObject({ enabled: true, tier: "GOLD" });
-  expect(plan.procurementOfferTiers).toContain("L1");
+  expect(plan).toMatchObject({
+    name: "Phase 43 Synthetic Draft",
+    publicationStatus: "DRAFT",
+    trialDurationDays: 14,
+    procurement: {
+      enabled: true,
+      tier: "UNIVERSAL",
+      monthlyRequestLimit: null,
+      offerTiers: ["L1", "L2", "L3"],
+    },
+  });
+  expect(plan.procurementOfferTiers).toEqual(["L1", "L2", "L3"]);
 
   response = await page.request.get(`${apiBase()}/billing/catalog`);
   expect(response.status()).toBe(200);
@@ -79,7 +77,17 @@ test("Platform Admin creates and edits a database plan while draft pricing stays
   await expect(page.getByRole("row").filter({ hasText: code })).toContainText("Phase 43 Synthetic Published");
   response = await page.request.get(`${apiBase()}/platform/plans`, { headers: await headers() });
   plan = (await response.json()).data.find((item) => item.code === code);
-  expect(plan).toMatchObject({ publicationStatus: "PUBLIC", trialDurationDays: 7 });
+  expect(plan).toMatchObject({
+    publicationStatus: "PUBLIC",
+    trialDurationDays: 7,
+    procurement: {
+      enabled: true,
+      tier: "UNIVERSAL",
+      monthlyRequestLimit: null,
+      offerTiers: ["L1", "L2", "L3"],
+    },
+  });
+  expect(plan.procurementOfferTiers).toEqual(["L1", "L2", "L3"]);
   expect(plan.prices.some((price) => price.id === draftBody.id && !price.isApproved)).toBe(true);
 
   response = await page.request.get(`${apiBase()}/billing/catalog`);

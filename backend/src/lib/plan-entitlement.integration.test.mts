@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
-import { assertCanAddEmployee, assertCanAddSuperAdmin, assertCanAddVendor, assertFeature, getPlanUsage, loadOrgWithPlan, reserveStorageBytes, withOrgQuotaLock } from "@/lib/planLimits.mts";
+import { assertAndConsumeMonthlyBidQuota, assertCanAddEmployee, assertCanAddSuperAdmin, assertCanAddVendor, assertFeature, getKolkataMonthWindow, getPlanUsage, loadOrgWithPlan, reserveStorageBytes, withOrgQuotaLock } from "@/lib/planLimits.mts";
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.fixture.mts";
 import { organizationCanReceiveClosingReminders } from "@/jobs/closingReminder.entitlement.mts";
 import { assertPoBrandingEntitlements } from "@/modules/options/branding-entitlement.mts";
@@ -130,8 +130,8 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
     const resolved = await resolveOrgPlanContext(fixture.id);
     assert.equal(resolved.planCode, fixture.paidCode);
-    assert.equal(resolved.features?.purchaseOrders, false);
-    await assert.rejects(() => assertFeature(fixture.id, "purchaseOrders"), (error: unknown) => error instanceof AppError && error.statusCode === 403);
+    assert.equal(resolved.features?.purchaseOrders, true);
+    await assertFeature(fixture.id, "purchaseOrders");
 
     const effective = await loadOrgWithPlan(fixture.id);
     assert.equal(effective.plan.code, fixture.paidCode);
@@ -158,7 +158,7 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
         primaryEmail: `basic-vendor-${vendorSuffix}@example.invalid`,
       } });
     }
-    await assert.rejects(() => assertCanAddVendor(fixture.id), (error: unknown) => error instanceof AppError && error.statusCode === 403 && error.message.includes("25 vendors"));
+    await assert.doesNotReject(() => assertCanAddVendor(fixture.id));
 
     const stored = await prisma.organization.findUniqueOrThrow({ where: { id: fixture.id }, select: { plan: { select: { code: true } } } });
     assert.equal(stored.plan.code, fixture.baseCode);
@@ -168,7 +168,7 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
   }
 });
 
-test("reminder and branding checks follow the effective paid plan, not the assigned base plan", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+test("legacy reminder and branding checks follow the current plan policy", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
   assert.ok(pool);
   const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
   const disabled = await createOrg({
@@ -193,7 +193,7 @@ test("reminder and branding checks follow the effective paid plan, not the assig
   });
   try {
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(disabled.paidCode, `plan_test_${disabled.paidCode.slice(5)}`));
-    assert.equal(await organizationCanReceiveClosingReminders(disabled.id), false);
+    assert.equal(await organizationCanReceiveClosingReminders(disabled.id), true);
     await assert.rejects(
       () => assertPoBrandingEntitlements(disabled.id, { companyLogoUrl: "/uploads/logo.png" }),
       (error: unknown) => error instanceof AppError && error.statusCode === 403,
@@ -209,7 +209,7 @@ test("reminder and branding checks follow the effective paid plan, not the assig
   }
 });
 
-test("vendor, admin and storage quotas reject concurrent over-allocation", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+test("concurrent vendor creation and storage reservations are uncapped while admin quota rejects over-allocation", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
   assert.ok(pool);
   const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
   const fixture = await createOrg({
@@ -237,8 +237,8 @@ test("vendor, admin and storage quotas reject concurrent over-allocation", { ski
         primaryEmail: `quota-vendor-${suffix}@example.invalid`,
       } });
     })));
-    assert.equal(vendorResults.filter((result) => result.status === "fulfilled").length, 1);
-    assert.equal(await prisma.vendor.count({ where: { organizationId: fixture.id, status: { not: "BLACKLISTED" } } }), 1);
+    assert.equal(vendorResults.filter((result) => result.status === "fulfilled").length, 2);
+    assert.equal(await prisma.vendor.count({ where: { organizationId: fixture.id, status: { not: "BLACKLISTED" } } }), 2);
 
     const adminResults = await Promise.allSettled([0, 1].map((index) => withOrgQuotaLock(fixture.id, "admins", async () => {
       await assertCanAddSuperAdmin(fixture.id);
@@ -259,11 +259,11 @@ test("vendor, admin and storage quotas reject concurrent over-allocation", { ski
       reserveStorageBytes(fixture.id, 700_000),
       reserveStorageBytes(fixture.id, 700_000),
     ]);
-    assert.equal(storageResults.filter((result) => result.status === "fulfilled").length, 1);
+    assert.equal(storageResults.filter((result) => result.status === "fulfilled").length, 2);
     const usage = await getPlanUsage(fixture.id);
-    assert.equal(BigInt(usage.usage.storageUsedBytes), 700_000n);
-    assert.equal(usage.usage.storageUsedMb, 0.667);
-    assert.equal(usage.remaining.storageMb, 0.333);
+    assert.equal(BigInt(usage.usage.storageUsedBytes), 1_400_000n);
+    assert.equal(usage.usage.storageUsedMb, 1.335);
+    assert.equal(usage.remaining.storageMb, null);
   } finally {
     if (priorPolicy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
     else process.env.BILLING_COMMERCIAL_POLICY_JSON = priorPolicy;
@@ -346,4 +346,74 @@ test("buyer role demotion, promotion, invitation, and concurrent transitions pre
     if (priorPolicy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
     else process.env.BILLING_COMMERCIAL_POLICY_JSON = priorPolicy;
   }
+});
+
+test("Basic RFQ publication consumes one durable monthly quota event and rolls it back on publication failure", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+  assert.ok(pool);
+  const basicPlan = await prisma.plan.findFirst({ where: { code: "BASIC", isActive: true } });
+  assert.ok(basicPlan, "the migrated disposable catalog must contain the Basic plan");
+  const organizationId = randomUUID();
+  const buyerId = randomUUID();
+  const rfqId = randomUUID();
+  const suffix = randomUUID().replaceAll("-", "");
+  const now = new Date();
+  await prisma.organization.create({ data: {
+    id: organizationId,
+    name: "RFQ quota integration fixture",
+    slug: `rfq-quota-${suffix}`,
+    planId: basicPlan.id,
+    billingEnforced: false,
+  } });
+  await prisma.user.create({ data: {
+    id: buyerId,
+    email: `rfq-quota-${suffix}@example.invalid`,
+    name: "RFQ quota integration buyer",
+    passwordHash: "not-a-login-secret",
+    role: "BUYER",
+    buyerPermission: "PROCUREMENT_ADMIN",
+    organizationId,
+  } });
+  await prisma.rfq.create({ data: {
+    id: rfqId,
+    rfqCode: `RFQ-${suffix.slice(0, 12)}`,
+    organizationId,
+    title: "RFQ quota publication fixture",
+    category: "General",
+    requestingDept: "Procurement",
+    createdById: buyerId,
+    submissionDeadline: new Date(now.getTime() + 86_400_000),
+  } });
+
+  const publish = (targetRfqId: string) => prisma.$transaction(async (tx) => {
+    await assertAndConsumeMonthlyBidQuota(tx, organizationId, targetRfqId);
+    return tx.rfq.update({ where: { id: targetRfqId }, data: { status: "OPEN", publishedAt: new Date() } });
+  });
+
+  await assert.rejects(() => publish(randomUUID()));
+  assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId } }), 0,
+    "a failed publication must roll back the quota event");
+  assert.equal((await prisma.rfq.findUniqueOrThrow({ where: { id: rfqId } })).status, "DRAFT");
+
+  await Promise.all([publish(rfqId), publish(rfqId)]);
+  assert.equal((await prisma.rfq.findUniqueOrThrow({ where: { id: rfqId } })).status, "OPEN");
+  assert.equal(await prisma.rfq.count({ where: { organizationId } }), 1,
+    "duplicate publication attempts must leave one persisted RFQ");
+  assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId, rfqId } }), 1,
+    "duplicate concurrent publication requests must create one quota event");
+  await publish(rfqId);
+  assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId, rfqId } }), 1,
+    "a repeated publication retry must not consume quota again");
+
+  const window = getKolkataMonthWindow();
+  await pool.query(`INSERT INTO organization_bid_usage_events (id,"organizationId","rfqId","usageWindowKey")
+    SELECT gen_random_uuid()::text,$1,'boundary-' || n,$2 FROM generate_series(1,248) AS n`, [organizationId, window.usageWindowKey]);
+  await prisma.$transaction((tx) => assertAndConsumeMonthlyBidQuota(tx, organizationId, "boundary-250"));
+  assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId, usageWindowKey: window.usageWindowKey } }), 250,
+    "one real publication plus 248 boundary fixtures and the 250th allowance must be recorded");
+  await assert.rejects(
+    () => prisma.$transaction((tx) => assertAndConsumeMonthlyBidQuota(tx, organizationId, "boundary-251")),
+    (error: unknown) => error instanceof AppError && error.statusCode === 403,
+  );
+  assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId, usageWindowKey: window.usageWindowKey } }), 250,
+    "a rejected 251st monthly publication must not consume quota");
 });

@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-const approvalGate = z.object({ approved: z.boolean(), decisionRef: z.string().trim().min(1).nullable() });
+const nonPlaceholderReference = z.string().trim().min(1).refine(
+  (value) => !/(?:REPLACE[_\s-]*WITH|PLACEHOLDER|EXAMPLE|TODO|TBD|<|>)/i.test(value),
+  "must be a concrete approval reference, not a placeholder",
+);
+
+const approvalGate = z.object({ approved: z.boolean(), decisionRef: nonPlaceholderReference.nullable() });
 
 export const CommercialPolicySchema = z.object({
   checkoutEnabled: z.boolean().default(false),
@@ -11,7 +16,7 @@ export const CommercialPolicySchema = z.object({
     amountMinor: z.number().int().positive(),
     razorpayPlanId: z.string().trim().min(1),
     approved: z.boolean(),
-    approvalRef: z.string().trim().min(1).nullable(),
+    approvalRef: nonPlaceholderReference.nullable(),
   })).default([]),
   intervals: approvalGate,
   subscriptionTerm: approvalGate.extend({
@@ -21,7 +26,7 @@ export const CommercialPolicySchema = z.object({
     }),
   }),
   trial: approvalGate.extend({
-    policyVersion: z.string().trim().min(1).nullable().optional(),
+    policyVersion: nonPlaceholderReference.nullable().optional(),
     enabled: z.boolean().nullable(),
     durationDays: z.number().int().positive().nullable(),
     perOrganizationLimit: z.number().int().positive().nullable(),
@@ -30,11 +35,11 @@ export const CommercialPolicySchema = z.object({
   }),
   trialCatalog: approvalGate.extend({
     enabled: z.boolean().nullable().default(null),
-    code: z.string().trim().min(1).nullable().default(null),
+    code: nonPlaceholderReference.nullable().default(null),
     version: z.number().int().positive().nullable().default(null),
     planCode: z.literal("BASIC").nullable().default(null),
     decoupledFromPaidPricing: z.boolean().nullable().default(null),
-    decouplingDecisionRef: z.string().trim().min(1).nullable().default(null),
+    decouplingDecisionRef: nonPlaceholderReference.nullable().default(null),
   }).default({ approved: false, decisionRef: null, enabled: null, code: null, version: null, planCode: null, decoupledFromPaidPricing: null, decouplingDecisionRef: null }),
   renewal: approvalGate.extend({
     retryAfterDays: z.array(z.number().int().nonnegative()).nullable(),
@@ -46,7 +51,7 @@ export const CommercialPolicySchema = z.object({
     reactivationAllowed: z.boolean().nullable(),
     retentionDays: z.number().int().nonnegative().nullable(),
     retentionMode: z.enum(["FIXED_DAYS", "SEPARATE_POLICY"]).nullable().default(null),
-    retentionPolicyRef: z.string().trim().min(1).nullable().default(null),
+    retentionPolicyRef: nonPlaceholderReference.nullable().default(null),
   }),
   tax: approvalGate.extend({
     pricingMode: z.enum(["INCLUSIVE", "EXCLUSIVE", "OTHER"]).nullable(),

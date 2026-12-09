@@ -1248,7 +1248,7 @@ export const iravyaProcurementService = {
     if (dto.defaultIndustry !== dto.catalogIndustries[0]) {
       throw new AppError("The company's default industry must match its single enabled catalog", 400);
     }
-    const tierDefaultRequestLimit = { TRIAL: 5, SILVER: 15, GOLD: 25, PLATINUM: 50, DIAMOND: 50 } as const;
+    const tierDefaultRequestLimit = { TRIAL: null, UNIVERSAL: null, SILVER: 15, GOLD: 25, PLATINUM: 50, DIAMOND: 50 } as const;
     const monthlyRequestLimit = dto.monthlyRequestLimit === undefined
       ? tierDefaultRequestLimit[dto.tier]
       : dto.monthlyRequestLimit;

@@ -2,6 +2,7 @@
 param(
   [ValidatePattern('^bidmi_phase14_local$|^bidmi_phase5_ui_[a-f0-9]{8}$')]
   [string]$DatabaseName = 'bidmi_phase14_local',
+  [switch]$EnableSyntheticBasicTrial,
   [switch]$SyntheticProviderLinkWorkflow,
   [switch]$RazorpayTestReadOnly,
   [switch]$RazorpayTestReadOnlyFromDevelopmentEnv
@@ -153,6 +154,20 @@ $node = (Get-Command node.exe).Source
 $commercialPolicyPath = Join-Path $root 'docs\billing\BIDMI_RAZORPAY_TEST_MODE_POLICY.json'
 if (-not (Test-Path -LiteralPath $commercialPolicyPath)) { Stop-Here 'The owner-approved isolated Test Mode commercial policy file is missing.' }
 $commercialPolicyJson = Get-Content -LiteralPath $commercialPolicyPath -Raw
+if ($EnableSyntheticBasicTrial) {
+  $localTrialPolicy = ConvertFrom-Json -InputObject $commercialPolicyJson -AsHashtable
+  $localTrialPolicy.trial = @{
+    approved = $true; decisionRef = 'SYNTHETIC-TRIAL-APPROVAL'; policyVersion = 'basic-free-trial-test-v1'
+    enabled = $true; durationDays = 30; perOrganizationLimit = 1; paymentMethodRequired = $false; postExpiryBehavior = 'SUSPEND'
+  }
+  $localTrialPolicy.entitlementActivation = @{ approved = $true; decisionRef = 'SYNTHETIC-ENTITLEMENT-APPROVAL'; enabled = $true }
+  $localTrialPolicy.trialCatalog = @{
+    approved = $true; decisionRef = 'SYNTHETIC-CATALOG-APPROVAL'; enabled = $true
+    code = 'SYNTHETIC_BASIC_FREE_TRIAL'; version = 1; planCode = 'BASIC'
+    decoupledFromPaidPricing = $true; decouplingDecisionRef = 'SYNTHETIC-DECOUPLING-APPROVAL'
+  }
+  $commercialPolicyJson = ConvertTo-Json -InputObject $localTrialPolicy -Depth 30 -Compress
+}
 $oldPolicy = [Environment]::GetEnvironmentVariable('BILLING_COMMERCIAL_POLICY_JSON')
 $policyValidationPath = Join-Path $backend ".phase14-policy-validation-$([guid]::NewGuid().ToString('N')).mts"
 try {
@@ -343,6 +358,10 @@ foreach ($pair in @{
   NODE_ENV='phase14-local'; DATABASE_URL="postgresql://${role}@127.0.0.1:${pgPort}/${db}?application_name=$apiApplicationName"; PGAPPNAME=$apiApplicationName; PORT="$apiPort"; HOST='127.0.0.1'; PHASE14_RUN_ID=$runId
   JWT_SECRET=$jwt; MFA_ENCRYPTION_KEY=$mfaEncryptionKey
   BILLING_COMMERCIAL_POLICY_JSON=$commercialPolicyJson
+  BILLING_MODE='disabled'; BILLING_TRIAL_CATALOG_ENABLED=$(if ($EnableSyntheticBasicTrial) { 'true' } else { 'false' })
+  BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED=$(if ($EnableSyntheticBasicTrial) { 'true' } else { 'false' })
+  CUSTOMER_REGISTRATION_ENABLED=$(if ($EnableSyntheticBasicTrial) { 'true' } else { 'false' })
+  EMAIL_OUTBOX_ENABLED=$(if ($EnableSyntheticBasicTrial) { 'true' } else { 'false' })
   CORS_ORIGIN=$webOrigin; FRONTEND_URL=$webOrigin; SMTP_HOST=''; SMTP_PORT=''; SMTP_USER=''; SMTP_PASS=''; SMTP_SECURE='false'
   RAZORPAY_KEY_ID=$providerKeyId; RAZORPAY_KEY_SECRET=$providerKeySecret; RAZORPAY_WEBHOOK_SECRET=''; RAZORPAY_WEBHOOK_SECRET_PREVIOUS=''; BILLING_PROVIDER_MODE=$providerMode
   RAZORPAY_ACCOUNT_ID=$providerAccountId; BILLING_RAZORPAY_EXTERNAL_VERIFICATION_AUTHORIZED=$externalVerificationAuthorized
@@ -454,6 +473,7 @@ Write-Output "Backend:  http://127.0.0.1:$apiPort/api/v1/health"
 Write-Output "Database: $db at 127.0.0.1:$pgPort (verified isolated)"
 Write-Output "API DB connection: $apiConnection (matched to the verified isolated cluster)"
 Write-Output 'Commercial policy: six Test Mode price mappings and approved finite cycle counts (MONTH=12, YEAR=1) loaded; Finance policy pending; checkout disabled.'
+if ($EnableSyntheticBasicTrial) { Write-Output 'Synthetic Basic trial: enabled for this isolated local run only; paid billing, provider calls, webhooks, and paid entitlements remain disabled.' }
 if ($SyntheticProviderLinkWorkflow) { Write-Output 'Provider-link testing: isolated synthetic Test Mode config only; external network blocked; checkout/webhook/entitlements/Live Mode disabled.' }
 if ($RazorpayTestReadOnlyFromDevelopmentEnv) { Write-Output 'Provider mode: Test Mode credentials loaded from backend/.env.development; only approved plan GET requests are permitted; checkout/webhook/entitlements/Live Mode disabled.' }
 Write-Output 'Synthetic accounts are not created by startup; use backend/test/phase14-create-synthetic-fixtures.mjs with the verified disposable database. Account credentials are kept out of startup output.'

@@ -231,6 +231,17 @@ test("public catalog reflects only existing database plans without invented plac
   };
   const result = await new CustomerBillingService(repository as never, { NODE_ENV: "production" }).listPublicPlans();
   assert.deepEqual(result.plans.map((plan) => plan.code), ["BUSINESS", "ENTERPRISE"]);
+  const business = result.plans.find((plan) => plan.code === "BUSINESS");
+  assert.equal(business?.supportTier, null);
+  assert.deepEqual(business?.limits, { maxVendors: null, maxSuperAdmins: 2, maxEmployees: 5, monthlyBidLimit: 500, storageMb: null });
+  assert.equal(business?.features.featureWhiteLabel, false);
+  assert.equal(business?.procurement?.tier, "UNIVERSAL");
+  assert.equal(business?.procurement?.monthlyRequestLimit, null);
+  assert.deepEqual(business?.procurement?.offerTiers, ["L1", "L2", "L3"]);
+  const enterprise = result.plans.find((plan) => plan.code === "ENTERPRISE");
+  assert.equal(enterprise?.supportTier, null);
+  assert.equal(enterprise?.limits.monthlyBidLimit, null);
+  assert.equal(enterprise?.limits.storageMb, null);
 });
 
 test("Enterprise remains contact-sales-only when self-service is disabled, even with an approved price", async () => {

@@ -59,6 +59,7 @@ enum IravyaSubscriptionStatus {
 
 enum IravyaProcurementTier {
   TRIAL
+  UNIVERSAL
   SILVER
   GOLD
   PLATINUM

@@ -46,12 +46,16 @@ const planLimitFields = {
 
 const procurementPlanSettings = z.object({
   enabled: z.boolean(),
-  tier: z.enum(["TRIAL", "SILVER", "GOLD", "PLATINUM", "DIAMOND"]).optional(),
+  tier: z.enum(["TRIAL", "UNIVERSAL"]).optional(),
   monthlyRequestLimit: z.number().int().positive().max(2_147_483_647).nullable(),
   catalogIndustries: z.array(z.string().trim().min(1).max(100)).max(100).transform((values) => [...new Set(values)]),
   allowVendorNameVisibility: z.boolean(),
   offerTiers: z.array(z.enum(["L1", "L2", "L3"])).max(3).transform((values) => [...new Set(values)]).optional(),
-}).strict();
+}).strict().superRefine((value, ctx) => {
+  if (value.tier === "UNIVERSAL" && value.monthlyRequestLimit != null) {
+    ctx.addIssue({ code: "custom", path: ["monthlyRequestLimit"], message: "Universal procurement has no monthly request limit" });
+  }
+});
 
 export const CreatePlanDto = z.object({
   code: planCodeSchema,

@@ -49,7 +49,7 @@ export async function resolveActiveProcurementSubscription(
     id: `free-unlimited-${org.id}`,
     organizationId: org.id,
     status: "ACTIVE",
-    tier: "DIAMOND",
+    tier: "UNIVERSAL",
     monthlyRequestLimit: null,
     catalogIndustries: activeCatalogs,
     defaultIndustry,
@@ -331,14 +331,14 @@ export async function resolveActiveProcurementSubscriptionLegacyDisabled(
     const isLegacyActive = legacyStatus === "ACTIVE" && startsAt <= now && (!endsAt || endsAt >= now);
     if (isLegacyActive) {
       const rawTier = String(legacy.tier);
-      const resolvedTier = rawTier as "TRIAL" | "SILVER" | "GOLD" | "PLATINUM" | "DIAMOND";
+      const resolvedTier = rawTier === "TRIAL" ? "TRIAL" : "UNIVERSAL";
 
       return {
         id: (legacy as any).id ?? `legacy-${organizationId}`,
         organizationId: legacy.organizationId ?? organizationId,
         status: "ACTIVE",
         tier: resolvedTier,
-        monthlyRequestLimit: legacy.monthlyRequestLimit ?? null,
+        monthlyRequestLimit: null,
         catalogIndustries: legacy.catalogIndustries ?? [],
         defaultIndustry: legacy.defaultIndustry ?? null,
         allowVendorNameVisibility: Boolean((legacy as any).allowVendorNameVisibility),

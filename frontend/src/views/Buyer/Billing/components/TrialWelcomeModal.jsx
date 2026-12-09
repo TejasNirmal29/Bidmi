@@ -123,7 +123,6 @@ export function TrialWelcomeModal({
             {entitlements.monthlyRfqs != null ? <li>{entitlements.monthlyRfqs} published Buyer RFQs per month</li> : null}
             {entitlements.vendorsUnlimited ? <li>Unlimited vendors</li> : null}
             {entitlements.unlimitedIravya ? <li>Unlimited Iravya Procurement</li> : null}
-            {entitlements.noSubscriptionStorageQuota ? <li>No subscription-based storage quota</li> : null}
           </ul>
           {entitlements.commonCapabilities?.length ? <Text type="secondary">Common capabilities: {entitlements.commonCapabilities.join(", ")}.</Text> : null}
         </div> : null}

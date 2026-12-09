@@ -53,12 +53,7 @@ import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
 import {
   PLAN_FEATURE_DEFS,
-  SUPPORT_TIER_OPTIONS,
-  formatSupportTier,
-  formatStorageFromMb,
   formatLimit,
-  mbToGbInput,
-  gbInputToMb,
 } from "@config/planFeatures";
 import PlanDuplicateModal from "./PlanDuplicateModal";
 import PlanVersionCompareModal from "./PlanVersionCompareModal";
@@ -66,12 +61,11 @@ import PlanVersionCompareModal from "./PlanVersionCompareModal";
 const { Text, Paragraph, Title } = Typography;
 const PRIMARY = "#701a40";
 const PROCUREMENT_DEFAULT = {
-  enabled: false,
-  tier: "TRIAL",
-  monthlyRequestLimit: null,
+  enabled: true,
+  tier: "UNIVERSAL",
   catalogIndustries: [],
   allowVendorNameVisibility: false,
-  offerTiers: [],
+  offerTiers: ["L1", "L2", "L3"],
 };
 
 function formatPrice(price) {
@@ -91,12 +85,10 @@ const emptyForm = {
   isDefault: false,
   salesAssisted: false,
   trialDurationDays: undefined,
-  supportTier: "48h",
   sortOrder: 0,
   maxVendors: undefined,
   maxSuperAdmins: undefined,
   maxEmployees: undefined,
-  storageGb: undefined,
   ...Object.fromEntries(
     PLAN_FEATURE_DEFS.map((def) => [def.key, Boolean(def.baseline)]),
   ),
@@ -185,7 +177,7 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
           <Tag color="cyan">{plan.targetAudience ?? "Buyer"}</Tag>
         </Flex>
         <Text type="secondary">
-          {formatSupportTier(plan.supportTier)} · {plan.trialDurationDays ? `${plan.trialDurationDays}-day trial` : "No trial configured"} · {plan.subscribersCount ?? 0} active organizations
+          {plan.trialDurationDays ? `${plan.trialDurationDays}-day trial` : "No trial configured"} · {plan.subscribersCount ?? 0} active organizations
         </Text>
       </Space>
 
@@ -220,14 +212,6 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
         </Descriptions.Item>
         <Descriptions.Item label="Employees">
           {formatLimit(plan.maxEmployees)}
-        </Descriptions.Item>
-        <Descriptions.Item label="Storage">
-          {formatStorageFromMb(plan.storageMb)}
-          {plan.storageMb != null && (
-            <Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>
-              ({plan.storageMb.toLocaleString()} MB)
-            </Text>
-          )}
         </Descriptions.Item>
         <Descriptions.Item label="Display order">
           {plan.sortOrder ?? 0}
@@ -294,17 +278,8 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
 
       <Divider orientation="left">Iravya Procurement</Divider>
       <Descriptions size="small" column={1} bordered labelStyle={{ width: 180, background: "#fafafa" }}>
-        <Descriptions.Item label="Included in plan">
-          {plan.procurement?.enabled ? "Yes" : "No"}
-        </Descriptions.Item>
-        <Descriptions.Item label="Legacy tier mapping">
-          {plan.procurement?.enabled
-            ? `${plan.name} → ${plan.procurement?.tier}; offers ${plan.procurementOfferTiers?.join(" + ") || "none"}`
-            : "Procurement not included"}
-        </Descriptions.Item>
-        <Descriptions.Item label="Monthly request limit">
-          {plan.procurement?.monthlyRequestLimit == null ? "Unlimited" : plan.procurement.monthlyRequestLimit}
-        </Descriptions.Item>
+        <Descriptions.Item label="Access">Included · Unlimited</Descriptions.Item>
+        <Descriptions.Item label="Operational service levels">L1 · L2 · L3</Descriptions.Item>
         <Descriptions.Item label="Industry catalogs">
           {plan.procurement?.catalogIndustries?.join(", ") || "None configured"}
         </Descriptions.Item>
@@ -375,12 +350,10 @@ export default function PlatformPlans() {
         isDefault: plan.isDefault === true,
         trialDurationDays: plan.trialDurationDays ?? undefined,
         salesAssisted: plan.salesAssisted === true,
-        supportTier: plan.supportTier ?? undefined,
         sortOrder: plan.sortOrder ?? 0,
         maxVendors: plan.maxVendors,
         maxSuperAdmins: plan.maxSuperAdmins,
         maxEmployees: plan.maxEmployees,
-        storageGb: mbToGbInput(plan.storageMb),
         featureVendorPortal: plan.featureVendorPortal === true,
         featureRfq: plan.featureRfq === true,
         featureBidSubmission: plan.featureBidSubmission === true,
@@ -414,12 +387,21 @@ export default function PlatformPlans() {
   const onSave = async () => {
     try {
       const values = await form.validateFields();
-      const { storageGb, code: _code, ...rest } = values;
+      const { code: _code, ...rest } = values;
       const payload = {
         ...rest,
         description: values.description?.trim() || null,
-        supportTier: values.supportTier || null,
-        storageMb: gbInputToMb(storageGb),
+        procurement: {
+          ...PROCUREMENT_DEFAULT,
+          ...(editing?.procurement?.catalogIndustries
+            ? { catalogIndustries: editing.procurement.catalogIndustries }
+            : {}),
+          enabled: true,
+          tier: "UNIVERSAL",
+          monthlyRequestLimit: null,
+          offerTiers: ["L1", "L2", "L3"],
+          allowVendorNameVisibility: Boolean(values.procurement?.allowVendorNameVisibility),
+        },
       };
       if (mode === "create") {
         await createPlan({
@@ -564,14 +546,6 @@ export default function PlatformPlans() {
         },
       },
       {
-        title: "Support",
-        key: "support",
-        width: 130,
-        render: (_, row) => (
-          <Text style={{ fontSize: 13 }}>{formatSupportTier(row.supportTier)}</Text>
-        ),
-      },
-      {
         title: "Vendors",
         key: "vendors",
         width: 90,
@@ -584,16 +558,6 @@ export default function PlatformPlans() {
         width: 100,
         align: "right",
         render: (_, row) => <LimitCell value={row.maxEmployees} />,
-      },
-      {
-        title: "Storage",
-        key: "storage",
-        width: 110,
-        render: (_, row) => (
-          <Text style={{ fontSize: 13 }}>
-            {row.storageMb == null ? "Customized" : `${mbToGbInput(row.storageMb)} GB`}
-          </Text>
-        ),
       },
       {
         title: "Actions",
@@ -904,11 +868,6 @@ export default function PlatformPlans() {
           </Form.Item>
           <Row gutter={16}>
             <Col span={12}>
-              <Form.Item name="supportTier" label="Support">
-                <Select allowClear options={SUPPORT_TIER_OPTIONS} placeholder="Support tier" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
               <Form.Item name="sortOrder" label="Display order">
                 <InputNumber min={0} max={2147483647} precision={0} style={{ width: "100%" }} />
               </Form.Item>
@@ -932,11 +891,6 @@ export default function PlatformPlans() {
                 <InputNumber min={1} max={2147483647} precision={0} style={{ width: "100%" }} placeholder="Unlimited" />
               </Form.Item>
             </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name="storageGb" label="Secure Storage (GB)" extra="Stored as MB on the server (GB × 1024)">
-                <InputNumber min={1} max={2097151} precision={0} style={{ width: "100%" }} placeholder="Customized" />
-              </Form.Item>
-            </Col>
           </Row>
 
           <Divider orientation="left">Included features</Divider>
@@ -954,36 +908,9 @@ export default function PlatformPlans() {
             type="info"
             showIcon
             style={{ marginBottom: 12 }}
-            message="Configure this plan's Procurement mapping"
-            description="Plan mapping is descriptive until a separately approved billing entitlement transition. Existing organization access is preserved."
+            message="Included with every customer plan"
+            description="Iravya Procurement is unlimited across plans. Operational offers retain L1, L2 and L3 classifications."
           />
-          <Form.Item name={["procurement", "enabled"]} label="Include Iravya Procurement in this plan" valuePropName="checked">
-            <Switch />
-          </Form.Item>
-          <Row gutter={16}>
-            <Col xs={24} sm={12}>
-              <Form.Item name={["procurement", "tier"]} label="Included Procurement tier">
-                <Select options={["TRIAL", "SILVER", "GOLD", "PLATINUM", "DIAMOND"].map((tier) => ({ value: tier, label: tier }))} />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name={["procurement", "offerTiers"]} label="Available offer tiers">
-                <Select mode="multiple" options={["L1", "L2", "L3"].map((tier) => ({ value: tier, label: tier }))} />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col xs={24} sm={12}>
-              <Form.Item name={["procurement", "monthlyRequestLimit"]} label="Monthly request limit" extra="Leave empty for unlimited requests.">
-                <InputNumber min={1} max={2147483647} precision={0} style={{ width: "100%" }} placeholder="Unlimited" />
-              </Form.Item>
-            </Col>
-            <Col xs={24} sm={12}>
-              <Form.Item name={["procurement", "catalogIndustries"]} label="Company industry catalogs" extra="Only active catalogs assigned here are available under this plan.">
-                <Select mode="tags" tokenSeparators={[","]} placeholder="Add industry names" />
-              </Form.Item>
-            </Col>
-          </Row>
           <Form.Item
             name={["procurement", "allowVendorNameVisibility"]}
             label="Allow selected vendor names"

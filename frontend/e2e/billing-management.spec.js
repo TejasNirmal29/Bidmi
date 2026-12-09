@@ -170,6 +170,40 @@ test("synthetic approved trial state and expiry are persisted in Billing Setting
   await context.close();
 });
 
+test("expired Basic trial Billing hides paid subscription and legacy procurement fields", async ({ browser }) => {
+  const storageState = process.env.PLAYWRIGHT_BILLING_EXPIRED_TRIAL_BUYER_STATE;
+  test.skip(!storageState, "Requires an authenticated Buyer admin for an isolated expired Basic trial");
+  const context = await browser.newContext({ storageState });
+  const page = await context.newPage();
+  await page.goto("/buyer/billing");
+  await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
+  await expect(page.getByText("Basic free trial expired", { exact: true })).toBeVisible();
+  await expect(page.getByText("Trial Expired", { exact: true })).toBeVisible();
+  await expect(page.getByText("Basic — Free Trial", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Suspended after trial expiry", { exact: true })).toBeVisible();
+  await expect(page.getByText("No payment required", { exact: true })).toBeVisible();
+  await expect(page.getByText("None. No automatic charges.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Subscription Renewal & Cancellation Policy", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Paid entitlement status", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Authorized billing cycles", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Next scheduled charge", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Procurement mapping", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/SILVER|GOLD|DIAMOND/)).toHaveCount(0);
+  const response = await apiGet(page, "/billing/subscription");
+  expect(response.status()).toBe(200);
+  const result = await response.json();
+  const subscription = result.data.subscription;
+  expect(subscription.status).toBe("EXPIRED");
+  expect(subscription.planCode).toBe("BASIC");
+  expect(subscription.trialCatalogEntryId).toBeTruthy();
+  expect(subscription.paidAccessActive).toBe(false);
+  expect(subscription.providerSubscriptionId).toBeFalsy();
+  expect(subscription.interval).toBeNull();
+  expect(subscription.amountMinor).toBeNull();
+  await page.screenshot({ path: test.info().outputPath("buyer-basic-trial-expired-billing.png"), fullPage: true, animations: "disabled" });
+  await context.close();
+});
+
 test("Buyer billing layout and keyboard focus work at desktop, tablet, and mobile widths", async ({ browser }) => {
   const storageState = process.env.PLAYWRIGHT_BILLING_BUYER_STATE;
   test.skip(!storageState, "Requires an authenticated synthetic Buyer admin and isolated backend");
@@ -427,7 +461,7 @@ test("free Iravya Procurement access remains available without a paid Core subsc
   const before = await legacyFirst.json();
   const after = await legacySecond.json();
   expect(before.data.status).toBe("ACTIVE");
-  expect(before.data.tier).toBe("DIAMOND");
+  expect(before.data.tier).toBe("UNIVERSAL");
   expect(before.data.monthlyRequestLimit).toBeNull();
   expect(after.data).toEqual(before.data);
   await context.close();

@@ -72,11 +72,12 @@ if [ "$BILLING_TRIAL_CATALOG_ENABLED" = "true" ]; then
     let s=""; process.stdin.setEncoding("utf8"); process.stdin.on("data", c => s += c);
     process.stdin.on("end", () => {
       try {
-        const p=JSON.parse(s), ok=p.trial?.approved===true && !!p.trial?.decisionRef && p.trial?.enabled===true && p.trial?.policyVersion && p.trial?.durationDays===30 && p.trial?.perOrganizationLimit===1 && p.trial?.paymentMethodRequired===false && p.trial?.postExpiryBehavior==="SUSPEND" && p.entitlementActivation?.approved===true && !!p.entitlementActivation?.decisionRef && p.entitlementActivation?.enabled===true && p.trialCatalog?.approved===true && !!p.trialCatalog?.decisionRef && p.trialCatalog?.enabled===true && p.trialCatalog?.code && p.trialCatalog?.version>0 && p.trialCatalog?.planCode==="BASIC" && p.trialCatalog?.decoupledFromPaidPricing===true && !!p.trialCatalog?.decouplingDecisionRef;
+        const validApprovalRef = value => typeof value === "string" && value.trim().length > 0 && !/(?:REPLACE[_\s-]*WITH|PLACEHOLDER|EXAMPLE|TODO|TBD|<|>)/i.test(value.trim());
+        const p=JSON.parse(s), ok=p.checkoutEnabled===false && Array.isArray(p.prices) && p.prices.length===0 && p.trial?.approved===true && validApprovalRef(p.trial?.decisionRef) && validApprovalRef(p.trial?.policyVersion) && p.trial?.enabled===true && p.trial?.durationDays===30 && p.trial?.perOrganizationLimit===1 && p.trial?.paymentMethodRequired===false && p.trial?.postExpiryBehavior==="SUSPEND" && p.entitlementActivation?.approved===true && validApprovalRef(p.entitlementActivation?.decisionRef) && p.entitlementActivation?.enabled===true && p.trialCatalog?.approved===true && validApprovalRef(p.trialCatalog?.decisionRef) && p.trialCatalog?.enabled===true && validApprovalRef(p.trialCatalog?.code) && p.trialCatalog?.version>0 && p.trialCatalog?.planCode==="BASIC" && p.trialCatalog?.decoupledFromPaidPricing===true && validApprovalRef(p.trialCatalog?.decouplingDecisionRef);
         if (!ok) process.exit(2);
       } catch { process.exit(2); }
     });' ; then
-    echo "ERROR: trial policy is not a complete approved 30-day non-chargeable Basic policy" >&2
+    echo "ERROR: trial policy must be non-chargeable, complete, and use non-placeholder approval references" >&2
     exit 1
   fi
 fi

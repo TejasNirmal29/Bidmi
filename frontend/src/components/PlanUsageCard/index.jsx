@@ -13,7 +13,6 @@ import {
 import {
   CheckCircleFilled,
   CloseCircleOutlined,
-  CloudServerOutlined,
   CustomerServiceOutlined,
   TeamOutlined,
   UserOutlined,
@@ -24,8 +23,7 @@ import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcureme
 import { useNavigate } from "react-router-dom";
 import {
   CUSTOMER_PLAN_FEATURE_DEFS,
-  formatStorageFromMb,
-  formatSupportTier,
+  getCustomerPlanPolicy,
 } from "@config/planFeatures";
 
 const { Text, Title, Paragraph } = Typography;
@@ -169,8 +167,9 @@ export default function PlanUsageCard() {
 
   const plan = snapshot?.plan ?? {};
   const usage = snapshot?.usage ?? {};
-  const limits = plan?.limits ?? plan;
-  const features = plan?.features ?? {};
+  const customerPolicy = getCustomerPlanPolicy(plan);
+  const limits = customerPolicy?.limits ?? plan?.limits ?? plan;
+  const features = customerPolicy?.features ?? plan?.features ?? {};
 
   const featureGroups = CUSTOMER_PLAN_FEATURE_DEFS.reduce((acc, def) => {
     const group = def.group || "Other";
@@ -178,7 +177,7 @@ export default function PlanUsageCard() {
     acc[group].push({
       key: def.key,
       label: def.label,
-      enabled: Boolean(features[featureSessionKey(def.key)]),
+      enabled: Boolean(features[def.key] ?? features[featureSessionKey(def.key)]),
     });
     return acc;
   }, {});
@@ -216,23 +215,9 @@ export default function PlanUsageCard() {
             )}
           </div>
           <Space direction="vertical" align="end" size={4}>
-            {plan.supportTier ? (
-              <Tag
-                icon={<CustomerServiceOutlined />}
-                color="gold"
-                style={{ margin: 0 }}
-              >
-                {formatSupportTier(plan.supportTier)}
-              </Tag>
-            ) : null}
             <Text type="secondary" style={{ fontSize: 12 }}>
               {enabledCount} of {CUSTOMER_PLAN_FEATURE_DEFS.length} features enabled
             </Text>
-            {limits.storageMb != null ? (
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {formatStorageFromMb(limits.storageMb)}
-              </Text>
-            ) : null}
           </Space>
         </Flex>
         <Button type="link" style={{ paddingInline: 0, marginTop: 8 }} onClick={() => navigate("/buyer/billing")}>
@@ -294,15 +279,6 @@ export default function PlanUsageCard() {
               label="Employees"
               used={usage?.employees}
               limit={limits.maxEmployees}
-            />
-          </Col>
-          <Col xs={24} sm={12} xl={6}>
-            <QuotaCard
-              icon={<CloudServerOutlined />}
-              label="Storage"
-              used={usage?.storageUsedMb}
-              limit={limits.storageMb}
-              unit=" MB"
             />
           </Col>
         </Row>
