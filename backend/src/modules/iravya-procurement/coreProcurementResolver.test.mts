@@ -46,13 +46,13 @@ test("current Procurement resolver grants active organizations free unlimited ac
     createdAt: new Date("2026-01-01T00:00:00Z"),
   };
   const subscription = await resolveCurrentProcurementSubscription("org-free", new Date("2026-06-01T00:00:00Z"));
-  assert.equal(subscription?.tier, "DIAMOND");
+  assert.equal(subscription?.tier, "UNIVERSAL");
   assert.equal(subscription?.monthlyRequestLimit, null);
   assert.equal(subscription?.source, "CORE_SUBSCRIPTION");
   mockOrganization = null;
 });
 
-test("Active Core BASIC subscription resolves to SILVER tier with 15 monthly request limit", async () => {
+test("Active Core BASIC subscription resolves to universal unlimited Iravya access", async () => {
   const now = new Date("2026-06-01T00:00:00.000Z");
   process.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED = "true";
   process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify({
@@ -133,7 +133,7 @@ test("Core paid entitlements fail closed when the authoritative plan mapping is 
   assert.equal((await resolveActiveProcurementSubscription("org-policy", now))?.tier, "UNIVERSAL");
 });
 
-test("Active Core ENTERPRISE subscription resolves to DIAMOND tier with 50 monthly limit and vendor visibility", async () => {
+test("Active Core ENTERPRISE subscription resolves to universal access and preserves vendor visibility policy", async () => {
   const now = new Date("2026-06-01T00:00:00.000Z");
   mockCoreRows = [{
     id: "sub-ent-1",
@@ -244,7 +244,7 @@ test("Failed payment or payment amount mismatch fails closed", async () => {
   assert.equal(sub, null);
 });
 
-test("Legacy PLATINUM subscription preserves PLATINUM tier", async () => {
+test("Legacy procurement records resolve to current unlimited access without rewriting history", async () => {
   const now = new Date("2026-06-01T00:00:00.000Z");
   mockCoreRows = [];
   mockLegacyRow = {
@@ -263,8 +263,10 @@ test("Legacy PLATINUM subscription preserves PLATINUM tier", async () => {
   const sub = await resolveActiveProcurementSubscription("org-legacy", now);
   assert.ok(sub);
   assert.equal(sub.source, "LEGACY_PROCUREMENT");
-  assert.equal(sub.tier, "PLATINUM");
-  assert.equal(sub.monthlyRequestLimit, 50);
+  assert.equal(sub.tier, "UNIVERSAL");
+  assert.equal(sub.monthlyRequestLimit, null);
+  assert.equal(mockLegacyRow.tier, "PLATINUM");
+  assert.equal(mockLegacyRow.monthlyRequestLimit, 50);
 });
 
 test("Core Basic trial grants unlimited Iravya Procurement without requiring paid billing bridge", async () => {

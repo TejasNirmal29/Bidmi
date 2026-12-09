@@ -81,7 +81,7 @@ export const ReviewRequestDto = z.object({
 
 export const ConfigureSubscriptionDto = z.object({
   status: z.enum(["ACTIVE", "SUSPENDED", "EXPIRED"]),
-  tier: z.enum(["TRIAL", "SILVER", "GOLD", "PLATINUM", "DIAMOND"]),
+  tier: z.enum(["TRIAL", "UNIVERSAL"]),
   allowVendorNameVisibility: z.boolean().optional(),
   monthlyRequestLimit: z.number().int().positive().nullable().optional(),
   catalogIndustries: z.array(z.string().trim().min(1).max(100)).length(1),
@@ -91,6 +91,9 @@ export const ConfigureSubscriptionDto = z.object({
 }).superRefine((value, ctx) => {
   if (value.allowVendorNameVisibility && value.tier === "TRIAL") {
     ctx.addIssue({ code: "custom", path: ["allowVendorNameVisibility"], message: "Vendor name visibility is available on paid subscriptions only" });
+  }
+  if ((value.tier === "TRIAL" || value.tier === "UNIVERSAL") && value.monthlyRequestLimit != null) {
+    ctx.addIssue({ code: "custom", path: ["monthlyRequestLimit"], message: "This procurement policy has no monthly request limit" });
   }
 });
 export type ConfigureSubscriptionDtoType = z.infer<typeof ConfigureSubscriptionDto>;

@@ -1,88 +1,14 @@
 import React from "react";
 import { Table, Typography, Tag, Card, Space, Tooltip } from "antd";
 import { CheckCircleFilled, CloseCircleOutlined, InfoCircleOutlined } from "@ant-design/icons";
-import { formatSupportTier } from "@config/planFeatures";
+import { formatCustomerPlanLimit, getCustomerPlanPolicy, isCustomerPlanFeatureIncluded } from "@config/planFeatures";
 
 const { Title, Text } = Typography;
 
-function formatTier(plan) {
-  const tier = plan?.procurement?.tier;
-  if (!tier) return "—";
-  return tier.charAt(0).toUpperCase() + tier.slice(1).toLowerCase();
-}
-
-function tierTagColor(plan) {
-  const tier = plan?.procurement?.tier;
-  if (!tier) return "default";
-  switch (tier.toUpperCase()) {
-    case "SILVER":
-      return "default";
-    case "GOLD":
-      return "gold";
-    case "PLATINUM":
-      return "cyan";
-    case "DIAMOND":
-      return "purple";
-    default:
-      return "blue";
-  }
-}
-
-function formatProcurementRequests(plan) {
-  if (plan?.procurement?.enabled !== true) return "Not included";
-  const count = plan?.procurement?.monthlyRequestLimit;
-  if (count == null) return "Unlimited";
-  return `${count} / month`;
-}
-
-function formatOfferTiers(plan) {
-  if (plan?.procurement?.enabled !== true) return "Not included";
-  const tiers = plan?.procurement?.offerTiers;
-  if (Array.isArray(tiers) && tiers.length > 0) {
-    return tiers.join(", ");
-  }
-  if (plan?.features?.offerTiers) {
-    return String(plan.features.offerTiers);
-  }
-  return "—";
-}
-
-function formatMonthlyBids(plan) {
-  const lim = plan?.limits?.monthlyBidLimit;
-  if (lim == null) return "Unlimited";
-  return `${lim} / month`;
-}
-
-function formatVendors(plan) {
-  const lim = plan?.limits?.maxVendors;
-  if (lim == null) return "Unlimited";
-  return `Up to ${lim}`;
-}
-
-function formatAdmins(plan) {
-  const lim = plan?.limits?.maxSuperAdmins;
-  if (lim == null) return "Unlimited";
-  return `${lim} Admin${lim > 1 ? "s" : ""}`;
-}
-
-function formatEmployees(plan) {
-  const lim = plan?.limits?.maxEmployees;
-  if (lim == null) return "Unlimited";
-  return `Up to ${lim}`;
-}
-
-function formatStorage(plan) {
-  const mb = plan?.limits?.storageMb;
-  if (mb == null) return "Unlimited";
-  if (mb >= 1024) return `${(mb / 1024).toFixed(0)} GB`;
-  return `${mb} MB`;
-}
-
 function getFeature(plan, key) {
-  if (plan?.features && key in plan.features) {
-    return plan.features[key];
-  }
-  return null;
+  return getCustomerPlanPolicy(plan)
+    ? isCustomerPlanFeatureIncluded(plan, key)
+    : plan?.features && key in plan.features ? plan.features[key] : null;
 }
 
 export function PlanComparisonTable({ plans = [] }) {
@@ -167,12 +93,25 @@ export function PlanComparisonTable({ plans = [] }) {
     // Category 1: Procurement & Sourcing
     { key: "cat-procurement", isCategory: true, feature: "Procurement & Sourcing", basic: "", business: "", enterprise: "" },
     {
-      key: "iravya-requests",
-      feature: "Monthly Iravya Procurement requests",
-      tooltip: "This quota applies to Iravya Procurement service requests. Core RFQs are controlled by the RFQ feature and do not have a monthly quota in the plan schema.",
-      basic: formatProcurementRequests(basicPlan),
-      business: formatProcurementRequests(businessPlan),
-      enterprise: formatProcurementRequests(enterprisePlan),
+      key: "buyer-rfq-quota",
+      feature: "Published Buyer RFQs per month",
+      basic: `${formatCustomerPlanLimit(basicPlan, "monthlyBidLimit")} / month`,
+      business: `${formatCustomerPlanLimit(businessPlan, "monthlyBidLimit")} / month`,
+      enterprise: formatCustomerPlanLimit(enterprisePlan, "monthlyBidLimit"),
+    },
+    {
+      key: "vendors",
+      feature: "Vendor management",
+      basic: "Unlimited",
+      business: "Unlimited",
+      enterprise: "Unlimited",
+    },
+    {
+      key: "iravya-procurement",
+      feature: "Iravya Procurement",
+      basic: "Included · Unlimited",
+      business: "Included · Unlimited",
+      enterprise: "Included · Unlimited",
     },
     {
       key: "rfq",
@@ -230,29 +169,21 @@ export function PlanComparisonTable({ plans = [] }) {
       key: "admins",
       feature: "Organization Admins",
       tooltip: "Number of full administrative user accounts with procurement authorization.",
-      basic: formatAdmins(basicPlan),
-      business: formatAdmins(businessPlan),
-      enterprise: formatAdmins(enterprisePlan),
+      basic: `${formatCustomerPlanLimit(basicPlan, "maxSuperAdmins")} Admin`,
+      business: `${formatCustomerPlanLimit(businessPlan, "maxSuperAdmins")} Admins`,
+      enterprise: formatCustomerPlanLimit(enterprisePlan, "maxSuperAdmins"),
     },
     {
       key: "employees",
       feature: "Team Members / Buyers",
       tooltip: "Team member seats with requisition and approval roles.",
-      basic: formatEmployees(basicPlan),
-      business: formatEmployees(businessPlan),
-      enterprise: formatEmployees(enterprisePlan),
+      basic: `Up to ${formatCustomerPlanLimit(basicPlan, "maxEmployees")}`,
+      business: `Up to ${formatCustomerPlanLimit(businessPlan, "maxEmployees")}`,
+      enterprise: formatCustomerPlanLimit(enterprisePlan, "maxEmployees"),
     },
 
-    // Category 3: Storage & Compliance
-    { key: "cat-data", isCategory: true, feature: "Storage & Compliance", basic: "", business: "", enterprise: "" },
-    {
-      key: "storage",
-      feature: "Encrypted Document Storage",
-      tooltip: "Secure AWS S3/cloud storage for specifications, drawings, and invoice PDFs.",
-      basic: formatStorage(basicPlan),
-      business: formatStorage(businessPlan),
-      enterprise: formatStorage(enterprisePlan),
-    },
+    // Security and analytics remain platform capabilities. Storage has no plan quota.
+    { key: "cat-data", isCategory: true, feature: "Analytics & Security", basic: "", business: "", enterprise: "" },
     {
       key: "audit",
       feature: "Audit Trail & Activity Log",
@@ -262,8 +193,8 @@ export function PlanComparisonTable({ plans = [] }) {
       enterprise: getFeature(enterprisePlan, "featureAuditLogs"),
     },
 
-    // Category 4: Support & Integrations
-    { key: "cat-support", isCategory: true, feature: "Analytics & Security", basic: "", business: "", enterprise: "" },
+    // Support levels and operational offer tiers are not subscription entitlements.
+    { key: "cat-support", isCategory: true, feature: "Branding", basic: "", business: "", enterprise: "" },
     {
       key: "exports",
       feature: "Excel & PDF Analytics Reports",
@@ -288,7 +219,7 @@ export function PlanComparisonTable({ plans = [] }) {
     },
     {
       key: "white-label",
-      feature: "White label branding",
+      feature: "White Label branding",
       basic: getFeature(basicPlan, "featureWhiteLabel"),
       business: getFeature(businessPlan, "featureWhiteLabel"),
       enterprise: getFeature(enterprisePlan, "featureWhiteLabel"),

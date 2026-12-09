@@ -83,34 +83,13 @@ export function getKolkataMonthWindow(now: Date = new Date()): MonthlyBidWindow 
 
 /**
  * Authoritative effective subscription policy resolver.
- * Preserves LEGACY_V1 grandfathered contracts while enforcing WEBSITE_ALIGNED_V2 for new/migrated orgs.
+ * Applies the current WEBSITE_ALIGNED_V2 policy to every organization.
  */
 export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
   const { plan } = org;
-  const policyVersion = org.entitlementPolicyVersion || "WEBSITE_ALIGNED_V2";
-
-  if (policyVersion === "LEGACY_V1") {
-    const legacyDefaults: Record<string, { maxVendors: number | null; maxSuperAdmins: number | null; maxEmployees: number | null; storageMb: number | null; supportTier: string | null }> = {
-      BASIC: { maxVendors: 25, maxSuperAdmins: 1, maxEmployees: 3, storageMb: null, supportTier: null },
-      BUSINESS: { maxVendors: 1000, maxSuperAdmins: 2, maxEmployees: 10, storageMb: 51200, supportTier: "48h" },
-      ENTERPRISE: { maxVendors: null, maxSuperAdmins: null, maxEmployees: null, storageMb: null, supportTier: "8x5" },
-    };
-    const d = legacyDefaults[plan.code];
-    return {
-      policyVersion: "LEGACY_V1",
-      supportTier: d ? d.supportTier : plan.supportTier,
-      limits: {
-        maxVendors: d ? d.maxVendors : plan.maxVendors,
-        maxSuperAdmins: d ? d.maxSuperAdmins : plan.maxSuperAdmins,
-        maxEmployees: d ? d.maxEmployees : plan.maxEmployees,
-        monthlyBidLimit: null,
-        storageMb: d ? d.storageMb : plan.storageMb,
-      },
-      features: planToFeatures(plan),
-    };
-  }
-
-  // WEBSITE_ALIGNED_V2: common procurement & security features enabled for all paid/trial plans
+  const isEnterprise = plan.code === "ENTERPRISE";
+  // Current customer policy also applies to legacy organizations. Historical
+  // billing rows remain unchanged, but legacy metadata does not restore retired quotas.
   const commonFeatures: PlanFeatures = plan.code === "ONBOARDING_PENDING"
     ? planToFeatures(plan)
     : {
@@ -127,7 +106,7 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
         auditLogs: true,
         rbac: true,
         mfa: true,
-        whiteLabel: plan.featureWhiteLabel,
+        whiteLabel: isEnterprise && plan.featureWhiteLabel,
       };
 
   const resolveEnterpriseOrOverride = (
@@ -145,7 +124,6 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
     return planDefault ?? null;
   };
 
-  const isEnterprise = plan.code === "ENTERPRISE";
   const maxEmployees = resolveEnterpriseOrOverride(
     org.customEmployeesUnlimited,
     org.customMaxEmployees,

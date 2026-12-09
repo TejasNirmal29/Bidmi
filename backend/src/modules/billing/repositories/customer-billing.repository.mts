@@ -26,6 +26,7 @@ export interface BillingPlanRow {
     maxVendors: number | null;
     maxSuperAdmins: number | null;
     maxEmployees: number | null;
+    monthlyBidLimit: number | null;
     storageMb: number | null;
   };
   prices: Array<{
@@ -44,7 +45,7 @@ export class PrismaCustomerBillingRepository {
       isDefault: boolean; trialDurationDays: number | null; salesAssisted: boolean; procurement: BillingPlanRow["procurement"];
       currentPlanCode: string | null; features: Record<string, boolean>;
       trialCatalogAvailable: boolean;
-      maxVendors: number | null; maxSuperAdmins: number | null; maxEmployees: number | null; storageMb: number | null;
+      maxVendors: number | null; maxSuperAdmins: number | null; maxEmployees: number | null; monthlyBidLimit: number | null; storageMb: number | null;
       prices: Array<{ planPriceId: string; interval: "MONTH" | "YEAR"; currency: string; amountMinor: number; razorpayPlanId: string }>;
       hasBillingCustomer: boolean;
     }>>`
@@ -70,7 +71,7 @@ export class PrismaCustomerBillingRepository {
           'featureAuditLogs',p."featureAuditLogs",'featureRbac',p."featureRbac",
           'featureMfa',p."featureMfa",'featureWhiteLabel',p."featureWhiteLabel"
         ) AS features,
-        p."maxVendors",p."maxSuperAdmins",p."maxEmployees",p."storageMb",
+        p."maxVendors",p."maxSuperAdmins",p."maxEmployees",p."monthlyBidLimit",p."storageMb",
         EXISTS (SELECT 1 FROM trial_catalog_entries tc WHERE tc."planId"=p.id AND tc.code=${trialCatalog?.code ?? null} AND tc.version=${trialCatalog?.version ?? null}
           AND tc.enabled=true AND tc."durationDays"=30
           AND tc."perOrganizationLimit"=1 AND tc."paymentMethodRequired"=false AND tc."postExpiryBehavior"='SUSPEND'
@@ -118,6 +119,7 @@ export class PrismaCustomerBillingRepository {
           maxVendors: row.maxVendors,
           maxSuperAdmins: row.maxSuperAdmins,
           maxEmployees: row.maxEmployees,
+          monthlyBidLimit: row.monthlyBidLimit,
           storageMb: row.storageMb,
         },
         prices: row.prices ?? [],

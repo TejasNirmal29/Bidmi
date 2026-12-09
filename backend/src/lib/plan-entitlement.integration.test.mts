@@ -130,8 +130,8 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
     const resolved = await resolveOrgPlanContext(fixture.id);
     assert.equal(resolved.planCode, fixture.paidCode);
-    assert.equal(resolved.features?.purchaseOrders, false);
-    await assert.rejects(() => assertFeature(fixture.id, "purchaseOrders"), (error: unknown) => error instanceof AppError && error.statusCode === 403);
+    assert.equal(resolved.features?.purchaseOrders, true);
+    await assertFeature(fixture.id, "purchaseOrders");
 
     const effective = await loadOrgWithPlan(fixture.id);
     assert.equal(effective.plan.code, fixture.paidCode);
@@ -158,7 +158,7 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
         primaryEmail: `basic-vendor-${vendorSuffix}@example.invalid`,
       } });
     }
-    await assert.rejects(() => assertCanAddVendor(fixture.id), (error: unknown) => error instanceof AppError && error.statusCode === 403 && error.message.includes("25 vendors"));
+    await assert.doesNotReject(() => assertCanAddVendor(fixture.id));
 
     const stored = await prisma.organization.findUniqueOrThrow({ where: { id: fixture.id }, select: { plan: { select: { code: true } } } });
     assert.equal(stored.plan.code, fixture.baseCode);
@@ -168,7 +168,7 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
   }
 });
 
-test("reminder and branding checks follow the effective paid plan, not the assigned base plan", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+test("legacy reminder and branding checks follow the current plan policy", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
   assert.ok(pool);
   const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
   const disabled = await createOrg({
@@ -193,7 +193,7 @@ test("reminder and branding checks follow the effective paid plan, not the assig
   });
   try {
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(disabled.paidCode, `plan_test_${disabled.paidCode.slice(5)}`));
-    assert.equal(await organizationCanReceiveClosingReminders(disabled.id), false);
+    assert.equal(await organizationCanReceiveClosingReminders(disabled.id), true);
     await assert.rejects(
       () => assertPoBrandingEntitlements(disabled.id, { companyLogoUrl: "/uploads/logo.png" }),
       (error: unknown) => error instanceof AppError && error.statusCode === 403,
@@ -209,7 +209,7 @@ test("reminder and branding checks follow the effective paid plan, not the assig
   }
 });
 
-test("vendor, admin and storage quotas reject concurrent over-allocation", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+test("concurrent vendor creation and storage reservations are uncapped while admin quota rejects over-allocation", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
   assert.ok(pool);
   const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
   const fixture = await createOrg({
@@ -237,8 +237,8 @@ test("vendor, admin and storage quotas reject concurrent over-allocation", { ski
         primaryEmail: `quota-vendor-${suffix}@example.invalid`,
       } });
     })));
-    assert.equal(vendorResults.filter((result) => result.status === "fulfilled").length, 1);
-    assert.equal(await prisma.vendor.count({ where: { organizationId: fixture.id, status: { not: "BLACKLISTED" } } }), 1);
+    assert.equal(vendorResults.filter((result) => result.status === "fulfilled").length, 2);
+    assert.equal(await prisma.vendor.count({ where: { organizationId: fixture.id, status: { not: "BLACKLISTED" } } }), 2);
 
     const adminResults = await Promise.allSettled([0, 1].map((index) => withOrgQuotaLock(fixture.id, "admins", async () => {
       await assertCanAddSuperAdmin(fixture.id);
@@ -259,11 +259,11 @@ test("vendor, admin and storage quotas reject concurrent over-allocation", { ski
       reserveStorageBytes(fixture.id, 700_000),
       reserveStorageBytes(fixture.id, 700_000),
     ]);
-    assert.equal(storageResults.filter((result) => result.status === "fulfilled").length, 1);
+    assert.equal(storageResults.filter((result) => result.status === "fulfilled").length, 2);
     const usage = await getPlanUsage(fixture.id);
-    assert.equal(BigInt(usage.usage.storageUsedBytes), 700_000n);
-    assert.equal(usage.usage.storageUsedMb, 0.667);
-    assert.equal(usage.remaining.storageMb, 0.333);
+    assert.equal(BigInt(usage.usage.storageUsedBytes), 1_400_000n);
+    assert.equal(usage.usage.storageUsedMb, 1.335);
+    assert.equal(usage.remaining.storageMb, null);
   } finally {
     if (priorPolicy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
     else process.env.BILLING_COMMERCIAL_POLICY_JSON = priorPolicy;

@@ -18,6 +18,9 @@ test("platform plans allow custom identities and editable names with validated p
   assert.equal(UpdatePlanDto.safeParse({ name: "Starter", featureRfq: false }).success, true);
   assert.equal(UpdatePlanDto.safeParse({ procurement: { enabled: true, monthlyRequestLimit: 15, catalogIndustries: ["Real Estate", "Real Estate"], allowVendorNameVisibility: false } }).data?.procurement?.catalogIndustries.length, 1);
   assert.equal(UpdatePlanDto.safeParse({ procurement: { enabled: true, monthlyRequestLimit: 0, catalogIndustries: [], allowVendorNameVisibility: false } }).success, false);
+  assert.equal(UpdatePlanDto.safeParse({ procurement: { enabled: true, tier: "UNIVERSAL", monthlyRequestLimit: null, catalogIndustries: [], allowVendorNameVisibility: false } }).success, true);
+  assert.equal(UpdatePlanDto.safeParse({ procurement: { enabled: true, tier: "UNIVERSAL", monthlyRequestLimit: 50, catalogIndustries: [], allowVendorNameVisibility: false } }).success, false);
+  assert.equal(UpdatePlanDto.safeParse({ procurement: { enabled: true, tier: "DIAMOND", monthlyRequestLimit: 50, catalogIndustries: [], allowVendorNameVisibility: false } }).success, false);
   assert.equal(UpdatePlanDto.safeParse({ isActive: false }).success, false);
   assert.equal(PlanCodeParamDto.safeParse({ code: "PRO_PLUS" }).success, true);
   assert.equal(AssignPlanDto.safeParse({ planCode: "PRO_PLUS" }).success, true);

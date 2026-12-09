@@ -168,8 +168,7 @@ test("free unlimited Procurement access is independent of billing plans while te
     );
 
     // Plan procurement entitlements
-    const tierMap: Record<string, string> = { BASIC: "SILVER", BUSINESS: "GOLD", ENTERPRISE: "DIAMOND" };
-    const limitMap: Record<string, number> = { BASIC: 15, BUSINESS: 25, ENTERPRISE: 50 };
+    const tierMap: Record<string, string> = { BASIC: "UNIVERSAL", BUSINESS: "UNIVERSAL", ENTERPRISE: "UNIVERSAL" };
     await db.query(
       `INSERT INTO plan_procurement_entitlements
          (id, "planId", enabled, tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "createdAt", "updatedAt")
@@ -177,7 +176,7 @@ test("free unlimited Procurement access is independent of billing plans while te
          (gen_random_uuid()::text, $1, true, $2::"IravyaProcurementTier", $3, $4, false, $5, $5)
        ON CONFLICT ("planId") DO UPDATE
        SET enabled = true, tier = EXCLUDED.tier, "monthlyRequestLimit" = EXCLUDED."monthlyRequestLimit", "catalogIndustries" = EXCLUDED."catalogIndustries"`,
-      [actualPlanId, tierMap[input.planCode] ?? "SILVER", limitMap[input.planCode] ?? 15, [industryName], now]
+      [actualPlanId, tierMap[input.planCode] ?? "UNIVERSAL", null, [industryName], now]
     );
 
     // Plan price setup
@@ -279,7 +278,7 @@ test("free unlimited Procurement access is independent of billing plans while te
     paymentStatus: "captured",
   });
   const basicSub = await getSubSummary(basicTenant.orgId);
-  assert.equal(basicSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(basicSub.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(basicSub.monthlyRequestLimit, null);
 
   const basicRfq = await createRfq(validRfqDto, basicTenant.actor);
@@ -299,14 +298,14 @@ test("free unlimited Procurement access is independent of billing plans while te
     paymentStatus: "captured",
   });
   const bizSub = await getSubSummary(bizTenant.orgId);
-  assert.equal(bizSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(bizSub.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(bizSub.monthlyRequestLimit, null);
 
   const bizRfq = await createRfq({ ...validRfqDto, submit: true }, bizTenant.actor);
   assert.equal(bizRfq.status, "PENDING_APPROVAL");
 
   // ===========================================================================
-  // TEST 3: ENTERPRISE Plan -> DIAMOND Entitlement (50 Requests Quota)
+  // TEST 3: Enterprise receives the same universal procurement entitlement.
   // ===========================================================================
   const entTenant = await setupTenant({
     planCode: "ENTERPRISE",
@@ -314,14 +313,14 @@ test("free unlimited Procurement access is independent of billing plans while te
     paymentStatus: "captured",
   });
   const entSub = await getSubSummary(entTenant.orgId);
-  assert.equal(entSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(entSub.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(entSub.monthlyRequestLimit, null);
 
   const entRfq = await createRfq({ ...validRfqDto, submit: true }, entTenant.actor);
   assert.equal(entRfq.status, "PENDING_APPROVAL");
 
   // ===========================================================================
-  // Trial state does not impose a separate Procurement quota under the current policy.
+  // Iravya access is universal and does not expose a trial-only subscription tier.
   // ===========================================================================
   const trialTenant = await setupTenant({
     planCode: "BASIC",
@@ -329,7 +328,7 @@ test("free unlimited Procurement access is independent of billing plans while te
     isTrial: true,
   });
   const trialSub = await getSubSummary(trialTenant.orgId);
-  assert.equal(trialSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(trialSub.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(trialSub.monthlyRequestLimit, null);
 
   // Submit 5 RFQs (up to the exact quota limit)
@@ -403,7 +402,7 @@ test("free unlimited Procurement access is independent of billing plans while te
     legacyTier: "PLATINUM",
   });
   const legacySub = await getSubSummary(legacyTenant.orgId);
-  assert.equal(legacySub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(legacySub.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(legacySub.monthlyRequestLimit, null);
 
   const legacyRfq = await createRfq({ ...validRfqDto, submit: true }, legacyTenant.actor);
@@ -433,7 +432,7 @@ test("free unlimited Procurement access is independent of billing plans while te
     isTrial: true,
   });
   const journeyTrialSub = await getSubSummary(journeyTenant.orgId);
-  assert.equal(journeyTrialSub.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(journeyTrialSub.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(journeyTrialSub.monthlyRequestLimit, null);
 
   const trialRfq = await createRfq({ ...validRfqDto, title: "Trial RFQ 1", submit: true }, journeyTenant.actor);
@@ -488,7 +487,7 @@ test("free unlimited Procurement access is independent of billing plans while te
 
   // 10d. Verification: active paid access is restored, RFQ creation and submission succeeds
   const paidSubSummary = await getSubSummary(journeyTenant.orgId);
-  assert.equal(paidSubSummary.tier, IravyaProcurementTier.DIAMOND);
+  assert.equal(paidSubSummary.tier, IravyaProcurementTier.UNIVERSAL);
   assert.equal(paidSubSummary.monthlyRequestLimit, null);
 
   const paidRfq = await createRfq({ ...validRfqDto, title: "Restored Paid RFQ", submit: true }, journeyTenant.actor);

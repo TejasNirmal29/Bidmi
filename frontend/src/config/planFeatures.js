@@ -100,6 +100,57 @@ export const CUSTOMER_PLAN_FEATURE_DEFS = PLAN_FEATURE_DEFS.filter(
   ({ key }) => key !== "featureEmailNotifications" && key !== "featureRbac",
 );
 
+const COMMON_PROCUREMENT_FEATURES = [
+  "featureVendorPortal",
+  "featureRfq",
+  "featureBidSubmission",
+  "featureNegotiations",
+  "featureBudget",
+  "featurePurchaseOrders",
+  "featureApprovalWorkflow",
+  "featureAdvancedAnalytics",
+  "featureReminders",
+  "featureAuditLogs",
+  "featureMfa",
+];
+
+/** Approved customer-facing allowances for the current subscription plans. */
+export function getCustomerPlanPolicy(plan) {
+  const code = String(plan?.code ?? "").toUpperCase();
+  if (!["BASIC", "BUSINESS", "ENTERPRISE"].includes(code)) return null;
+
+  const enterpriseLimit = (key) => plan?.limits?.[key] ?? "Customized";
+  return {
+    code,
+    limits: {
+      maxVendors: null,
+      maxSuperAdmins: code === "BASIC" ? 1 : code === "BUSINESS" ? 2 : enterpriseLimit("maxSuperAdmins"),
+      maxEmployees: code === "BASIC" ? 2 : code === "BUSINESS" ? 5 : enterpriseLimit("maxEmployees"),
+      monthlyBidLimit: code === "BASIC" ? 250 : code === "BUSINESS" ? 500 : null,
+      storageMb: null,
+    },
+    procurement: { included: true, unlimited: true },
+    features: {
+      ...Object.fromEntries(COMMON_PROCUREMENT_FEATURES.map((key) => [key, true])),
+      featureWhiteLabel: code === "ENTERPRISE" && plan?.features?.featureWhiteLabel === true,
+    },
+  };
+}
+
+export function isCustomerPlanFeatureIncluded(plan, featureKey) {
+  const policy = getCustomerPlanPolicy(plan);
+  if (!policy) return plan?.features?.[featureKey] === true;
+  return policy.features[featureKey] === true;
+}
+
+export function formatCustomerPlanLimit(plan, key) {
+  const policy = getCustomerPlanPolicy(plan);
+  const value = policy ? policy.limits[key] : plan?.limits?.[key];
+  if (value === "Customized") return value;
+  if (value == null) return key === "monthlyBidLimit" || key === "maxVendors" ? "Unlimited" : "Customized";
+  return new Intl.NumberFormat("en-IN").format(value);
+}
+
 /** Session feature keys (JWT) ↔ plan boolean fields */
 export const SESSION_FEATURE_KEYS = [
   "vendorPortal",
@@ -149,17 +200,19 @@ export function formatLimit(value, { unlimitedLabel = "Unlimited", suffix = "" }
 
 export function planFeatureBullets(plan) {
   if (!plan) return [];
+  const policy = getCustomerPlanPolicy(plan);
+  const limits = policy?.limits ?? plan.limits ?? plan;
   const bullets = [
-    `Vendors: ${formatLimit(plan.maxVendors)}`,
-    `Super Admins: ${formatLimit(plan.maxSuperAdmins, { unlimitedLabel: "Customized" })}`,
-    `Employees: ${formatLimit(plan.maxEmployees)}`,
+    `Vendors: ${formatLimit(limits.maxVendors)}`,
+    `Super Admins: ${formatLimit(limits.maxSuperAdmins, { unlimitedLabel: "Customized" })}`,
+    `Employees: ${formatLimit(limits.maxEmployees)}`,
+    `Published Buyer RFQs per month: ${formatLimit(limits.monthlyBidLimit)}`,
   ];
 
   for (const def of CUSTOMER_PLAN_FEATURE_DEFS) {
-    if (plan[def.key]) bullets.push(def.label);
+    if (isCustomerPlanFeatureIncluded(plan, def.key)) bullets.push(def.label);
   }
 
-  bullets.push(formatSupportTier(plan.supportTier));
-  bullets.push(formatStorageFromMb(plan.storageMb));
+  if (policy?.procurement.included) bullets.push("Iravya Procurement: Unlimited");
   return bullets;
 }

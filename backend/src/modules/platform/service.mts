@@ -28,13 +28,13 @@ import { mergeActiveOrgWhere } from "@/lib/orgGuard.mts";
 const BYTES_PER_MB = 1024n * 1024n;
 
 const PROCUREMENT_PLAN_DEFAULTS: Record<string, {
-  tier: "SILVER" | "GOLD" | "DIAMOND";
-  monthlyRequestLimit: number;
+  tier: "UNIVERSAL";
+  monthlyRequestLimit: null;
   offerTiers: string[];
 }> = {
-  BASIC: { tier: "SILVER", monthlyRequestLimit: 15, offerTiers: ["L1"] },
-  BUSINESS: { tier: "GOLD", monthlyRequestLimit: 25, offerTiers: ["L1", "L2"] },
-  ENTERPRISE: { tier: "DIAMOND", monthlyRequestLimit: 50, offerTiers: ["L1", "L2", "L3"] },
+  BASIC: { tier: "UNIVERSAL", monthlyRequestLimit: null, offerTiers: ["L1", "L2", "L3"] },
+  BUSINESS: { tier: "UNIVERSAL", monthlyRequestLimit: null, offerTiers: ["L1", "L2", "L3"] },
+  ENTERPRISE: { tier: "UNIVERSAL", monthlyRequestLimit: null, offerTiers: ["L1", "L2", "L3"] },
 };
 
 async function listPlansWithBillingAndProcurement() {
@@ -63,21 +63,54 @@ async function listPlansWithBillingAndProcurement() {
   const entitlementByPlan = new Map(entitlements.map((item) => [item.planId, item]));
   const pricesByPlan = new Map<string, typeof prices>();
   for (const price of prices) pricesByPlan.set(price.planId, [...(pricesByPlan.get(price.planId) ?? []), price]);
-  return plans.map((plan) => ({
-    ...plan,
-    subscribersCount: plan._count.organizations,
-    targetAudience: "Buyer",
-    procurement: entitlementByPlan.get(plan.id) ?? {
-      enabled: false,
-      tier: PROCUREMENT_PLAN_DEFAULTS[plan.code]?.tier ?? "TRIAL",
-      monthlyRequestLimit: null,
-      catalogIndustries: [],
-      allowVendorNameVisibility: false,
-      offerTiers: [],
-    },
-    procurementOfferTiers: entitlementByPlan.get(plan.id)?.offerTiers ?? PROCUREMENT_PLAN_DEFAULTS[plan.code]?.offerTiers ?? [],
-    prices: pricesByPlan.get(plan.id) ?? [],
-  }));
+  return plans.map((plan) => {
+    const commonFeatures = {
+      featureVendorPortal: true,
+      featureRfq: true,
+      featureBidSubmission: true,
+      featureNegotiations: true,
+      featureBudget: true,
+      featurePurchaseOrders: true,
+      featureApprovalWorkflow: true,
+      featureAdvancedAnalytics: true,
+      featureEmailNotifications: true,
+      featureReminders: true,
+      featureAuditLogs: true,
+      featureRbac: true,
+      featureMfa: true,
+    };
+    const universalProcurement = PROCUREMENT_PLAN_DEFAULTS[plan.code];
+    return {
+      ...plan,
+      ...(universalProcurement ? {
+        supportTier: null,
+        maxVendors: null,
+        maxSuperAdmins: plan.code === "BASIC" ? 1 : plan.code === "BUSINESS" ? 2 : plan.maxSuperAdmins,
+        maxEmployees: plan.code === "BASIC" ? 2 : plan.code === "BUSINESS" ? 5 : plan.maxEmployees,
+        monthlyBidLimit: plan.code === "BASIC" ? 250 : plan.code === "BUSINESS" ? 500 : null,
+        storageMb: null,
+        ...commonFeatures,
+        featureWhiteLabel: plan.code === "ENTERPRISE" && plan.featureWhiteLabel,
+      } : {}),
+      subscribersCount: plan._count.organizations,
+      targetAudience: "Buyer",
+      procurement: universalProcurement ? {
+        enabled: true,
+        ...universalProcurement,
+        catalogIndustries: [],
+        allowVendorNameVisibility: entitlementByPlan.get(plan.id)?.allowVendorNameVisibility ?? false,
+      } : entitlementByPlan.get(plan.id) ?? {
+        enabled: false,
+        tier: "TRIAL",
+        monthlyRequestLimit: null,
+        catalogIndustries: [],
+        allowVendorNameVisibility: false,
+        offerTiers: [],
+      },
+      procurementOfferTiers: universalProcurement?.offerTiers ?? entitlementByPlan.get(plan.id)?.offerTiers ?? [],
+      prices: pricesByPlan.get(plan.id) ?? [],
+    };
+  });
 }
 
 async function savePlanProcurementSettings(
@@ -104,12 +137,12 @@ async function savePlanProcurementSettings(
     FROM plan_procurement_entitlements WHERE "planId"=${planId} FOR UPDATE
   `;
   const values = {
-    enabled: settings?.enabled ?? existing[0]?.enabled ?? Boolean(defaults),
-    tier: settings?.tier ?? existing[0]?.tier ?? defaults?.tier ?? "TRIAL",
-    monthlyRequestLimit: settings?.monthlyRequestLimit !== undefined ? settings.monthlyRequestLimit : existing[0]?.monthlyRequestLimit ?? defaults?.monthlyRequestLimit ?? null,
-    catalogIndustries: settings?.catalogIndustries ?? existing[0]?.catalogIndustries ?? [],
+    enabled: defaults ? true : settings?.enabled ?? existing[0]?.enabled ?? false,
+    tier: settings?.tier ?? defaults?.tier ?? existing[0]?.tier ?? "TRIAL",
+    monthlyRequestLimit: defaults ? null : settings?.monthlyRequestLimit !== undefined ? settings.monthlyRequestLimit : existing[0]?.monthlyRequestLimit ?? null,
+    catalogIndustries: defaults ? [] : settings?.catalogIndustries ?? existing[0]?.catalogIndustries ?? [],
     allowVendorNameVisibility: settings?.allowVendorNameVisibility ?? existing[0]?.allowVendorNameVisibility ?? false,
-    offerTiers: settings?.offerTiers ?? existing[0]?.offerTiers ?? defaults?.offerTiers ?? [],
+    offerTiers: settings?.offerTiers ?? defaults?.offerTiers ?? existing[0]?.offerTiers ?? [],
   };
   await tx.$executeRaw`
     INSERT INTO plan_procurement_entitlements (id, "planId", enabled, tier, "monthlyRequestLimit", "catalogIndustries", "allowVendorNameVisibility", "offerTiers", "createdAt", "updatedAt")
@@ -367,10 +400,10 @@ class PlatformService {
       });
 
       const procurement = await savePlanProcurementSettings(tx, created.id, targetCode, sourceEntitlement ? {
-        enabled: sourceEntitlement.enabled,
-        tier: sourceEntitlement.tier,
-        monthlyRequestLimit: sourceEntitlement.monthlyRequestLimit,
-        catalogIndustries: sourceEntitlement.catalogIndustries,
+        enabled: true,
+        tier: "UNIVERSAL",
+        monthlyRequestLimit: null,
+        catalogIndustries: [],
         allowVendorNameVisibility: sourceEntitlement.allowVendorNameVisibility,
         offerTiers: sourceEntitlement.offerTiers as ("L1" | "L2" | "L3")[],
       } : undefined);

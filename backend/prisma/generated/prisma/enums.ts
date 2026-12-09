@@ -48,6 +48,7 @@ export type IravyaSubscriptionStatus = (typeof IravyaSubscriptionStatus)[keyof t
 
 export const IravyaProcurementTier = {
   TRIAL: 'TRIAL',
+  UNIVERSAL: 'UNIVERSAL',
   SILVER: 'SILVER',
   GOLD: 'GOLD',
   PLATINUM: 'PLATINUM',

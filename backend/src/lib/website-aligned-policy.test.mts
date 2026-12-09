@@ -79,13 +79,21 @@ describe("Website-Aligned Subscription Policy (WEBSITE_ALIGNED_V2)", () => {
   });
 
   it("enforces Business limits (5 employees, 2 admins, 500 RFQs/mo, unlimited vendors, 24h)", () => {
-    const eff = resolveEffectivePolicy(makeOrg("BUSINESS"));
+    const businessPlan = makeOrg("BUSINESS").plan;
+    const eff = resolveEffectivePolicy(makeOrg("BUSINESS", { plan: { ...businessPlan, featureWhiteLabel: true } }));
     assert.equal(eff.limits.maxEmployees, 5);
     assert.equal(eff.limits.maxSuperAdmins, 2);
     assert.equal(eff.limits.monthlyBidLimit, 500);
     assert.equal(eff.limits.maxVendors, null);
     assert.equal(eff.supportTier, null);
     assert.equal(eff.features.purchaseOrders, true);
+    assert.equal(eff.features.whiteLabel, false);
+  });
+
+  it("keeps White Label available only on Enterprise when its plan flag is enabled", () => {
+    const enterprisePlan = makeOrg("ENTERPRISE").plan;
+    const eff = resolveEffectivePolicy(makeOrg("ENTERPRISE", { plan: { ...enterprisePlan, featureWhiteLabel: true } }));
+    assert.equal(eff.features.whiteLabel, true);
   });
 
   it("requires explicit Enterprise configuration (never silently unlimited) and supports finite or unlimited overrides", () => {
@@ -106,18 +114,19 @@ describe("Website-Aligned Subscription Policy (WEBSITE_ALIGNED_V2)", () => {
     assert.equal(unlimited.limits.storageMb, null);
   });
 
-  it("preserves LEGACY_V1 grandfathered limits for existing organizations", () => {
+  it("applies current limits to legacy organizations without rewriting billing history", () => {
     const legacyBasic = resolveEffectivePolicy(makeOrg("BASIC", { entitlementPolicyVersion: "LEGACY_V1" }));
-    assert.equal(legacyBasic.policyVersion, "LEGACY_V1");
-    assert.equal(legacyBasic.limits.maxEmployees, 3);
-    assert.equal(legacyBasic.limits.maxVendors, 25);
-    assert.equal(legacyBasic.limits.monthlyBidLimit, null);
+    assert.equal(legacyBasic.policyVersion, "WEBSITE_ALIGNED_V2");
+    assert.equal(legacyBasic.limits.maxEmployees, 2);
+    assert.equal(legacyBasic.limits.maxVendors, null);
+    assert.equal(legacyBasic.limits.monthlyBidLimit, 250);
 
     const legacyBiz = resolveEffectivePolicy(makeOrg("BUSINESS", { entitlementPolicyVersion: "LEGACY_V1" }));
-    assert.equal(legacyBiz.limits.maxEmployees, 10);
-    assert.equal(legacyBiz.limits.maxVendors, 1000);
-    assert.equal(legacyBiz.limits.storageMb, 51200);
-    assert.equal(legacyBiz.supportTier, "48h");
+    assert.equal(legacyBiz.limits.maxEmployees, 5);
+    assert.equal(legacyBiz.limits.maxVendors, null);
+    assert.equal(legacyBiz.limits.monthlyBidLimit, 500);
+    assert.equal(legacyBiz.limits.storageMb, null);
+    assert.equal(legacyBiz.supportTier, null);
   });
 
   it("computes Asia/Kolkata calendar-month boundaries accurately", () => {

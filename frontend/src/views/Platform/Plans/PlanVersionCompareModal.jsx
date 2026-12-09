@@ -1,6 +1,6 @@
 import { Descriptions, Divider, Modal, Table, Tag, Typography } from "antd";
 import { CheckCircleFilled, CloseCircleFilled } from "@ant-design/icons";
-import { PLAN_FEATURE_DEFS, formatStorageFromMb, formatSupportTier } from "@config/planFeatures";
+import { PLAN_FEATURE_DEFS } from "@config/planFeatures";
 
 const { Text, Paragraph } = Typography;
 
@@ -109,9 +109,6 @@ export default function PlanVersionCompareModal({ open, onClose, plan, allPlans 
         <Descriptions.Item label="Subscribers (Organizations)">
           <Text strong>{plan.subscribersCount ?? 0}</Text> active
         </Descriptions.Item>
-        <Descriptions.Item label="Support Tier">
-          {formatSupportTier(plan.supportTier)}
-        </Descriptions.Item>
         <Descriptions.Item label="Max Vendors">
           {plan.maxVendors != null ? plan.maxVendors.toLocaleString() : "Unlimited"}
         </Descriptions.Item>
@@ -120,9 +117,6 @@ export default function PlanVersionCompareModal({ open, onClose, plan, allPlans 
         </Descriptions.Item>
         <Descriptions.Item label="Max Employees">
           {plan.maxEmployees != null ? plan.maxEmployees.toLocaleString() : "Unlimited"}
-        </Descriptions.Item>
-        <Descriptions.Item label="Secure Storage">
-          {formatStorageFromMb(plan.storageMb)}
         </Descriptions.Item>
       </Descriptions>
 

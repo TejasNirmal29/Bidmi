@@ -70,6 +70,49 @@ function approvedCommercialTerms(policy: CommercialPolicy) {
   };
 }
 
+const SHARED_CUSTOMER_PLAN_FEATURES = [
+  "featureVendorPortal", "featureRfq", "featureBidSubmission", "featureNegotiations",
+  "featureBudget", "featurePurchaseOrders", "featureApprovalWorkflow", "featureAdvancedAnalytics",
+  "featureEmailNotifications", "featureReminders", "featureAuditLogs", "featureRbac", "featureMfa",
+];
+
+function applyCustomerPlanPolicy<T extends {
+  code: string;
+  supportTier?: string | null;
+  features?: Record<string, boolean>;
+  limits?: Record<string, number | null>;
+  procurement?: Record<string, unknown> | null;
+}>(plan: T): T {
+  const code = plan.code.toUpperCase();
+  if (!["BASIC", "BUSINESS", "ENTERPRISE"].includes(code)) return plan;
+  const enterprise = code === "ENTERPRISE";
+  const features = Object.fromEntries(SHARED_CUSTOMER_PLAN_FEATURES.map((key) => [key, true]));
+  return {
+    ...plan,
+    supportTier: null,
+    features: {
+      ...plan.features,
+      ...features,
+      featureWhiteLabel: enterprise && plan.features?.featureWhiteLabel === true,
+    },
+    limits: {
+      ...plan.limits,
+      maxVendors: null,
+      maxSuperAdmins: code === "BASIC" ? 1 : code === "BUSINESS" ? 2 : plan.limits?.maxSuperAdmins ?? null,
+      maxEmployees: code === "BASIC" ? 2 : code === "BUSINESS" ? 5 : plan.limits?.maxEmployees ?? null,
+      monthlyBidLimit: code === "BASIC" ? 250 : code === "BUSINESS" ? 500 : null,
+      storageMb: null,
+    },
+    procurement: {
+      ...plan.procurement,
+      enabled: true,
+      tier: "UNIVERSAL",
+      monthlyRequestLimit: null,
+      offerTiers: ["L1", "L2", "L3"],
+    },
+  };
+}
+
 export class CustomerBillingService {
   constructor(
     private readonly repository = new PrismaCustomerBillingRepository(),
@@ -103,7 +146,8 @@ export class CustomerBillingService {
     const contactSalesUrl = configuredContactSalesUrl(this.env.BILLING_ENTERPRISE_CONTACT_SALES_URL);
     const enterpriseTestCheckout = sandbox && isLocalTestEnterpriseCheckoutEnabled(this.env);
     const annualTestCheckout = sandbox && isLocalTestAnnualCheckoutEnabled(this.env);
-    const plans = configured.plans.map((plan) => {
+    const plans = configured.plans.map((rawPlan) => {
+      const plan = applyCustomerPlanPolicy(rawPlan);
         const enterpriseContactSalesOnly = plan.code === "ENTERPRISE" && policy.enterpriseSelfService.enabled !== true && !enterpriseTestCheckout;
         const prices = plan.prices.flatMap((price) => {
           const policyPrice = policy.prices.find((candidate) => candidate.approved && candidate.approvalRef &&
@@ -186,7 +230,8 @@ export class CustomerBillingService {
     if (this.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true") policyBlockers.push("BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true");
     const providerReady = (sandbox || this.taxInvoicePathReady) && checkoutTestGateReady(this.env) && await this.manualTestCheckoutEnabled();
     const contactSalesUrl = configuredContactSalesUrl(this.env.BILLING_ENTERPRISE_CONTACT_SALES_URL);
-    const plans = configured.plans.map((plan) => {
+    const plans = configured.plans.map((rawPlan) => {
+      const plan = applyCustomerPlanPolicy(rawPlan);
       const enterpriseContactSalesOnly = plan.code === "ENTERPRISE" && policy.enterpriseSelfService.enabled !== true;
       const prices = (plan.prices ?? []).flatMap((price) => {
         const approved = policy.prices.some((candidate) => candidate.approved && candidate.approvalRef &&
