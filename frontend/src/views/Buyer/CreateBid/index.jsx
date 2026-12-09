@@ -218,6 +218,7 @@ export default function CreateBid() {
   const wizardRestoredRef = useRef(false);
   const allowPersistRef = useRef(false);
   const createSubmissionInFlightRef = useRef(false);
+  const [submissionCompleted, setSubmissionCompleted] = useState(false);
   const [vendorSearch, setVendorSearch] = useState("");
   const debouncedVendorSearch = useDebouncedValue(vendorSearch);
   const [selectedVendorIds, setSelectedVendorIds] = useState([]);
@@ -673,7 +674,7 @@ export default function CreateBid() {
 
   const [createRfq, { isLoading: creating }] = useCreateRfqMutation();
   const [updateRfq, { isLoading: updating }] = useUpdateRfqMutation();
-  const saving = creating || updating;
+  const saving = creating || updating || submissionCompleted;
 
   const currentModeMeta = useMemo(
     () =>
@@ -876,6 +877,7 @@ export default function CreateBid() {
     // the create endpoint before the button becomes disabled.
     if (createSubmissionInFlightRef.current) return;
     createSubmissionInFlightRef.current = true;
+    let submittedSuccessfully = false;
 
     try {
       if (!canSave) {
@@ -930,6 +932,8 @@ export default function CreateBid() {
 
       if (isEdit) {
         await updateRfq({ id: editId, ...payload }).unwrap();
+        submittedSuccessfully = true;
+        setSubmissionCompleted(true);
         if (user?.id) clearCreateBidDraft(user.id, editId);
         notify("success", {
           message: "RFQ Updated",
@@ -938,6 +942,8 @@ export default function CreateBid() {
         navigate(BUYER_ROUTES.bidDetail(editId));
       } else {
         const result = await createRfq(payload).unwrap();
+        submittedSuccessfully = true;
+        setSubmissionCompleted(true);
         if (user?.id) clearCreateBidDraft(user.id);
         notify("success", {
           message: "RFQ Created",
@@ -951,7 +957,10 @@ export default function CreateBid() {
         description: Helpers.errorHandler(error),
       });
     } finally {
-      createSubmissionInFlightRef.current = false;
+      // Keep the lock after success until navigation unmounts this form.
+      // A second click can arrive after the first request resolves but before
+      // the SPA route change finishes, so unlocking here can create a second RFQ.
+      if (!submittedSuccessfully) createSubmissionInFlightRef.current = false;
     }
   };
 
