@@ -152,7 +152,9 @@ test("disposable registration delivers verification through the outbox, creates 
   expect(duplicate.status()).toBe(200);
   expect((await duplicate.json()).data.message).toContain("verification email");
   await page.locator(".ant-dropdown-trigger").last().click();
-  await page.getByRole("menuitem", { name: "Logout" }).click();
+  // The dropdown item contains a React Router link. Click the link itself so
+  // this checks the real logout navigation instead of only dismissing the menu.
+  await page.getByRole("link", { name: "Logout", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/buyer-login/);
   expect((await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(401);
   await page.goto(`/auth/buyer-login/${encodeURIComponent(organizationSlug)}`);
