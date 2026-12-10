@@ -46,7 +46,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 131, "the integrated trial, PO self-approval, and universal procurement chain currently contains 131 migrations; update the audit on chain change");
+  assert.equal(names.length, 134, "the integrated trial, PO self-approval, universal procurement, and subscription lifecycle chain currently contains 134 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");

@@ -20,6 +20,7 @@ export const PlanChangePreviewDto = z.object({
   planCode: z.string().trim().min(1).max(80),
   interval: z.enum(["MONTH", "YEAR"]),
 }).strict();
+export const PlanChangeRequestDto = PlanChangePreviewDto.extend({ timing: z.enum(["now", "cycle_end"]).optional() }).strict();
 export const PlanChangeRequestParams = z.object({ requestId: z.string().uuid() }).strict();
 export const UpgradeOperationParams = z.object({ operationId: z.string().uuid() }).strict();
 export const BuyerUpgradeDemoQuoteDto = PlanChangePreviewDto.extend({}).strict();

@@ -91,7 +91,8 @@ export class RazorpaySubscriptionOperationService {
       }
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
       if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
-      if (!this.cancellationConfirmed(snapshot, input.atPeriodEnd)) {
+      if (!this.cancellationConfirmed(snapshot, input.atPeriodEnd) &&
+        !(input.atPeriodEnd && snapshot.status.toLowerCase() === "active" && snapshot.currentPeriodEnd != null)) {
         await this.store.markSucceededMismatch(operation.id, "Provider read-back did not show the requested cancellation state");
         throw new ProviderOperationReconciliationRequiredError(operation.id);
       }
@@ -101,11 +102,108 @@ export class RazorpaySubscriptionOperationService {
     await this.store.markSubmitted(operation.id);
     try {
       const cancelSnapshot = await this.provider.cancelSubscription(input.subscriptionId, input.atPeriodEnd);
-      let snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
       if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
-      // A successful HTTP response is not proof that Razorpay applied the
-      // requested state. Keep the operation unresolved if read-back disagrees.
-      if (!this.cancellationConfirmed(snapshot, input.atPeriodEnd)) {
+      // Razorpay does not expose a pending period-end cancellation in
+      // has_scheduled_changes; that field describes pending plan updates.
+      // Its successful cancel response is the scheduling evidence. Bind that
+      // response to the same subscription and billing period on read-back.
+      const acceptedPeriodEnd = input.atPeriodEnd &&
+        cancelSnapshot.subscriptionId === input.subscriptionId &&
+        cancelSnapshot.status?.toLowerCase() === "active" &&
+        cancelSnapshot.currentPeriodEnd != null &&
+        snapshot.status.toLowerCase() === "active" &&
+        snapshot.currentPeriodEnd?.getTime() === cancelSnapshot.currentPeriodEnd.getTime();
+      if (!acceptedPeriodEnd && !this.cancellationConfirmed(snapshot, input.atPeriodEnd)) {
+        await this.store.markAmbiguous(operation.id, "PROVIDER_STATE_NOT_CONFIRMED");
+        throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      await this.store.markSucceeded(operation.id, null, input.subscriptionId);
+      return { operationId: operation.id, snapshot, replayed: false };
+    } catch (error) {
+      if (error instanceof ProviderOperationReconciliationRequiredError) throw error;
+      if (this.isAmbiguous(error)) await this.store.markAmbiguous(operation.id, this.errorCategory(error));
+      else await this.store.markFailed(operation.id, this.errorCategory(error));
+      throw error;
+    }
+  }
+
+  async updateSubscription(input: {
+    organizationId: string;
+    subscriptionId: string;
+    planId: string;
+    scheduleChangeAt: "now" | "cycle_end";
+    idempotencyKey: string;
+  }): Promise<{ operationId: string; snapshot: RazorpaySubscriptionSnapshot; replayed: boolean }> {
+    if (!this.provider.updateSubscription) throw new Error("Razorpay subscription updates are unavailable");
+    const requestFingerprint = fingerprint({ subscriptionId: input.subscriptionId, planId: input.planId, scheduleChangeAt: input.scheduleChangeAt });
+    const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
+    const reserved = await this.store.reserve({
+      organizationId: input.organizationId,
+      product: "BIDMI_CORE",
+      operationType: "SUBSCRIPTION_UPDATE",
+      idempotencyKey: input.idempotencyKey,
+      providerMode: persistedMode,
+      requestFingerprint,
+      targetProviderObjectId: input.subscriptionId,
+      deduplicateFingerprint: true,
+    });
+    const operation = reserved.operation;
+    if (!reserved.created) {
+      if (operation.state !== "SUCCEEDED" || operation.targetProviderObjectId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
+      if (input.scheduleChangeAt === "now" ? snapshot.planId !== input.planId : !snapshot.hasScheduledChanges) {
+        await this.store.markSucceededMismatch(operation.id, "Razorpay read-back no longer matches the requested plan change");
+        throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      return { operationId: operation.id, snapshot, replayed: true };
+    }
+    await this.store.markSubmitted(operation.id);
+    try {
+      await this.provider.updateSubscription(input.subscriptionId, { planId: input.planId, scheduleChangeAt: input.scheduleChangeAt });
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      const confirmed = snapshot.subscriptionId === input.subscriptionId && snapshot.status.toLowerCase() === "active" &&
+        (input.scheduleChangeAt === "now" ? snapshot.planId === input.planId : snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null);
+      if (!confirmed) {
+        await this.store.markAmbiguous(operation.id, "PROVIDER_STATE_NOT_CONFIRMED");
+        throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      await this.store.markSucceeded(operation.id, null, input.subscriptionId);
+      return { operationId: operation.id, snapshot, replayed: false };
+    } catch (error) {
+      if (error instanceof ProviderOperationReconciliationRequiredError) throw error;
+      if (this.isAmbiguous(error)) await this.store.markAmbiguous(operation.id, this.errorCategory(error));
+      else await this.store.markFailed(operation.id, this.errorCategory(error));
+      throw error;
+    }
+  }
+
+  async cancelScheduledSubscriptionChanges(input: {
+    organizationId: string;
+    subscriptionId: string;
+    idempotencyKey: string;
+  }): Promise<{ operationId: string; snapshot: RazorpaySubscriptionSnapshot; replayed: boolean }> {
+    if (!this.provider.cancelScheduledSubscriptionChanges) throw new Error("Razorpay scheduled changes are unavailable");
+    const requestFingerprint = fingerprint({ subscriptionId: input.subscriptionId, action: "cancel_scheduled_changes" });
+    const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
+    const reserved = await this.store.reserve({
+      organizationId: input.organizationId, product: "BIDMI_CORE", operationType: "SUBSCRIPTION_UPDATE",
+      idempotencyKey: input.idempotencyKey, providerMode: persistedMode, requestFingerprint,
+      targetProviderObjectId: input.subscriptionId, deduplicateFingerprint: true,
+    });
+    const operation = reserved.operation;
+    if (!reserved.created) {
+      if (operation.state !== "SUCCEEDED" || operation.targetProviderObjectId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      if (snapshot.subscriptionId !== input.subscriptionId || snapshot.hasScheduledChanges) throw new ProviderOperationReconciliationRequiredError(operation.id);
+      return { operationId: operation.id, snapshot, replayed: true };
+    }
+    await this.store.markSubmitted(operation.id);
+    try {
+      await this.provider.cancelScheduledSubscriptionChanges(input.subscriptionId);
+      const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      if (snapshot.subscriptionId !== input.subscriptionId || snapshot.hasScheduledChanges) {
         await this.store.markAmbiguous(operation.id, "PROVIDER_STATE_NOT_CONFIRMED");
         throw new ProviderOperationReconciliationRequiredError(operation.id);
       }
@@ -121,9 +219,7 @@ export class RazorpaySubscriptionOperationService {
 
   private cancellationConfirmed(snapshot: RazorpaySubscriptionSnapshot, atPeriodEnd: boolean): boolean {
     const status = snapshot.status.toLowerCase();
-    return atPeriodEnd
-      ? status === "cancelled" || (status === "active" && snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt !== null)
-      : status === "cancelled";
+    return status === "cancelled";
   }
 
   private isAmbiguous(error: unknown): boolean {

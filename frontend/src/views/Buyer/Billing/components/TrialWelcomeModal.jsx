@@ -25,6 +25,7 @@ export function TrialWelcomeModal({
   trialStartDate,
   trialExpiryDate,
   entitlements,
+  plans = [],
   onGetStarted,
   onViewPlanDetails,
   loading = false,
@@ -35,7 +36,7 @@ export function TrialWelcomeModal({
       onCancel={onGetStarted}
       footer={null}
       centered
-      width={560}
+      width={plans.length > 0 ? 780 : 560}
       closable
       keyboard
       maskClosable
@@ -115,17 +116,80 @@ export function TrialWelcomeModal({
           Your trial is non-chargeable. No payment method is required, and no paid subscription or automatic charge starts when it ends.
         </Text>
 
-        {entitlements ? <div style={{ marginBottom: 12 }}>
-          <Text strong>Included in your verified Basic trial</Text>
-          <ul style={{ margin: "8px 0", paddingLeft: 20 }}>
-            {entitlements.employees != null ? <li>{entitlements.employees} employees</li> : null}
-            {entitlements.superAdmins != null ? <li>{entitlements.superAdmins} organization Super Admin</li> : null}
-            {entitlements.monthlyRfqs != null ? <li>{entitlements.monthlyRfqs} published Buyer RFQs per month</li> : null}
-            {entitlements.vendorsUnlimited ? <li>Unlimited vendors</li> : null}
-            {entitlements.unlimitedIravya ? <li>Unlimited Iravya Procurement</li> : null}
-          </ul>
-          {entitlements.commonCapabilities?.length ? <Text type="secondary">Common capabilities: {entitlements.commonCapabilities.join(", ")}.</Text> : null}
-        </div> : null}
+        {plans.length > 0 ? (
+          <div style={{ marginBottom: 16 }}>
+            <Text strong style={{ display: "block", marginBottom: 10 }}>
+              Choose a plan anytime or continue with your 30-day Basic trial
+            </Text>
+            <Row gutter={[12, 12]}>
+              {plans.map((plan) => {
+                const monthly = plan.prices?.find((p) => p.interval === "MONTH");
+                const priceLabel = monthly?.amountMinor
+                  ? `₹${(monthly.amountMinor / 100).toLocaleString("en-IN")}/mo`
+                  : "Custom";
+                const isBasic = plan.code === "BASIC";
+                return (
+                  <Col xs={24} md={8} key={plan.code}>
+                    <div
+                      style={{
+                        border: isBasic ? `2px solid ${BURGUNDY}` : "1px solid #e5e7eb",
+                        borderRadius: 10,
+                        padding: 14,
+                        height: "100%",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        background: isBasic ? "#fdf2f6" : "#ffffff",
+                      }}
+                    >
+                      <div>
+                        <Space style={{ marginBottom: 4 }}>
+                          <Text strong style={{ fontSize: 15 }}>
+                            {plan.name}
+                          </Text>
+                          {isBasic && <Tag color="magenta">Active Trial</Tag>}
+                        </Space>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: BURGUNDY, marginBottom: 8 }}>
+                          {priceLabel}
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: 16, fontSize: 12, color: "#4b5563" }}>
+                          <li>{plan.limits?.maxSuperAdmins ?? "Custom"} Super Admin(s)</li>
+                          <li>{plan.limits?.maxEmployees ?? "Custom"} Employees</li>
+                          <li>{plan.limits?.monthlyBidLimit ?? "Unlimited"} RFQs/mo</li>
+                        </ul>
+                      </div>
+                      <Button
+                        type={isBasic ? "default" : "primary"}
+                        size="small"
+                        block
+                        loading={loading}
+                        onClick={onViewPlanDetails}
+                        style={{
+                          marginTop: 12,
+                          ...(isBasic ? {} : { background: BURGUNDY, borderColor: BURGUNDY }),
+                        }}
+                      >
+                        {isBasic ? "Activate Monthly" : `Upgrade to ${plan.name}`}
+                      </Button>
+                    </div>
+                  </Col>
+                );
+              })}
+            </Row>
+          </div>
+        ) : entitlements ? (
+          <div style={{ marginBottom: 12 }}>
+            <Text strong>Included in your verified Basic trial</Text>
+            <ul style={{ margin: "8px 0", paddingLeft: 20 }}>
+              {entitlements.employees != null ? <li>{entitlements.employees} employees</li> : null}
+              {entitlements.superAdmins != null ? <li>{entitlements.superAdmins} organization Super Admin</li> : null}
+              {entitlements.monthlyRfqs != null ? <li>{entitlements.monthlyRfqs} published Buyer RFQs per month</li> : null}
+              {entitlements.vendorsUnlimited ? <li>Unlimited vendors</li> : null}
+              {entitlements.unlimitedIravya ? <li>Unlimited Iravya Procurement</li> : null}
+            </ul>
+            {entitlements.commonCapabilities?.length ? <Text type="secondary">Common capabilities: {entitlements.commonCapabilities.join(", ")}.</Text> : null}
+          </div>
+        ) : null}
 
         <Divider style={{ margin: "18px 0 14px 0" }} />
 
@@ -139,27 +203,30 @@ export function TrialWelcomeModal({
           }}
         >
           <Text type="secondary" style={{ fontSize: 12 }}>
-            No automatic charges after your trial.
+            Manage your subscription anytime from Billing.
           </Text>
           <Space>
-            {onViewPlanDetails && (
-              <Button onClick={onViewPlanDetails} disabled={loading}>
-                View Plan Details
-              </Button>
-            )}
             <Button
-              type="primary"
               autoFocus
               loading={loading}
               onClick={onGetStarted}
-              style={{
-                background: BURGUNDY,
-                borderColor: BURGUNDY,
-                fontWeight: 600,
-              }}
             >
-              Get Started
+              Skip for now
             </Button>
+            {onViewPlanDetails && (
+              <Button
+                type="primary"
+                loading={loading}
+                onClick={onViewPlanDetails}
+                style={{
+                  background: BURGUNDY,
+                  borderColor: BURGUNDY,
+                  fontWeight: 600,
+                }}
+              >
+                Upgrade / Activate
+              </Button>
+            )}
           </Space>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { planChangePolicyBlockers, type CommercialPolicy } from "./commercial-policy.mts";
+import type { CommercialPolicy } from "./commercial-policy.mts";
 
 export interface PlanLimits {
   maxVendors: number | null;
@@ -27,7 +27,9 @@ export function planChangePreview(input: {
   subscriptionStatus: string | null;
   policy: CommercialPolicy;
 }) {
-  const blockers = planChangePolicyBlockers(input.policy);
+  // Authenticated billing administrators may make ordinary plan changes
+  // directly. Provider verification and quota checks remain the safeguards.
+  const blockers: string[] = [];
   if (!input.priceAvailable) blockers.push("an approved current price is unavailable for the target plan and interval");
   if (!input.subscriptionStatus || !["ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"].includes(input.subscriptionStatus)) {
     blockers.push("a current subscription is required for a plan change");
@@ -49,7 +51,7 @@ export function planChangePreview(input: {
   const featureChanges = [...featureKeys].flatMap((key) => input.currentFeatures[key] === input.targetFeatures[key]
     ? [] : [{ feature: key, currentlyEnabled: input.currentFeatures[key] === true, targetEnabled: input.targetFeatures[key] === true }]);
 
-  if (overQuota.length && input.policy.planChanges.approved && input.policy.planChanges.overQuotaHandling === "BLOCK") {
+  if (overQuota.length) {
     blockers.push("current usage exceeds one or more target plan quotas");
   }
   const direction = input.currentPlanCode === input.targetPlanCode
@@ -70,8 +72,8 @@ export function planChangePreview(input: {
     current: { planCode: input.currentPlanCode, interval: input.currentInterval },
     target: { planCode: input.targetPlanCode, interval: input.targetInterval },
     direction,
-    effectiveTiming: input.policy.planChanges.effectiveTiming,
-    prorationTreatment: input.policy.planChanges.prorationTreatment,
+    effectiveTiming: "BUYER_SELECTED",
+    prorationTreatment: "PROVIDER_MANAGED",
     overQuota,
     featureChanges,
     resourceHandling: "No resources will be removed. Resolve any quota excess manually before applying an approved downgrade.",

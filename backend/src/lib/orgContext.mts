@@ -51,7 +51,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
     throw new AppError("Organization is suspended. Contact support.", 403);
   }
 
-  const subscription = org.billingEnforced ? await prisma.organizationSubscription.findFirst({
+  const subscriptions = org.billingEnforced ? await prisma.organizationSubscription.findMany({
     where: { organizationId: org.id, status: { in: ["TRIALING", "ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"] } },
     orderBy: { updatedAt: "desc" },
     include: {
@@ -59,7 +59,9 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
       trialCatalogEntry: true,
       payments: { where: { status: "SUCCEEDED" }, select: { amountMinor: true, currency: true, providerCreatedAt: true, razorpayPaymentId: true } },
     },
-  }) : null;
+  }) : [];
+  const subscription = subscriptions.find((item) => item.status !== "TRIALING") ??
+    subscriptions.find((item) => item.status === "TRIALING") ?? null;
   const planForEntitlement = subscription?.planPrice?.plan ?? (subscription?.trialCatalogEntry
     ? await prisma.plan.findUnique({ where: { id: subscription.trialCatalogEntry.planId } }) : null);
   const syntheticUpgradeVerified = subscription?.planPrice && subscription.planPriceId

@@ -31,8 +31,8 @@ function fixture(options: { approved?: boolean; testMode?: boolean; confirmed?: 
       return { operationId: "operation-1", replayed: false, snapshot: {
         subscriptionId: input.subscriptionId,
         status: options.providerStatus ?? "active",
-        currentPeriodStart: new Date("2026-12-01T00:00:00Z"), currentPeriodEnd: periodEnd,
-        hasScheduledChanges: options.confirmed !== false && options.providerStatus !== "cancelled",
+        currentPeriodStart: new Date("2026-12-01T00:00:00Z"), currentPeriodEnd: options.confirmed === false ? null : options.scheduledDateMismatch ? new Date(periodEnd.getTime() - 120_000) : periodEnd,
+        hasScheduledChanges: false,
         changeScheduledAt: options.confirmed === false ? null : options.scheduledDateMismatch ? new Date(periodEnd.getTime() - 120_000) : periodEnd,
       } };
     },
@@ -40,13 +40,14 @@ function fixture(options: { approved?: boolean; testMode?: boolean; confirmed?: 
   return { service, counts: () => ({ applied, providerCalls, providerAtPeriodEnd }) };
 }
 
-test("cancellation preview and request remain blocked until explicit policy approval", async () => {
+test("buyer period-end cancellation works without a separate policy review when the provider is configured", async () => {
   const { service, counts } = fixture();
   const preview = await service.preview("org-a");
-  assert.equal(preview.allowed, false);
-  assert.ok(preview.blockers.includes("cancellation approval is pending"));
-  await assert.rejects(() => service.request({ organizationId: "org-a", idempotencyKey: "cancel-1" }), SubscriptionCancellationError);
-  assert.deepEqual(counts(), { applied: 0, providerCalls: 0, providerAtPeriodEnd: null });
+  assert.equal(preview.allowed, true);
+  assert.equal(preview.effectiveTiming, "PERIOD_END");
+  const result = await service.request({ organizationId: "org-a", idempotencyKey: "cancel-1" });
+  assert.equal(result.status, "SCHEDULED_CANCELLATION");
+  assert.deepEqual(counts(), { applied: 1, providerCalls: 1, providerAtPeriodEnd: true });
 });
 
 test("approved period-end cancellation persists only after matching provider confirmation", async () => {
@@ -63,33 +64,26 @@ test("a pending local subscription can be canceled at provider period end after 
   assert.deepEqual(counts(), { applied: 1, providerCalls: 1, providerAtPeriodEnd: true });
 });
 
-test("unconfirmed provider cancellation leaves internal subscription unchanged", async () => {
+test("a provider response without a verified billing period leaves internal subscription unchanged", async () => {
   const { service, counts } = fixture({ approved: true, confirmed: false });
   await assert.rejects(() => service.request({ organizationId: "org-a", idempotencyKey: "cancel-1" }), (error: unknown) =>
-    error instanceof SubscriptionCancellationError && error.statusCode === 409 && error.message.includes("no scheduled cancellation"));
+    error instanceof SubscriptionCancellationError && error.statusCode === 409 && error.message.includes("verified current billing period end"));
   assert.deepEqual(counts(), { applied: 0, providerCalls: 1, providerAtPeriodEnd: true });
 });
 
-test("a mismatched provider cancellation date is actionable and does not update local state", async () => {
+test("a mismatched provider billing period is actionable and does not update local state", async () => {
   const { service, counts } = fixture({ approved: true, scheduledDateMismatch: true });
   await assert.rejects(() => service.request({ organizationId: "org-a", idempotencyKey: "cancel-date-mismatch" }), (error: unknown) =>
-    error instanceof SubscriptionCancellationError && error.statusCode === 409 && error.message.includes("different from the verified billing period end"));
+    error instanceof SubscriptionCancellationError && error.statusCode === 409 && error.message.includes("billing period differs"));
   assert.deepEqual(counts(), { applied: 0, providerCalls: 1, providerAtPeriodEnd: true });
 });
 
-test("explicitly approved immediate cancellation is sent as immediate and persists only after provider status is canceled", async () => {
-  const { service, counts } = fixture({ approved: true, effectiveTiming: "IMMEDIATE", providerStatus: "cancelled" });
-  const result = await service.request({ organizationId: "org-a", idempotencyKey: "cancel-immediate-confirmed" });
-  assert.equal(result.status, "CANCELED");
-  assert.equal(result.effectiveAt, null);
-  assert.deepEqual(counts(), { applied: 1, providerCalls: 1, providerAtPeriodEnd: false });
-});
-
-test("immediate cancellation is not persisted if Razorpay still reports active", async () => {
+test("paid cancellation stays period-end even if an older policy config requests immediate timing", async () => {
   const { service, counts } = fixture({ approved: true, effectiveTiming: "IMMEDIATE", providerStatus: "active" });
-  await assert.rejects(() => service.request({ organizationId: "org-a", idempotencyKey: "cancel-immediate-pending" }), (error: unknown) =>
-    error instanceof SubscriptionCancellationError && error.statusCode === 409 && error.message.includes("immediate cancellation is not confirmed"));
-  assert.deepEqual(counts(), { applied: 0, providerCalls: 1, providerAtPeriodEnd: false });
+  const result = await service.request({ organizationId: "org-a", idempotencyKey: "cancel-immediate-confirmed" });
+  assert.equal(result.status, "SCHEDULED_CANCELLATION");
+  assert.equal(result.effectiveAt, periodEnd);
+  assert.deepEqual(counts(), { applied: 1, providerCalls: 1, providerAtPeriodEnd: true });
 });
 
 test("an unresolved previous cancellation returns an actionable conflict without another provider request", async () => {
@@ -99,7 +93,7 @@ test("an unresolved previous cancellation returns an actionable conflict without
   assert.deepEqual(counts(), { applied: 0, providerCalls: 0, providerAtPeriodEnd: null });
 });
 
-test("cancellation requires explicitly approved provider test mode", async () => {
+test("cancellation remains unavailable when the provider is not configured", async () => {
   const { service, counts } = fixture({ approved: true, testMode: false });
   await assert.rejects(() => service.request({ organizationId: "org-a", idempotencyKey: "cancel-1" }), SubscriptionCancellationError);
   assert.deepEqual(counts(), { applied: 0, providerCalls: 0, providerAtPeriodEnd: null });

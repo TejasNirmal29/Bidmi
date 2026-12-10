@@ -32,6 +32,7 @@ import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import NotificationBell from "@components/common/NotificationBell";
 import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
+import { useGetBillingSubscriptionQuery } from "@redux/api/billingApi";
 const { Header } = Layout;
 const { Text, Title } = Typography;
 const { useBreakpoint } = Grid;
@@ -56,6 +57,22 @@ const AppHeader = () => {
   const navRole = getNavRoleFromUser(storeUser);
   const sourceUser = navRole === "buyer" && !skipBuyerQuery ? buyerUser : storeUser;
   const user = navRole === "buyer" ? { ...sourceUser, hasIravyaProcurementAccess: iravyaSummary?.status === "ACTIVE" } : sourceUser;
+  const { data: billingSubData } = useGetBillingSubscriptionQuery(
+    { limit: 1, offset: 0 },
+    { skip: navRole !== "buyer" || !accessToken, pollingInterval: 60_000 },
+  );
+  const activeTrialSub = billingSubData?.subscription;
+  const trialDaysLeft =
+    activeTrialSub?.trialActive === true && activeTrialSub?.trialEndsAt
+      ? (activeTrialSub.trialDaysRemaining ??
+          Math.max(
+            0,
+            Math.ceil(
+              (new Date(activeTrialSub.trialEndsAt).getTime() - Date.now()) /
+                86_400_000,
+            ),
+          ))
+      : null;
   const config = NAV_CONFIG[navRole];
   const visibleItems = useMemo(() => {
     if (navRole === "buyer") return filterBuyerNavItems(config?.items ?? [], user);
@@ -163,6 +180,22 @@ const AppHeader = () => {
         </Flex>
 
         <Flex align="center" gap={isMobile ? 10 : 16}>
+          {trialDaysLeft != null && (
+            <Button
+              size="small"
+              title={`Trial ends ${new Date(activeTrialSub.trialEndsAt).toLocaleDateString("en-IN")}`}
+              onClick={() => navigate("/buyer/billing")}
+              style={{
+                cursor: "pointer",
+                fontWeight: 600,
+                borderRadius: 999,
+                padding: "2px 10px",
+                margin: 0,
+              }}
+            >
+              Trial · {trialDaysLeft}d left
+            </Button>
+          )}
           {notificationsEnabled && (
             <NotificationBell enabled={notificationsEnabled} iconColor="#ffffff" />
           )}

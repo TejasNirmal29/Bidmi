@@ -185,7 +185,7 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
       const current = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "organization_subscriptions"
         WHERE "organizationId" = ${input.organizationId}
-          AND "status" IN ('TRIALING', 'PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
+          AND "status" IN ('PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
         LIMIT 1 FOR UPDATE
       `;
       if (current[0]) throw new ActiveSubscriptionExistsError();

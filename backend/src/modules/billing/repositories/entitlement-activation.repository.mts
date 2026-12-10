@@ -45,6 +45,16 @@ export class PostgresEntitlementActivationRepository implements EntitlementActiv
       `, [input.subscriptionId, input.organizationId, input.paymentTransactionId]);
       const target = evidence.rows[0];
       if (!target) throw new Error("Effective subscription and trusted captured payment evidence are required");
+      // End the free entitlement only after captured paid access is proven.
+      await client.query(`
+        WITH converted AS (
+          UPDATE organization_subscriptions SET status='EXPIRED',version=version+1,"updatedAt"=now()
+          WHERE "organizationId"=$1 AND status='TRIALING' RETURNING id
+        )
+        INSERT INTO subscription_history (id,"subscriptionId","idempotencyKey","fromStatus","toStatus",source,reason,"occurredAt")
+        SELECT gen_random_uuid()::text,id,'paid-conversion:'||$2,'TRIALING','EXPIRED','SYSTEM',
+          'Converted after verified paid activation',now() FROM converted
+      `, [input.organizationId, input.subscriptionId]);
       if (organization.planId === target.targetPlanId) {
         await client.query("COMMIT");
         return { previousPlanId: organization.planId, newPlanId: target.targetPlanId, replayed: true };

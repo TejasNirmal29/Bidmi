@@ -4,12 +4,12 @@ import { Alert } from "antd";
 import { useNotifier } from "@components/NotificationProvider";
 import {
   useAcknowledgeTrialWelcomeMutation,
+  useGetBillingPlansQuery,
   useGetBillingUsageQuery,
   useGetBillingSubscriptionQuery,
 } from "@redux/api/billingApi";
 import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
 import { TrialWelcomeModal } from "@views/Buyer/Billing/components/TrialWelcomeModal";
-import { TrialActiveBanner } from "@views/Buyer/Billing/components/TrialActiveBanner";
 
 export default function BuyerTrialWelcomeGate({ user, children }) {
   const navigate = useNavigate();
@@ -23,7 +23,11 @@ export default function BuyerTrialWelcomeGate({ user, children }) {
   );
   const [acknowledge, acknowledgement] = useAcknowledgeTrialWelcomeMutation();
   const subscription = subscriptionQuery.data?.subscription;
-  const activeTrial = subscription?.status === "TRIALING" && Boolean(subscription?.trialCatalogEntryId) && subscription?.trialActive === true;
+  const activeTrial =
+    subscription?.status === "TRIALING" &&
+    Boolean(subscription?.trialEndsAt) &&
+    subscription?.trialActive !== false;
+  const plansQuery = useGetBillingPlansQuery(undefined, { skip: !activeTrial });
   const usageQuery = useGetBillingUsageQuery(undefined, { skip: !activeTrial });
   const procurementQuery = useGetIravyaSubscriptionSummaryQuery(undefined, { skip: !activeTrial });
   const limits = usageQuery.data?.plan?.limits;
@@ -70,21 +74,12 @@ export default function BuyerTrialWelcomeGate({ user, children }) {
       await acknowledge().unwrap();
       if (destination) navigate(destination);
     } catch {
-      notify?.({ type: "error", message: "We could not save your trial welcome acknowledgement. Please try again." });
+      notify?.("error", { message: "We could not save your trial welcome acknowledgement. Please try again." });
     }
   }, [acknowledge, navigate, notify]);
 
   return (
     <>
-      {activeTrial && (
-        <div style={{ padding: "12px 16px 0" }}>
-          <TrialActiveBanner
-            trialDaysRemaining={subscription.trialDaysRemaining}
-            trialEndsAt={subscription.trialEndsAt}
-            onUpgradeClick={viewPlans}
-          />
-        </div>
-      )}
       {children}
       {showWelcome && (
         <TrialWelcomeModal
@@ -92,8 +87,9 @@ export default function BuyerTrialWelcomeGate({ user, children }) {
           trialStartDate={subscription.currentPeriodStart}
           trialExpiryDate={subscription.trialEndsAt}
           entitlements={trialEntitlements}
+          plans={plansQuery.data?.plans ?? []}
           loading={acknowledgement.isLoading}
-          onGetStarted={() => acknowledgeAndContinue()}
+          onGetStarted={() => acknowledgeAndContinue("/buyer/home")}
           onViewPlanDetails={() => acknowledgeAndContinue("/buyer/billing")}
         />
       )}

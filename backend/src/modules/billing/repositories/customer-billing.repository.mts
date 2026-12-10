@@ -177,7 +177,10 @@ export class PrismaCustomerBillingRepository {
       LEFT JOIN LATERAL (
         SELECT sub.* FROM "organization_subscriptions" sub
         WHERE sub."organizationId"=o."id"
-        ORDER BY CASE WHEN sub."status" IN ('TRIALING','PENDING_AUTHORIZATION','ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION') THEN 0 ELSE 1 END,
+        ORDER BY CASE
+          WHEN sub."status" IN ('ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION') THEN 0
+          WHEN sub."status"='TRIALING' AND sub."trialEndsAt">CURRENT_TIMESTAMP THEN 1
+          WHEN sub."status"='PENDING_AUTHORIZATION' THEN 2 ELSE 3 END,
           sub."createdAt" DESC LIMIT 1
       ) s ON true
       LEFT JOIN "plan_prices" pp ON pp."id"=s."planPriceId"
@@ -209,7 +212,19 @@ export class PrismaCustomerBillingRepository {
         ORDER BY "updatedAt" DESC LIMIT 20
       `,
     ]) : [[], [], []];
+    const pendingCheckout = await prisma.$queryRaw<Array<{
+      id: string; providerSubscriptionId: string | null; planCode: string; planName: string;
+      interval: "MONTH" | "YEAR"; amountMinor: number; currency: string;
+    }>>`
+      SELECT s.id,s."razorpaySubscriptionId" AS "providerSubscriptionId",p.code AS "planCode",
+        p.name AS "planName",pp.interval,pp."amountMinor",pp.currency
+      FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
+      JOIN plans p ON p.id=pp."planId"
+      WHERE s."organizationId"=${organizationId} AND s.status='PENDING_AUTHORIZATION'
+      ORDER BY s."createdAt" DESC LIMIT 1
+    `;
     return {
+      pendingCheckout: pendingCheckout[0] ?? null,
       organizationPlan: {
         code: current.currentPlanCode,
         name: current.currentPlanName,

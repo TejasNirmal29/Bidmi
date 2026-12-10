@@ -65,6 +65,13 @@ test("Core checkout persistence resolves only approved server pricing and stays 
   const target = await repository.resolveCheckoutTarget({ organizationId: orgId, planCode, interval: "MONTH", policy: testPolicy });
   assert.deepEqual(target, { planPriceId, razorpayPlanId, billingCustomerId: customerId });
 
+  const trialId = randomUUID();
+  const trialEnd = new Date(now.getTime() + 30 * 86_400_000);
+  await pool.query(`INSERT INTO organization_subscriptions
+    (id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","currentPeriodStart","currentPeriodEnd","trialEndsAt","updatedAt")
+    VALUES ($1,$2,$3,$4,'TRIALING',$5,$6::timestamptz,$7::timestamptz,$7::timestamptz,($6::timestamptz AT TIME ZONE 'UTC'))`,
+    [trialId, orgId, customerId, planPriceId, `trial-${orgId}`, now, trialEnd]);
+
   const idempotencyKey = `phase3a-checkout-${orgId}`;
   const first = await repository.createPendingSubscription({ organizationId: orgId, actorUserId: "synthetic-billing-admin", billingCustomerId: customerId, planPriceId, idempotencyKey, commercialPolicy: testPolicy });
   assert.equal(first.status, "PENDING_AUTHORIZATION");
@@ -81,12 +88,20 @@ test("Core checkout persistence resolves only approved server pricing and stays 
     WHERE s.id=$1 AND s."organizationId"=$2
   `, [first.id, orgId]);
   assert.deepEqual(stored.rows[0], { status: "PENDING_AUTHORIZATION", razorpaySubscriptionId: providerSubId, planId });
+  const trial = await pool.query(`SELECT status,"trialEndsAt" FROM organization_subscriptions WHERE id=$1`, [trialId]);
+  assert.equal(trial.rows[0].status, "TRIALING", "opening and attaching checkout must preserve trial access");
+  assert.equal(trial.rows[0].trialEndsAt.getTime(), trialEnd.getTime());
+  await assert.rejects(repository.createPendingSubscription({
+    organizationId: orgId, actorUserId: "synthetic-billing-admin", billingCustomerId: customerId,
+    planPriceId, idempotencyKey: `duplicate-${orgId}`, commercialPolicy: testPolicy,
+  }), /already has a current/);
   const audit = await pool.query<{ count: string }>(`SELECT count(*)::text AS count FROM billing_audit_logs WHERE "organizationId"=$1 AND "entityId"=$2 AND action='CORE_CHECKOUT_PENDING'`, [orgId, first.id]);
   assert.equal(Number(audit.rows[0]?.count), 1);
 
   await pool.query(`DELETE FROM subscription_history WHERE "subscriptionId"=$1`, [first.id]);
   await pool.query(`DELETE FROM billing_audit_logs WHERE "organizationId"=$1 AND "entityId"=$2`, [orgId, first.id]);
   await pool.query(`DELETE FROM organization_subscriptions WHERE id=$1 AND "organizationId"=$2`, [first.id, orgId]);
+  await pool.query(`DELETE FROM organization_subscriptions WHERE id=$1`, [trialId]);
   await pool.query(`DELETE FROM billing_customers WHERE id=$1 AND "organizationId"=$2`, [customerId, orgId]);
   await pool.query(`DELETE FROM organizations WHERE id=$1`, [orgId]);
   await pool.query(`DELETE FROM plan_prices WHERE id=$1 AND "planId"=$2`, [planPriceId, planId]);

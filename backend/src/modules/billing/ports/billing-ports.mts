@@ -40,6 +40,8 @@ export interface RazorpaySubscriptionProvider {
   fetchSubscription(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot>;
   cancelSubscription(subscriptionId: string, atPeriodEnd: boolean): Promise<RazorpaySubscriptionSnapshot>;
   updateSubscription?(subscriptionId: string, input: { planId: string; scheduleChangeAt?: "now" | "cycle_end" }): Promise<RazorpaySubscriptionSnapshot>;
+  cancelScheduledSubscriptionChanges?(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot>;
+  fetchScheduledSubscriptionChanges?(subscriptionId: string): Promise<Record<string, unknown>>;
 }
 
 export interface RazorpaySubscriptionSnapshot {

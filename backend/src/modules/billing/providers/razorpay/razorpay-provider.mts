@@ -265,8 +265,17 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
   }
 
   async cancelSubscription(subscriptionId: string, atPeriodEnd: boolean): Promise<RazorpaySubscriptionSnapshot> {
-    const body = await this.request("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { cancel_at_cycle_end: atPeriodEnd ? 1 : 0 }, false);
+    const body = await this.request("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { cancel_at_cycle_end: atPeriodEnd }, false);
     return subscriptionSnapshot(body);
+  }
+
+  async cancelScheduledSubscriptionChanges(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot> {
+    const body = await this.request("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel_scheduled_changes`, {}, false);
+    return subscriptionSnapshot(body);
+  }
+
+  async fetchScheduledSubscriptionChanges(subscriptionId: string): Promise<JsonObject> {
+    return this.request("GET", `/subscriptions/${encodeURIComponent(subscriptionId)}/retrieve_scheduled_changes`);
   }
 
   async updateSubscription(subscriptionId: string, input: { planId: string; scheduleChangeAt?: "now" | "cycle_end" }): Promise<RazorpaySubscriptionSnapshot> {

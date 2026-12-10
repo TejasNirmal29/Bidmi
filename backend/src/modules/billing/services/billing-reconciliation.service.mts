@@ -115,8 +115,9 @@ export class BillingReconciliationService {
     const providerObjectId = operation.providerObjectId ?? operation.targetProviderObjectId;
     const providerStatus = snapshot.status;
     const cancellationConfirmed = operation.operationType === "SUBSCRIPTION_CANCEL" && providerStatus.toLowerCase() === "cancelled";
-    const scheduledCancellationConfirmed = operation.operationType === "SUBSCRIPTION_CANCEL" && providerStatus.toLowerCase() !== "cancelled" &&
-      snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null;
+    // An active GET cannot prove a period-end cancellation: Razorpay exposes
+    // scheduled plan updates here, but not the accepted cancel request.
+    const scheduledCancellationConfirmed = false;
     const targetStatus = operation.operationType === "SUBSCRIPTION_CANCEL"
       ? cancellationConfirmed ? "CANCELED" : scheduledCancellationConfirmed ? "SCHEDULED_CANCELLATION" : null
       : mapRazorpaySubscriptionStatus(providerStatus, snapshot.currentPeriodEnd);
@@ -135,7 +136,7 @@ export class BillingReconciliationService {
       `, [operation.organizationId, providerObjectId, operation.idempotencyKey]);
       const internal = currentRows.rows[0];
       if (!internal || !targetStatus) {
-        await this.updateOperationTx(client, operation.id, "OPERATOR_REQUIRED", !internal ? "INTERNAL_SUBSCRIPTION_NOT_FOUND" : !targetStatus ? "UNKNOWN_PROVIDER_STATE" : "CANCEL_NOT_CONFIRMED", providerObjectId);
+        await this.updateOperationTx(client, operation.id, "OPERATOR_REQUIRED", !internal ? "INTERNAL_SUBSCRIPTION_NOT_FOUND" : !targetStatus && operation.operationType === "SUBSCRIPTION_CANCEL" ? "PERIOD_END_CANCEL_REQUIRES_POST_EVIDENCE" : "UNKNOWN_PROVIDER_STATE", providerObjectId);
         await client.query(`UPDATE reconciliation_runs SET "scannedCount"="scannedCount"+1,"mismatchCount"="mismatchCount"+1 WHERE id=$1`, [runId]);
         await client.query("COMMIT");
         return "mismatch";

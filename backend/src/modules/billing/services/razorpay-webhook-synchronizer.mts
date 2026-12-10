@@ -166,10 +166,11 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
           id: string; organizationId: string; billingCustomerId: string; status: string; version: number; providerStatus: string | null;
           providerStatusEventAt: Date | null;
           currentPeriodStart: Date | null; currentPeriodEnd: Date | null;
+          scheduledPlanPriceId: string | null; scheduledPlanEffectiveAt: Date | null;
           interval: "MONTH" | "YEAR";
           amountMinor: number | null; currency: string; planPriceApproved: boolean; razorpayPlanId: string | null;
         }>(`
-          SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",
+          SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",s."scheduledPlanPriceId",s."scheduledPlanEffectiveAt",
             pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId",pp.interval::text AS interval
           FROM organization_subscriptions s
           JOIN plan_prices pp ON pp.id=s."planPriceId"
@@ -203,14 +204,14 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
               "reconciliationNote"='PROVIDER_SUBSCRIPTION_RECOVERED_FROM_WEBHOOK',"updatedAt"=now()
               WHERE id=$1 AND state IN ('SUCCEEDED','RECONCILIATION_REQUIRED') AND "providerObjectId"=$2`, [recovered.operationId, subscriptionId]);
             internalRows = await client.query(`
-              SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",
+              SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",s."scheduledPlanPriceId",s."scheduledPlanEffectiveAt",
                 pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId",pp.interval::text AS interval
               FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
               WHERE s."razorpaySubscriptionId"=$1 FOR UPDATE OF s
             `, [subscriptionId]);
           }
         }
-        const internal = internalRows.rows[0];
+        let internal = internalRows.rows[0];
         if (!internal) {
           // A source subscription may have been replaced during an upgrade.
           // Attribute its late lifecycle event to the durable upgrade history
@@ -223,8 +224,23 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
           if (attributed) return;
           throw new BillingWebhookQuarantineError("INTERNAL_SUBSCRIPTION_NOT_FOUND");
         }
-        if (!internal.razorpayPlanId || subscription.planId !== internal.razorpayPlanId) {
-          throw new BillingWebhookQuarantineError("PROVIDER_PLAN_DOES_NOT_MATCH_BIDMI_PRICE");
+        if (subscription.planId !== internal.razorpayPlanId) {
+          const scheduledTarget = internal.scheduledPlanPriceId && internal.scheduledPlanEffectiveAt && providerEventAt >= internal.scheduledPlanEffectiveAt
+            ? await client.query<{ id: string; amountMinor: number | null; currency: string; isApproved: boolean; razorpayPlanId: string | null; interval: "MONTH" | "YEAR" }>(`
+              SELECT id,"amountMinor",currency,"isApproved","razorpayPlanId",interval::text AS interval
+              FROM plan_prices WHERE id=$1 AND "razorpayPlanId"=$2 AND "isApproved"=true FOR KEY SHARE
+            `, [internal.scheduledPlanPriceId, subscription.planId])
+            : null;
+          const nextPrice = scheduledTarget?.rows[0];
+          if (!nextPrice) throw new BillingWebhookQuarantineError("PROVIDER_PLAN_DOES_NOT_MATCH_BIDMI_PRICE");
+          await client.query(`UPDATE organization_subscriptions SET "planPriceId"=$2,"scheduledPlanPriceId"=NULL,"scheduledPlanEffectiveAt"=NULL,version=version+1,"updatedAt"=now()
+            WHERE id=$1 AND "scheduledPlanPriceId"=$2`, [internal.id, nextPrice.id]);
+          await client.query(`INSERT INTO billing_audit_logs (id,"organizationId",action,"entityType","entityId",details,"occurredAt")
+            VALUES ($1,$2,'BILLING_SCHEDULED_PLAN_APPLIED','OrganizationSubscription',$3,$4::jsonb,now()) ON CONFLICT DO NOTHING`,
+          [randomUUID(), internal.organizationId, internal.id, JSON.stringify({ providerEventId: event.providerEventId, providerPlanId: subscription.planId, planPriceId: nextPrice.id })]);
+          internal = { ...internal, version: internal.version + 1, scheduledPlanPriceId: null, scheduledPlanEffectiveAt: null,
+            amountMinor: nextPrice.amountMinor, currency: nextPrice.currency, planPriceApproved: nextPrice.isApproved,
+            razorpayPlanId: nextPrice.razorpayPlanId, interval: nextPrice.interval };
         }
         // Provider reads happen before this transaction. Fence status changes by
         // Razorpay's event time after taking the subscription row lock so a slow,
@@ -267,6 +283,13 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
 
         let nextTarget = staleProviderState ? internal.status as typeof targetStatus : targetStatus;
         const effectivePeriodEnd = subscription.currentPeriodEnd ?? internal.currentPeriodEnd;
+        if (internal.status === "SCHEDULED_CANCELLATION" && nextTarget === "ACTIVE" &&
+          internal.currentPeriodEnd && internal.currentPeriodEnd.getTime() > this.now().getTime()) {
+          // Razorpay remains active until a period-end cancellation takes
+          // effect. An ordinary active webhook must not erase its accepted
+          // cancellation request before the paid period closes.
+          nextTarget = "SCHEDULED_CANCELLATION";
+        }
         if (event.eventType === "subscription.completed" && internal.status === "ACTIVE" && nextTarget === "EXPIRED" &&
           effectivePeriodEnd && effectivePeriodEnd.getTime() > this.now().getTime()) {
           // Preserve only a period that was already activated locally and is

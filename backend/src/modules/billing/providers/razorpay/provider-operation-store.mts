@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 
-export type BillingProviderOperationType = "CUSTOMER_CREATE" | "SUBSCRIPTION_CREATE" | "SUBSCRIPTION_CANCEL";
+export type BillingProviderOperationType = "CUSTOMER_CREATE" | "SUBSCRIPTION_CREATE" | "SUBSCRIPTION_CANCEL" | "SUBSCRIPTION_UPDATE";
 export type BillingProviderOperationState = "PENDING" | "SUBMITTED" | "SUCCEEDED" | "AMBIGUOUS" | "FAILED" | "RECONCILIATION_REQUIRED";
 export type PersistedBillingProviderMode = "DISABLED" | "RAZORPAY_TEST" | "RAZORPAY_LIVE";
 export type BillingProduct = "BIDMI_CORE" | "IRAVYA_PROCUREMENT";
@@ -121,7 +121,7 @@ export class PostgresBillingProviderOperationStore {
     const result = await this.pool.query(`
       UPDATE billing_provider_operations SET state='RECONCILIATION_REQUIRED',
         "reconciliationStatus"='OPERATOR_REQUIRED',"reconciliationNote"=$2,"updatedAt"=now()
-      WHERE id=$1 AND "operationType"='SUBSCRIPTION_CANCEL' AND state='SUCCEEDED'
+      WHERE id=$1 AND "operationType" IN ('SUBSCRIPTION_CANCEL','SUBSCRIPTION_UPDATE') AND state='SUCCEEDED'
     `, [id, note.slice(0, 300)]);
     if (result.rowCount !== 1) throw new ProviderOperationReconciliationRequiredError(id);
   }

@@ -318,6 +318,7 @@ enum BillingProviderOperationType {
   CUSTOMER_CREATE
   SUBSCRIPTION_CREATE
   SUBSCRIPTION_CANCEL
+  SUBSCRIPTION_UPDATE
 }
 
 enum BillingProviderOperationState {
@@ -1978,6 +1979,8 @@ model OrganizationSubscription {
   providerStatus         String?
   providerStatusEventAt DateTime? @db.Timestamptz(6)
   currentPeriodStart     DateTime?                 @db.Timestamptz(3)
+  scheduledPlanPriceId   String?                   @db.Uuid
+  scheduledPlanEffectiveAt DateTime?                @db.Timestamptz(3)
   currentPeriodEnd       DateTime?                 @db.Timestamptz(3)
   providerPaidCount      Int?
   providerTotalCount     Int?

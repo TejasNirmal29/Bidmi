@@ -163,6 +163,7 @@ export class CustomerBillingService {
             interval: price.interval,
             currency: price.currency,
             amountMinor: price.amountMinor,
+            razorpayPlanId: price.razorpayPlanId,
             checkoutAvailable: checkoutAvailable && !enterpriseContactSalesOnly && sandboxPriceEligible,
             taxRateBasisPoints,
             taxInclusive: taxRateBasisPoints != null,
@@ -204,11 +205,11 @@ export class CustomerBillingService {
       capabilities: {
         checkout: checkoutAvailable,
         trial: plans.some((plan) => plan.trialAvailable),
-        planChanges: false,
-        cancellation: false,
+        planChanges: true,
+        cancellation: true,
         paymentRetries: false,
         paymentMethodUpdates: false,
-        manualRenewal: false,
+        manualRenewal: true,
       },
       trial: policy.trial.approved && policy.trial.enabled === true && policy.trial.durationDays != null
         ? { approved: true, durationDays: policy.trial.durationDays, paymentMethodRequired: policy.trial.paymentMethodRequired }

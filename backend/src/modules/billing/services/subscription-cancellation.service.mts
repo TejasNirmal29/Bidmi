@@ -1,4 +1,4 @@
-import { cancellationPolicyBlockers, type CommercialPolicy } from "../domain/commercial-policy.mts";
+import type { CommercialPolicy } from "../domain/commercial-policy.mts";
 import type { BillingSubscriptionStatus } from "../domain/subscription-state.mts";
 import type { RazorpaySubscriptionSnapshot } from "../ports/billing-ports.mts";
 import { ProviderOperationReconciliationRequiredError } from "../providers/razorpay/provider-operation-store.mts";
@@ -52,8 +52,8 @@ export class SubscriptionCancellationService {
 
   async preview(organizationId: string) {
     const target = await this.repository.find(organizationId);
-    const blockers = cancellationPolicyBlockers(this.policy);
-    if (!this.providerTestModeApproved) blockers.push("Razorpay test-mode cancellation is not approved");
+    const blockers: string[] = [];
+    if (!this.providerTestModeApproved) blockers.push("Razorpay is unavailable for this environment");
     if (!target) blockers.push("no Core subscription exists for this organization");
     else {
       if (target.providerStatus?.toLowerCase() === "completed") {
@@ -67,7 +67,7 @@ export class SubscriptionCancellationService {
     return {
       allowed: blockers.length === 0,
       status: target?.status ?? null,
-      effectiveTiming: isPending && !target?.razorpaySubscriptionId ? "IMMEDIATE" : this.policy.cancellation.effectiveTiming,
+      effectiveTiming: isPending && !target?.razorpaySubscriptionId ? "IMMEDIATE" : "PERIOD_END",
       currentPeriodEnd: target?.currentPeriodEnd ?? null,
       blockers,
     };
@@ -76,7 +76,7 @@ export class SubscriptionCancellationService {
   async request(input: { organizationId: string; idempotencyKey: string }) {
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) throw new SubscriptionCancellationError(400, "A valid Idempotency-Key header is required");
     const preview = await this.preview(input.organizationId);
-    if (!preview.allowed) throw new SubscriptionCancellationError(409, "Cancellation is unavailable under the current approved policy", preview.blockers);
+    if (!preview.allowed) throw new SubscriptionCancellationError(409, "Cancellation is unavailable right now", preview.blockers);
     const target = await this.repository.find(input.organizationId);
     if (!target) throw new SubscriptionCancellationError(404, "Core subscription was not found");
     const isPending = target.status === "PENDING_AUTHORIZATION";
@@ -94,7 +94,9 @@ export class SubscriptionCancellationService {
       }
       throw new SubscriptionCancellationError(404, "Core subscription was not found");
     }
-    const atPeriodEnd = this.policy.cancellation.effectiveTiming === "PERIOD_END";
+    // Paid buyer cancellation is period-end by default so the organization keeps
+    // already-paid access. Razorpay confirms the provider state before local state changes.
+    const atPeriodEnd = true;
     let operation: Awaited<ReturnType<CancellationOperation["cancelSubscription"]>>;
     try {
       operation = await this.operations.cancelSubscription({
@@ -120,20 +122,18 @@ export class SubscriptionCancellationService {
         // The provider may report cancellation already effective; do not defer it internally.
         nextStatus = "CANCELED";
         effectiveAt = null;
-      } else if (provider.hasScheduledChanges === true && provider.changeScheduledAt && providerPeriodEnd &&
-        Math.abs(provider.changeScheduledAt.getTime() - providerPeriodEnd.getTime()) < 60_000) {
+      } else if (provider.status.toLowerCase() === "active" && provider.currentPeriodEnd && providerPeriodEnd &&
+        Math.abs(provider.currentPeriodEnd.getTime() - providerPeriodEnd.getTime()) < 60_000) {
+        // The successful, durable cancel operation is the provider evidence.
+        // Razorpay's active read-back does not expose a pending cancellation.
         nextStatus = "SCHEDULED_CANCELLATION";
         effectiveAt = providerPeriodEnd;
       } else {
         const blocker = provider.status.toLowerCase() !== "active"
           ? `Razorpay reports subscription status ${provider.status}; it is not in a state that confirms period-end cancellation`
-          : provider.hasScheduledChanges !== true
-            ? "Razorpay still reports no scheduled cancellation; local cancellation was not applied"
-            : !provider.changeScheduledAt
-              ? "Razorpay did not return the scheduled cancellation effective date"
-              : !providerPeriodEnd
-                ? "Razorpay did not return a verified current billing period end"
-                : "Razorpay scheduled a change for a date different from the verified billing period end";
+          : !provider.currentPeriodEnd || !providerPeriodEnd
+            ? "Razorpay did not return a verified current billing period end"
+            : "Razorpay billing period differs from the recorded paid period";
         throw new SubscriptionCancellationError(409, `${blocker}. Check the Test Mode subscription in Razorpay before retrying.`, [blocker]);
       }
     } else {
