@@ -34,7 +34,7 @@ export interface BillingPlanRow {
     interval: "MONTH" | "YEAR";
     currency: string;
     amountMinor: number;
-    razorpayPlanId: string;
+    razorpayPlanId: string | null;
   }>;
 }
 
@@ -46,7 +46,7 @@ export class PrismaCustomerBillingRepository {
       currentPlanCode: string | null; features: Record<string, boolean>;
       trialCatalogAvailable: boolean;
       maxVendors: number | null; maxSuperAdmins: number | null; maxEmployees: number | null; monthlyBidLimit: number | null; storageMb: number | null;
-      prices: Array<{ planPriceId: string; interval: "MONTH" | "YEAR"; currency: string; amountMinor: number; razorpayPlanId: string }>;
+      prices: Array<{ planPriceId: string; interval: "MONTH" | "YEAR"; currency: string; amountMinor: number; razorpayPlanId: string | null }>;
       hasBillingCustomer: boolean;
     }>>`
       WITH organization_scope AS (
@@ -84,7 +84,7 @@ export class PrismaCustomerBillingRepository {
             SELECT DISTINCT ON (candidate."interval") candidate.*
             FROM "plan_prices" candidate
             WHERE candidate."planId"=p."id" AND candidate."isApproved"=true AND candidate."amountMinor" IS NOT NULL
-              AND candidate."razorpayPlanId" IS NOT NULL AND candidate."effectiveFrom" IS NOT NULL
+              AND candidate."effectiveFrom" IS NOT NULL
               AND candidate."effectiveFrom"<=CURRENT_TIMESTAMP
               AND (candidate."effectiveUntil" IS NULL OR candidate."effectiveUntil">CURRENT_TIMESTAMP)
             ORDER BY candidate."interval",candidate."version" DESC,candidate."effectiveFrom" DESC
@@ -380,6 +380,7 @@ export class PrismaCustomerBillingRepository {
         invoiceStatus: string | null;
         invoiceDocumentAvailable: boolean;
         invoiceReconciliationStatus: string | null;
+        invoiceReconciliationErrorCode: string | null;
         razorpayInvoiceId: string | null;
         razorpayInvoiceStatus: string | null;
         razorpayDocumentType: string | null;
@@ -401,6 +402,7 @@ export class PrismaCustomerBillingRepository {
         invoice.status::text AS "invoiceStatus",
         (invoice.id IS NOT NULL AND invoice.status::text IN ('ISSUED','PAID') AND invoice."documentStorageKey" IS NOT NULL AND invoice."documentSha256" IS NOT NULL) AS "invoiceDocumentAvailable",
         recon.status AS "invoiceReconciliationStatus",
+        recon."lastErrorCode" AS "invoiceReconciliationErrorCode",
         COALESCE(payment."providerPayload"->>'invoice_id', invoice."billingSnapshot"->'invoice'->>'providerInvoiceId') AS "razorpayInvoiceId",
         COALESCE(payment."providerPayload"->>'invoice_status', invoice."billingSnapshot"->'invoice'->>'providerInvoiceStatus') AS "razorpayInvoiceStatus",
         COALESCE(payment."providerPayload"->>'invoice_document_type', CASE WHEN COALESCE(payment."providerPayload"->>'invoice_short_url', invoice."billingSnapshot"->'invoice'->>'providerInvoiceUrl', invoice."billingSnapshot"->'invoice'->>'razorpayUrl') IS NOT NULL THEN 'PROVIDER_PAYMENT_RECEIPT' ELSE NULL END) AS "razorpayDocumentType",
@@ -453,6 +455,9 @@ export class PrismaCustomerBillingRepository {
         createdAt: Date;
         documentStorageKey: string | null;
         documentSha256: string | null;
+        issuanceErrorCode: string | null;
+        reconciliationStatus: string | null;
+        reconciliationErrorCode: string | null;
         razorpayInvoiceId: string | null;
         razorpayInvoiceStatus: string | null;
         razorpayDocumentType: string | null;
@@ -464,6 +469,7 @@ export class PrismaCustomerBillingRepository {
         SELECT invoice.id,invoice."paymentId",pt."razorpayPaymentId" AS "providerPaymentId",
           invoice."invoiceNumber",invoice.status::text AS status,invoice.currency,
           invoice."subtotalMinor",invoice."taxMinor",invoice."totalMinor",invoice."issuedAt",invoice."createdAt",invoice."documentStorageKey",invoice."documentSha256",
+          invoice."issuanceErrorCode",recon.status AS "reconciliationStatus",recon."lastErrorCode" AS "reconciliationErrorCode",
           COALESCE(pt."providerPayload"->>'invoice_id', invoice."billingSnapshot"->'invoice'->>'providerInvoiceId') AS "razorpayInvoiceId",
           COALESCE(pt."providerPayload"->>'invoice_status', invoice."billingSnapshot"->'invoice'->>'providerInvoiceStatus') AS "razorpayInvoiceStatus",
           COALESCE(pt."providerPayload"->>'invoice_document_type', CASE WHEN COALESCE(pt."providerPayload"->>'invoice_short_url', invoice."billingSnapshot"->'invoice'->>'providerInvoiceUrl', invoice."billingSnapshot"->'invoice'->>'razorpayUrl') IS NOT NULL THEN 'PROVIDER_PAYMENT_RECEIPT' ELSE NULL END) AS "razorpayDocumentType",
@@ -471,6 +477,7 @@ export class PrismaCustomerBillingRepository {
           p.name AS "planName",p.code AS "planCode",pp.interval::text AS interval
         FROM billing_invoices invoice
         LEFT JOIN payment_transactions pt ON pt.id = invoice."paymentId"
+        LEFT JOIN billing_invoice_reconciliation_jobs recon ON recon."paymentId"=invoice."paymentId"
         LEFT JOIN organization_subscriptions s ON s.id = invoice."subscriptionId"
         LEFT JOIN plan_prices pp ON pp.id = s."planPriceId"
         LEFT JOIN plans p ON p.id = pp."planId"

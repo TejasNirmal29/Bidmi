@@ -87,12 +87,6 @@ export const PLAN_FEATURE_DEFS = [
     group: "Security",
     baseline: false,
   },
-  {
-    key: "featureWhiteLabel",
-    label: "White Label",
-    group: "Branding",
-    baseline: false,
-  },
 ];
 
 /** Flags retained for compatibility and Platform administration, but not advertised as buyer entitlements. */
@@ -119,7 +113,7 @@ export function getCustomerPlanPolicy(plan) {
   const code = String(plan?.code ?? "").toUpperCase();
   if (!["BASIC", "BUSINESS", "ENTERPRISE"].includes(code)) return null;
 
-  const enterpriseLimit = (key) => plan?.limits?.[key] ?? "Customized";
+  const enterpriseLimit = (key) => plan?.limits?.[key] ?? null;
   return {
     code,
     limits: {
@@ -132,7 +126,7 @@ export function getCustomerPlanPolicy(plan) {
     procurement: { included: true, unlimited: true },
     features: {
       ...Object.fromEntries(COMMON_PROCUREMENT_FEATURES.map((key) => [key, true])),
-      featureWhiteLabel: code === "ENTERPRISE" && plan?.features?.featureWhiteLabel === true,
+      featureWhiteLabel: false,
     },
   };
 }
@@ -147,7 +141,7 @@ export function formatCustomerPlanLimit(plan, key) {
   const policy = getCustomerPlanPolicy(plan);
   const value = policy ? policy.limits[key] : plan?.limits?.[key];
   if (value === "Customized") return value;
-  if (value == null) return key === "monthlyBidLimit" || key === "maxVendors" ? "Unlimited" : "Customized";
+  if (value == null) return "Unlimited";
   return new Intl.NumberFormat("en-IN").format(value);
 }
 

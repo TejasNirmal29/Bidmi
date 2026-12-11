@@ -174,7 +174,7 @@ test("lists subscription payments through Razorpay's documented invoices route",
   const provider = new RazorpayHttpProvider(config, { baseUrl: "https://example.invalid/v1", fetch: async (input, init) => {
     const url = String(input);
     calls.push({ url, method: String(init?.method ?? "GET") });
-    if (url === "https://example.invalid/v1/invoices?subscription_id=sub_billing&count=100") {
+    if (url === "https://example.invalid/v1/invoices?subscription_id=sub_billing&count=100&skip=0") {
       return Response.json({ items: [
         { id: "inv_attached", subscription_id: "sub_billing", status: "paid", payment_id: "pay_attached", amount: 1_180_000, amount_paid: 1_180_000, currency: "INR", paid_at: 1_794_264_002 },
         { id: "inv_other", subscription_id: "sub_other", status: "paid", payment_id: "pay_wrong_subscription", amount: 1_180_000, amount_paid: 1_180_000, currency: "INR" },
@@ -191,7 +191,7 @@ test("lists subscription payments through Razorpay's documented invoices route",
     { id: "pay_attached", status: "captured", amount: 1_180_000, currency: "INR", subscription_id: "sub_billing" },
   ]);
   assert.deepEqual(calls.map(({ url, method }) => [url, method]), [
-    ["https://example.invalid/v1/invoices?subscription_id=sub_billing&count=100", "GET"],
+    ["https://example.invalid/v1/invoices?subscription_id=sub_billing&count=100&skip=0", "GET"],
     ["https://example.invalid/v1/payments/pay_attached", "GET"],
   ]);
 });

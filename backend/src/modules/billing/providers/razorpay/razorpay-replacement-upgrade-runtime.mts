@@ -5,6 +5,7 @@ import { ReplacementUpgradeCoordinatorService, type ReplacementProviderPort } fr
 import { readRazorpayConfig } from "./config.mts";
 import { isLocalTestSandbox } from "../../domain/test-sandbox-policy.mts";
 import { isRazorpayCheckoutKeyId } from "../../domain/razorpay-key-id-policy.mts";
+import { isBuyerRazorpayTestUpgradeEnabled } from "./buyer-test-upgrade-policy.mts";
 import { RazorpayHttpProvider } from "./razorpay-provider.mts";
 import { RazorpayReplacementUpgradeProvider } from "./razorpay-replacement-upgrade-provider.mts";
 
@@ -41,6 +42,19 @@ export function createRazorpayAdapterMockProvider(env: NodeJS.ProcessEnv = proce
   };
   const client = new RazorpayHttpProvider(config, { baseUrl, fetch: localOnlyFetch });
   return new RazorpayReplacementUpgradeProvider(client, config.keySecret!, config.keyId!, true, "LOCAL_SYNTHETIC_TEST");
+}
+
+/** Provider-backed buyer flow for non-production Razorpay Test Mode. */
+export function createBuyerRazorpayTestUpgradeProvider(env: NodeJS.ProcessEnv = process.env): RazorpayReplacementUpgradeProvider | null {
+  if (!isBuyerRazorpayTestUpgradeEnabled(env)) return null;
+  const config = readRazorpayConfig(env);
+  if (!config.enabled || config.mode !== "razorpay_test" || !config.keyId || !config.keySecret) return null;
+  return new RazorpayReplacementUpgradeProvider(
+    new RazorpayHttpProvider(config),
+    config.keySecret,
+    config.keyId,
+    true,
+  );
 }
 
 export function isRazorpayReplacementUpgradeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {

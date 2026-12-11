@@ -12,14 +12,11 @@ import {
   Divider,
   Empty,
   Flex,
-  Form,
   Grid,
-  Input,
   Modal,
   Pagination,
   Radio,
   Row,
-  Select,
   Space,
   Spin,
   Statistic,
@@ -53,7 +50,6 @@ import { useNotifier } from "@components/NotificationProvider";
 import { BRAND, BUYER_ROUTES } from "@constants/buyer";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
 import { CUSTOMER_PLAN_FEATURE_DEFS, formatCustomerPlanLimit, getCustomerPlanPolicy, isCustomerPlanFeatureIncluded } from "@config/planFeatures";
-import { getPlannedProcurementTier } from "@utils/billing/procurementTierForPlan";
 import https from "@services/https";
 import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
 import {
@@ -70,7 +66,7 @@ import {
   useRequestBillingCancellationMutation,
   useGetScheduledBillingPlanChangeQuery,
   useCancelScheduledBillingPlanChangeMutation,
-  useCreateEnterpriseInquiryMutation,
+  useGetRazorpayBillingHistoryQuery,
   useSimulateCaptureMutation,
   useSimulateFailMutation,
 } from "@redux/api/billingApi";
@@ -81,7 +77,6 @@ import { ExpiredSubscriptionBanner } from "./components/ExpiredSubscriptionBanne
 
 const { Text, Title, Paragraph } = Typography;
 const { useBreakpoint } = Grid;
-const { TextArea } = Input;
 
 const CURRENT_STATUSES = new Set(["TRIALING", "PENDING_AUTHORIZATION", "ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"]);
 
@@ -158,6 +153,40 @@ function formatDateTime(value) {
   }).format(parsed);
 }
 
+function invoiceStatusPresentation(row = {}) {
+  if ((row.documentAvailable === true || row.invoiceDocumentAvailable === true) && (row.id || row.invoiceId) && row.invoiceNumber) {
+    return { label: "Invoice issued", detail: row.invoiceNumber, color: "green" };
+  }
+  const status = String(row.invoiceReconciliationStatus ?? row.reconciliationStatus ?? "").toUpperCase();
+  const code = String(row.invoiceReconciliationErrorCode ?? row.reconciliationErrorCode ?? row.issuanceErrorCode ?? "").toUpperCase();
+  if (status === "POLICY_BLOCKED" && code === "HISTORICAL_PAYMENT_CONTEXT_PENDING") {
+    return {
+      label: "Not issued",
+      detail: "BidMI did not issue an invoice PDF for this payment. Check Razorpay invoices for provider-issued documents.",
+      color: "default",
+    };
+  }
+  if (status === "POLICY_BLOCKED" && code === "NON_LIVE_PAYMENT_LEGAL_INVOICE_BLOCKED") {
+    return { label: "No BidMI invoice", detail: "No BidMI invoice PDF is available. Check Razorpay invoices for provider-issued documents.", color: "default" };
+  }
+  if (status === "POLICY_BLOCKED") {
+    return { label: "Not issued", detail: "No BidMI invoice PDF is available for this payment.", color: "default" };
+  }
+  if (status === "RETRY") {
+    return { label: "Retrying", detail: "A previous invoice attempt failed. BidMI will retry issuance.", color: "gold" };
+  }
+  if (status === "FAILED" || code) {
+    return { label: "Issuance failed", detail: "Invoice issuance did not complete. No downloadable PDF is available.", color: "red" };
+  }
+  if (status === "ISSUED") {
+    return { label: "Needs reconciliation", detail: "BidMI has no verified stored PDF for this invoice record.", color: "orange" };
+  }
+  if (["PENDING", "PROCESSING"].includes(status) || row.status === "DRAFT") {
+    return { label: "Invoice processing", detail: "No verified invoice PDF is available yet.", color: "gold" };
+  }
+  return { label: "Not issued", detail: "No verified invoice PDF is available for this payment.", color: "default" };
+}
+
 function statusColor(status) {
   if (!status) return "default";
   const normalized = String(status).toUpperCase();
@@ -221,13 +250,14 @@ function PlanCard({
   currentPlanCode,
   currentInterval,
   onStartTrial,
-  onContactSales,
   trialBusy,
   busy,
   selected,
 }) {
   const price = plan.prices?.find((item) => item?.interval === interval);
   const checkoutAllowed = Boolean(price?.checkoutAvailable && checkoutAvailable && canManageBilling && (!hasCurrentSubscription || isTrialing) && !plan.currentPaid);
+  const isCurrentPlanInterval = plan.code === currentPlanCode && interval === currentInterval;
+  const buyerPlanChangeAllowed = canManageBilling && hasCurrentSubscription && !isTrialing && !isCurrentPlanInterval;
   const effectiveGstBasisPoints = price?.taxRateBasisPoints ?? null;
 
   return (
@@ -286,19 +316,7 @@ function PlanCard({
               <Tag color="default" style={{ fontSize: 11, margin: 0 }}>
                 {interval === "YEAR" ? "1 billing cycle · Annual finite term" : "12 billing cycles · Monthly finite term"}
               </Tag>
-              {plan.code === "ENTERPRISE" ? (
-                plan.enterpriseCheckoutMode === "TEST_MODE_FLAG" ? (
-                  <Tag color="gold" style={{ fontSize: 11, margin: 0 }}>Test Mode Self-Service Enabled</Tag>
-                ) : plan.enterpriseCheckoutMode === "POLICY_APPROVED" ? (
-                  <Tag color="green" style={{ fontSize: 11, margin: 0 }}>Approved Self-Service</Tag>
-                ) : (
-                  <Tag color="purple" style={{ fontSize: 11, margin: 0 }}>Contact Sales Policy</Tag>
-                )
-              ) : plan.priceApprovalStatus === "APPROVED" ? (
-                <Tag color="green" style={{ fontSize: 11, margin: 0 }}>Approved Pricing</Tag>
-              ) : (
-                <Tag color="orange" style={{ fontSize: 11, margin: 0 }}>Pending Approval</Tag>
-              )}
+              <Tag color="default" style={{ fontSize: 11, margin: 0 }}>Fixed price</Tag>
             </Flex>
             {effectiveGstBasisPoints ? (
               <GstBreakdown
@@ -357,23 +375,9 @@ function PlanCard({
           })}
         </div>
 
-        {plan.contactSales ? (
+        {price ? (
           <Space direction="vertical" style={{ width: "100%" }}>
-            <Button
-              type="primary"
-              ghost
-              block
-              onClick={() => onContactSales(plan, price)}
-            >
-              Contact Sales
-            </Button>
-            <Text type="secondary" style={{ fontSize: 12, textAlign: "center", display: "block" }}>
-              Tailored onboarding &amp; dedicated procurement support
-            </Text>
-          </Space>
-        ) : price ? (
-          <Space direction="vertical" style={{ width: "100%" }}>
-            {plan.currentPaid ? (
+            {plan.currentPaid && isCurrentPlanInterval ? (
               <>
                 <Button block disabled style={{ borderColor: "#389e0d", color: "#389e0d", fontWeight: 600 }}>
                   Active subscription
@@ -394,7 +398,7 @@ function PlanCard({
                   : plan.renewalAvailable ? `Renew ${plan.name}` : `Activate ${plan.name}`}
               </Button>
             ) : null}
-            {!checkoutAllowed && !plan.currentPaid && hasCurrentSubscription ? (
+            {!checkoutAllowed && buyerPlanChangeAllowed ? (
               isTrialing ? (
                 <>
                   <Button block disabled>Checkout unavailable</Button>
@@ -438,11 +442,6 @@ function PlanCard({
             {!checkoutAllowed && !plan.currentPaid && !hasCurrentSubscription ? (
               <Button block disabled>Checkout unavailable</Button>
             ) : null}
-            {plan.contactSalesAvailable ? (
-              <Button type="link" size="small" block onClick={() => onContactSales(plan, price)}>
-                Need custom terms? Contact Sales
-              </Button>
-            ) : null}
           </Space>
         ) : (
           <Text type="secondary">Pricing is currently unavailable.</Text>
@@ -453,7 +452,7 @@ function PlanCard({
             Start {plan.trialDurationDays}-day free trial
           </Button>
         ) : null}
-        {!canManageBilling && !plan.contactSales ? (
+        {!canManageBilling ? (
           <Text type="secondary" style={{ fontSize: 12 }}>
             Billing changes are limited to organization administrators.
           </Text>
@@ -503,6 +502,7 @@ function BillingPortalInner() {
   const [cancellationError, setCancellationError] = useState(null);
   const [interval, setInterval] = useState("MONTH");
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const [trialLoading, setTrialLoading] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [checkoutPreviewTarget, setCheckoutPreviewTarget] = useState(null);
@@ -514,12 +514,6 @@ function BillingPortalInner() {
   const [dismissedSuccess, setDismissedSuccess] = useState(false);
   const navigate = useNavigate();
   const dispatch = useDispatch();
-
-  // Enterprise Contact Sales Modal state
-  const [contactSalesOpen, setContactSalesOpen] = useState(false);
-  const [contactSalesPlan, setContactSalesPlan] = useState(null);
-  const [contactSalesForm] = Form.useForm();
-  const [createEnterpriseInquiry, { isLoading: enterpriseInquiryLoading }] = useCreateEnterpriseInquiryMutation();
 
   const [paymentOffset, setPaymentOffset] = useState(0);
   const [invoiceOffset, setInvoiceOffset] = useState(0);
@@ -534,6 +528,7 @@ function BillingPortalInner() {
   const procurementSummaryQuery = useGetIravyaSubscriptionSummaryQuery(undefined, { pollingInterval: 60_000 });
   const paymentsQuery = useGetBillingPaymentsQuery({ limit: 10, offset: paymentOffset });
   const invoicesQuery = useGetBillingInvoicesQuery({ limit: 10, offset: invoiceOffset });
+  const providerHistoryQuery = useGetRazorpayBillingHistoryQuery(undefined, { skip: !canManageBilling });
   const usageRequiresPaidAccess = usageQuery.isError && Number(usageQuery.error?.status) === 402;
   const featureRows = useMemo(() => CUSTOMER_PLAN_FEATURE_DEFS, []);
 
@@ -580,7 +575,6 @@ function BillingPortalInner() {
     )
   );
 
-  const latestInvoice = invoicesQuery.data?.items?.[0] ?? null;
   const latestPayment = paymentsQuery.data?.items?.[0] ?? null;
   const confirmedPayment = paymentsQuery.data?.items?.find((payment) =>
     payment.status === "SUCCEEDED" && payment.subscriptionId === subscription?.id && payment.providerReference &&
@@ -597,9 +591,11 @@ function BillingPortalInner() {
     payment.status === "PENDING" && payment.subscriptionId === subscription?.id && payment.providerReference
   ) ?? null;
   const confirmedInvoice = invoicesQuery.data?.items?.find((invoice) =>
-    (confirmedPayment && invoice.paymentId === confirmedPayment.id) ||
-    (subscription && invoice.subscriptionId === subscription.id)
-  ) ?? latestInvoice ?? null;
+    invoice.documentAvailable === true && invoice.id && (
+      (confirmedPayment && invoice.paymentId === confirmedPayment.id) ||
+      (subscription && invoice.subscriptionId === subscription.id)
+    )
+  ) ?? null;
   const confirmedPlanLabel = subscription
     ? `${subscription.planName || subscription.planCode} ${subscription.interval === "YEAR" ? "Annual" : "Monthly"}`
     : "Subscription";
@@ -612,7 +608,6 @@ function BillingPortalInner() {
   const pendingPaymentId = verificationStatus?.paymentId || pendingCheckoutPayment?.providerReference;
   const showVerificationPending = verificationStatus?.phase === "verifying" || verificationStatus?.phase === "timeout" ||
     Boolean(pendingCheckoutPayment && !confirmedPayment);
-
   const customerPlans = plans
     .filter((plan) => !plan.code.startsWith("PHASE31_"))
     .map((plan) => {
@@ -665,51 +660,6 @@ function BillingPortalInner() {
       window.URL.revokeObjectURL(url);
     } catch {
       notify("warning", { message: "The issued invoice document is not currently available. Retry later or contact support." });
-    }
-  }
-
-  function handleOpenContactSales(plan, price) {
-    setContactSalesPlan({ plan, price, interval });
-    contactSalesForm.setFieldsValue({
-      organization: user?.organization?.name || user?.organizationName || "BIDMI Organization",
-      contactName: user?.name || user?.email || "Administrator",
-      email: user?.email || "",
-      phone: user?.phone || "",
-      plan: plan?.code || "ENTERPRISE",
-      interval: interval === "YEAR" ? "Annual" : "Monthly",
-      message: `We are interested in the ${plan?.name || "Enterprise"} (${interval === "YEAR" ? "Annual" : "Monthly"}) plan for our organization. Please share commercial details and onboarding support.`,
-    });
-    setContactSalesOpen(true);
-  }
-
-  async function handleContactSalesSubmit(values) {
-    try {
-      const idempotencyKey = globalThis.crypto?.randomUUID
-        ? globalThis.crypto.randomUUID()
-        : `req-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-
-      await createEnterpriseInquiry({
-        idempotencyKey,
-        organization: values.organization?.trim(),
-        contactName: values.contactName?.trim(),
-        email: values.email?.trim().toLowerCase(),
-        phone: values.phone?.trim() || undefined,
-        selectedPlan: values.plan || "ENTERPRISE",
-        interval: values.interval === "Annual" ? "YEAR" : "MONTH",
-        message: values.message?.trim(),
-      }).unwrap();
-
-      notify("success", {
-        message: "Enquiry submitted successfully",
-        description: "Our enterprise sales team has received your enquiry and will contact you shortly.",
-      });
-      setContactSalesOpen(false);
-      contactSalesForm.resetFields();
-    } catch (err) {
-      notify("error", {
-        message: "Could not submit enquiry",
-        description: err?.data?.messages?.[0] || err?.data?.message || "Please check the form details and try again.",
-      });
     }
   }
 
@@ -1081,37 +1031,7 @@ function BillingPortalInner() {
     return events;
   }, [subscriptionQuery.data?.history?.items, subscription]);
 
-  const invoiceHistoryRows = useMemo(() => {
-    const issued = invoicesQuery.data?.items ?? [];
-    const issuedPaymentIds = new Set(issued.map((inv) => inv.paymentId).filter(Boolean));
-    const pendingFromPayments = (paymentsQuery.data?.items ?? [])
-      .filter((payment) => payment.status === "SUCCEEDED" && !payment.invoiceId && !issuedPaymentIds.has(payment.id))
-      .map((payment) => {
-        const gst = payment.taxRateBasisPoints ? splitGst(payment.amountMinor, payment.taxRateBasisPoints) : null;
-        return {
-          id: `pending-${payment.id}`,
-          paymentId: payment.id,
-          providerPaymentId: payment.providerReference,
-          invoiceNumber: null,
-          status: payment.invoiceReconciliationStatus === "POLICY_BLOCKED" ? "PENDING_ISSUANCE" : "PENDING_ISSUANCE",
-          currency: payment.currency,
-          subtotalMinor: gst?.base ?? payment.amountMinor,
-          taxMinor: gst?.tax ?? null,
-          totalMinor: payment.amountMinor,
-          issuedAt: null,
-          createdAt: payment.createdAt,
-          documentAvailable: false,
-          razorpayInvoiceId: payment.razorpayInvoiceId ?? null,
-          razorpayInvoiceStatus: payment.razorpayInvoiceStatus ?? null,
-          razorpayDocumentType: payment.razorpayDocumentType ?? null,
-          razorpayUrl: payment.razorpayUrl ?? null,
-          planName: payment.planName,
-          planCode: payment.planCode,
-          interval: payment.interval,
-        };
-      });
-    return [...pendingFromPayments, ...issued];
-  }, [invoicesQuery.data?.items, paymentsQuery.data?.items]);
+  const invoiceHistoryRows = useMemo(() => invoicesQuery.data?.items ?? [], [invoicesQuery.data?.items]);
 
   const paymentColumns = [
     {
@@ -1175,20 +1095,7 @@ function BillingPortalInner() {
             {row.invoiceDocumentAvailable && row.invoiceNumber ? (
               <Tag color="green" style={{ margin: 0 }}>{row.invoiceNumber}</Tag>
             ) : row.status === "SUCCEEDED" ? (
-              <Tag color="gold" style={{ margin: 0 }}>Pending issuance</Tag>
-            ) : (
-              <Tag style={{ margin: 0 }}>Unavailable</Tag>
-            )}
-          </Space>
-          <Space size={4} wrap>
-            <Text type="secondary" style={{ fontSize: 12 }}>Razorpay:</Text>
-            {row.razorpayUrl ? (
-              <Tag color="blue" style={{ margin: 0 }}>
-                {row.razorpayInvoiceId ? `${row.razorpayInvoiceId} · ` : ""}
-                {row.razorpayInvoiceStatus ? String(row.razorpayInvoiceStatus).toUpperCase() : "Available"} (Receipt)
-              </Tag>
-            ) : row.razorpayInvoiceId ? (
-              <Tag color="default" style={{ margin: 0 }}>{row.razorpayInvoiceId} · No link</Tag>
+              <Tag color={invoiceStatusPresentation(row).color} style={{ margin: 0 }}>{invoiceStatusPresentation(row).label}</Tag>
             ) : (
               <Tag style={{ margin: 0 }}>Unavailable</Tag>
             )}
@@ -1214,17 +1121,9 @@ function BillingPortalInner() {
             </Button>
           ) : null}
           {row.razorpayUrl ? (
-            <Tooltip title="Opens official Razorpay hosted payment receipt (non-GST provider document)">
-              <Button
-                size="small"
-                icon={<LinkOutlined />}
-                href={row.razorpayUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View Razorpay Invoice ↗
-              </Button>
-            </Tooltip>
+            <Button size="small" icon={<LinkOutlined />} href={row.razorpayUrl} target="_blank" rel="noopener noreferrer">
+              View Razorpay receipt ↗
+            </Button>
           ) : null}
           <Button size="small" icon={<EyeOutlined />} onClick={() => setSelectedPayment(row)}>
             View details
@@ -1242,12 +1141,10 @@ function BillingPortalInner() {
       width: 210,
       render: (value, row) => (
         <Space direction="vertical" size={2}>
-          {value ? <Text strong>{value}</Text> : <Text type="secondary">Pending issuance</Text>}
-          {row.status === "PENDING_ISSUANCE" ? (
-            <Tag color="gold" style={{ width: "fit-content" }}>BID MI Invoice Pending</Tag>
-          ) : (
-            <Tag color={statusColor(row.status)} style={{ width: "fit-content" }}>BID MI: {row.status}</Tag>
-          )}
+          {value ? <Text strong>{value}</Text> : <Text type="secondary">No issued invoice</Text>}
+          <Tag color={invoiceStatusPresentation(row).color} style={{ width: "fit-content" }}>
+            {invoiceStatusPresentation(row).label}
+          </Tag>
         </Space>
       ),
     },
@@ -1280,23 +1177,6 @@ function BillingPortalInner() {
       render: (_, row) => <Text strong>{formatMoney(row.totalMinor, row.currency)}</Text>,
     },
     {
-      title: "Provider Receipt",
-      key: "razorpayReceipt",
-      width: 195,
-      render: (_, row) => (
-        <Space direction="vertical" size={2}>
-          {row.razorpayInvoiceId ? <Text code style={{ fontSize: 12 }}>{row.razorpayInvoiceId}</Text> : <Text type="secondary">—</Text>}
-          {row.razorpayUrl ? (
-            <Tag color="blue" style={{ width: "fit-content" }}>
-              {row.razorpayInvoiceStatus ? String(row.razorpayInvoiceStatus).toUpperCase() : "Available"} · Non-GST Receipt
-            </Tag>
-          ) : (
-            <Tag style={{ width: "fit-content" }}>Unavailable</Tag>
-          )}
-        </Space>
-      ),
-    },
-    {
       title: "Documents",
       key: "documentAvailable",
       width: 300,
@@ -1314,24 +1194,35 @@ function BillingPortalInner() {
               Download BID MI Invoice PDF <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0,0,0,0)" }}>Download PDF</span>
             </Button>
           ) : (
-            <Tag color="gold" style={{ margin: 0 }}>BID MI PDF Pending</Tag>
+            <Tag color={invoiceStatusPresentation(row).color} style={{ margin: 0 }}>{invoiceStatusPresentation(row).label}</Tag>
           )}
           {row.razorpayUrl ? (
-            <Tooltip title="Opens official Razorpay hosted payment receipt (non-GST provider document)">
-              <Button
-                size="small"
-                icon={<LinkOutlined />}
-                href={row.razorpayUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                View Razorpay Invoice ↗
-              </Button>
-            </Tooltip>
+            <Button size="small" icon={<LinkOutlined />} href={row.razorpayUrl} target="_blank" rel="noopener noreferrer">
+              View Razorpay receipt ↗
+            </Button>
           ) : null}
         </Space>
       ),
     },
+  ];
+
+  const razorpaySubscriptionColumns = [
+    { title: "Razorpay subscription", dataIndex: "id", key: "id", width: 210, render: (value) => <Text code>{value}</Text> },
+    { title: "Plan", key: "plan", width: 190, render: (_, row) => `${row.planName ?? row.planCode ?? "Razorpay plan"}${row.interval ? ` (${row.interval === "YEAR" ? "Annual" : "Monthly"})` : ""}` },
+    { title: "Status", dataIndex: "status", key: "status", width: 150, render: (value) => <Tag color={statusColor(value)}>{customerStatus(String(value ?? "").toUpperCase())}</Tag> },
+    { title: "Current period", key: "period", width: 230, render: (_, row) => row.currentPeriodStart || row.currentPeriodEnd ? `${formatDate(row.currentPeriodStart)} – ${formatDate(row.currentPeriodEnd)}` : "Not provided by Razorpay" },
+    { title: "Next charge", dataIndex: "chargeAt", key: "chargeAt", width: 140, render: (value) => formatDate(value) },
+    { title: "Cycles", key: "cycles", width: 100, render: (_, row) => row.paidCount != null && row.totalCount != null ? `${row.paidCount}/${row.totalCount}` : "—" },
+  ];
+
+  const razorpayInvoiceColumns = [
+    { title: "Razorpay invoice", key: "invoice", width: 220, render: (_, row) => <Space direction="vertical" size={1}>{row.invoiceNumber ? <Text strong>{row.invoiceNumber}</Text> : <Text code>{row.id}</Text>}<Text type="secondary" style={{ fontSize: 12 }}>{row.subscriptionId}</Text></Space> },
+    { title: "Date", key: "date", width: 140, render: (_, row) => formatDateTime(row.paidAt || row.createdAt) },
+    { title: "Billing period", key: "period", width: 220, render: (_, row) => row.billingStart || row.billingEnd ? `${formatDate(row.billingStart)} – ${formatDate(row.billingEnd)}` : "—" },
+    { title: "Amount", key: "amount", width: 140, render: (_, row) => <Text strong>{formatMoney(row.amountPaidMinor ?? row.amountMinor, row.currency)}</Text> },
+    { title: "Status", dataIndex: "status", key: "status", width: 120, render: (value) => <Tag color={statusColor(value)}>{customerStatus(String(value ?? "").toUpperCase())}</Tag> },
+    { title: "Payment ID", dataIndex: "paymentId", key: "paymentId", width: 185, render: (value) => value ? <Text code>{value}</Text> : "No payment recorded" },
+    { title: "Invoice", key: "url", width: 180, fixed: screens.md ? "right" : undefined, render: (_, row) => row.url ? <Button size="small" icon={<LinkOutlined />} href={row.url} target="_blank" rel="noopener noreferrer">Open Razorpay invoice</Button> : <Text type="secondary">No invoice link</Text> },
   ];
 
   const historyColumns = [
@@ -1345,7 +1236,6 @@ function BillingPortalInner() {
     { title: "Source", dataIndex: "source", key: "source", width: 150, render: (src) => <Tag>{src || "SYSTEM"}</Tag> },
   ];
 
-  const plannedProcurementTier = getPlannedProcurementTier(paidPlanCode ?? currentPlanCode);
   const subTaxRate = subscription?.taxRateBasisPoints ?? subscription?.planPrice?.taxRateBasisPoints ?? null;
   const subGst = (subscription?.amountMinor && subTaxRate) ? splitGst(subscription.amountMinor, subTaxRate) : null;
 
@@ -1353,8 +1243,13 @@ function BillingPortalInner() {
     <AppLayout>
       <PageShell
         title="Plans & billing"
-        subtitle="See your current subscription, available plans, and payment history."
+        subtitle="Manage your plan and review subscription activity, payments, and invoices."
         backPath={BUYER_ROUTES.settings}
+        extra={
+          <Button icon={<DashboardOutlined />} onClick={() => navigate("/buyer/home")}>
+            Return to dashboard
+          </Button>
+        }
       >
         <Space direction="vertical" size={24} style={{ width: "100%" }}>
           {!canManageBilling ? (
@@ -1372,7 +1267,36 @@ function BillingPortalInner() {
                   <Text>{formatMoney(pendingCheckout.amountMinor, pendingCheckout.currency)} per {pendingCheckout.interval === "YEAR" ? "year" : "month"}. Your current access continues through its existing expiry while payment is pending.</Text>
                   <Space wrap>
                     <Button loading={checkoutLoading} disabled={!pendingCheckout.providerSubscriptionId} onClick={() => resumePendingCheckout()}>Resume checkout</Button>
-                    <Button onClick={() => subscriptionQuery.refetch()}>Check payment status</Button>
+                    <Button
+                      loading={checkingStatus}
+                      onClick={async () => {
+                        setCheckingStatus(true);
+                        try {
+                          const res = await subscriptionQuery.refetch();
+                          const sub = res?.data;
+                          if (sub?.status === "ACTIVE") {
+                            notify("success", {
+                              message: "Payment Confirmed",
+                              description: `Your ${sub?.planName || sub?.planCode || "subscription"} is now active.`,
+                            });
+                          } else if (sub?.pendingCheckout || sub?.status === "PENDING_AUTHORIZATION") {
+                            notify("info", {
+                              message: "Payment Still Pending",
+                              description: "Your checkout order has not been authorized yet. You can resume checkout or cancel the pending order.",
+                            });
+                          } else {
+                            notify("info", {
+                              message: "Status Updated",
+                              description: "Billing status has been refreshed.",
+                            });
+                          }
+                        } finally {
+                          setCheckingStatus(false);
+                        }
+                      }}
+                    >
+                      Check payment status
+                    </Button>
                     <Button onClick={() => setCancelModalOpen(true)}>Cancel pending order</Button>
                   </Space>
                 </Space>
@@ -1405,101 +1329,6 @@ function BillingPortalInner() {
           {/* ─────────────────────────────────────────────────────────────────
               1. CURRENT SUBSCRIPTION OVERVIEW
              ───────────────────────────────────────────────────────────────── */}
-          {showPaymentSuccessCard ? (
-            <Card
-              style={{
-                borderRadius: 14,
-                border: "2px solid #52c41a",
-                background: "#f6ffed",
-                marginBottom: 20,
-                boxShadow: "0 4px 12px rgba(82, 196, 26, 0.12)",
-              }}
-            >
-              <Flex justify="space-between" align="flex-start" wrap="wrap" gap={16}>
-                <Space direction="vertical" size={10} style={{ flex: 1, minWidth: 280 }}>
-                  <Flex align="center" gap={12}>
-                    <CheckCircleFilled style={{ color: "#52c41a", fontSize: 32 }} />
-                    <div>
-                      <Title level={4} style={{ margin: 0, color: "#135200" }}>
-                        Payment Successful
-                      </Title>
-                      <Text strong style={{ fontSize: 16, color: "#389e0d" }}>
-                        {confirmedAmountLabel} received successfully.
-                      </Text>
-                    </div>
-                  </Flex>
-                  <Text style={{ fontSize: 14, color: "#262626" }}>
-                    Your {confirmedPlanLabel} subscription is active until {formatLongDate(subscription?.currentPeriodEnd)}.
-                  </Text>
-
-                  <div style={{ marginTop: 6, padding: "12px 16px", background: "#ffffff", borderRadius: 8, border: "1px solid #d9f7be" }}>
-                    <Row gutter={[16, 12]}>
-                      <Col xs={24} sm={12} md={8}>
-                        <Text type="secondary" style={{ fontSize: 12, display: "block" }}>Plan</Text>
-                        <Text strong style={{ fontSize: 14 }}>{subscription?.planName || subscription?.planCode} {subscription?.interval === "YEAR" ? "Annual" : "Monthly"}</Text>
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                        <Text type="secondary" style={{ fontSize: 12, display: "block" }}>Payment Status</Text>
-                        <Tag color="green" style={{ fontSize: 12, marginTop: 2 }}>
-                          Payment captured
-                        </Tag>
-                        <Text code style={{ fontSize: 11, display: "block", marginTop: 2 }}>
-                          {confirmedPayment?.providerReference}
-                        </Text>
-                      </Col>
-                      <Col xs={24} sm={12} md={8}>
-                        <Text type="secondary" style={{ fontSize: 12, display: "block" }}>Invoice</Text>
-                        <Text strong style={{ fontSize: 14 }}>{confirmedInvoice ? `Invoice ${confirmedInvoice.invoiceNumber?.split("/").at(-1)}` : "Invoice processing"}</Text>
-                        <Text type="secondary" style={{ fontSize: 11, display: "block" }}>
-                          {confirmedInvoice?.invoiceNumber || "Invoice details are not available yet"}
-                        </Text>
-                      </Col>
-                    </Row>
-                  </div>
-
-                  <Flex gap={10} wrap="wrap" style={{ marginTop: 6 }}>
-                    <Button
-                      type="primary"
-                      icon={<DownloadOutlined />}
-                      style={{ background: "#52c41a", borderColor: "#52c41a" }}
-                      onClick={() => {
-                        if (confirmedInvoice) {
-                          downloadInvoice(confirmedInvoice);
-                        } else {
-                          notify("info", { message: "The verified invoice document is not available yet. Retry from invoice history later." });
-                        }
-                      }}
-                    >
-                      Download invoice
-                    </Button>
-                    <Button
-                      icon={<FileTextOutlined />}
-                      disabled={!confirmedPayment?.razorpayUrl}
-                      onClick={() => confirmedPayment?.razorpayUrl && window.open(confirmedPayment.razorpayUrl, "_blank", "noopener,noreferrer")}
-                    >
-                      {confirmedPayment?.razorpayUrl ? "View provider receipt" : "Provider receipt unavailable"}
-                    </Button>
-                    <Button
-                      icon={<DashboardOutlined />}
-                      onClick={() => {
-                        navigate("/buyer/home");
-                      }}
-                    >
-                      Return to dashboard
-                    </Button>
-                  </Flex>
-                </Space>
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<CloseOutlined />}
-                  onClick={() => {
-                    setDismissedSuccess(true);
-                  }}
-                />
-              </Flex>
-            </Card>
-          ) : null}
 
           {verificationStatus?.phase === "verifying" ? (
             <Card style={{ borderRadius: 14, borderColor: "#1890ff", background: "#e6f7ff", marginBottom: 20 }}>
@@ -1669,11 +1498,6 @@ function BillingPortalInner() {
                     valueStyle={{ fontSize: 18, fontWeight: 700, color: BRAND }}
                     prefix={<SafetyCertificateOutlined style={{ fontSize: 16 }} />}
                   />
-                  <div style={{ marginTop: 6 }}>
-                    <Tag color={subscription?.paidAccessActive ? "green" : "cyan"} style={{ fontSize: 11, margin: 0 }}>
-                      Procurement: {plannedProcurementTier} · {subscription?.paidAccessActive ? "active" : "planned"}
-                    </Tag>
-                  </div>
                 </Card>
               </Col>
               <Col xs={24} sm={12} lg={6}>
@@ -1856,9 +1680,6 @@ function BillingPortalInner() {
                   <Tag color="orange">Pending payment</Tag>
                 )}
               </Descriptions.Item>
-              <Descriptions.Item label="Procurement mapping">
-                <Tag color="purple">{plannedProcurementTier ? `${plannedProcurementTier} · ${subscription?.paidAccessActive ? "active" : "planned"}` : "Not mapped"}</Tag>
-              </Descriptions.Item>
               <Descriptions.Item label="Provider reference">
                 {subscription?.providerSubscriptionId ? (
                   <Text code>{subscription.providerSubscriptionId}</Text>
@@ -1868,15 +1689,6 @@ function BillingPortalInner() {
               </Descriptions.Item>
             </Descriptions>}
 
-            {subscription?.paidAccessActive && paidPlanCode ? (
-              <Alert
-                style={{ marginTop: 16 }}
-                type="info"
-                showIcon
-                message="Entitlement and Base Plan Distinction"
-                description={`Your organization maintains its ${organizationPlan?.name ?? "base"} base plan record. The active ${paidEntitlementPlan?.name ?? paidPlanCode} subscription applies paid tier capabilities${plannedProcurementTier ? ` (${plannedProcurementTier} procurement mapping)` : ""} for the duration of the authorized billing period.`}
-              />
-            ) : null}
           </Card>
 
 
@@ -1900,7 +1712,7 @@ function BillingPortalInner() {
                   description={
                     <Space direction="vertical" size={4} style={{ width: "100%", marginTop: 4 }}>
                       <Text>
-                        Your <strong>{paidEntitlementPlan?.name ?? paidPlanCode} ({subscription?.interval === "YEAR" ? "Annual" : "Finite Term"})</strong> subscription was authorized for a single finite billing cycle. Full platform access, features, and your <strong>{plannedProcurementTier}</strong> procurement mapping remain active through <strong>{formatDate(subscription?.currentPeriodEnd)}</strong>.
+                        Your <strong>{paidEntitlementPlan?.name ?? paidPlanCode} ({subscription?.interval === "YEAR" ? "Annual" : "Finite Term"})</strong> subscription was authorized for a single finite billing cycle. Full platform access and features remain active through <strong>{formatDate(subscription?.currentPeriodEnd)}</strong>.
                       </Text>
                       <Text type="secondary" style={{ fontSize: 12 }}>
                         No recurring renewal charges will occur at period end, so cancellation is neither needed nor applicable.
@@ -1914,7 +1726,7 @@ function BillingPortalInner() {
                   showIcon
                   message="Cancellation scheduled"
                   description={<Space direction="vertical" size={8}>
-                    <span>Your {paidEntitlementPlan?.name ?? "subscription"} is scheduled to end on {formatDate(subscription?.currentPeriodEnd)}. Paid access and the {plannedProcurementTier} Procurement tier remain active until then. No further renewal charge will occur.</span>
+                    <span>Your {paidEntitlementPlan?.name ?? "subscription"} is scheduled to end on {formatDate(subscription?.currentPeriodEnd)}. Paid access remains active until then. No further renewal charge will occur.</span>
                     {canManageBilling && ["CANCELED", "EXPIRED"].includes(subscription?.status) ? <Button type="primary" onClick={() => plansSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Renew subscription</Button> : null}
                   </Space>}
                 />
@@ -1971,7 +1783,7 @@ function BillingPortalInner() {
                   Period end, subject to Razorpay confirmation ({formatDate(subscription?.currentPeriodEnd)})
                 </Descriptions.Item>
                 <Descriptions.Item label="Plan changes">
-                  Upgrades can start now or at renewal; downgrades and billing interval changes take effect at renewal after Razorpay confirms them
+                  Upgrades can start now with a prorated amount or at renewal. Downgrades and changes to a lower billing commitment take effect at renewal after Razorpay confirms them.
                 </Descriptions.Item>
                 <Descriptions.Item label="Data retention after period end">
                   Indefinite (Base organization data and vendor records retained)
@@ -2041,7 +1853,6 @@ function BillingPortalInner() {
                         currentPlanCode={currentPlanCode}
                         currentInterval={currentPlanInterval}
                         onStartTrial={handleOpenTrial}
-                        onContactSales={handleOpenContactSales}
                         trialBusy={trialLoading}
                         busy={checkoutLoading}
                         selected={plan.code === selectedPlanCode}
@@ -2063,75 +1874,38 @@ function BillingPortalInner() {
           <Card
             title={
               <Title level={5} style={{ margin: 0 }}>
-                4. Payment &amp; Invoice history
+                4. Billing history
               </Title>
             }
             style={{ borderRadius: 14 }}
           >
             <Tabs
-              defaultActiveKey="payments"
+              defaultActiveKey="razorpay-subscriptions"
               items={[
                 {
-                  key: "payments",
-                  label: "Payment history",
+                  key: "razorpay-subscriptions",
+                  label: "Razorpay subscriptions",
                   children: (
-                    <>
-                      <Table
-                        rowKey="id"
-                        size={screens.md ? "middle" : "small"}
-                        columns={paymentColumns}
-                        dataSource={paymentsQuery.data?.items ?? []}
-                        loading={paymentsQuery.isLoading || paymentsQuery.isFetching}
-                        pagination={false}
-                        scroll={{ x: 950 }}
-                        locale={{ emptyText: "No recorded payments." }}
-                      />
-                      {paymentsQuery.data?.total > 10 ? (
-                        <Pagination
-                          style={{ marginTop: 16, textAlign: "right" }}
-                          current={Math.floor(paymentOffset / 10) + 1}
-                          pageSize={10}
-                          total={paymentsQuery.data.total}
-                          onChange={(page) => setPaymentOffset((page - 1) * 10)}
-                          showSizeChanger={false}
-                        />
-                      ) : null}
-                    </>
+                    <Space direction="vertical" size={12} style={{ width: "100%" }}>
+                      {providerHistoryQuery.data?.partial ? <Alert type="warning" showIcon message="Some Razorpay history could not be retrieved" description="The available records are shown below. Refresh this page to retry the missing subscriptions." /> : null}
+                      {providerHistoryQuery.isError || providerHistoryQuery.data?.available === false ? <Alert type="info" showIcon message="Razorpay subscription history is unavailable" description="BidMI can show provider history when Razorpay is connected and the subscription records can be retrieved." /> : null}
+                      <Table rowKey="id" size={screens.md ? "middle" : "small"} columns={razorpaySubscriptionColumns}
+                        dataSource={providerHistoryQuery.data?.subscriptions ?? []} loading={providerHistoryQuery.isLoading || providerHistoryQuery.isFetching}
+                        pagination={false} scroll={{ x: 1050 }} locale={{ emptyText: "No Razorpay subscriptions found." }} />
+                    </Space>
                   ),
                 },
                 {
-                  key: "invoices",
-                  label: "Invoice history",
+                  key: "razorpay-invoices",
+                  label: "Razorpay invoices",
                   children: (
-                    <>
-                      <Alert
-                        style={{ marginBottom: 14 }}
-                        type="info"
-                        showIcon
-                        message="Only issued invoice PDFs can be downloaded"
-                        description="A download action appears after an invoice PDF has been securely stored and issued. Draft or unissued invoice records do not have a downloadable document."
-                      />
-                      <Table
-                        rowKey="id"
-                        size={screens.md ? "middle" : "small"}
-                        columns={invoiceColumns}
-                        dataSource={invoiceHistoryRows}
-                        loading={invoicesQuery.isLoading || invoicesQuery.isFetching}
-                        pagination={false}
-                        scroll={{ x: 1200 }}
-                        locale={{ emptyText: "No invoice records." }}
-                      />
-                      {invoicesQuery.data?.total > 10 ? (
-                        <Pagination
-                          style={{ marginTop: 16, textAlign: "right" }}
-                          current={Math.floor(invoiceOffset / 10) + 1}
-                          pageSize={10}
-                          total={invoicesQuery.data.total}
-                          onChange={(page) => setInvoiceOffset((page - 1) * 10)}
-                          showSizeChanger={false}
-                        />
-                      ) : null}
-                    </>
+                    <Space direction="vertical" size={12} style={{ width: "100%" }}>
+                      {providerHistoryQuery.data?.partial ? <Alert type="warning" showIcon message="Some Razorpay history could not be retrieved" description="The available records are shown below. Refresh this page to retry the missing subscriptions." /> : null}
+                      {providerHistoryQuery.isError || providerHistoryQuery.data?.available === false ? <Alert type="info" showIcon message="Razorpay invoice history is unavailable" description="Invoices and hosted invoice links appear here when Razorpay returns verified records for your subscriptions." /> : null}
+                      <Table rowKey="id" size={screens.md ? "middle" : "small"} columns={razorpayInvoiceColumns}
+                        dataSource={providerHistoryQuery.data?.invoices ?? []} loading={providerHistoryQuery.isLoading || providerHistoryQuery.isFetching}
+                        pagination={{ pageSize: 10, showSizeChanger: false }} scroll={{ x: 1250 }} locale={{ emptyText: "No Razorpay invoices found." }} />
+                    </Space>
                   ),
                 },
               ]}
@@ -2152,7 +1926,7 @@ function BillingPortalInner() {
             setCheckoutPreviewTarget(null);
             if (target) void openCheckout(target.plan, target.price);
           }}
-          okText={plansQuery.data?.sandbox ? "Continue to test checkout" : "Continue to Razorpay test checkout"}
+          okText="Continue to checkout"
           confirmLoading={checkoutLoading}
           okButtonProps={{
             disabled:
@@ -2267,151 +2041,45 @@ function BillingPortalInner() {
                   </>
                 ) : (
                   <Descriptions.Item label="Tax breakdown">
-                    {selectedPayment.invoiceNumber ? "Itemized on issued invoice" : "Pending invoice issuance"}
+                    {selectedPayment.invoiceDocumentAvailable && selectedPayment.invoiceNumber
+                      ? "Itemized on issued invoice"
+                      : "No verified BID MI invoice PDF is available."}
                   </Descriptions.Item>
                 )}
                 <Descriptions.Item label="Linked Subscription ID">
                   <Text code>{selectedPayment.subscriptionId || subscription?.providerSubscriptionId || "—"}</Text>
                 </Descriptions.Item>
                 <Descriptions.Item label="BID MI Invoice">
-                  {selectedPayment.invoiceNumber ? (
+                  {selectedPayment.invoiceDocumentAvailable && selectedPayment.invoiceNumber ? (
                     <Space size={6}>
                       <Text strong>{selectedPayment.invoiceNumber}</Text>
                       <Tag color={statusColor(selectedPayment.invoiceStatus)}>{selectedPayment.invoiceStatus || "ISSUED"}</Tag>
                     </Space>
                   ) : selectedPayment.status === "SUCCEEDED" ? (
-                    <Tag color="gold">Pending issuance</Tag>
-                  ) : (
-                    <Text type="secondary">Unavailable</Text>
-                  )}
-                </Descriptions.Item>
-                <Descriptions.Item label="Razorpay Invoice / Receipt">
-                  {selectedPayment.razorpayInvoiceId ? (
-                    <Space size={6} wrap>
-                      <Text code>{selectedPayment.razorpayInvoiceId}</Text>
-                      {selectedPayment.razorpayInvoiceStatus ? (
-                        <Tag color="blue">{String(selectedPayment.razorpayInvoiceStatus).toUpperCase()} · Payment Receipt (Non-GST)</Tag>
-                      ) : null}
+                    <Space direction="vertical" size={2}>
+                      <Tag color={invoiceStatusPresentation(selectedPayment).color}>{invoiceStatusPresentation(selectedPayment).label}</Tag>
+                      <Text type="secondary">{invoiceStatusPresentation(selectedPayment).detail}</Text>
                     </Space>
                   ) : (
                     <Text type="secondary">Unavailable</Text>
                   )}
                 </Descriptions.Item>
+                {selectedPayment.razorpayUrl && (
+                <Descriptions.Item label="Razorpay receipt">
+                  <Space size={6} wrap>
+                    {selectedPayment.razorpayInvoiceId ? <Text code>{selectedPayment.razorpayInvoiceId}</Text> : null}
+                    {selectedPayment.razorpayInvoiceStatus ? (
+                      <Tag color="blue">{String(selectedPayment.razorpayInvoiceStatus).toUpperCase()} · Payment receipt</Tag>
+                    ) : null}
+                    <Button type="link" href={selectedPayment.razorpayUrl} target="_blank" rel="noopener noreferrer" style={{ padding: 0 }}>
+                      Open verified Razorpay receipt
+                    </Button>
+                  </Space>
+                </Descriptions.Item>
+                )}
               </Descriptions>
             </Space>
           ) : null}
-        </Modal>
-
-        {/* ─────────────────────────────────────────────────────────────────
-            ENTERPRISE CONTACT SALES MODAL
-           ───────────────────────────────────────────────────────────────── */}
-        <Modal
-          title={
-            <Flex align="center" gap={8}>
-              <SafetyCertificateOutlined style={{ color: BRAND, fontSize: 20 }} />
-              <span>Contact Enterprise Sales</span>
-            </Flex>
-          }
-          open={contactSalesOpen}
-          onCancel={() => setContactSalesOpen(false)}
-          footer={null}
-          destroyOnClose
-        >
-          <Paragraph type="secondary" style={{ marginTop: 8 }}>
-            Tell us about your organization’s procurement requirements. Our enterprise sales team will prepare a custom proposal and reach out within 1 business day.
-          </Paragraph>
-          <Form
-            form={contactSalesForm}
-            layout="vertical"
-            onFinish={handleContactSalesSubmit}
-            initialValues={{
-              plan: "ENTERPRISE",
-              interval: interval === "YEAR" ? "Annual" : "Monthly",
-            }}
-          >
-            <Row gutter={16}>
-              <Col xs={24} sm={12}>
-                <Form.Item
-                  name="organization"
-                  label="Organization Name"
-                  rules={[{ required: true, message: "Please enter your organization name" }]}
-                >
-                  <Input placeholder="Company / Organization name" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Form.Item
-                  name="contactName"
-                  label="Contact Person"
-                  rules={[{ required: true, message: "Please enter your name" }]}
-                >
-                  <Input placeholder="Full name" />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Row gutter={16}>
-              <Col xs={24} sm={12}>
-                <Form.Item
-                  name="email"
-                  label="Business Email"
-                  rules={[
-                    { required: true, message: "Please enter business email" },
-                    { type: "email", message: "Enter a valid email" },
-                  ]}
-                >
-                  <Input placeholder="name@company.com" />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Form.Item name="phone" label="Phone Number (Optional)">
-                  <Input placeholder="+91 98765 43210" />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Row gutter={16}>
-              <Col xs={24} sm={12}>
-                <Form.Item name="plan" label="Selected Plan">
-                  <Select
-                    disabled
-                    options={[{ label: "Enterprise Plan (Complete Automation)", value: "ENTERPRISE" }]}
-                  />
-                </Form.Item>
-              </Col>
-              <Col xs={24} sm={12}>
-                <Form.Item name="interval" label="Billing Interval">
-                  <Select
-                    options={[
-                      { label: "Monthly — ₹35,400 / month (incl. GST)", value: "Monthly" },
-                      { label: "Annual — ₹424,800 / year (incl. GST)", value: "Annual" },
-                    ]}
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Form.Item
-              name="message"
-              label="Requirements or Message"
-              rules={[
-                { required: true, message: "Please share a brief note about your requirements" },
-                { min: 10, message: "Message must be at least 10 characters" },
-              ]}
-            >
-              <TextArea
-                rows={3}
-                placeholder="Number of vendors, estimated RFP/tender volume, custom integrations needed..."
-              />
-            </Form.Item>
-
-            <Flex justify="flex-end" gap={8} style={{ marginTop: 16 }}>
-              <Button onClick={() => setContactSalesOpen(false)}>Cancel</Button>
-              <Button type="primary" htmlType="submit" loading={enterpriseInquiryLoading}>
-                Submit Enterprise Enquiry
-              </Button>
-            </Flex>
-          </Form>
         </Modal>
 
         {/* ─────────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "./commercial-policy.fixture.mts";
-import { assertCheckoutCommercialPolicyReady, canActivateLocalTestSandboxPayment, isLocalTestEnterpriseCheckoutEnabled, isLocalTestSandbox, LOCAL_TEST_SANDBOX_MARKER, localTestSandboxPolicyBlockers } from "./test-sandbox-policy.mts";
+import { assertCheckoutCommercialPolicyReady, canActivateLocalTestSandboxPayment, isLocalTestSandbox, LOCAL_TEST_SANDBOX_MARKER, localTestSandboxPolicyBlockers } from "./test-sandbox-policy.mts";
 
 const safeEnv: NodeJS.ProcessEnv = {
   NODE_ENV: "test", BILLING_MODE: "test", HOST: "127.0.0.1",
@@ -72,7 +72,7 @@ test("loopback deterministic provider lane does not claim public HTTPS or mercha
   assert.equal(isLocalTestSandbox({ ...fakeOnly, BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED: "true" }), false);
 });
 
-test("sandbox permits only the exact six synthetic mappings and keeps Finance and Enterprise self-service disabled", () => {
+test("sandbox permits the exact six fixed-price mappings and keeps Finance evidence disabled", () => {
   const safePolicy = sandboxPolicy();
   assert.deepEqual(localTestSandboxPolicyBlockers(safePolicy), []);
   assert.doesNotThrow(() => assertCheckoutCommercialPolicyReady(safePolicy, true, safeEnv));
@@ -83,7 +83,7 @@ test("sandbox permits only the exact six synthetic mappings and keeps Finance an
   assert.ok(localTestSandboxPolicyBlockers(fakeFinanceApproval).some((blocker) => blocker.includes("Finance")));
   const enterprise = sandboxPolicy();
   enterprise.enterpriseSelfService.enabled = true;
-  assert.ok(localTestSandboxPolicyBlockers(enterprise).some((blocker) => blocker.includes("Enterprise")));
+  assert.deepEqual(localTestSandboxPolicyBlockers(enterprise), []);
   const mismapped = sandboxPolicy();
   mismapped.prices[0]!.amountMinor = 100;
   assert.ok(localTestSandboxPolicyBlockers(mismapped).some((blocker) => blocker.includes("BASIC MONTH")));
@@ -103,13 +103,4 @@ test("sandbox paid activation needs the initial subscription, captured persisted
   const financeData = sandboxPolicy();
   financeData.tax = { ...financeData.tax, approved: true, decisionRef: "FAKE" };
   assert.equal(canActivateLocalTestSandboxPayment({ ...evidence, policy: financeData }), false);
-});
-
-test("Enterprise self-service Test Mode feature flag enables only inside verified local Test Sandbox", () => {
-  assert.equal(isLocalTestEnterpriseCheckoutEnabled(safeEnv), false);
-  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "false" }), false);
-  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true" }), true);
-  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true", BILLING_MODE: "live" }), false);
-  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true", BILLING_MODE: "disabled" }), false);
-  assert.equal(isLocalTestEnterpriseCheckoutEnabled({ ...safeEnv, BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED: "true", BIDMI_LOCAL_TEST_SANDBOX_POLICY: undefined }), false);
 });

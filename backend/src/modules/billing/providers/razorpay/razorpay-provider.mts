@@ -38,7 +38,7 @@ export interface RazorpayPlan {
   id: string;
   amount: number;
   currency: string;
-  period: "monthly";
+  period: "monthly" | "yearly";
   interval: 1;
 }
 
@@ -98,7 +98,9 @@ export interface RazorpaySubscriptionInvoice {
   shortUrl?: string | null;
   billingStart?: Date | null;
   billingEnd?: Date | null;
+  createdAt?: Date | null;
   paidAt: Date | null;
+  lineItems?: Array<{ type: string; amount: number; quantity: number }>;
 }
 
 function safeHttpsUrl(value: unknown): string | null {
@@ -203,7 +205,19 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     return this.request("GET", `/plans/${encodeURIComponent(planId)}`);
   }
 
-  async createPlan(input: { name: string; amountMinor: number; currency: "INR"; period: "monthly"; interval: 1; idempotencyKey: string }): Promise<RazorpayPlan> {
+  async findPlanByPriceVersion(priceVersionId: string): Promise<JsonObject | null> {
+    if (!priceVersionId.trim()) throw new TypeError("A price version ID is required");
+    for (let skip = 0; skip < 500; skip += 100) {
+      const page = await this.request("GET", `/plans?count=100&skip=${skip}`);
+      const items = Array.isArray(page.items) ? page.items.filter(isObject) : [];
+      const match = items.find((item) => isObject(item.notes) && item.notes.bidmi_plan_price_version_id === priceVersionId);
+      if (match) return match;
+      if (items.length < 100) return null;
+    }
+    return null;
+  }
+
+  async createPlan(input: { name: string; amountMinor: number; currency: "INR"; period: "monthly" | "yearly"; interval: 1; idempotencyKey: string }): Promise<RazorpayPlan> {
     if (!input.idempotencyKey.trim()) throw new TypeError("A durable internal idempotency key is required");
     if (!input.name.trim() || input.name.length > 100) throw new TypeError("Plan name must contain 1-100 characters");
     if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 1) throw new TypeError("Plan amount must be positive integer paise");
@@ -211,7 +225,7 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
       period: input.period,
       interval: input.interval,
       item: { name: input.name, amount: input.amountMinor, currency: input.currency },
-      notes: { bidmi_experiment_idempotency_key: input.idempotencyKey },
+      notes: { bidmi_plan_price_version_id: input.idempotencyKey },
     }, false, input.idempotencyKey);
     const item = isObject(body.item) ? body.item : {};
     const plan = {
@@ -233,6 +247,8 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     totalCount: number;
     idempotencyKey: string;
     startAt?: Date;
+    upfrontAmountMinor?: number;
+    upfrontDescription?: string;
     notes?: Record<string, string>;
   }): Promise<{ subscriptionId: string; status: string; shortUrl: string | null; planId: string; startAt: Date | null }> {
     if (!input.idempotencyKey.trim()) throw new TypeError("A durable internal idempotency key is required");
@@ -243,11 +259,19 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     if (input.startAt && (!Number.isFinite(input.startAt.getTime()) || !Number.isSafeInteger(startAtSeconds) || startAtSeconds! <= Math.floor(Date.now() / 1000))) {
       throw new TypeError("startAt must be a valid future timestamp");
     }
+    if (input.upfrontAmountMinor != null && (!Number.isSafeInteger(input.upfrontAmountMinor) || input.upfrontAmountMinor < 0)) {
+      throw new TypeError("upfrontAmountMinor must be a non-negative integer amount in paise");
+    }
     const body = await this.request("POST", "/subscriptions", {
       plan_id: input.razorpayPlanId,
       total_count: input.totalCount,
       customer_notify: true,
       ...(startAtSeconds ? { start_at: startAtSeconds } : {}),
+      ...(input.upfrontAmountMinor ? { addons: [{ item: {
+        name: input.upfrontDescription?.trim() || "One-time prorated plan upgrade",
+        amount: input.upfrontAmountMinor,
+        currency: "INR",
+      } }] } : {}),
       notes: { ...(input.notes ?? {}), bidmi_idempotency_key: input.idempotencyKey },
     }, false, input.idempotencyKey);
     return {
@@ -374,6 +398,11 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
       billingStart: providerDate(invoice.billing_start, "invoice.billing_start"),
       billingEnd: providerDate(invoice.billing_end, "invoice.billing_end"),
       paidAt: providerDate(invoice.paid_at, "invoice.paid_at"),
+      lineItems: Array.isArray(invoice.line_items) ? invoice.line_items.filter(isObject).map((item) => ({
+        type: typeof item.type === "string" ? item.type : "",
+        amount: typeof item.amount === "number" ? item.amount : NaN,
+        quantity: typeof item.quantity === "number" ? item.quantity : 1,
+      })) : [],
     };
   }
 
@@ -385,12 +414,13 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     return payments;
   }
 
-  async fetchSubscriptionInvoices(subscriptionId: string, count = 100): Promise<RazorpaySubscriptionInvoice[]> {
+  async fetchSubscriptionInvoices(subscriptionId: string, count = 100, skip = 0): Promise<RazorpaySubscriptionInvoice[]> {
     if (!/^sub_[A-Za-z0-9]+$/.test(subscriptionId)) throw new TypeError("A valid Razorpay subscription ID is required");
     if (!Number.isInteger(count) || count < 1 || count > 100) throw new RangeError("count must be between 1 and 100");
+    if (!Number.isSafeInteger(skip) || skip < 0 || skip > 10_000) throw new RangeError("skip must be between 0 and 10000");
     // Razorpay exposes subscription-associated payments through the documented
     // invoice collection endpoint; `/subscriptions/:id/transactions` is not supported.
-    const body = await this.request("GET", `/invoices?subscription_id=${encodeURIComponent(subscriptionId)}&count=${count}`);
+    const body = await this.request("GET", `/invoices?subscription_id=${encodeURIComponent(subscriptionId)}&count=${count}&skip=${skip}`);
     if (!Array.isArray(body.items)) throw new RazorpayProviderError("Malformed provider response: invoices.items");
     return body.items.filter(isObject).filter((invoice) => invoice.subscription_id === subscriptionId).map((invoice) => ({
       id: requiredString(invoice.id, "invoice.id"), subscriptionId,
@@ -404,7 +434,13 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
       shortUrl: safeHttpsUrl(invoice.short_url),
       billingStart: providerDate(invoice.billing_start, "invoice.billing_start"),
       billingEnd: providerDate(invoice.billing_end, "invoice.billing_end"),
+      createdAt: providerDate(invoice.created_at, "invoice.created_at"),
       paidAt: providerDate(invoice.paid_at, "invoice.paid_at"),
+      lineItems: Array.isArray(invoice.line_items) ? invoice.line_items.filter(isObject).map((item) => ({
+        type: typeof item.type === "string" ? item.type : "",
+        amount: typeof item.amount === "number" ? item.amount : NaN,
+        quantity: typeof item.quantity === "number" ? item.quantity : 1,
+      })) : [],
     }));
   }
 

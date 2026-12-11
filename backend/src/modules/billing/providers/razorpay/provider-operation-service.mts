@@ -9,6 +9,17 @@ function fingerprint(input: unknown): string {
   return createHash("sha256").update(JSON.stringify(input)).digest("hex");
 }
 
+function scheduledPlanId(change: Record<string, unknown>): string | null {
+  const plan = typeof change.plan === "object" && change.plan !== null
+    ? change.plan as Record<string, unknown> : null;
+  const subscription = typeof change.subscription === "object" && change.subscription !== null
+    ? change.subscription as Record<string, unknown> : null;
+  const entity = typeof change.entity === "object" && change.entity !== null
+    ? change.entity as Record<string, unknown> : null;
+  const candidate = change.plan_id ?? plan?.id ?? subscription?.plan_id ?? entity?.plan_id;
+  return typeof candidate === "string" && /^plan_[A-Za-z0-9]+$/.test(candidate) ? candidate : null;
+}
+
 export class RazorpaySubscriptionOperationService {
   constructor(
     private readonly store: PostgresBillingProviderOperationStore,
@@ -136,6 +147,9 @@ export class RazorpaySubscriptionOperationService {
     idempotencyKey: string;
   }): Promise<{ operationId: string; snapshot: RazorpaySubscriptionSnapshot; replayed: boolean }> {
     if (!this.provider.updateSubscription) throw new Error("Razorpay subscription updates are unavailable");
+    if (input.scheduleChangeAt === "cycle_end" && !this.provider.fetchScheduledSubscriptionChanges) {
+      throw new Error("Razorpay scheduled-plan read-back is unavailable");
+    }
     const requestFingerprint = fingerprint({ subscriptionId: input.subscriptionId, planId: input.planId, scheduleChangeAt: input.scheduleChangeAt });
     const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
     const reserved = await this.store.reserve({
@@ -153,7 +167,12 @@ export class RazorpaySubscriptionOperationService {
       if (operation.state !== "SUCCEEDED" || operation.targetProviderObjectId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
       if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
-      if (input.scheduleChangeAt === "now" ? snapshot.planId !== input.planId : !snapshot.hasScheduledChanges) {
+      const scheduledTargetPlanId = input.scheduleChangeAt === "cycle_end"
+        ? scheduledPlanId(await this.provider.fetchScheduledSubscriptionChanges!(input.subscriptionId))
+        : null;
+      if (input.scheduleChangeAt === "now"
+        ? snapshot.planId !== input.planId
+        : !snapshot.hasScheduledChanges || scheduledTargetPlanId !== input.planId) {
         await this.store.markSucceededMismatch(operation.id, "Razorpay read-back no longer matches the requested plan change");
         throw new ProviderOperationReconciliationRequiredError(operation.id);
       }
@@ -163,8 +182,13 @@ export class RazorpaySubscriptionOperationService {
     try {
       await this.provider.updateSubscription(input.subscriptionId, { planId: input.planId, scheduleChangeAt: input.scheduleChangeAt });
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
+      const scheduledTargetPlanId = input.scheduleChangeAt === "cycle_end"
+        ? scheduledPlanId(await this.provider.fetchScheduledSubscriptionChanges!(input.subscriptionId))
+        : null;
       const confirmed = snapshot.subscriptionId === input.subscriptionId && snapshot.status.toLowerCase() === "active" &&
-        (input.scheduleChangeAt === "now" ? snapshot.planId === input.planId : snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null);
+        (input.scheduleChangeAt === "now"
+          ? snapshot.planId === input.planId
+          : snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null && scheduledTargetPlanId === input.planId);
       if (!confirmed) {
         await this.store.markAmbiguous(operation.id, "PROVIDER_STATE_NOT_CONFIRMED");
         throw new ProviderOperationReconciliationRequiredError(operation.id);

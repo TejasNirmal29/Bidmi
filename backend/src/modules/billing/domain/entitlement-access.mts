@@ -44,14 +44,16 @@ export interface EntitlementEvidence {
   };
 }
 
-function priceIsApproved(evidence: NonNullable<EntitlementEvidence["subscription"]>, policy: CommercialPolicy, now: Date) {
+function priceIsApproved(evidence: NonNullable<EntitlementEvidence["subscription"]>, now: Date) {
   const { price } = evidence;
   if (!price) return false;
-  if (!price.approved || !price.amountMinor || !price.effectiveFrom || price.effectiveFrom > now || (price.effectiveUntil && price.effectiveUntil <= now)) return false;
-  return policy.prices.some((candidate) => candidate.approved && Boolean(candidate.approvalRef) &&
-    candidate.planCode === price.planCode && candidate.interval === price.interval &&
-    candidate.amountMinor === price.amountMinor && candidate.currency === price.currency &&
-    candidate.razorpayPlanId === price.razorpayPlanId);
+  // Platform-managed active plan-price versions are the checkout catalog source
+  // of truth. The recurring policy still gates terms, payments, and entitlement
+  // activation; it no longer duplicates the plan amount and provider ID.
+  // effectiveUntil only stops a price from being offered to new checkouts. A
+  // subscription keeps its immutable price version through its paid period.
+  return Boolean(price.approved && price.amountMinor && price.amountMinor > 0 && price.razorpayPlanId &&
+    price.effectiveFrom && price.effectiveFrom <= now);
 }
 
 function hasPeriodPayment(evidence: NonNullable<EntitlementEvidence["subscription"]>, now: Date) {
@@ -99,12 +101,12 @@ export function hasEffectiveBillingEntitlement(
     }
     // Backward compatibility for historical price-linked trials. New trials use
     // TrialCatalogEntry and can never satisfy the paid branch below.
-    if (!completeAndApproved || !priceIsApproved(subscription, policy, now) || !subscription.trialEndsAt || subscription.trialEndsAt <= now ||
+    if (!completeAndApproved || !priceIsApproved(subscription, now) || !subscription.trialEndsAt || subscription.trialEndsAt <= now ||
       subscription.trialEndsAt.getTime() > subscription.createdAt.getTime() + trial.durationDays! * 86_400_000) return false;
     return trial.paymentMethodRequired !== true || subscription.providerSubscriptionId !== null;
   }
 
-  if (!priceIsApproved(subscription, policy, now)) return false;
+  if (!priceIsApproved(subscription, now)) return false;
 
   if (subscription.status === "ACTIVE" || subscription.status === "SCHEDULED_CANCELLATION") {
     if (subscription.syntheticUpgradeVerified === true) {

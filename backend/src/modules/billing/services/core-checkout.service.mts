@@ -1,4 +1,4 @@
-import { assertCommercialPolicyReady, entitlementActivationPolicyBlockers, type CommercialPolicy } from "../domain/commercial-policy.mts";
+import { commercialPolicyBlockersForCatalog, entitlementActivationPolicyBlockers, type CommercialPolicy } from "../domain/commercial-policy.mts";
 import type { JWTPayload } from "@/modules/auth/interface.mts";
 import { LOCAL_TEST_SANDBOX_AUTH_REF, localTestSandboxPolicyBlockers } from "../domain/test-sandbox-policy.mts";
 
@@ -19,6 +19,10 @@ export interface CoreCheckoutTarget {
   planPriceId: string;
   razorpayPlanId: string;
   billingCustomerId: string;
+  planCode?: string;
+  interval?: CoreBillingInterval;
+  amountMinor?: number;
+  currency?: string;
 }
 
 export interface CoreCheckoutRepository {
@@ -91,7 +95,6 @@ export class CoreCheckoutService {
     private readonly manualTestCheckoutEnabled: () => Promise<boolean> = async () => true,
     private readonly taxInvoicePathReady = false,
     private readonly localTestSandbox = false,
-    private readonly enterpriseSelfServiceTestEnabled = false,
     private readonly annualSandboxTestEnabled = false,
     private readonly externalTestExperimentEnabled = false,
     private readonly externalTestGuard?: CoreCheckoutExternalTestGuard,
@@ -106,11 +109,6 @@ export class CoreCheckoutService {
     if (input.actor.buyerPermission !== "PROCUREMENT_ADMIN") {
       throw new CoreCheckoutError(403, "Organization billing administrator permission is required");
     }
-    const enterpriseCheckoutAllowed = this.policy.enterpriseSelfService.enabled === true ||
-      (this.localTestSandbox && this.enterpriseSelfServiceTestEnabled);
-    if (input.planCode === "ENTERPRISE" && !enterpriseCheckoutAllowed) {
-      throw new CoreCheckoutError(409, "Enterprise subscriptions are available through contact sales only");
-    }
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) {
       throw new CoreCheckoutError(400, "A valid Idempotency-Key header is required");
     }
@@ -118,23 +116,15 @@ export class CoreCheckoutService {
       const sandboxBlockers = localTestSandboxPolicyBlockers(this.policy);
       if (sandboxBlockers.length) throw new CoreCheckoutError(409, `Local Test Sandbox policy is invalid: ${sandboxBlockers.join("; ")}`);
       const sandboxPlanAllowed =
-        (["BASIC", "BUSINESS"].includes(input.planCode) && (input.interval === "MONTH" || (this.annualSandboxTestEnabled && input.interval === "YEAR"))) ||
-        (this.enterpriseSelfServiceTestEnabled && input.planCode === "ENTERPRISE" && ["MONTH", "YEAR"].includes(input.interval));
+        (["BASIC", "BUSINESS", "ENTERPRISE"].includes(input.planCode) &&
+          (input.interval === "MONTH" || (this.annualSandboxTestEnabled && input.interval === "YEAR")));
       if (!sandboxPlanAllowed) {
         throw new CoreCheckoutError(
           409,
-          this.enterpriseSelfServiceTestEnabled && this.annualSandboxTestEnabled
-            ? "This isolated sandbox checkout is limited to approved BASIC, BUSINESS, and ENTERPRISE Monthly/Annual plans"
-            : this.enterpriseSelfServiceTestEnabled
-              ? "This isolated sandbox checkout is limited to BASIC/BUSINESS Monthly or ENTERPRISE Monthly/Annual"
-              : "This isolated sandbox checkout is limited to BASIC or BUSINESS Monthly",
+          this.annualSandboxTestEnabled
+            ? "This isolated sandbox checkout is limited to configured Basic, Business, and Enterprise plans"
+            : "This isolated sandbox checkout is limited to configured monthly plans",
         );
-      }
-    } else {
-      try {
-        assertCommercialPolicyReady(this.policy);
-      } catch (error) {
-        throw new CoreCheckoutError(409, error instanceof Error ? error.message : "Billing policy is not approved");
       }
     }
     const activationBlockers = this.localTestSandbox
@@ -156,15 +146,6 @@ export class CoreCheckoutService {
     }
     if (!this.publicKeyId) throw new CoreCheckoutError(503, "Razorpay test checkout is not configured");
 
-    const policyPrice = this.policy.prices.find((price) =>
-      price.approved && price.approvalRef && price.planCode === input.planCode && price.interval === input.interval,
-    );
-    if (!policyPrice) throw new CoreCheckoutError(404, "No approved price exists for the selected plan and interval");
-    const totalCount = this.policy.subscriptionTerm.cycleCounts[input.interval];
-    if (!this.policy.subscriptionTerm.approved || !this.policy.subscriptionTerm.decisionRef || totalCount == null) {
-      throw new CoreCheckoutError(409, "An approved recurring cycle count is required for this billing interval");
-    }
-
     const organizationId = input.actor.organizationId;
     const target = await this.repository.resolveCheckoutTarget({
       organizationId,
@@ -173,9 +154,45 @@ export class CoreCheckoutService {
       policy: this.policy,
     });
     if (!target) throw new CoreCheckoutError(409, "No current approved plan price or mapped billing customer is available for checkout");
-    if (target.razorpayPlanId !== policyPrice.razorpayPlanId) {
-      throw new CoreCheckoutError(409, "The current approved plan price does not match the server commercial policy");
+    const policyPrice = this.policy.prices.find((price) =>
+      price.approved && price.approvalRef && price.planCode === input.planCode && price.interval === input.interval,
+    );
+    const selectedPrice = {
+      planCode: target.planCode ?? input.planCode,
+      interval: target.interval ?? input.interval,
+      currency: target.currency ?? policyPrice?.currency ?? "INR",
+      amountMinor: target.amountMinor ?? policyPrice?.amountMinor ?? null,
+      razorpayPlanId: target.razorpayPlanId,
+    };
+    if (selectedPrice.amountMinor == null || !Number.isSafeInteger(selectedPrice.amountMinor) || selectedPrice.amountMinor <= 0 ||
+        selectedPrice.currency !== "INR" || selectedPrice.planCode !== input.planCode || selectedPrice.interval !== input.interval) {
+      throw new CoreCheckoutError(409, "The active plan price is unavailable or does not match the selected billing interval");
     }
+    if (this.localTestSandbox) {
+      if (!policyPrice || target.razorpayPlanId !== policyPrice.razorpayPlanId ||
+          selectedPrice.amountMinor !== policyPrice.amountMinor || selectedPrice.currency !== policyPrice.currency) {
+        throw new CoreCheckoutError(409, "The active price does not match the isolated local sandbox mapping");
+      }
+    } else {
+      const blockers = commercialPolicyBlockersForCatalog(this.policy, [selectedPrice]);
+      if (blockers.length) throw new CoreCheckoutError(409, `Billing checkout is blocked: ${blockers.join("; ")}`);
+    }
+    const totalCount = this.policy.subscriptionTerm.cycleCounts[input.interval];
+    if (!this.policy.subscriptionTerm.approved || !this.policy.subscriptionTerm.decisionRef || totalCount == null) {
+      throw new CoreCheckoutError(409, "A recurring cycle count is required for this billing interval");
+    }
+    const checkoutPolicy: CommercialPolicy = this.localTestSandbox ? this.policy : {
+      ...this.policy,
+      prices: [{
+        planCode: selectedPrice.planCode,
+        interval: selectedPrice.interval,
+        currency: selectedPrice.currency,
+        amountMinor: selectedPrice.amountMinor,
+        razorpayPlanId: selectedPrice.razorpayPlanId,
+        approved: true,
+        approvalRef: "PLATFORM_PLAN_PRICE_CATALOG",
+      }],
+    };
 
     // The repository transaction first reuses an identical idempotency key and
     // serializes/checks existing current subscriptions before a provider write.
@@ -187,7 +204,7 @@ export class CoreCheckoutService {
         billingCustomerId: target.billingCustomerId,
         planPriceId: target.planPriceId,
         idempotencyKey: input.idempotencyKey,
-        commercialPolicy: this.policy,
+        commercialPolicy: checkoutPolicy,
         localTestSandbox: this.localTestSandbox,
       });
     } catch (error) {
@@ -206,7 +223,7 @@ export class CoreCheckoutService {
         await this.externalTestGuard.reserveSourceSubscription({
           organizationId,
           razorpayPlanId: target.razorpayPlanId,
-          amountMinor: policyPrice.amountMinor,
+          amountMinor: selectedPrice.amountMinor,
           idempotencyKey: input.idempotencyKey,
         });
       } catch (error) {

@@ -61,30 +61,29 @@ test("plan catalog exposes only database prices matching approved server policy"
   assert.deepEqual(result.capabilities, {
     checkout: true,
     trial: false,
-    planChanges: false,
-    cancellation: false,
+    planChanges: true,
+    cancellation: true,
     paymentRetries: false,
     paymentMethodUpdates: false,
-    manualRenewal: false,
+    manualRenewal: true,
   });
-  assert.deepEqual(basic?.prices, [{ interval: "MONTH", currency: "INR", amountMinor: 12_500, checkoutAvailable: true, taxRateBasisPoints: null, taxInclusive: false }]);
-  assert.equal("razorpayPlanId" in (basic?.prices[0] ?? {}), false);
-  assert.equal(result.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSales, true);
+  assert.deepEqual(basic?.prices, [{ interval: "MONTH", currency: "INR", amountMinor: 12_500, razorpayPlanId: "provider-plan-id", checkoutAvailable: true, taxRateBasisPoints: null, taxInclusive: false }]);
+  assert.equal(result.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSales, false);
   assert.equal(result.trial?.durationDays, 1);
 });
 
-test("customer catalog advertises only implemented customer billing actions", async () => {
+test("customer catalog advertises direct subscription changes, cancellation, and renewal", async () => {
   const policy = {
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     prices: [{ ...APPROVED_TEST_COMMERCIAL_POLICY.prices[0]!, planCode: "BASIC", amountMinor: price.amountMinor, razorpayPlanId: price.razorpayPlanId }],
   };
   const result = await setup({ policy }).listPlans("organization-a");
   assert.equal(result.capabilities.checkout, true);
-  assert.equal(result.capabilities.planChanges, false);
-  assert.equal(result.capabilities.cancellation, false);
+  assert.equal(result.capabilities.planChanges, true);
+  assert.equal(result.capabilities.cancellation, true);
   assert.equal(result.capabilities.paymentRetries, false);
   assert.equal(result.capabilities.paymentMethodUpdates, false);
-  assert.equal(result.capabilities.manualRenewal, false);
+  assert.equal(result.capabilities.manualRenewal, true);
 });
 
 test("plan catalog attaches approved inclusive GST metadata when tax policy is INCLUSIVE and approved", async () => {
@@ -106,6 +105,7 @@ test("plan catalog attaches approved inclusive GST metadata when tax policy is I
     interval: "MONTH",
     currency: "INR",
     amountMinor: 12_500,
+    razorpayPlanId: "provider-plan-id",
     checkoutAvailable: true,
     taxRateBasisPoints: 1800,
     taxInclusive: true,
@@ -166,9 +166,10 @@ test("Buyer catalog does not advertise checkout before tax invoice integration i
   assert.equal(result.plans.find((plan) => plan.code === "BASIC")?.prices[0]?.checkoutAvailable, false);
 });
 
-test("Enterprise contact link only accepts HTTPS configuration", async () => {
+test("Enterprise keeps its configured fixed price and does not expose a contact-sales action", async () => {
   const https = await setup({ contactSalesUrl: "https://example.invalid/contact" }).listPlans("organization-a");
-  assert.equal(https.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSalesUrl, "https://example.invalid/contact");
+  assert.equal(https.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSales, false);
+  assert.equal(https.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSalesUrl, null);
   const unsafe = await setup({ contactSalesUrl: "javascript:alert(1)" }).listPlans("organization-a");
   assert.equal(unsafe.plans.find((plan) => plan.code === "ENTERPRISE")?.contactSalesUrl, null);
 });
@@ -244,7 +245,7 @@ test("public catalog reflects only existing database plans without invented plac
   assert.equal(enterprise?.limits.storageMb, null);
 });
 
-test("Enterprise remains contact-sales-only when self-service is disabled, even with an approved price", async () => {
+test("Enterprise remains a fixed-price plan when self-service policy is disabled", async () => {
   const policy = {
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     enterpriseSelfService: { ...APPROVED_TEST_COMMERCIAL_POLICY.enterpriseSelfService, enabled: false },
@@ -257,11 +258,11 @@ test("Enterprise remains contact-sales-only when self-service is disabled, even 
   const result = await service.listPlans("organization-a");
   const enterprise = result.plans.find((plan) => plan.code === "ENTERPRISE");
   assert.equal(enterprise?.prices.length, 1);
-  assert.equal(enterprise?.prices[0]?.checkoutAvailable, false);
-  assert.equal(enterprise?.contactSales, true);
+  assert.equal(enterprise?.contactSales, false);
+  assert.equal(enterprise?.enterpriseCheckoutMode, "FIXED_PRICE");
 });
 
-test("public Enterprise catalog remains contact-sales-only while priced", async () => {
+test("public Enterprise catalog keeps fixed pricing without a contact-sales action", async () => {
   const policy = {
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     enterpriseSelfService: { ...APPROVED_TEST_COMMERCIAL_POLICY.enterpriseSelfService, enabled: false },
@@ -269,7 +270,7 @@ test("public Enterprise catalog remains contact-sales-only while priced", async 
   };
   const result = await setup({ policy, enterprisePrices: [price] }).listPublicPlans();
   const enterprise = result.plans.find((plan) => plan.code === "ENTERPRISE");
-  assert.equal(enterprise?.contactSales, true);
+  assert.equal(enterprise?.contactSales, false);
   assert.equal(enterprise?.prices.length, 1);
 });
 

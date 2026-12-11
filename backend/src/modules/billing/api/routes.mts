@@ -40,6 +40,7 @@ router.get("/checkout/:operationId", requirePermission("PROCUREMENT_ADMIN"), val
 router.post("/checkout/verify", requirePermission("PROCUREMENT_ADMIN"), validate(CheckoutVerificationDto), asyncHandler(billingController.verifyCheckout));
 router.get("/payments", requirePermission("PROCUREMENT_ADMIN"), validate(BillingPaginationQuery, "query"), asyncHandler(billingController.listPayments));
 router.get("/invoices", requirePermission("PROCUREMENT_ADMIN"), validate(BillingPaginationQuery, "query"), asyncHandler(billingController.listInvoices));
+router.get("/subscription/provider-history", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.getProviderBillingHistory));
 router.get("/invoices/:invoiceId/download", requirePermission("PROCUREMENT_ADMIN"), validate(BillingInvoiceParams, "params"), asyncHandler(billingController.downloadInvoice));
 router.get("/subscription/cancellation/preview", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.previewCancellation));
 router.post("/subscription/cancellation", requirePermission("PROCUREMENT_ADMIN"), validate(EmptyBillingActionDto), asyncHandler(billingController.requestCancellation));

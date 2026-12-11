@@ -35,11 +35,11 @@ export class RazorpayAdapterMockUpgradeService {
     private readonly externalTestGuard?: CoreCheckoutExternalTestGuard,
     private readonly executionClass: RazorpayExecutionClass = mockExecutionClass,
   ) {
-    this.quotes = new SyntheticUpgradeVerticalSliceService(pool, enabled);
+    this.quotes = new SyntheticUpgradeVerticalSliceService(pool, enabled, executionClass);
     this.finalizer = new PostgresUpgradeFinancialFinalizationService(pool, enabled);
   }
 
-  async createQuote(actor: SyntheticUpgradeActor, input: { destinationPlanCode: string; idempotencyKey: string }) {
+  async createQuote(actor: SyntheticUpgradeActor, input: { destinationPlanCode: string; destinationInterval?: "MONTH" | "YEAR"; idempotencyKey: string }) {
     this.requireEnabled();
     return this.quotes.createQuote(actor, { ...input, executionClass: this.executionClass });
   }
@@ -57,7 +57,7 @@ export class RazorpayAdapterMockUpgradeService {
     const consentVersion = this.executionClass === "RAZORPAY_TEST_MODE" ? "razorpay-test-mode-consent-v1" : "razorpay-adapter-mock-consent-v1";
     const client = await this.pool.connect();
     let op!: UpgradeOperation;
-    let request!: { sourceProviderSubscriptionId: string; destinationPlanId: string; destinationAmountMinor: number; totalCount: number; periodEnd: Date; collectionStrategy: string };
+    let request!: { sourceProviderSubscriptionId: string; destinationPlanId: string; destinationAmountMinor: number; upfrontAmountMinor: number; totalCount: number; periodEnd: Date; collectionStrategy: string };
     try {
       await client.query("BEGIN ISOLATION LEVEL SERIALIZABLE");
       const prior = await client.query<UpgradeOperation>(`SELECT o.id,o."organizationId",o."quoteId",o."subscriptionId",o."actorUserId",o.status,
@@ -80,8 +80,9 @@ export class RazorpayAdapterMockUpgradeService {
         JOIN payment_transactions pt ON pt.id=q."sourcePaymentTransactionId" AND pt."organizationId"=q."organizationId"
           AND pt."subscriptionId"=s.id AND pt."razorpayPaymentId"=q."sourcePaymentProviderId" AND pt.status='SUCCEEDED'
           AND pt."amountMinor"=q."sourcePaidMinor" AND pt.currency=q.currency
-          AND pt."providerCapturedAt"=q."sourceCapturedAt" AND pt."providerPayload"->>'status'='captured'
-          AND pt."providerPayload"->>'subscription_id'=s."razorpaySubscriptionId"
+          AND COALESCE(pt."providerCapturedAt",pt."providerCreatedAt",pt."createdAt",s."currentPeriodStart")=q."sourceCapturedAt"
+          AND pt."providerPayload"->>'status'='captured'
+          AND (NULLIF(pt."providerPayload"->>'subscription_id','') IS NULL OR pt."providerPayload"->>'subscription_id'=s."razorpaySubscriptionId")
           AND COALESCE(NULLIF(pt."providerPayload"->>'amount_refunded','')::bigint,0)=0
           AND COALESCE(pt."providerPayload"->>'refund_status','none') IN ('none','')
           AND COALESCE(pt."providerPayload"->>'dispute_status','none') IN ('none','')
@@ -122,6 +123,7 @@ export class RazorpayAdapterMockUpgradeService {
       await client.query("COMMIT");
       request = { sourceProviderSubscriptionId: q.sourceProviderSubscriptionId, destinationPlanId: q.destinationPlanId,
         destinationAmountMinor: Number(q.destinationAmountMinor ?? 0),
+        upfrontAmountMinor: Number(q.payableMinor ?? 0),
         totalCount: q.remainingCycles, periodEnd: q.periodEnd, collectionStrategy: q.snapshot?.collectionStrategy ?? "" };
     } catch (error) {
       await client.query("ROLLBACK").catch(() => undefined);
@@ -167,6 +169,8 @@ export class RazorpayAdapterMockUpgradeService {
       const created = await this.provider.createReplacementSubscription({ operationId: op.id, idempotencyKey: input.idempotencyKey,
         organizationId: actor.organizationId, sourceProviderSubscriptionId: request.sourceProviderSubscriptionId,
         destinationPlanId: request.destinationPlanId, totalCount: request.totalCount,
+        upfrontAmountMinor: request.collectionStrategy === "ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL"
+          ? request.upfrontAmountMinor : 0,
         expectedSourcePeriodEnd: request.periodEnd });
       await this.pool.query(`UPDATE billing_upgrade_synthetic_provider_steps SET status='CONFIRMED',response=$3::jsonb,"confirmedAt"=clock_timestamp()
         WHERE "operationId"=$1 AND "organizationId"=$2 AND step='REPLACEMENT_CREATE' AND status='INTENT'`,
@@ -190,12 +194,21 @@ export class RazorpayAdapterMockUpgradeService {
     if (input.subscriptionId !== op.replacementSubscriptionId) throw new SyntheticUpgradeError(409, "AUTHORIZATION_SUBSCRIPTION_MISMATCH");
     const q = await this.loadQuote(actor.organizationId, op.quoteId);
     if (op.orderId) return this.checkoutView(actor.organizationId, op);
-    if (op.status !== "REPLACEMENT_CREATED" && op.status !== "AWAITING_AUTHORIZATION" && op.status !== "AUTHORIZED") throw new SyntheticUpgradeError(409, "UPGRADE_STATE_NOT_AWAITING_AUTHORIZATION");
+    if (op.status !== "REPLACEMENT_CREATED" && op.status !== "AWAITING_AUTHORIZATION" && op.status !== "AUTHORIZED" && op.status !== "COMPLETED") {
+      throw new SyntheticUpgradeError(409, "UPGRADE_STATE_NOT_AWAITING_AUTHORIZATION");
+    }
 
     // Reject unauthenticated callback noise before writing a one-per-operation
     // journal record; an invalid signature must not poison a valid authorization.
     if (!verifyCheckoutSignature({ paymentId: input.paymentId, subscriptionId: input.subscriptionId, signature: input.signature,
       keySecret: process.env.RAZORPAY_KEY_SECRET ?? "" })) throw new SyntheticUpgradeError(400, "CHECKOUT_SIGNATURE_INVALID");
+    if (op.status === "COMPLETED") {
+      const priorAuthorization = await this.pool.query<{ request: Record<string, unknown> }>(`SELECT request
+        FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND "organizationId"=$2
+          AND step='MANDATE_AUTHORIZATION' AND status='CONFIRMED'`, [op.id, actor.organizationId]);
+      if (priorAuthorization.rows[0]?.request.checkoutPaymentId === input.paymentId) return this.operationView(actor, op.id);
+      throw new SyntheticUpgradeError(409, "UPGRADE_ALREADY_COMPLETED_WITH_DIFFERENT_CHECKOUT_PAYMENT");
+    }
 
     const persisted = await this.pool.query(`INSERT INTO billing_upgrade_synthetic_provider_steps
       (id,"organizationId","operationId",step,"idempotencyKey",status,request)
@@ -231,8 +244,125 @@ export class RazorpayAdapterMockUpgradeService {
     [op.id, actor.organizationId, JSON.stringify({ authorized: true, checkoutPaymentId: input.paymentId, paymentAttribution: "MANDATE_ONLY_NOT_DIFFERENTIAL" })]);
     await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status='AUTHORIZED',"updatedAt"=clock_timestamp()
       WHERE id=$1 AND "organizationId"=$2 AND status IN ('REPLACEMENT_CREATED','AWAITING_AUTHORIZATION')`, [op.id, actor.organizationId]);
+    if (q.snapshot?.collectionStrategy === "ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL") {
+      if (Number(q.payableMinor) === 0) return this.cancelAndFinalize(actor, op.id);
+      const upfront = await this.provider.verifyUpfrontDifferentialPayment({
+        replacementSubscriptionId: op.replacementSubscriptionId,
+        callbackPaymentId: input.paymentId,
+        expectedDestinationPlanId: q.destinationPlanId,
+        amountMinor: Number(q.payableMinor),
+        currency: "INR",
+      });
+      if (!upfront) {
+        await this.pool.query(`UPDATE billing_upgrade_synthetic_operations SET status='AWAITING_PAYMENT',"updatedAt"=clock_timestamp()
+          WHERE id=$1 AND "organizationId"=$2 AND status='AUTHORIZED'`, [op.id, actor.organizationId]);
+        return { ...(await this.operationView(actor, op.id)), recovery: "UPFRONT_DIFFERENTIAL_CAPTURE_PENDING" };
+      }
+      return this.persistSubscriptionCheckoutDifferential(actor, op, q, upfront);
+    }
     if (q.payableMinor === 0) return this.cancelAndFinalize(actor, op.id);
     return this.createDifferentialOrder(actor, op, q);
+  }
+
+  private async persistSubscriptionCheckoutDifferential(
+    actor: SyntheticUpgradeActor,
+    op: UpgradeOperation,
+    q: any,
+    verified: Awaited<ReturnType<RazorpayReplacementUpgradeProvider["verifyUpfrontDifferentialPayment"]>>,
+  ) {
+    if (!verified) return this.operationView(actor, op.id);
+    const { payment, invoice } = verified;
+    if (invoice.subscriptionId !== op.replacementSubscriptionId || invoice.paymentId !== payment.id ||
+        invoice.status !== "paid" || invoice.amountPaid !== Number(q.payableMinor) ||
+        invoice.currency !== q.currency || payment.subscription_id !== op.replacementSubscriptionId ||
+        payment.invoice_id !== invoice.id || payment.amount !== Number(q.payableMinor) || payment.currency !== q.currency ||
+        payment.status !== "captured" || payment.captured !== true || payment.amount_refunded !== 0) {
+      throw new SyntheticUpgradeError(409, "UPFRONT_DIFFERENTIAL_ATTRIBUTION_MISMATCH");
+    }
+    const capturedAt = payment.capturedAt ?? invoice.paidAt ?? null;
+    if (!capturedAt || !Number.isFinite(capturedAt.getTime())) {
+      await this.markStepAndOperation(op.id, actor.organizationId, "DIFFERENTIAL_PAYMENT_VERIFY", "CAPTURE_TIME_UNAVAILABLE", false,
+        "AWAITING_PAYMENT", true);
+      return { ...(await this.operationView(actor, op.id)), recovery: "UPFRONT_DIFFERENTIAL_CAPTURE_TIME_PENDING" };
+    }
+    const evidenceFingerprint = createHash("sha256").update(JSON.stringify({
+      executionClass: this.executionClass, organizationId: actor.organizationId, operationId: op.id,
+      quoteFingerprint: q.quoteFingerprint, replacementSubscriptionId: op.replacementSubscriptionId,
+      invoiceId: invoice.id, paymentId: payment.id, amountMinor: payment.amount, currency: payment.currency,
+      capturedAt: capturedAt.toISOString(),
+    })).digest("hex");
+    const intent = await this.pool.query(`INSERT INTO billing_upgrade_synthetic_provider_steps
+      (id,"organizationId","operationId",step,"idempotencyKey",status,request)
+      VALUES ($1,$2,$3,'DIFFERENTIAL_PAYMENT_VERIFY',$4,'INTENT',$5::jsonb)
+      ON CONFLICT ("operationId",step) DO NOTHING`,
+    [randomUUID(), actor.organizationId, op.id, `${op.id}:payment-verify`, JSON.stringify({
+      replacementSubscriptionId: op.replacementSubscriptionId, invoiceId: invoice.id, paymentId: payment.id,
+      amountMinor: payment.amount, currency: payment.currency,
+    })]);
+    if (intent.rowCount !== 1) {
+      const existing = await this.pool.query<{ status: string; request: Record<string, unknown> }>(
+        `SELECT status,request FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND "organizationId"=$2 AND step='DIFFERENTIAL_PAYMENT_VERIFY'`,
+        [op.id, actor.organizationId]);
+      const prior = existing.rows[0];
+      if (prior?.status === "CONFIRMED" && prior.request.paymentId === payment.id) {
+        const latest = await this.loadOperation(actor, op.id);
+        if (latest.status === "COMPLETED" || latest.status === "PAYMENT_CAPTURED" || latest.status === "CANCELLATION_PENDING" || latest.status === "SOURCE_CANCELLED") {
+          return this.cancelAndFinalize(actor, op.id, evidenceFingerprint);
+        }
+      }
+      if (prior?.request.paymentId !== payment.id || !["INTENT", "FAILED"].includes(String(prior?.status))) {
+        throw new SyntheticUpgradeError(409, "PAYMENT_VERIFICATION_ALREADY_IN_PROGRESS_OR_COMPLETED");
+      }
+    }
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const locked = await client.query(`SELECT id FROM billing_upgrade_synthetic_operations WHERE id=$1 AND "organizationId"=$2
+        AND "executionClass"=$3 AND status IN ('AUTHORIZED','AWAITING_PAYMENT') AND "replacementSubscriptionId"=$4 FOR UPDATE`,
+      [op.id, actor.organizationId, this.executionClass, op.replacementSubscriptionId]);
+      if (locked.rowCount !== 1) throw new SyntheticUpgradeError(409, "PAYMENT_FINALIZATION_RACE");
+      await client.query(`UPDATE billing_upgrade_synthetic_provider_steps SET status='CONFIRMED',response=$3::jsonb,
+          "confirmedAt"=COALESCE("confirmedAt",clock_timestamp())
+        WHERE "operationId"=$1 AND "organizationId"=$2 AND step='DIFFERENTIAL_PAYMENT_VERIFY' AND status IN ('INTENT','FAILED')`,
+      [op.id, actor.organizationId, JSON.stringify({ paymentId: payment.id, invoiceId: invoice.id,
+        capturedAt: capturedAt.toISOString(), evidenceFingerprint, paymentAttribution: "RAZORPAY_SUBSCRIPTION_UPFRONT_ADDON" })]);
+      await client.query(`INSERT INTO billing_upgrade_synthetic_payments
+        (id,"organizationId","operationId","quoteId","amountMinor",currency,status,"capturedAt","providerPaymentId","syntheticOnly")
+        VALUES ($1,$2,$3,$4,$5,$6,'CAPTURED',$7,$8,$9) ON CONFLICT ("operationId") DO NOTHING`,
+      [randomUUID(), actor.organizationId, op.id, op.quoteId, Number(q.payableMinor), q.currency, capturedAt, payment.id,
+        this.executionClass !== "RAZORPAY_TEST_MODE"]);
+      await client.query(`INSERT INTO payment_transactions
+        (id,"organizationId","subscriptionId","idempotencyKey","razorpayPaymentId","amountMinor",currency,status,
+         "providerCreatedAt","providerCapturedAt","providerPayload","createdAt","updatedAt")
+        VALUES ($1,$2,$3,$4,$5,$6,$7,'SUCCEEDED',$8,$9,$10::jsonb,clock_timestamp(),clock_timestamp())
+        ON CONFLICT ("razorpayPaymentId") DO NOTHING`,
+      [randomUUID(), actor.organizationId, op.subscriptionId, `razorpay-mock-upgrade:${op.id}`, payment.id,
+        Number(q.payableMinor), q.currency, payment.createdAt ?? capturedAt, capturedAt,
+        JSON.stringify({ syntheticOnly: this.executionClass !== "RAZORPAY_TEST_MODE", executionClass: this.executionClass,
+          operationId: op.id, quoteId: op.quoteId, id: payment.id, status: "captured", captured_at: capturedAt.toISOString(),
+          amount: Number(q.payableMinor), currency: q.currency, subscription_id: op.replacementSubscriptionId,
+          subscription_plan_id: q.destinationPlanId, invoice_id: invoice.id, invoice_status: invoice.status,
+          invoice_short_url: invoice.shortUrl ?? null, amount_refunded: payment.amount_refunded ?? 0,
+          refund_status: payment.refund_status ?? "none", method: payment.method ?? "unknown",
+          captureEvidenceSource: payment.capturedAt ? "PROVIDER_PAYMENT_CAPTURE_TIMESTAMP" : "PROVIDER_PAID_INVOICE_TIMESTAMP" })]);
+      const persisted = await client.query<{ id: string }>(`SELECT id FROM payment_transactions
+        WHERE "organizationId"=$1 AND "razorpayPaymentId"=$2 AND status='SUCCEEDED'`, [actor.organizationId, payment.id]);
+      if (persisted.rowCount !== 1) throw new SyntheticUpgradeError(409, "CAPTURED_PAYMENT_RECORD_MISSING");
+      await persistImmutableBillingPaymentContext(client, {
+        paymentId: persisted.rows[0]!.id, organizationId: actor.organizationId, purpose: "UPGRADE",
+        executionClass: this.executionClass, providerPaymentId: payment.id, providerSubscriptionId: op.replacementSubscriptionId,
+        providerPlanId: q.destinationPlanId, providerOrderId: null, planPriceId: q.destinationPlanPriceId,
+        servicePeriodStart: q.periodStart, servicePeriodEnd: q.periodEnd, source: "UPGRADE_DIFFERENTIAL_SUBSCRIPTION_CHECKOUT_VERIFICATION",
+        upgrade: { operationId: op.id, sourcePlanPriceId: q.sourcePlanPriceId, destinationPlanPriceId: q.destinationPlanPriceId,
+          sourcePaymentId: q.sourcePaymentProviderId, reservedCreditMinor: Number(q.sourceCreditMinor),
+          differentialMinor: Number(q.payableMinor), creditReservationId: op.reservationId },
+      });
+      await client.query(`UPDATE billing_upgrade_synthetic_operations SET status='PAYMENT_CAPTURED',"paymentId"=$3,"updatedAt"=clock_timestamp()
+        WHERE id=$1 AND "organizationId"=$2 AND status IN ('AUTHORIZED','AWAITING_PAYMENT')`, [op.id, actor.organizationId, payment.id]);
+      await client.query("COMMIT");
+    } catch (error) { await client.query("ROLLBACK").catch(() => undefined); throw error; }
+    finally { client.release(); }
+    return this.cancelAndFinalize(actor, op.id, evidenceFingerprint);
   }
 
   async completePayment(actor: SyntheticUpgradeActor, operationId: string, input: { orderId: string; paymentId: string; signature?: string; webhookEventId?: string }) {
@@ -352,7 +482,24 @@ export class RazorpayAdapterMockUpgradeService {
   }
 
   async status(actor: SyntheticUpgradeActor, operationId: string) {
-    const operation = await this.loadOperation(actor, operationId);
+    let operation = await this.loadOperation(actor, operationId);
+    if (operation.status === "AWAITING_PAYMENT" && !operation.orderId && operation.replacementSubscriptionId) {
+      const quote = await this.loadQuote(actor.organizationId, operation.quoteId);
+      if (quote.snapshot?.collectionStrategy === "ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL") {
+        const auth = await this.pool.query<{ request: Record<string, unknown> }>(`SELECT request
+          FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND "organizationId"=$2
+            AND step='MANDATE_AUTHORIZATION' AND status='CONFIRMED'`, [operation.id, actor.organizationId]);
+        const callbackPaymentId = auth.rows[0]?.request.checkoutPaymentId;
+        if (typeof callbackPaymentId === "string" && /^pay_[A-Za-z0-9]+$/.test(callbackPaymentId)) {
+          try {
+            await this.tryFinalizeSubscriptionCheckoutPayment(actor, operation, quote, callbackPaymentId);
+            operation = await this.loadOperation(actor, operationId);
+          } catch {
+            return { ...(await this.operationView(actor, operationId)), recovery: "UPFRONT_PAYMENT_READBACK_PENDING" };
+          }
+        }
+      }
+    }
     // Checkout credentials are reconstructed from the persisted quote and
     // order identity after refresh; the browser never supplies either value.
     // Without this, an AWAITING_PAYMENT operation was durable but not
@@ -361,6 +508,13 @@ export class RazorpayAdapterMockUpgradeService {
       return this.checkoutView(actor.organizationId, operation);
     }
     return this.operationView(actor, operationId);
+  }
+
+  private async tryFinalizeSubscriptionCheckoutPayment(actor: SyntheticUpgradeActor, op: UpgradeOperation, q: any, callbackPaymentId: string) {
+    const upfront = await this.provider.verifyUpfrontDifferentialPayment({ replacementSubscriptionId: op.replacementSubscriptionId!,
+      callbackPaymentId, expectedDestinationPlanId: q.destinationPlanId, amountMinor: Number(q.payableMinor), currency: "INR" });
+    if (!upfront) return this.operationView(actor, op.id);
+    return this.persistSubscriptionCheckoutDifferential(actor, op, q, upfront);
   }
 
   async receiveWebhook(rawBody: Buffer, signature: string, providerEventId: string, secret: string) {
@@ -432,10 +586,14 @@ export class RazorpayAdapterMockUpgradeService {
   async recoverBatch(limit = 25) {
     this.requireEnabled(); await this.quotes.assertDisposableDatabase();
     const webhooks = await this.processPendingWebhooks(limit);
-    const recoverable = await this.pool.query<{ id: string; organizationId: string; actorUserId: string; status: string }>(`SELECT id,"organizationId","actorUserId",status
-      FROM billing_upgrade_synthetic_operations WHERE "executionClass"=$1
-        AND status IN ('PAYMENT_CAPTURED','CANCELLATION_PENDING','SOURCE_CANCELLED')
-      ORDER BY "updatedAt" LIMIT $2`, [this.executionClass, limit]);
+    const recoverable = await this.pool.query<{ id: string; organizationId: string; actorUserId: string; status: string }>(`SELECT o.id,o."organizationId",o."actorUserId",o.status
+      FROM billing_upgrade_synthetic_operations o
+      LEFT JOIN billing_upgrade_synthetic_quotes q ON q.id=o."quoteId" AND q."organizationId"=o."organizationId"
+      WHERE o."executionClass"=$1
+        AND (o.status IN ('PAYMENT_CAPTURED','CANCELLATION_PENDING','SOURCE_CANCELLED') OR
+          (o.status='AWAITING_PAYMENT' AND o."orderId" IS NULL AND o."replacementSubscriptionId" IS NOT NULL
+            AND q.snapshot->>'collectionStrategy'='ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'))
+      ORDER BY o."updatedAt" LIMIT $2`, [this.executionClass, limit]);
     let recovered = 0; let deferred = 0;
     for (const row of recoverable.rows) {
       try {
@@ -506,6 +664,23 @@ export class RazorpayAdapterMockUpgradeService {
         return { ...(await this.operationView(actor,op.id)), recovery: "SOURCE_CANCELLATION_CONFIRMED_BY_READBACK", providerSnapshot };
       }
       return this.operationView(actor,op.id);
+    }
+    if (op.status === "AWAITING_PAYMENT" && !op.orderId && op.replacementSubscriptionId) {
+      const q = await this.loadQuote(actor.organizationId, op.quoteId);
+      if (q.snapshot?.collectionStrategy === "ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL") {
+        const authorization = await this.pool.query<{ request: Record<string, unknown> }>(`SELECT request
+          FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND "organizationId"=$2
+            AND step='MANDATE_AUTHORIZATION' AND status='CONFIRMED'`, [op.id, actor.organizationId]);
+        const callbackPaymentId = authorization.rows[0]?.request.checkoutPaymentId;
+        if (typeof callbackPaymentId === "string" && /^pay_[A-Za-z0-9]+$/.test(callbackPaymentId)) {
+          try {
+            await this.tryFinalizeSubscriptionCheckoutPayment(actor, op, q, callbackPaymentId);
+            return this.operationView(actor, op.id);
+          } catch {
+            return { ...(await this.operationView(actor, op.id)), recovery: "UPFRONT_PAYMENT_READBACK_PENDING" };
+          }
+        }
+      }
     }
     if (op.status === "PAYMENT_CAPTURED" || op.status === "CANCELLATION_PENDING" || op.status === "SOURCE_CANCELLED") {
       if (op.status === "CANCELLATION_PENDING") {
@@ -774,11 +949,13 @@ export class RazorpayAdapterMockUpgradeService {
     this.requireEnabled();
     await this.quotes.assertDisposableDatabase();
     const rows = await this.pool.query<UpgradeOperation>(
-      `SELECT id,"organizationId","quoteId","subscriptionId","actorUserId",status,
-       "idempotencyKey","replacementSubscriptionId","orderId","paymentId","reservationId","invoiceId","fencingGeneration"::text
-       FROM billing_upgrade_synthetic_operations
-       WHERE "organizationId"=$1 AND "executionClass"=$2
-       ORDER BY "createdAt" DESC LIMIT 1`,
+      `SELECT o.id,o."organizationId",o."quoteId",o."subscriptionId",o."actorUserId",o.status,
+       o."idempotencyKey",o."replacementSubscriptionId",o."orderId",o."paymentId",o."reservationId",o."invoiceId",o."fencingGeneration"::text
+       FROM billing_upgrade_synthetic_operations o
+       JOIN billing_upgrade_synthetic_quotes q ON q.id=o."quoteId" AND q."organizationId"=o."organizationId"
+       WHERE o."organizationId"=$1 AND o."executionClass"=$2
+         AND q.snapshot->>'collectionStrategy'='ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'
+       ORDER BY o."createdAt" DESC LIMIT 1`,
       [actor.organizationId, this.executionClass],
     );
     const op = rows.rows[0];
@@ -890,7 +1067,7 @@ export class RazorpayAdapterMockUpgradeService {
       JOIN plan_prices price ON price.id=s."planPriceId" JOIN plans plan ON plan.id=price."planId"
       LEFT JOIN billing_upgrade_synthetic_invoice_outbox i ON i."operationId"=o.id
       WHERE o.id=$1 AND o."organizationId"=$2 AND o."actorUserId"=$3`, [op.id, actor.organizationId, actor.userId]);
-    return { ...result.rows[0], executionClass: this.executionClass, operationId: op.id, replayed: true };
+    return { ...result.rows[0], executionClass: this.executionClass, keyId: process.env.RAZORPAY_KEY_ID ?? null, operationId: op.id, replayed: true };
   }
 
   private async checkoutView(organizationId: string, op: UpgradeOperation) {

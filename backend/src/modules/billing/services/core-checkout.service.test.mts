@@ -12,7 +12,7 @@ const target = {
   billingCustomerId: "billing-customer-internal-id",
 };
 
-function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitlementBridgeEnabled?: boolean; manualTestCheckoutEnabled?: () => Promise<boolean>; taxInvoicePathReady?: boolean; pendingError?: Error; providerError?: Error; attachError?: Error; expectedTotalCount?: number; target?: typeof target; localTestSandbox?: boolean; enterpriseSelfServiceTestEnabled?: boolean } = {}) {
+function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitlementBridgeEnabled?: boolean; manualTestCheckoutEnabled?: () => Promise<boolean>; taxInvoicePathReady?: boolean; pendingError?: Error; providerError?: Error; attachError?: Error; expectedTotalCount?: number; target?: typeof target; localTestSandbox?: boolean; annualSandboxTestEnabled?: boolean } = {}) {
   const calls = { resolve: 0, createPending: 0, attach: 0, provider: 0 };
   const checkoutTarget = options.target ?? target;
   const repo: CoreCheckoutRepository = {
@@ -60,7 +60,7 @@ function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitle
     options.manualTestCheckoutEnabled ?? (async () => true),
     options.taxInvoicePathReady ?? false,
     options.localTestSandbox ?? false,
-    options.enterpriseSelfServiceTestEnabled ?? false,
+    options.annualSandboxTestEnabled ?? false,
   );
   return { service, calls };
 }
@@ -162,18 +162,16 @@ test("Core checkout requires an authenticated organization buyer with billing-ad
   assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
 });
 
-test("Enterprise direct checkout is rejected before persistence or provider operation while contact-sales-only is approved", async () => {
+test("Enterprise direct checkout uses the fixed configured price without a separate self-service gate", async () => {
   const policy: CommercialPolicy = {
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     enterpriseSelfService: { ...APPROVED_TEST_COMMERCIAL_POLICY.enterpriseSelfService, enabled: false },
-    prices: [...APPROVED_TEST_COMMERCIAL_POLICY.prices, { ...APPROVED_TEST_COMMERCIAL_POLICY.prices[0]!, planCode: "ENTERPRISE" }],
   };
-  const { service, calls } = setup({ policy, taxInvoicePathReady: true });
-  await assert.rejects(
-    service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "checkout-enterprise" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409 && /contact sales only/.test(error.message),
-  );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  const enterprisePrice = policy.prices.find((price) => price.planCode === "ENTERPRISE" && price.interval === "MONTH")!;
+  const { service, calls } = setup({ policy, taxInvoicePathReady: true, target: { ...target, razorpayPlanId: enterprisePrice.razorpayPlanId } });
+  const result = await service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "checkout-enterprise" });
+  assert.equal(result.status, "PENDING_AUTHORIZATION");
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
 test("Core checkout creates only pending Core authorization and returns minimum browser data", async () => {
@@ -263,12 +261,11 @@ test("Platform Admin manual disable blocks checkout before persistence and provi
   assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
 });
 
-test("Enterprise self-service checkout in local Test Mode requires the explicit feature flag and preserves Monthly 12-cycle and Annual 1-cycle plans", async () => {
+test("Enterprise fixed-price checkout works in local Test Mode for monthly and configured annual prices", async () => {
   const policy = localSandboxCommercialPolicy();
   const monthly = setup({
     policy,
     localTestSandbox: true,
-    enterpriseSelfServiceTestEnabled: true,
     expectedTotalCount: 12,
     target: { ...target, razorpayPlanId: "plan_TvcE02k1frJswL" },
   });
@@ -281,7 +278,7 @@ test("Enterprise self-service checkout in local Test Mode requires the explicit 
   const annual = setup({
     policy,
     localTestSandbox: true,
-    enterpriseSelfServiceTestEnabled: true,
+    annualSandboxTestEnabled: true,
     expectedTotalCount: 1,
     target: { ...target, razorpayPlanId: "plan_TvcGQZNV9Ss9Nc" },
   });
@@ -293,14 +290,11 @@ test("Enterprise self-service checkout in local Test Mode requires the explicit 
     policy: { ...APPROVED_TEST_COMMERCIAL_POLICY, enterpriseSelfService: { approved: true, decisionRef: "contact-sales-only", enabled: false } },
     localTestSandbox: false,
     taxInvoicePathReady: true,
-    enterpriseSelfServiceTestEnabled: true,
     target: { ...target, razorpayPlanId: "plan_TvcE02k1frJswL" },
   });
-  await assert.rejects(
-    nonSandbox.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "non-sandbox-ent-blocked" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409 && /contact sales only/.test(error.message),
-  );
-  assert.equal(nonSandbox.calls.provider, 0);
+  const nonSandboxRes = await nonSandbox.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "non-sandbox-ent-enabled" });
+  assert.equal(nonSandboxRes.status, "PENDING_AUTHORIZATION");
+  assert.equal(nonSandbox.calls.provider, 1);
 });
 
 test("Basic Annual and Business Annual 1-cycle plans work in local Test Mode only when annualSandboxTestEnabled is true", async () => {
@@ -329,7 +323,6 @@ test("Basic Annual and Business Annual 1-cycle plans work in local Test Mode onl
       async () => true,
       false,
       true,
-      false,
       true,
     );
     const res = await enabled.createCheckout({ actor, planCode, interval: "YEAR", idempotencyKey: `sandbox-${planCode}-year-01` });
@@ -365,7 +358,6 @@ test("CoreCheckoutService enforces external Test Mode exposure guard fail-closed
     true,
     false,
     false,
-    false,
     true,
     undefined,
   );
@@ -399,7 +391,6 @@ test("CoreCheckoutService enforces external Test Mode exposure guard fail-closed
     true,
     false,
     false,
-    false,
     true,
     rejectingGuard,
   );
@@ -428,7 +419,6 @@ test("CoreCheckoutService enforces external Test Mode exposure guard fail-closed
     true,
     async () => true,
     true,
-    false,
     false,
     false,
     true,

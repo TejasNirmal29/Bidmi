@@ -57,12 +57,16 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     sourceProviderSubscriptionId: string;
     destinationPlanId: string;
     totalCount: number;
+    upfrontAmountMinor?: number;
     expectedSourcePeriodEnd?: Date;
   }): Promise<{ replacementSubscriptionId: string; shortUrl: string | null }> {
     this.requireEnabled();
     if (!input.operationId.trim() || !input.organizationId.trim() || !input.idempotencyKey.trim()) throw new TypeError("Tenant, operation and idempotency binding are required");
     requireProviderId(input.sourceProviderSubscriptionId, "sub");
     if (!/^plan_[A-Za-z0-9]+$/.test(input.destinationPlanId)) throw new TypeError("A valid Razorpay destination plan ID is required");
+    if (input.upfrontAmountMinor != null && (!Number.isSafeInteger(input.upfrontAmountMinor) || input.upfrontAmountMinor < 0)) {
+      throw new TypeError("A non-negative integer prorated amount is required");
+    }
 
     const source = await this.client.fetchSubscription(input.sourceProviderSubscriptionId);
     const sourcePeriodEndSeconds = normalizeRazorpayTimestampToUnixSeconds(source.currentPeriodEnd);
@@ -79,6 +83,8 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
         razorpayPlanId: input.destinationPlanId,
         totalCount: input.totalCount,
         startAt: source.currentPeriodEnd,
+        upfrontAmountMinor: input.upfrontAmountMinor,
+        upfrontDescription: "BidMI prorated plan upgrade for the current billing period",
         idempotencyKey: `upgrade:${input.operationId}:${input.idempotencyKey}`,
         notes: {
           bidmi_upgrade_operation_id: input.operationId,
@@ -112,6 +118,53 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     // Authenticated/active is mandate evidence only. The token or authorization
     // payment is never returned as differential collection evidence.
     return { authorized: snapshot.status === "authenticated" || snapshot.status === "active", paymentId: null };
+  }
+
+  /** Verify the one-time prorated charge attached to replacement-subscription Checkout. */
+  async verifyUpfrontDifferentialPayment(input: {
+    replacementSubscriptionId: string;
+    callbackPaymentId: string;
+    expectedDestinationPlanId: string;
+    amountMinor: number;
+    currency: "INR";
+  }): Promise<{ payment: NonNullable<Awaited<ReturnType<ReplacementClient["fetchPayment"]>>>; invoice: NonNullable<Awaited<ReturnType<ReplacementClient["fetchInvoice"]>>> } | null> {
+    this.requireEnabled();
+    requireProviderId(input.replacementSubscriptionId, "sub");
+    requireProviderId(input.callbackPaymentId, "pay");
+    const expectedAmount = requirePositiveMinor(input.amountMinor);
+    const subscription = await this.client.fetchSubscription(input.replacementSubscriptionId);
+    if (subscription.subscriptionId !== input.replacementSubscriptionId || subscription.planId !== input.expectedDestinationPlanId ||
+        (subscription.status !== "authenticated" && subscription.status !== "active")) {
+      throw new RazorpayReplacementUpgradeError("REPLACEMENT_SUBSCRIPTION_NOT_AUTHORIZED", "The replacement subscription does not match the selected plan or is not authorized");
+    }
+
+    const invoices = await this.client.fetchSubscriptionInvoices(input.replacementSubscriptionId);
+    const expectedInvoice = (invoice: Awaited<ReturnType<ReplacementClient["fetchInvoice"]>>) =>
+      invoice.id.startsWith("inv_") && invoice.subscriptionId === input.replacementSubscriptionId &&
+      invoice.status === "paid" && invoice.paymentId && invoice.amountPaid === expectedAmount &&
+      invoice.currency.toUpperCase() === input.currency &&
+      (invoice.lineItems ?? []).some((item) => item.type === "addon" && Number.isSafeInteger(item.amount) &&
+        Number.isSafeInteger(item.quantity) && item.quantity > 0 && item.amount * item.quantity === expectedAmount);
+
+    const callback = await this.client.fetchPayment(input.callbackPaymentId).catch(() => null);
+    const candidateInvoiceIds = new Set<string>();
+    if (callback?.invoice_id) candidateInvoiceIds.add(callback.invoice_id);
+    for (const invoice of invoices) {
+      if (expectedInvoice(invoice)) candidateInvoiceIds.add(invoice.id);
+    }
+
+    for (const invoiceId of candidateInvoiceIds) {
+      const invoice = await this.client.fetchInvoice(invoiceId).catch(() => null);
+      if (!invoice || !invoice.paymentId || !expectedInvoice(invoice)) continue;
+      const payment = invoice.paymentId === input.callbackPaymentId
+        ? callback
+        : await this.client.fetchPayment(invoice.paymentId).catch(() => null);
+      if (!payment || payment.id !== invoice.paymentId || payment.subscription_id !== input.replacementSubscriptionId ||
+          payment.invoice_id !== invoice.id || payment.status !== "captured" || payment.captured !== true ||
+          payment.amount !== expectedAmount || payment.currency.toUpperCase() !== input.currency || payment.amount_refunded !== 0) continue;
+      return { payment, invoice };
+    }
+    return null;
   }
 
   /** A hosted one-time payment for a persisted differential quote; create only under a journaled provider step. */

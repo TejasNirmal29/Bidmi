@@ -30,7 +30,6 @@ const planFeatureFields = {
   featureAuditLogs: z.boolean().optional(),
   featureRbac: z.boolean().optional(),
   featureMfa: z.boolean().optional(),
-  featureWhiteLabel: z.boolean().optional(),
 };
 
 const planLimitFields = {
@@ -80,7 +79,6 @@ export const CreatePlanDto = z.object({
   featureAuditLogs: z.boolean().optional().default(true),
   featureRbac: z.boolean().optional().default(true),
   featureMfa: z.boolean().optional().default(true),
-  featureWhiteLabel: z.boolean().optional().default(false),
   sortOrder: z.number().int().min(0).max(2_147_483_647).optional().default(0),
 }).strict();
 export type CreatePlanDtoType = z.infer<typeof CreatePlanDto>;

@@ -110,7 +110,7 @@ export const PENDING_COMMERCIAL_POLICY: CommercialPolicy = {
   legacyOrganizationMapping: { approved: false, decisionRef: null },
 };
 
-const REQUIRED_APPROVALS = ["intervals", "subscriptionTerm", "trial", "renewal", "cancellation", "tax", "invoice", "enterpriseSelfService"] as const;
+const REQUIRED_APPROVALS = ["intervals", "subscriptionTerm", "trial", "renewal", "cancellation", "tax", "invoice"] as const;
 
 export function commercialPolicyBlockers(policy: CommercialPolicy): string[] {
   const blockers: string[] = [];
@@ -127,9 +127,6 @@ export function commercialPolicyBlockers(policy: CommercialPolicy): string[] {
     }
   }
   if (!policy.checkoutEnabled) blockers.push("checkout is disabled");
-  if (policy.enterpriseSelfService.approved && policy.enterpriseSelfService.decisionRef && policy.enterpriseSelfService.enabled == null) {
-    blockers.push("Enterprise self-service decision is incomplete");
-  }
   const approvedPrices = policy.prices.filter((price) => price.approved && price.approvalRef);
   if (approvedPrices.length === 0) blockers.push("no approved plan prices are configured");
   if (policy.trial.approved && policy.trial.decisionRef && policy.trial.enabled == null) blockers.push("trial enablement decision is missing");
@@ -154,6 +151,28 @@ export function commercialPolicyBlockers(policy: CommercialPolicy): string[] {
     policy.invoice.issuer == null || policy.invoice.authoritativeDocument == null ||
     policy.invoice.numberingPolicy == null || policy.invoice.complianceReference == null
   )) blockers.push("invoice configuration is incomplete");
+  return blockers;
+}
+
+/** Price amounts and Razorpay IDs are owned by active database plan-price versions.
+ * Keep policy gates for terms, tax, invoice and lifecycle, while checking recurring
+ * interval counts against the catalog the administrator actually configured. */
+export function commercialPolicyBlockersForCatalog(
+  policy: CommercialPolicy,
+  catalogPrices: ReadonlyArray<{ interval: "MONTH" | "YEAR" }>,
+): string[] {
+  const priceOnlyBlockers = new Set([
+    "no approved billing intervals are configured",
+    "approved recurring cycle count is missing for a priced interval",
+    "no approved plan prices are configured",
+  ]);
+  const blockers = commercialPolicyBlockers(policy).filter((blocker) => !priceOnlyBlockers.has(blocker));
+  const intervals = new Set(catalogPrices.map((price) => price.interval));
+  if (!catalogPrices.length) blockers.push("no active plan prices are configured for provider checkout");
+  if (policy.subscriptionTerm.approved && policy.subscriptionTerm.decisionRef &&
+      [...intervals].some((interval) => policy.subscriptionTerm.cycleCounts[interval] == null)) {
+    blockers.push("a recurring cycle count is missing for an active catalog interval");
+  }
   return blockers;
 }
 

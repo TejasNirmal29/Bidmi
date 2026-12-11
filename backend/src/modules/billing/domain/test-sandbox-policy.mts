@@ -57,12 +57,7 @@ export function isLocalTestSandbox(env: NodeJS.ProcessEnv = process.env): boolea
   } catch { return false; }
 }
 
-/** Explicit local Test Mode-only Enterprise self-service flag; never active outside the verified local sandbox. */
-export function isLocalTestEnterpriseCheckoutEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-  return isLocalTestSandbox(env) && env.BILLING_ENTERPRISE_SELF_SERVICE_TEST_ENABLED === "true";
-}
-
-/** Explicit local Test Mode-only Annual checkout flag for Basic/Business YEAR (1 cycle); never active outside the verified local sandbox. */
+/** Explicit local Test Mode-only annual checkout flag for configured plans; never active outside the verified local sandbox. */
 export function isLocalTestAnnualCheckoutEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return isLocalTestSandbox(env) && env.BILLING_ANNUAL_SANDBOX_TEST_ENABLED === "true";
 }
@@ -74,7 +69,6 @@ export function localTestSandboxPolicyBlockers(policy: CommercialPolicy): string
   if (policy.tax.approved || policy.tax.decisionRef || policy.invoice.approved || policy.invoice.decisionRef) {
     blockers.push("sandbox policy must not carry Finance or invoice approval evidence");
   }
-  if (policy.enterpriseSelfService.enabled !== false) blockers.push("Enterprise must remain Contact Sales only in the sandbox");
   if (policy.subscriptionTerm.cycleCounts.MONTH !== 12 || policy.subscriptionTerm.cycleCounts.YEAR !== 1) {
     blockers.push("sandbox subscription cycles must be monthly=12 and yearly=1");
   }

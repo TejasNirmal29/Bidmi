@@ -67,7 +67,7 @@ export class SubscriptionCancellationService {
     return {
       allowed: blockers.length === 0,
       status: target?.status ?? null,
-      effectiveTiming: isPending && !target?.razorpaySubscriptionId ? "IMMEDIATE" : "PERIOD_END",
+      effectiveTiming: isPending ? "IMMEDIATE" : "PERIOD_END",
       currentPeriodEnd: target?.currentPeriodEnd ?? null,
       blockers,
     };
@@ -95,8 +95,8 @@ export class SubscriptionCancellationService {
       throw new SubscriptionCancellationError(404, "Core subscription was not found");
     }
     // Paid buyer cancellation is period-end by default so the organization keeps
-    // already-paid access. Razorpay confirms the provider state before local state changes.
-    const atPeriodEnd = true;
+    // already-paid access. Pending checkouts (not yet authorized) are cancelled immediately.
+    const atPeriodEnd = Boolean(target.razorpaySubscriptionId);
     let operation: Awaited<ReturnType<CancellationOperation["cancelSubscription"]>>;
     try {
       operation = await this.operations.cancelSubscription({

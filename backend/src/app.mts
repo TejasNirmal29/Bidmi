@@ -46,7 +46,7 @@ import { readRazorpayConfig } from "@/modules/billing/providers/razorpay/config.
 import { createConfiguredRazorpayProvider } from "@/modules/billing/providers/razorpay/local-fake-provider-runtime.mts";
 import { createSyntheticUpgradeInvoiceWorker } from "@/modules/billing/services/synthetic-upgrade-invoice.worker.mts";
 import { isSyntheticUpgradeExecutionConfigured } from "@/modules/billing/services/synthetic-upgrade-vertical-slice.service.mts";
-import { createRazorpayAdapterMockProvider, isRazorpayAdapterMockExecutionConfigured } from "@/modules/billing/providers/razorpay/razorpay-replacement-upgrade-runtime.mts";
+import { createBuyerRazorpayTestUpgradeProvider, createRazorpayAdapterMockProvider, isRazorpayAdapterMockExecutionConfigured } from "@/modules/billing/providers/razorpay/razorpay-replacement-upgrade-runtime.mts";
 import { mountRazorpayAdapterMockWebhook } from "@/modules/billing/providers/razorpay/razorpay-adapter-mock-webhook.mts";
 import { RazorpayAdapterMockUpgradeService } from "@/modules/billing/services/razorpay-adapter-mock-upgrade.service.mts";
 import { createRazorpayAdapterMockUpgradeWorker } from "@/modules/billing/services/razorpay-adapter-mock-upgrade.worker.mts";
@@ -87,7 +87,7 @@ const billingInvoiceWorker = billingInvoiceRuntime.enabled
       (code) => console.error("[billing-invoice-worker] reconciliation requires retry or policy review", { code }),
     )
   : undefined;
-const externalUpgradeProvider = createExternalTestRazorpayUpgradeProvider(process.env);
+const externalUpgradeProvider = createExternalTestRazorpayUpgradeProvider(process.env) ?? createBuyerRazorpayTestUpgradeProvider(process.env);
 const billingWebhookInbox = razorpayWebhookRuntime.enabled ? new PostgresBillingWebhookProcessor(pool) : undefined;
 const billingWebhookWorker = razorpayWebhookRuntime.enabled
   ? new DurableBillingWebhookWorker(

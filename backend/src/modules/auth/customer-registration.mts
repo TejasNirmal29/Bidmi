@@ -248,7 +248,7 @@ export class CustomerRegistrationService {
             featureAuditLogs: true,
             featureRbac: true,
             featureMfa: true,
-            featureWhiteLabel: true,
+            featureWhiteLabel: false,
           },
         });
         if (!onboardingPlan) throw new AppError("Onboarding plan configuration is unavailable.", 503);
@@ -259,7 +259,7 @@ export class CustomerRegistrationService {
           onboardingPlan.featureNegotiations, onboardingPlan.featureBudget, onboardingPlan.featurePurchaseOrders,
           onboardingPlan.featureApprovalWorkflow, onboardingPlan.featureAdvancedAnalytics,
           onboardingPlan.featureEmailNotifications, onboardingPlan.featureReminders, onboardingPlan.featureAuditLogs,
-          onboardingPlan.featureRbac, onboardingPlan.featureMfa, onboardingPlan.featureWhiteLabel,
+          onboardingPlan.featureRbac, onboardingPlan.featureMfa,
         ].every((enabled) => enabled === false);
         if (!planIsClosed) throw new AppError("Onboarding plan configuration is unsafe.", 503);
         selectedPlanId = onboardingPlan.id;

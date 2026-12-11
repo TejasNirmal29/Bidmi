@@ -10,6 +10,8 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
     ["BASIC", "BUSINESS", "MONTH"], ["BASIC", "ENTERPRISE", "MONTH"], ["BUSINESS", "ENTERPRISE", "MONTH"],
     ["BASIC", "BUSINESS", "YEAR"], ["BASIC", "ENTERPRISE", "YEAR"], ["BUSINESS", "ENTERPRISE", "YEAR"],
   ]) assert.equal(isSyntheticUpgradeTransitionAllowed(source, destination, interval), true);
+  assert.equal(isSyntheticUpgradeTransitionAllowed("BASIC", "BUSINESS", "MONTH", "YEAR"), true);
+  assert.equal(isSyntheticUpgradeTransitionAllowed("BASIC", "BUSINESS", "YEAR", "MONTH"), false);
   for (const [source, destination, interval] of [
     ["BASIC", "BUSINESS", "YEAR_TO_MONTH"], ["BUSINESS", "BASIC", "MONTH"], ["ENTERPRISE", "BUSINESS", "YEAR"],
     ["BUSINESS", "BASIC", "YEAR"], ["ENTERPRISE", "BASIC", "MONTH"],
@@ -23,7 +25,7 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   const service = new SyntheticUpgradeVerticalSliceService(pool, true);
   const orgId = randomUUID(); const userId = randomUUID(); const subId = randomUUID(); const customerId = randomUUID();
   const basicPlanId = randomUUID(); const businessPlanId = randomUUID(); const basicPriceId = randomUUID(); const businessPriceId = randomUUID();
-  const sourcePaymentId = randomUUID(); const now = new Date(); const periodStart = new Date(now.getTime() - 15 * 86_400_000);
+  const sourcePaymentId = randomUUID(); const annualDestinationPriceId = randomUUID(); const now = new Date(); const periodStart = new Date(now.getTime() - 15 * 86_400_000);
   const periodEnd = new Date(now.getTime() + 15 * 86_400_000); const sourceProviderSubId = `syn_src_${randomUUID().replaceAll("-", "")}`;
   const actor = { organizationId: orgId, userId };
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,'BASIC','Synthetic Basic',$3),($2,'BUSINESS','Synthetic Business',$3)
@@ -35,8 +37,10 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
     VALUES ($1,$2,'Synthetic Buyer','local-test-hash','BUYER','PROCUREMENT_ADMIN',$3,$4)`, [userId, `synthetic-${userId.slice(0,8)}@example.invalid`, orgId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'synthetic@example.invalid',$3)`, [customerId, orgId, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES
-    ($1,$2,930001,'MONTH','INR',1180000,TRUE,$3,$4,$4),($5,$6,930001,'MONTH','INR',2360000,TRUE,$7,$4,$4)`,
-  [basicPriceId, basicId, `plan_syn_basic_${orgId.slice(0,8)}`, new Date(now.getTime()-86_400_000), businessPriceId, businessId, `plan_syn_business_${orgId.slice(0,8)}`]);
+    ($1,$2,930001,'MONTH','INR',1180000,TRUE,$3,$4,$4),($5,$6,930001,'MONTH','INR',2360000,TRUE,$7,$4,$4),
+    ($8,$6,930001,'YEAR','INR',28320000,TRUE,$9,$4,$4)`,
+  [basicPriceId, basicId, `plan_syn_basic_${orgId.slice(0,8)}`, new Date(now.getTime()-86_400_000), businessPriceId, businessId,
+    `plan_syn_business_${orgId.slice(0,8)}`, annualDestinationPriceId, `plan_syn_business_year_${orgId.slice(0,8)}`]);
   await pool.query(`INSERT INTO organization_subscriptions
     (id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","razorpaySubscriptionId","currentPeriodStart","currentPeriodEnd",version,"updatedAt")
     VALUES ($1,$2,$3,$4,'ACTIVE',$5,$6,$7,$8,7,$9)`, [subId, orgId, customerId, basicPriceId, `synthetic-sub-${subId}`, sourceProviderSubId, periodStart, periodEnd, now]);
@@ -44,7 +48,7 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   await pool.query(`INSERT INTO payment_transactions
     (id,"organizationId","subscriptionId","idempotencyKey","razorpayPaymentId","amountMinor",currency,status,"providerCreatedAt","providerCapturedAt","providerPayload","createdAt","updatedAt")
     VALUES ($1,$2,$3,$4,$5,1180000,'INR','SUCCEEDED',$6,$7,$8::jsonb,$9,$9)`,
-  [sourcePaymentId, orgId, subId, `synthetic-source-${sourcePaymentId}`, `syn_source_pay_${orgId.slice(0,8)}`, capturedAt, capturedAt,
+  [sourcePaymentId, orgId, subId, `synthetic-source-${sourcePaymentId}`, `pay_synsource${orgId.slice(0,8)}`, capturedAt, capturedAt,
     JSON.stringify({ syntheticOnly: true, status: "captured", captured_at: capturedAt.toISOString(), subscription_id: sourceProviderSubId, method: "synthetic_source" }), now]);
 
   // Mount the production billing router and its real authenticate/Buyer/permission middleware
@@ -62,6 +66,20 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   const token = JWTService.signAccessToken({ sub: userId, email: `synthetic-${userId.slice(0,8)}@example.invalid`, name: "Synthetic Buyer",
     actorType: "BUYER", tokenVersion: 0, role: "BUYER", buyerPermission: "PROCUREMENT_ADMIN", isSystemAdmin: false,
     sessionId: randomUUID(), organizationId: orgId, planCode: "BASIC", features: null });
+  const annualQuote = await service.createQuote(actor, { destinationPlanCode: "BUSINESS", destinationInterval: "YEAR", idempotencyKey: `annual-${randomUUID()}` });
+  assert.equal(annualQuote.snapshot.sourceInterval, "MONTH");
+  assert.equal(annualQuote.snapshot.destinationInterval, "YEAR");
+  assert.equal(annualQuote.snapshot.destinationPriceMinor, 28_320_000);
+  const annualDestinationRemainderMinor = Number(annualQuote.snapshot.destinationRemainderMinor);
+  const annualPayableMinor = Number(annualQuote.snapshot.payableMinor);
+  assert.ok(annualDestinationRemainderMinor > 1_170_000 && annualDestinationRemainderMinor < 1_190_000,
+    "half of a monthly period is valued using one month of the annual plan, not half of its annual price");
+  assert.ok(annualPayableMinor > 580_000 && annualPayableMinor < 600_000,
+    "proration subtracts the verified unused monthly source value from the annual plan's monthly equivalent");
+  assert.ok(Number.isSafeInteger(annualQuote.snapshot.payableMinor));
+  const annualDestination = await pool.query<{ id: string; interval: string }>(
+    `SELECT id,interval::text FROM plan_prices WHERE id=$1 AND "planId"=$2`, [annualDestinationPriceId, businessId]);
+  assert.equal(annualDestination.rows[0]?.interval, "YEAR");
   const api = async (path: string, method = "GET", body?: unknown, idempotencyKey?: string) => {
     const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/billing${path}`, {
       method, headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}), ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}) },

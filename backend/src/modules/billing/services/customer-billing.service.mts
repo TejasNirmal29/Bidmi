@@ -1,7 +1,7 @@
 import { getPlanUsage } from "@/lib/planLimits.mts";
 import {
   PENDING_COMMERCIAL_POLICY,
-  commercialPolicyBlockers,
+  commercialPolicyBlockersForCatalog,
   cancellationPolicyBlockers,
   entitlementActivationPolicyBlockers,
   type CommercialPolicy,
@@ -10,7 +10,7 @@ import { readCommercialPolicy } from "../domain/commercial-policy-runtime.mts";
 import { isRazorpayTestMode, readRazorpayConfig } from "../providers/razorpay/config.mts";
 import { PrismaCustomerBillingRepository } from "../repositories/customer-billing.repository.mts";
 import { hasEffectiveBillingEntitlement } from "../domain/entitlement-access.mts";
-import { isLocalTestAnnualCheckoutEnabled, isLocalTestEnterpriseCheckoutEnabled, isLocalTestSandbox, localTestSandboxPolicyBlockers } from "../domain/test-sandbox-policy.mts";
+import { isLocalTestAnnualCheckoutEnabled, isLocalTestSandbox, localTestSandboxPolicyBlockers } from "../domain/test-sandbox-policy.mts";
 import { PROPOSED_GST_18_BASIS_POINTS } from "../domain/subscription-tax.mts";
 
 type CustomerBillingSummary = NonNullable<Awaited<ReturnType<PrismaCustomerBillingRepository["getSubscription"]>>>;
@@ -27,17 +27,6 @@ function checkoutTestGateReady(env: NodeJS.ProcessEnv): boolean {
     return config.mode === "razorpay_test" && config.enabled && Boolean(config.keyId);
   } catch {
     return false;
-  }
-}
-
-function configuredContactSalesUrl(value: string | undefined): string | null {
-  if (!value?.trim()) return null;
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password) return null;
-    return url.toString();
-  } catch {
-    return null;
   }
 }
 
@@ -93,7 +82,7 @@ function applyCustomerPlanPolicy<T extends {
     features: {
       ...plan.features,
       ...features,
-      featureWhiteLabel: enterprise && plan.features?.featureWhiteLabel === true,
+      featureWhiteLabel: false,
     },
     limits: {
       ...plan.limits,
@@ -138,36 +127,35 @@ export class CustomerBillingService {
     const currentPlanInterval = entitledSubscription?.interval ?? null;
     const sandbox = this.sandboxEnabled();
     const testGateReady = checkoutTestGateReady(this.env);
-    const policyReady = sandbox ? localTestSandboxPolicyBlockers(policy).length === 0 : commercialPolicyBlockers(policy).length === 0;
+    const configuredPrices = configured.plans.flatMap((plan) => plan.prices).filter((price) => price.amountMinor > 0 && Boolean(price.razorpayPlanId));
+    const policyReady = sandbox
+      ? localTestSandboxPolicyBlockers(policy).length === 0
+      : commercialPolicyBlockersForCatalog(policy, configuredPrices).length === 0;
     const activationBlockers = sandbox && policy.entitlementActivation.decisionRef === "LOCAL_TEST_SANDBOX_ENTITLEMENT_ACTIVATION_ONLY"
       ? [] : entitlementActivationPolicyBlockers(policy);
     if (this.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true") activationBlockers.push("BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true");
     const checkoutAvailable = (sandbox || this.taxInvoicePathReady) && testGateReady && await this.manualTestCheckoutEnabled() && policyReady && activationBlockers.length === 0 && configured.hasBillingCustomer;
-    const contactSalesUrl = configuredContactSalesUrl(this.env.BILLING_ENTERPRISE_CONTACT_SALES_URL);
-    const enterpriseTestCheckout = sandbox && isLocalTestEnterpriseCheckoutEnabled(this.env);
     const annualTestCheckout = sandbox && isLocalTestAnnualCheckoutEnabled(this.env);
     const plans = configured.plans.map((rawPlan) => {
       const plan = applyCustomerPlanPolicy(rawPlan);
-        const enterpriseContactSalesOnly = plan.code === "ENTERPRISE" && policy.enterpriseSelfService.enabled !== true && !enterpriseTestCheckout;
         const prices = plan.prices.flatMap((price) => {
-          const policyPrice = policy.prices.find((candidate) => candidate.approved && candidate.approvalRef &&
+          const sandboxPriceEligible = !sandbox || (policy.prices.some((candidate) => candidate.approved && candidate.approvalRef &&
             candidate.planCode === plan.code && candidate.interval === price.interval &&
             candidate.currency === price.currency && candidate.amountMinor === price.amountMinor &&
-            candidate.razorpayPlanId === price.razorpayPlanId);
+            candidate.razorpayPlanId === price.razorpayPlanId) && ["BASIC", "BUSINESS", "ENTERPRISE"].includes(plan.code) &&
+            (price.interval === "MONTH" || (annualTestCheckout && price.interval === "YEAR")));
+          const providerPriceAvailable = price.amountMinor > 0 && Boolean(price.razorpayPlanId);
           const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
             ? PROPOSED_GST_18_BASIS_POINTS : null;
-          const sandboxPriceEligible = !sandbox
-            || (["BASIC", "BUSINESS"].includes(plan.code) && (price.interval === "MONTH" || (annualTestCheckout && price.interval === "YEAR")))
-            || (enterpriseTestCheckout && plan.code === "ENTERPRISE" && ["MONTH", "YEAR"].includes(price.interval));
-          return policyPrice ? [{
+          return [{
             interval: price.interval,
             currency: price.currency,
             amountMinor: price.amountMinor,
             razorpayPlanId: price.razorpayPlanId,
-            checkoutAvailable: checkoutAvailable && !enterpriseContactSalesOnly && sandboxPriceEligible,
+            checkoutAvailable: checkoutAvailable && sandboxPriceEligible && providerPriceAvailable,
             taxRateBasisPoints,
             taxInclusive: taxRateBasisPoints != null,
-          }] : [];
+          }];
         });
         return {
           code: plan.code,
@@ -184,13 +172,11 @@ export class CustomerBillingService {
           limits: plan.limits,
           procurement: plan.procurement,
           prices,
-          priceApprovalStatus: prices.length ? "APPROVED" : "PENDING_APPROVAL",
-          contactSales: plan.code === "ENTERPRISE" ? (enterpriseContactSalesOnly || (plan.salesAssisted && prices.length === 0)) : plan.salesAssisted && prices.length === 0,
-          contactSalesAvailable: plan.code === "ENTERPRISE",
-          enterpriseCheckoutMode: plan.code === "ENTERPRISE"
-            ? (policy.enterpriseSelfService.enabled === true ? "POLICY_APPROVED" : enterpriseTestCheckout ? "TEST_MODE_FLAG" : "CONTACT_SALES_ONLY")
-            : null,
-          contactSalesUrl: plan.code === "ENTERPRISE" ? ((enterpriseContactSalesOnly || (plan.salesAssisted && prices.length === 0)) ? contactSalesUrl : null) : (plan.salesAssisted && prices.length === 0 ? contactSalesUrl : null),
+          priceApprovalStatus: prices.length ? "ACTIVE" : "NOT_CONFIGURED",
+          contactSales: false,
+          contactSalesAvailable: false,
+          enterpriseCheckoutMode: plan.code === "ENTERPRISE" ? "FIXED_PRICE" : null,
+          contactSalesUrl: null,
         };
       });
     return {
@@ -225,26 +211,27 @@ export class CustomerBillingService {
     try { policy = readCommercialPolicy(this.env); } catch { /* invalid configuration stays unpublished */ }
     const configured = await this.repository.listPublicPlans({ code: policy.trialCatalog.code, version: policy.trialCatalog.version });
     const sandbox = this.sandboxEnabled();
+    const configuredPrices = configured.plans.flatMap((plan) => plan.prices).filter((price) => price.amountMinor > 0 && Boolean(price.razorpayPlanId));
     const policyBlockers = sandbox
       ? localTestSandboxPolicyBlockers(policy)
-      : [...commercialPolicyBlockers(policy), ...entitlementActivationPolicyBlockers(policy)];
+      : [...commercialPolicyBlockersForCatalog(policy, configuredPrices), ...entitlementActivationPolicyBlockers(policy)];
     if (this.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED !== "true") policyBlockers.push("BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true");
     const providerReady = (sandbox || this.taxInvoicePathReady) && checkoutTestGateReady(this.env) && await this.manualTestCheckoutEnabled();
-    const contactSalesUrl = configuredContactSalesUrl(this.env.BILLING_ENTERPRISE_CONTACT_SALES_URL);
     const plans = configured.plans.map((rawPlan) => {
       const plan = applyCustomerPlanPolicy(rawPlan);
-      const enterpriseContactSalesOnly = plan.code === "ENTERPRISE" && policy.enterpriseSelfService.enabled !== true;
       const prices = (plan.prices ?? []).flatMap((price) => {
-        const approved = policy.prices.some((candidate) => candidate.approved && candidate.approvalRef &&
+        const sandboxPriceEligible = !sandbox || (policy.prices.some((candidate) => candidate.approved && candidate.approvalRef &&
           candidate.planCode === plan.code && candidate.interval === price.interval &&
           candidate.currency === price.currency && candidate.amountMinor === price.amountMinor &&
-          candidate.razorpayPlanId === price.razorpayPlanId);
+          candidate.razorpayPlanId === price.razorpayPlanId) && ["BASIC", "BUSINESS", "ENTERPRISE"].includes(plan.code) &&
+          (price.interval === "MONTH" || (isLocalTestAnnualCheckoutEnabled(this.env) && price.interval === "YEAR")));
+        const providerPriceAvailable = price.amountMinor > 0 && Boolean(price.razorpayPlanId);
         const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
           ? PROPOSED_GST_18_BASIS_POINTS : null;
-        return approved ? [{ interval: price.interval, currency: price.currency, amountMinor: price.amountMinor,
+        return [{ interval: price.interval, currency: price.currency, amountMinor: price.amountMinor,
           taxRateBasisPoints,
           taxInclusive: taxRateBasisPoints != null,
-          ...(sandbox ? { checkoutEligible: ["BASIC", "BUSINESS"].includes(plan.code) && price.interval === "MONTH" } : {}) }] : [];
+          checkoutEligible: providerPriceAvailable && sandboxPriceEligible }];
       });
       return {
         code: plan.code,
@@ -262,23 +249,24 @@ export class CustomerBillingService {
           entitlementActivationPolicyBlockers(policy).length === 0 && this.env.BILLING_ENTITLEMENT_BRIDGE_ENABLED === "true" &&
             this.trialCatalogReady(policy, plan.code, plan.trialCatalogAvailable),
         prices,
-        priceApprovalStatus: prices.length ? "APPROVED" : "PENDING_APPROVAL",
+        priceApprovalStatus: prices.length ? "ACTIVE" : "NOT_CONFIGURED",
         planDefinitionConfigured: true,
-        contactSales: plan.code === "ENTERPRISE" ? (enterpriseContactSalesOnly || (plan.salesAssisted && prices.length === 0)) : plan.salesAssisted,
-        contactSalesUrl: plan.code === "ENTERPRISE" ? ((enterpriseContactSalesOnly || (plan.salesAssisted && prices.length === 0)) ? contactSalesUrl : null) : (plan.salesAssisted ? contactSalesUrl : null),
+        contactSales: false,
+        contactSalesUrl: null,
       };
     });
     const availableIntervals = [...new Set(plans.flatMap((plan) => plan.prices.map((price) => price.interval)))];
-    const approvedIntervals = [...new Set(plans.flatMap((plan) => plan.prices.map((price) => price.interval)))];
-    if (approvedIntervals.length === 0) policyBlockers.push("no approved prices exist for the published BID MI plans");
+    const approvedIntervals = [...new Set(configuredPrices.map((price) => price.interval))];
+    if (approvedIntervals.length === 0) policyBlockers.push("no provider-linked prices exist for the published BID MI plans");
+    const checkoutIntervals = approvedIntervals;
     return {
       plans,
       availableIntervals,
       trial: policy.trial.approved && policy.trial.decisionRef && policy.trial.enabled === true && policy.trial.durationDays != null
         ? { approved: true, durationDays: policy.trial.durationDays, paymentMethodRequired: policy.trial.paymentMethodRequired }
         : null,
-      checkoutReady: providerReady && policyBlockers.length === 0 && availableIntervals.length > 0,
-      policyBlockers: customerCheckoutBlockers(providerReady && policyBlockers.length === 0 && availableIntervals.length > 0),
+      checkoutReady: providerReady && policyBlockers.length === 0 && checkoutIntervals.length > 0,
+      policyBlockers: customerCheckoutBlockers(providerReady && policyBlockers.length === 0 && checkoutIntervals.length > 0),
       commercialTerms: approvedCommercialTerms(policy),
     };
   }

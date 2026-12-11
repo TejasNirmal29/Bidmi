@@ -40,7 +40,10 @@ export const SyntheticUpgradeExecuteDto = z.object({
   quoteId: z.string().uuid(),
   quoteFingerprint: z.string().regex(/^[a-f0-9]{64}$/i),
 }).strict();
-export const RazorpayAdapterMockUpgradeQuoteDto = z.object({ destinationPlanCode: z.enum(["BUSINESS", "ENTERPRISE"]) }).strict();
+export const RazorpayAdapterMockUpgradeQuoteDto = z.object({
+  destinationPlanCode: z.enum(["BUSINESS", "ENTERPRISE"]),
+  destinationInterval: z.enum(["MONTH", "YEAR"]).optional(),
+}).strict();
 export const RazorpayAdapterMockUpgradeConsentDto = z.object({
   quoteId: z.string().uuid(),
   quoteFingerprint: z.string().regex(/^[a-f0-9]{64}$/i),

@@ -64,6 +64,11 @@ export const platformApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: ["PlatformBillingPrices", "PlatformBilling"],
     }),
+    configurePlatformPlanPrice: builder.mutation({
+      query: (body) => ({ url: "/platform/billing/prices/catalog", method: "POST", body }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["PlatformBillingPrices", "PlatformBilling", { type: "PlatformPlans", id: "LIST" }],
+    }),
     submitPlatformBillingPriceDraft: builder.mutation({
       query: ({ priceId, ...body }) => ({ url: `/platform/billing/prices/drafts/${encodeURIComponent(priceId)}/submit`, method: "POST", body }),
       transformResponse: unwrapResponse,
@@ -536,6 +541,7 @@ export const {
   useEnablePlatformBillingTestCheckoutMutation,
   useDisablePlatformBillingTestCheckoutMutation,
   useGetPlatformBillingPricesQuery,
+  useConfigurePlatformPlanPriceMutation,
   useSavePlatformBillingPriceDraftMutation,
   useSubmitPlatformBillingPriceDraftMutation,
   useDecidePlatformBillingPriceDraftMutation,

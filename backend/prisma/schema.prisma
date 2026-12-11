@@ -1979,7 +1979,7 @@ model OrganizationSubscription {
   providerStatus         String?
   providerStatusEventAt DateTime? @db.Timestamptz(6)
   currentPeriodStart     DateTime?                 @db.Timestamptz(3)
-  scheduledPlanPriceId   String?                   @db.Uuid
+  scheduledPlanPriceId   String?
   scheduledPlanEffectiveAt DateTime?                @db.Timestamptz(3)
   currentPeriodEnd       DateTime?                 @db.Timestamptz(3)
   providerPaidCount      Int?

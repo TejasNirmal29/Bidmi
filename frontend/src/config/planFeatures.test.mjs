@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatStorageFromMb, getCustomerPlanPolicy, isCustomerPlanFeatureIncluded, planFeatureBullets } from "./planFeatures.js";
+import { CUSTOMER_PLAN_FEATURE_DEFS, formatCustomerPlanLimit, formatStorageFromMb, getCustomerPlanPolicy, isCustomerPlanFeatureIncluded, planFeatureBullets } from "./planFeatures.js";
 
 test("customer plan bullets show approved allowances and omit retired limits", () => {
   const bullets = planFeatureBullets({
@@ -41,13 +41,15 @@ test("current Basic and Business plan display uses approved quotas and unlimited
   assert.equal(isCustomerPlanFeatureIncluded(basic, "featurePurchaseOrders"), true);
 });
 
-test("Enterprise keeps custom limits and gates White Label to its actual Enterprise feature flag", () => {
+test("Enterprise keeps configured limits but does not offer White Label", () => {
   const enterprise = getCustomerPlanPolicy({ code: "ENTERPRISE", limits: { maxEmployees: 40, maxSuperAdmins: 8 }, features: { featureWhiteLabel: true } });
   const basic = getCustomerPlanPolicy({ code: "BASIC", features: { featureWhiteLabel: true } });
 
   assert.equal(enterprise.limits.maxEmployees, 40);
   assert.equal(enterprise.limits.maxSuperAdmins, 8);
   assert.equal(enterprise.limits.monthlyBidLimit, null);
-  assert.equal(isCustomerPlanFeatureIncluded(enterprise, "featureWhiteLabel"), true);
+  assert.equal(isCustomerPlanFeatureIncluded(enterprise, "featureWhiteLabel"), false);
   assert.equal(isCustomerPlanFeatureIncluded(basic, "featureWhiteLabel"), false);
+  assert.ok(!CUSTOMER_PLAN_FEATURE_DEFS.some(({ key }) => key === "featureWhiteLabel"));
+  assert.equal(formatCustomerPlanLimit({ code: "ENTERPRISE", limits: { maxEmployees: null } }, "maxEmployees"), "Unlimited");
 });

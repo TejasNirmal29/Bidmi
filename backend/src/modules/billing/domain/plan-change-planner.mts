@@ -1,5 +1,3 @@
-import type { CommercialPolicy } from "./commercial-policy.mts";
-
 export interface PlanLimits {
   maxVendors: number | null;
   maxEmployees: number | null;
@@ -25,7 +23,6 @@ export function planChangePreview(input: {
   usage: PlanUsage;
   priceAvailable: boolean;
   subscriptionStatus: string | null;
-  policy: CommercialPolicy;
 }) {
   // Authenticated billing administrators may make ordinary plan changes
   // directly. Provider verification and quota checks remain the safeguards.

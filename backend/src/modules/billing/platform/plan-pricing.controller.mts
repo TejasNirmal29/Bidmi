@@ -4,7 +4,7 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import HttpResponse from "@/utils/response.mts";
 import { PlatformPlanPricingService } from "./plan-pricing.service.mts";
 import { PlanPricingConflictError } from "./plan-pricing.repository.mts";
-import type { LinkPlanPriceProviderDtoType, ReviewPlanPriceDtoType, SavePlanPriceDraftDtoType, SubmitPlanPriceApprovalDtoType, SyncRazorpayPlanDtoType } from "./plan-pricing.dto.mts";
+import type { ConfigurePlanPriceDtoType, LinkPlanPriceProviderDtoType, ReviewPlanPriceDtoType, SavePlanPriceDraftDtoType, SubmitPlanPriceApprovalDtoType, SyncRazorpayPlanDtoType } from "./plan-pricing.dto.mts";
 import { PENDING_COMMERCIAL_POLICY } from "../domain/commercial-policy.mts";
 import { readCommercialPolicy } from "../domain/commercial-policy-runtime.mts";
 
@@ -25,7 +25,13 @@ function rethrow(error: unknown): never {
 }
 
 export const planPricingController = {
-  list: async (_req: Request, res: Response) => HttpResponse.ok(res, await service.list(policyOrPending()), "Fixed-plan commercial price review"),
+  list: async (_req: Request, res: Response) => HttpResponse.ok(res, await service.list(policyOrPending()), "Platform plan price catalog"),
+  configureCatalogPrice: async (req: Request, res: Response) => {
+    try {
+      const result = await service.configureCatalogPrice(req.body as ConfigurePlanPriceDtoType, actorFor(req));
+      return HttpResponse.ok(res, result, "Plan price configuration saved.");
+    } catch (error) { return rethrow(error); }
+  },
   createDraft: async (req: Request, res: Response) => {
     try {
       const result = await service.createDraft(req.body as SavePlanPriceDraftDtoType, actorFor(req));

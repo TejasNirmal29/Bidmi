@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Button, Card, Checkbox, Descriptions, Space, Spin, Steps, Tag, Typography } from "antd";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Button, Card, Descriptions, Space, Spin, Tag, Typography } from "antd";
 import {
   useCompleteRazorpayMockAuthorizationMutation,
-  useCompleteRazorpayMockCheckoutMutation,
   useCreateRazorpayMockUpgradeQuoteMutation,
   useExecuteRazorpayMockUpgradeMutation,
   useGetLatestRazorpayMockUpgradeOperationQuery,
@@ -23,18 +22,29 @@ function formatInrFromPaise(paise) {
   }).format(paise / 100);
 }
 
+function formatIndianDate(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit", month: "short", year: "numeric",
+  }).format(date);
+}
+
 const STORAGE_KEY_PREFIX = "bidmi_rzp_mock_upgrade_op_";
+const ONE_CHECKOUT_STRATEGY = "ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL";
 
 export function RazorpayMockUpgradeFlow({
   organizationId = "default",
   destinationPlanCode = "BUSINESS",
+  destinationInterval = "MONTH",
+  executionClass: configuredExecutionClass,
   onCompleted,
   openCheckoutHarness: propOpenCheckoutHarness,
 }) {
   const openCheckoutHarness =
     propOpenCheckoutHarness ??
     (import.meta.env.MODE !== "production" ? globalThis.__BIDMI_RZP_MOCK_CHECKOUT_HARNESS__ : undefined);
-  const storageKey = `${STORAGE_KEY_PREFIX}${organizationId}_${destinationPlanCode}`;
+  const storageKey = `${STORAGE_KEY_PREFIX}${organizationId}_${destinationPlanCode}_${destinationInterval}`;
   const [operationId, setOperationId] = useState(() => {
     try {
       return sessionStorage.getItem(storageKey) || null;
@@ -43,15 +53,15 @@ export function RazorpayMockUpgradeFlow({
     }
   });
   const [quote, setQuote] = useState(null);
-  const [consentChecked, setConsentChecked] = useState(false);
   const [consentRecorded, setConsentRecorded] = useState(false);
+  const quoteRequested = useRef(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
 
   // Stable idempotency keys per quote/consent/execution lifecycle
   const quoteIdempotencyKey = useMemo(
     () => globalThis.crypto?.randomUUID?.() ?? `rzp-mock-quote-${Date.now()}`,
-    [destinationPlanCode],
+    [destinationPlanCode, destinationInterval],
   );
   const consentIdempotencyKey = useMemo(
     () => (quote?.id ? `rzp-mock-consent-${quote.id}` : ""),
@@ -66,7 +76,6 @@ export function RazorpayMockUpgradeFlow({
   const [recordConsent, consentState] = useRecordRazorpayMockUpgradeConsentMutation();
   const [executeUpgrade, executeState] = useExecuteRazorpayMockUpgradeMutation();
   const [completeAuth, authState] = useCompleteRazorpayMockAuthorizationMutation();
-  const [completeCheckout, checkoutState] = useCompleteRazorpayMockCheckoutMutation();
   const [reconcileOp, reconcileState] = useReconcileRazorpayMockUpgradeOperationMutation();
 
   const latestOperationQuery = useGetLatestRazorpayMockUpgradeOperationQuery(undefined, {
@@ -89,6 +98,7 @@ export function RazorpayMockUpgradeFlow({
   });
 
   const activeOperation = operationQuery.data;
+  const executionClass = activeOperation?.executionClass ?? quote?.executionClass ?? configuredExecutionClass;
 
   useEffect(() => {
     if (operationId) {
@@ -99,6 +109,23 @@ export function RazorpayMockUpgradeFlow({
       }
     }
   }, [operationId, storageKey]);
+
+  // This buyer flow uses a single Razorpay subscription Checkout with the
+  // quoted prorated amount attached as an upfront add-on. Older operations
+  // used a second, standalone differential order; never resume that legacy
+  // interaction from session storage or the latest-operation endpoint.
+  useEffect(() => {
+    if (!activeOperation?.snapshot?.collectionStrategy || activeOperation.snapshot.collectionStrategy === ONE_CHECKOUT_STRATEGY) return;
+    try {
+      sessionStorage.removeItem(storageKey);
+    } catch {
+      // Ignore storage errors; the server latest-operation query also filters legacy flows.
+    }
+    setOperationId(null);
+    setQuote(null);
+    setConsentRecorded(false);
+    quoteRequested.current = false;
+  }, [activeOperation?.snapshot?.collectionStrategy, storageKey]);
 
   useEffect(() => {
     if (activeOperation?.status === "COMPLETED" && onCompleted) {
@@ -111,28 +138,37 @@ export function RazorpayMockUpgradeFlow({
     consentState.isLoading ||
     executeState.isLoading ||
     authState.isLoading ||
-    checkoutState.isLoading ||
     reconcileState.isLoading ||
     operationQuery.isFetching;
 
-  const handleRequestQuote = async () => {
+  const handleRequestQuote = useCallback(async () => {
     setErrorMessage("");
     setStatusMessage("");
     try {
       const data = await createQuote({
         destinationPlanCode,
+        destinationInterval,
         idempotencyKey: quoteIdempotencyKey,
       }).unwrap();
       setQuote(data);
       setConsentRecorded(false);
-      setConsentChecked(false);
     } catch (err) {
       setErrorMessage(err?.data?.message || "Unable to prepare upgrade quote.");
     }
-  };
+  }, [createQuote, destinationPlanCode, destinationInterval, quoteIdempotencyKey]);
+
+  useEffect(() => {
+    quoteRequested.current = false;
+  }, [destinationPlanCode, destinationInterval]);
+
+  useEffect(() => {
+    if (activeOperation || latestOperationQuery.data?.operationId || quote || quoteState.isLoading || latestOperationQuery.isLoading || quoteRequested.current) return;
+    quoteRequested.current = true;
+    void handleRequestQuote();
+  }, [activeOperation, latestOperationQuery.data?.operationId, quote, quoteState.isLoading, latestOperationQuery.isLoading, handleRequestQuote]);
 
   const handleConsentAndExecute = async () => {
-    if (!quote || !consentChecked) return;
+    if (!quote) return;
     setErrorMessage("");
     setStatusMessage("");
     try {
@@ -150,83 +186,58 @@ export function RazorpayMockUpgradeFlow({
         idempotencyKey: executeIdempotencyKey,
       }).unwrap();
       setOperationId(execData.operationId);
-      setStatusMessage("Replacement subscription created. Proceed to mandate authorization.");
+      if (execData.replacementSubscriptionId) {
+        setStatusMessage("Opening Razorpay Checkout for the prorated amount and recurring plan authorization.");
+        await handleCompleteAuthorization(execData);
+      } else {
+        setStatusMessage("The subscription request could not be prepared. Refresh Billing and try again.");
+      }
     } catch (err) {
       setErrorMessage(err?.data?.message || "Upgrade execution failed.");
     }
   };
 
-  const handleCompleteAuthorization = async () => {
-    if (!activeOperation?.operationId) return;
+  const handleCompleteAuthorization = async (operation = activeOperation) => {
+    if (!operation?.operationId || !operation?.replacementSubscriptionId) return;
     setErrorMessage("");
     setStatusMessage("");
     try {
       const callbackPayload = openCheckoutHarness
         ? await openCheckoutHarness({
             type: "authorization",
-            operation: activeOperation,
-          })
-        : null;
-      if (!callbackPayload) {
-        setStatusMessage("Authorization cancelled. You may resume when ready.");
-        return;
-      }
-      await completeAuth({
-        operationId: activeOperation.operationId,
-        ...callbackPayload,
-      }).unwrap();
-      await operationQuery.refetch();
-    } catch (err) {
-      setErrorMessage(err?.data?.message || "Authorization verification failed.");
-    }
-  };
-
-  const handleCompleteDifferentialCheckout = async () => {
-    if (!activeOperation?.operationId || !activeOperation?.checkout) return;
-    setErrorMessage("");
-    setStatusMessage("");
-    try {
-      const callbackPayload = openCheckoutHarness
-        ? await openCheckoutHarness({
-            type: "differential",
-            operation: activeOperation,
-            checkout: activeOperation.checkout,
+            operation,
           })
         : await (async () => {
-            if (!window.Razorpay) {
-              await new Promise((resolve, reject) => {
-                const s = document.createElement("script");
-                s.src = "https://checkout.razorpay.com/v1/checkout.js";
-                s.onload = resolve;
-                s.onerror = reject;
-                document.head.appendChild(s);
-              });
-            }
+            if (!window.Razorpay) await new Promise((resolve, reject) => {
+              const script = document.createElement("script");
+              script.src = "https://checkout.razorpay.com/v1/checkout.js";
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
             return new Promise((resolve) => {
-              const rzp = new window.Razorpay({
-                key: activeOperation.checkout.key,
-                order_id: activeOperation.checkout.order_id,
-                amount: activeOperation.checkout.amount,
-                currency: activeOperation.checkout.currency,
+              const checkout = new window.Razorpay({
+                key: operation.keyId,
+                subscription_id: operation.replacementSubscriptionId,
                 name: "BID MI",
-                description: "Business Plan Differential Upgrade",
-                handler: (response) => resolve(response),
+                description: `Upgrade to ${destinationPlanCode} ${destinationInterval === "YEAR" ? "annual" : "monthly"} · prorated amount and recurring plan authorization`,
+                handler: resolve,
                 modal: { ondismiss: () => resolve(null) },
               });
-              rzp.open();
+              checkout.open();
             });
           })();
       if (!callbackPayload) {
-        setStatusMessage("Checkout cancelled. Operation state is preserved.");
+        setStatusMessage("Checkout cancelled. You can resume the same prorated checkout when ready.");
         return;
       }
-      await completeCheckout({
-        operationId: activeOperation.operationId,
+      await completeAuth({
+        operationId: operation.operationId,
         ...callbackPayload,
       }).unwrap();
-      await operationQuery.refetch();
+      if (operation === activeOperation) await operationQuery.refetch();
     } catch (err) {
-      setErrorMessage(err?.data?.message || "Payment verification failed.");
+      setErrorMessage(err?.data?.message || "Authorization verification failed.");
     }
   };
 
@@ -243,89 +254,78 @@ export function RazorpayMockUpgradeFlow({
     }
   };
 
-  const stepIndex = useMemo(() => {
-    const st = activeOperation?.status;
-    if (!st) return quote ? 1 : 0;
-    if (st === "ACCEPTED" || st === "REPLACEMENT_CREATED") return 2;
-    if (st === "AUTHORIZED" || st === "AWAITING_PAYMENT" || st === "PAYMENT_CAPTURED") return 3;
-    if (st === "CANCELLATION_PENDING" || st === "SOURCE_CANCELLED") return 3;
-    if (st === "COMPLETED") return 4;
-    return 2;
-  }, [activeOperation?.status, quote]);
+  const isSingleCheckout = quote?.snapshot?.collectionStrategy === ONE_CHECKOUT_STRATEGY ||
+    activeOperation?.snapshot?.collectionStrategy === ONE_CHECKOUT_STRATEGY;
 
   return (
     <Card
-      title="Razorpay Adapter Mock Upgrade (Isolated Local Execution)"
-      extra={<Tag color="blue">RAZORPAY_ADAPTER_MOCK</Tag>}
+      title="Immediate prorated upgrade"
       data-testid="razorpay-mock-upgrade-card"
     >
       <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-        <Alert
-          type="info"
-          showIcon
-          message="Isolated Mock Environment & Unresolved Synthetic Tax"
-          description="This workflow uses local loopback mock provider responses and synthetic tax treatment. No external Razorpay calls or real charges occur."
-        />
-
-        <Steps
-          size="small"
-          current={stepIndex}
-          items={[
-            { title: "Quote" },
-            { title: "Consent" },
-            { title: "Authorize" },
-            { title: "Pay" },
-            { title: "Complete" },
-          ]}
-        />
-
         {!activeOperation && !quote && (
-          <Button
-            type="primary"
-            onClick={handleRequestQuote}
-            loading={quoteState.isLoading}
-            disabled={isBusy}
-            data-testid="rzp-mock-get-quote-btn"
-          >
-            Prepare {destinationPlanCode} Upgrade Quote
-          </Button>
+          <Space align="center" data-testid="rzp-mock-quote-loading">
+            {!errorMessage && <Spin size="small" />}
+            <Text>{errorMessage ? "The prorated amount could not be prepared." : "Calculating your prorated amount…"}</Text>
+            {errorMessage && (
+              <Button size="small" onClick={() => { quoteRequested.current = false; void handleRequestQuote(); }}>
+                Retry quote
+              </Button>
+            )}
+          </Space>
         )}
 
         {quote && !activeOperation && (
           <>
             <Descriptions bordered size="small" column={1}>
-              <Descriptions.Item label="Unused Source Credit">
+              <Descriptions.Item label="Current plan">
+                {quote.snapshot?.sourcePlanCode} · {quote.snapshot?.sourceInterval === "YEAR" ? "Annual" : "Monthly"}
+              </Descriptions.Item>
+              <Descriptions.Item label="New plan">
+                {quote.snapshot?.destinationPlanCode} · {quote.snapshot?.destinationInterval === "YEAR" ? "Annual" : "Monthly"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Effective date">
+                {quote.snapshot?.periodEnd
+                  ? `Plan access upgrades after successful checkout; recurring billing switches on ${formatIndianDate(quote.snapshot.periodEnd)}`
+                  : "Immediately after Razorpay confirms the prorated payment and plan authorization"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Unused current plan value">
                 {formatInrFromPaise(quote.snapshot?.sourceCreditMinor)}
               </Descriptions.Item>
-              <Descriptions.Item label="Remaining Target Value">
+              <Descriptions.Item label="Target plan value for the remaining term">
                 {formatInrFromPaise(quote.snapshot?.destinationRemainderMinor)}
               </Descriptions.Item>
-              <Descriptions.Item label="Differential Payable">
-                <Text strong>{formatInrFromPaise(quote.snapshot?.payableMinor)}</Text>
+              <Descriptions.Item label="Amount due now">
+                <Text strong>{formatInrFromPaise(quote.snapshot?.payableMinor)}{quote.snapshot?.taxTreatment === "TAX_INCLUSIVE_18_GST" ? " (incl. GST)" : ""}</Text>
+              </Descriptions.Item>
+              {quote.snapshot?.taxTreatment === "TAX_INCLUSIVE_18_GST" && quote.snapshot?.taxableValueMinor != null ? (
+                <>
+                  <Descriptions.Item label="Taxable amount">{formatInrFromPaise(quote.snapshot.taxableValueMinor)}</Descriptions.Item>
+                  <Descriptions.Item label="GST included">{formatInrFromPaise(quote.snapshot.gstAmountMinor)}</Descriptions.Item>
+                </>
+              ) : null}
+              <Descriptions.Item label="Current paid period ends / next recurring charge">
+                {formatIndianDate(quote.snapshot?.periodEnd)}
               </Descriptions.Item>
               <Descriptions.Item label="Quote Expires At">
-                {quote.expiresAt ? new Date(quote.expiresAt).toLocaleString("en-IN") : "—"}
+                {quote.expiresAt ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(quote.expiresAt)) : "—"}
               </Descriptions.Item>
             </Descriptions>
-
-            <Checkbox
-              checked={consentChecked}
-              onChange={(e) => setConsentChecked(e.target.checked)}
-              disabled={isBusy}
-              data-testid="rzp-mock-consent-checkbox"
-            >
-              I authorize creating a replacement subscription and paying the server-calculated differential amount.
-            </Checkbox>
 
             <Button
               type="primary"
               onClick={handleConsentAndExecute}
-              disabled={!consentChecked || isBusy}
+              disabled={isBusy}
               loading={consentState.isLoading || executeState.isLoading}
               data-testid="rzp-mock-execute-btn"
             >
-              Confirm & Start Replacement Upgrade
+              {Number(quote.snapshot?.payableMinor) > 0
+                ? `Pay ${formatInrFromPaise(quote.snapshot.payableMinor)} and upgrade now`
+                : `Authorize ${destinationPlanCode} in Razorpay Checkout`}
             </Button>
+            <Text type="secondary">
+              Razorpay Checkout collects the prorated amount and authorizes recurring billing at the selected plan price from the next billing period.
+            </Text>
           </>
         )}
 
@@ -357,38 +357,22 @@ export function RazorpayMockUpgradeFlow({
               )}
             </Descriptions>
 
-            {(quote?.sourceInterval === "YEAR" || activeOperation?.snapshot?.sourceInterval === "YEAR") && (
-              <Alert
-                type="info"
-                showIcon
-                data-testid="rzp-mock-annual-notice"
-                message="Annual End-of-Term Entitlement Upgrade"
-                description="No additional recurring billing cycle is created. Your original expiry date is preserved, and fresh authorization is required after expiry."
-              />
-            )}
-            {(activeOperation.status === "REPLACEMENT_CREATED" || activeOperation.status === "ACCEPTED") &&
-              activeOperation?.snapshot?.sourceInterval !== "YEAR" && (
+            {(activeOperation.status === "REPLACEMENT_CREATED" || activeOperation.status === "ACCEPTED" || activeOperation.status === "AWAITING_AUTHORIZATION") && (
               <Button
                 type="primary"
-                onClick={handleCompleteAuthorization}
+                onClick={() => handleCompleteAuthorization(activeOperation)}
                 loading={authState.isLoading}
                 disabled={isBusy}
                 data-testid="rzp-mock-authorize-btn"
               >
-                Authorize Replacement Mandate
+                Resume Razorpay Checkout
               </Button>
             )}
 
-            {activeOperation.status === "AWAITING_PAYMENT" && (
-              <Button
-                type="primary"
-                onClick={handleCompleteDifferentialCheckout}
-                loading={checkoutState.isLoading}
-                disabled={isBusy}
-                data-testid="rzp-mock-pay-btn"
-              >
-                Pay Differential ({formatInrFromPaise(activeOperation.checkout?.amount)})
-              </Button>
+            {activeOperation.status === "AWAITING_PAYMENT" && isSingleCheckout && (
+              <Alert type="info" showIcon message="Confirming the prorated payment"
+                description="Razorpay has accepted the checkout response. BidMI is verifying the captured payment and will activate the upgraded plan once the provider invoice confirms it."
+                action={<Button size="small" onClick={handleReconcile} loading={reconcileState.isLoading}>Check payment status</Button>} />
             )}
 
             {["PAYMENT_CAPTURED", "CANCELLATION_PENDING", "SOURCE_CANCELLED"].includes(activeOperation.status) && (
@@ -396,7 +380,7 @@ export function RazorpayMockUpgradeFlow({
                 type="info"
                 showIcon
                 data-testid="rzp-mock-finalizing-notice"
-                message="Upgrade payment received. We are finalizing your Business subscription. No additional payment is required."
+                message={`Upgrade payment received. We are finalizing your ${destinationPlanCode} subscription. No additional payment is required.`}
               />
             )}
 
@@ -416,7 +400,7 @@ export function RazorpayMockUpgradeFlow({
                 type="success"
                 showIcon
                 message="Upgrade Completed"
-                description="Your replacement subscription is active and your previous subscription is scheduled for cycle-end cancellation."
+                description={`Your ${destinationPlanCode} access is active. The selected plan will be billed from the next renewal.`}
               />
             )}
           </>

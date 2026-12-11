@@ -89,6 +89,11 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       providesTags: ["BillingInvoices"],
     }),
+    getRazorpayBillingHistory: builder.query({
+      query: () => ({ url: "/billing/subscription/provider-history", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: ["BillingSubscription", "BillingInvoices", "BillingPayments"],
+    }),
     getBillingUsage: builder.query({
       query: () => ({ url: "/billing/usage", method: "GET" }),
       transformResponse: unwrapResponse,
@@ -227,10 +232,10 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
     }),
     createRazorpayMockUpgradeQuote: builder.mutation({
-      query: ({ destinationPlanCode, idempotencyKey }) => ({
+      query: ({ destinationPlanCode, destinationInterval, idempotencyKey }) => ({
         url: "/billing/subscription/upgrade/razorpay/mock/quote",
         method: "POST",
-        data: { destinationPlanCode },
+        data: { destinationPlanCode, destinationInterval },
         headers: { "Idempotency-Key": idempotencyKey },
       }),
       transformResponse: unwrapResponse,
@@ -313,6 +318,7 @@ export const {
   useStartBillingTrialMutation,
   useGetBillingPaymentsQuery,
   useGetBillingInvoicesQuery,
+  useGetRazorpayBillingHistoryQuery,
   useGetBillingUsageQuery,
   useGetBillingUpgradeAvailabilityQuery,
   useGetSyntheticUpgradeAvailabilityQuery,

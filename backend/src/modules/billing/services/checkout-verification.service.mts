@@ -89,7 +89,7 @@ export class CheckoutVerificationService {
       throw new CheckoutVerificationError(409, "Provider subscription identity did not match the pending checkout");
     }
     if (!target.razorpayPlanId || providerSubscription.planId !== target.razorpayPlanId) {
-      throw new CheckoutVerificationError(409, "Provider subscription plan did not match the approved BID MI price mapping");
+      throw new CheckoutVerificationError(409, "Provider subscription plan did not match the active BID MI plan price");
     }
     // Razorpay's checkout signature authenticates the paymentId|subscriptionId
     // pair. The Fetch Payment response may omit subscription_id; accept that
@@ -99,7 +99,7 @@ export class CheckoutVerificationService {
       throw new CheckoutVerificationError(409, "Provider payment is not associated with the pending subscription");
     }
     if (payment.amount !== target.amountMinor || payment.currency !== target.currency) {
-      throw new CheckoutVerificationError(409, "Provider payment amount or currency did not match the approved subscription price");
+      throw new CheckoutVerificationError(409, "Provider payment amount or currency did not match the active subscription price");
     }
     const normalizedPaymentStatus = normalizeRazorpayPaymentStatus(payment.status);
     if (normalizedPaymentStatus === "unknown") {

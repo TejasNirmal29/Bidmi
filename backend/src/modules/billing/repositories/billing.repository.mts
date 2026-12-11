@@ -56,10 +56,6 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
     interval: "MONTH" | "YEAR";
     policy: CommercialPolicy;
   }): Promise<CoreCheckoutTarget | null> {
-    const approvedPrice = input.policy.prices.find((price) =>
-      price.approved && price.approvalRef && price.planCode === input.planCode && price.interval === input.interval,
-    );
-    if (!approvedPrice) return null;
     // Razorpay assigns the customer_id after subscription authorization. The local
     // billing row is reserved here so the authorized webhook can map that ID later.
     await prisma.$executeRaw`
@@ -69,15 +65,16 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
       ON CONFLICT ("organizationId") DO NOTHING
     `;
     const rows = await prisma.$queryRaw<Array<CoreCheckoutTarget>>`
-      SELECT pp."id" AS "planPriceId",pp."razorpayPlanId",bc."id" AS "billingCustomerId"
+      SELECT pp."id" AS "planPriceId",pp."razorpayPlanId",bc."id" AS "billingCustomerId",
+        p."code" AS "planCode",pp."interval"::text AS "interval",pp."amountMinor",pp."currency"
       FROM "organizations" o
       INNER JOIN "plans" p ON p."code"=${input.planCode} AND p."isActive"=true AND p."isInternal"=false
       INNER JOIN "plan_prices" pp ON pp."planId"=p."id"
         AND pp."interval"=${input.interval}::"BillingInterval"
         AND pp."isApproved"=true
-        AND pp."currency"=${approvedPrice.currency}
-        AND pp."amountMinor"=${approvedPrice.amountMinor}
-        AND pp."razorpayPlanId"=${approvedPrice.razorpayPlanId}
+        AND pp."currency"='INR'
+        AND pp."amountMinor">0
+        AND pp."razorpayPlanId" IS NOT NULL
         AND pp."effectiveFrom"<=CURRENT_TIMESTAMP
         AND (pp."effectiveUntil" IS NULL OR pp."effectiveUntil">CURRENT_TIMESTAMP)
       INNER JOIN "billing_customers" bc ON bc."organizationId"=o."id"
