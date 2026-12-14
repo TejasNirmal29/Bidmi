@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Alert,
@@ -65,14 +65,40 @@ const PROCUREMENT_DEFAULT = {
   offerTiers: ["L1", "L2", "L3"],
 };
 
+function baseFromGrossMinor(price) {
+  if (!price || price.amountMinor == null) return null;
+  if (price.amountMinor > 0 && (price.taxPolicy?.pricingMode === "INCLUSIVE" || price.taxPolicy?.taxRateBps === 1800)) {
+    return Math.round((price.amountMinor * 10000) / 11800);
+  }
+  return price.amountMinor;
+}
+
+function grossWithGstMinor(baseMinor) {
+  if (baseMinor == null || baseMinor <= 0) return baseMinor;
+  return baseMinor + Math.round((baseMinor * 1800) / 10000);
+}
+
 function formatPrice(price) {
   if (!price || price.amountMinor == null) return "Amount missing";
+  const baseMinor = baseFromGrossMinor(price);
+  const hasPaise = baseMinor % 100 !== 0;
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: price.currency || "INR",
-    minimumFractionDigits: 0,
+    minimumFractionDigits: hasPaise ? 2 : 0,
     maximumFractionDigits: 2,
-  }).format(price.amountMinor / 100);
+  }).format(baseMinor / 100);
+}
+
+function formatMinor(minor, currency = "INR") {
+  if (minor == null) return "—";
+  const hasPaise = minor % 100 !== 0;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: hasPaise ? 2 : 0,
+    maximumFractionDigits: 2,
+  }).format(minor / 100);
 }
 
 const emptyForm = {
@@ -97,8 +123,14 @@ const emptyForm = {
   },
 };
 
+function isActivePrice(price) {
+  if (!price || price.effectiveUntil) return false;
+  if (price.status === "ACTIVE") return true;
+  return Boolean((price.isApproved ?? price.approved) && (price.effectiveFrom || price.amountMinor === 0));
+}
+
 function activePriceForInterval(prices = [], interval) {
-  return prices.find((price) => price.interval === interval && price.isApproved && price.effectiveFrom && !price.effectiveUntil) ?? null;
+  return prices.find((price) => price.interval === interval && isActivePrice(price)) ?? null;
 }
 
 function LimitCell({ value, unlimitedLabel = "Unlimited" }) {
@@ -143,6 +175,7 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
       open={open}
       onClose={onClose}
       width={560}
+      zIndex={1100}
       destroyOnClose
       styles={{ body: { paddingTop: 16 } }}
       extra={(
@@ -224,40 +257,43 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
         </Descriptions.Item>
       </Descriptions>
 
-      <Divider orientation="left">Commercial Price Versions</Divider>
-      {plan.prices?.length ? (
-        <Space direction="vertical" style={{ width: "100%" }} size={8}>
-          {plan.prices.map((price) => (
-            <Card key={price.id} size="small" style={{ background: "#fafafa" }}>
-              <Flex justify="space-between" align="center" gap={8} wrap="wrap">
-                <Space direction="vertical" size={2}>
-                  <Text strong>
-                    {price.interval === "MONTH" ? "Monthly" : "Annual"} · {formatPrice(price)}
-                  </Text>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Version v{price.version} · {price.effectiveFrom ? `Effective from ${new Date(price.effectiveFrom).toLocaleDateString()}` : "No effective date"}
-                  </Text>
-                </Space>
-                <Space size={6}>
-                  <Tag color={price.isApproved && price.effectiveFrom && !price.effectiveUntil ? "green" : price.effectiveUntil ? "default" : "gold"}>
-                    {price.isApproved && price.effectiveFrom && !price.effectiveUntil ? "Active" : price.effectiveUntil ? "Previous version" : "Not active"}
-                  </Tag>
-                  <Tag color={price.razorpayPlanId ? "blue" : "default"}>
-                    {price.razorpayPlanId ? `Linked: ${price.razorpayPlanId}` : "Unlinked"}
-                  </Tag>
-                </Space>
-              </Flex>
-            </Card>
-          ))}
-        </Space>
-      ) : (
-        <Alert
-          type="info"
-          showIcon
-          message="No price versions configured"
-          description="Set monthly and annual prices directly. Connect a verified Razorpay plan or keep the price offline for manual billing."
-        />
-      )}
+      <Divider orientation="left">Pricing (excl. GST)</Divider>
+      {(() => {
+        const activePrices = (plan.prices ?? []).filter(isActivePrice);
+        return activePrices.length ? (
+          <Space direction="vertical" style={{ width: "100%" }} size={8}>
+            {activePrices.map((price) => (
+              <Card key={price.id} size="small" style={{ background: "#fafafa" }}>
+                <Flex justify="space-between" align="center" gap={8} wrap="wrap">
+                  <Space direction="vertical" size={2}>
+                    <Text strong>
+                      {price.interval === "MONTH" ? "Monthly" : "Annual"} · {formatPrice(price)} {price.amountMinor > 0 ? "(excl. GST)" : ""}
+                    </Text>
+                    {price.razorpayPlanId && price.amountMinor > 0 ? (
+                      <Text type="secondary" style={{ fontSize: 12 }}>
+                        Razorpay checkout (+18% GST): {formatMinor(price.amountMinor, price.currency)}
+                      </Text>
+                    ) : null}
+                  </Space>
+                  <Space size={6}>
+                    <Tag color="green">Active</Tag>
+                    <Tag color={price.razorpayPlanId ? "blue" : "default"}>
+                      {price.razorpayPlanId ? `Linked: ${price.razorpayPlanId}` : "Unlinked"}
+                    </Tag>
+                  </Space>
+                </Flex>
+              </Card>
+            ))}
+          </Space>
+        ) : (
+          <Alert
+            type="info"
+            showIcon
+            message="No active pricing configured"
+            description="Set monthly and annual base prices (excluding GST). Connect a verified Razorpay plan or keep the price offline for manual billing."
+          />
+        );
+      })()}
 
       <Divider orientation="left">Features & Capabilities</Divider>
       <Row gutter={[16, 16]}>
@@ -337,58 +373,73 @@ export default function PlatformPlans() {
     form.setFieldsValue({ ...emptyForm, procurement: { ...PROCUREMENT_DEFAULT } });
   };
 
+  const buildEditValues = useCallback((plan) => {
+    const monthly = activePriceForInterval(plan.prices, "MONTH");
+    const yearly = activePriceForInterval(plan.prices, "YEAR");
+    const monthlyBase = baseFromGrossMinor(monthly);
+    const yearlyBase = baseFromGrossMinor(yearly);
+    return {
+      code: plan.code,
+      name: plan.name,
+      description: plan.description ?? "",
+      publicationStatus: plan.publicationStatus ?? (plan.isActive ? "PUBLIC" : "HIDDEN"),
+      isDefault: plan.isDefault === true,
+      trialDurationDays: plan.trialDurationDays ?? undefined,
+      salesAssisted: plan.salesAssisted === true,
+      sortOrder: plan.sortOrder ?? 0,
+      maxVendors: plan.maxVendors,
+      maxSuperAdmins: plan.maxSuperAdmins,
+      maxEmployees: plan.maxEmployees,
+      monthlyBidLimit: plan.monthlyBidLimit,
+      storageMb: plan.storageMb,
+      supportTier: plan.supportTier,
+      featureVendorPortal: plan.featureVendorPortal === true,
+      featureRfq: plan.featureRfq === true,
+      featureBidSubmission: plan.featureBidSubmission === true,
+      featureNegotiations: plan.featureNegotiations === true,
+      featureBudget: plan.featureBudget === true,
+      featurePurchaseOrders: plan.featurePurchaseOrders === true,
+      featureApprovalWorkflow: plan.featureApprovalWorkflow === true,
+      featureAdvancedAnalytics: plan.featureAdvancedAnalytics === true,
+      featureEmailNotifications: plan.featureEmailNotifications === true,
+      featureReminders: plan.featureReminders === true,
+      featureAuditLogs: plan.featureAuditLogs === true,
+      featureRbac: plan.featureRbac === true,
+      featureMfa: plan.featureMfa === true,
+      procurement: {
+        ...PROCUREMENT_DEFAULT,
+        ...plan.procurement,
+        offerTiers: plan.procurementOfferTiers ?? plan.procurement?.offerTiers ?? [],
+      },
+      billingPrices: {
+        MONTH: {
+          amountRupees: monthlyBase == null ? null : monthlyBase / 100,
+          connectToRazorpay: Boolean(monthly?.razorpayPlanId),
+          razorpayPlanId: monthly?.razorpayPlanId ?? "",
+        },
+        YEAR: {
+          amountRupees: yearlyBase == null ? null : yearlyBase / 100,
+          connectToRazorpay: Boolean(yearly?.razorpayPlanId),
+          razorpayPlanId: yearly?.razorpayPlanId ?? "",
+        },
+      },
+    };
+  }, []);
+
   const openEdit = useCallback(
     (plan) => {
       setMode("edit");
       setEditing(plan);
-      const monthly = activePriceForInterval(plan.prices, "MONTH");
-      const yearly = activePriceForInterval(plan.prices, "YEAR");
-      form.setFieldsValue({
-        code: plan.code,
-        name: plan.name,
-        description: plan.description ?? "",
-        publicationStatus: plan.publicationStatus ?? (plan.isActive ? "PUBLIC" : "HIDDEN"),
-        isDefault: plan.isDefault === true,
-        trialDurationDays: plan.trialDurationDays ?? undefined,
-        salesAssisted: plan.salesAssisted === true,
-        sortOrder: plan.sortOrder ?? 0,
-        maxVendors: plan.maxVendors,
-        maxSuperAdmins: plan.maxSuperAdmins,
-        maxEmployees: plan.maxEmployees,
-        featureVendorPortal: plan.featureVendorPortal === true,
-        featureRfq: plan.featureRfq === true,
-        featureBidSubmission: plan.featureBidSubmission === true,
-        featureNegotiations: plan.featureNegotiations === true,
-        featureBudget: plan.featureBudget === true,
-        featurePurchaseOrders: plan.featurePurchaseOrders === true,
-        featureApprovalWorkflow: plan.featureApprovalWorkflow === true,
-        featureAdvancedAnalytics: plan.featureAdvancedAnalytics === true,
-        featureEmailNotifications: plan.featureEmailNotifications === true,
-        featureReminders: plan.featureReminders === true,
-        featureAuditLogs: plan.featureAuditLogs === true,
-        featureRbac: plan.featureRbac === true,
-        featureMfa: plan.featureMfa === true,
-        procurement: {
-          ...PROCUREMENT_DEFAULT,
-          ...plan.procurement,
-          offerTiers: plan.procurementOfferTiers ?? plan.procurement?.offerTiers ?? [],
-        },
-        billingPrices: {
-          MONTH: {
-            amountRupees: monthly?.amountMinor == null ? null : monthly.amountMinor / 100,
-            connectToRazorpay: Boolean(monthly?.razorpayPlanId),
-            razorpayPlanId: monthly?.razorpayPlanId ?? "",
-          },
-          YEAR: {
-            amountRupees: yearly?.amountMinor == null ? null : yearly.amountMinor / 100,
-            connectToRazorpay: Boolean(yearly?.razorpayPlanId),
-            razorpayPlanId: yearly?.razorpayPlanId ?? "",
-          },
-        },
-      });
+      form.setFieldsValue(buildEditValues(plan));
     },
-    [form],
+    [form, buildEditValues],
   );
+
+  useEffect(() => {
+    if (mode === "edit" && editing) {
+      form.setFieldsValue(buildEditValues(editing));
+    }
+  }, [mode, editing, form, buildEditValues]);
 
   const closeModal = () => {
     setMode(null);
@@ -432,10 +483,11 @@ export default function PlatformPlans() {
       for (const interval of ["MONTH", "YEAR"]) {
         const configured = billingPrices?.[interval] ?? {};
         const amountRupees = configured.amountRupees;
-        const amountMinor = amountRupees === null || amountRupees === undefined || amountRupees === ""
+        const baseMinor = amountRupees === null || amountRupees === undefined || amountRupees === ""
           ? null
           : Math.round(Number(amountRupees) * 100);
-        const connectToRazorpay = amountMinor !== null && amountMinor > 0 && Boolean(configured.connectToRazorpay);
+        const connectToRazorpay = baseMinor !== null && baseMinor > 0 && Boolean(configured.connectToRazorpay);
+        const amountMinor = connectToRazorpay ? grossWithGstMinor(baseMinor) : baseMinor;
         const razorpayPlanId = connectToRazorpay ? String(configured.razorpayPlanId ?? "").trim() || null : null;
         const active = activePriceForInterval(editing?.prices, interval);
         const activeAmount = active?.amountMinor ?? null;
@@ -538,7 +590,7 @@ export default function PlatformPlans() {
         key: "pricing",
         width: 220,
         render: (_, row) => {
-          const current = row.prices?.filter((p) => p.isApproved && p.effectiveFrom && !p.effectiveUntil) ?? [];
+          const current = row.prices?.filter(isActivePrice) ?? [];
           return (
             <Flex vertical gap={4}>
               {current.length > 0 ? (
@@ -857,10 +909,21 @@ export default function PlatformPlans() {
                 <Card size="small" title={label} style={{ marginBottom: 12 }}>
                   <Form.Item
                     name={["billingPrices", interval, "amountRupees"]}
-                    label="Organization price (INR)"
-                    extra="Enter 0 for a free plan; leave blank to disable this interval."
+                    label="Base price excl. GST (INR)"
+                    extra="Enter price without GST (0 for free plan; blank to disable)."
                   >
-                    <InputNumber min={0} precision={2} addonBefore="₹" style={{ width: "100%" }} placeholder="Not configured" />
+                    <InputNumber
+                      min={0}
+                      precision={2}
+                      addonBefore="₹"
+                      style={{ width: "100%" }}
+                      placeholder="Not configured"
+                      onChange={(val) => {
+                        if (val == null || Number(val) === 0) {
+                          form.setFieldValue(["billingPrices", interval, "connectToRazorpay"], false);
+                        }
+                      }}
+                    />
                   </Form.Item>
                   <Form.Item noStyle shouldUpdate={(previous, current) =>
                     previous.billingPrices?.[interval]?.amountRupees !== current.billingPrices?.[interval]?.amountRupees
@@ -868,8 +931,14 @@ export default function PlatformPlans() {
                     {({ getFieldValue }) => {
                       const amount = getFieldValue(["billingPrices", interval, "amountRupees"]);
                       const freeOrMissing = amount == null || amount === "" || Number(amount) === 0;
+                      const previewGrossMinor = !freeOrMissing ? grossWithGstMinor(Math.round(Number(amount) * 100)) : null;
                       return (
                         <>
+                          {previewGrossMinor ? (
+                            <Text type="secondary" style={{ display: "block", fontSize: 12, marginBottom: 8 }}>
+                              Razorpay checkout total (+18% GST): <strong>{formatMinor(previewGrossMinor, "INR")}</strong>
+                            </Text>
+                          ) : null}
                           <Form.Item
                             name={["billingPrices", interval, "connectToRazorpay"]}
                             label="Connect to Razorpay"

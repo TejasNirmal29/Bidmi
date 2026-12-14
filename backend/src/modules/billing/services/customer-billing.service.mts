@@ -300,6 +300,9 @@ export class CustomerBillingService {
         : result.subscription.status ?? "PENDING_AUTHORIZATION";
     return {
       ...result,
+      organizationPlan: paidAccessActive
+        ? { ...result.organizationPlan, assignmentError: null }
+        : result.organizationPlan,
       keyId: this.env.RAZORPAY_KEY_ID ?? null,
       subscription: {
         ...result.subscription,

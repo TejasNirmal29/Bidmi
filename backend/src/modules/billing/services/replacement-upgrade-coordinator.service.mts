@@ -182,7 +182,7 @@ export class ReplacementUpgradeCoordinatorService {
       oldProviderSubscriptionId: row.oldProviderSubscriptionId,
       destinationProviderPlanId: row.destinationProviderPlanId,
       payableMinor: row.proposedPayableMinor,
-      totalCount: input.totalCount ?? 12,
+      totalCount: input.totalCount ?? (row.interval === "YEAR" ? 100 : 1200),
     });
   }
 

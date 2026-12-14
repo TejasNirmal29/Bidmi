@@ -75,7 +75,14 @@ export class PrismaCustomerBillingRepository {
         EXISTS (SELECT 1 FROM trial_catalog_entries tc WHERE tc."planId"=p.id AND tc.code=${trialCatalog?.code ?? null} AND tc.version=${trialCatalog?.version ?? null}
           AND tc.enabled=true AND tc."durationDays"=30
           AND tc."perOrganizationLimit"=1 AND tc."paymentMethodRequired"=false AND tc."postExpiryBehavior"='SUSPEND'
-          AND tc."effectiveFrom"<=CURRENT_TIMESTAMP AND (tc."effectiveUntil" IS NULL OR tc."effectiveUntil">CURRENT_TIMESTAMP)) AS "trialCatalogAvailable",
+          AND tc."effectiveFrom"<=CURRENT_TIMESTAMP AND (tc."effectiveUntil" IS NULL OR tc."effectiveUntil">CURRENT_TIMESTAMP))
+          AND (organization_scope."id" IS NULL OR (
+            organization_scope."assignedPlanPriceId" IS NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM organization_subscriptions ts
+              WHERE ts."organizationId"=organization_scope."id" AND ts."trialCatalogEntryId" IS NOT NULL
+            )
+          )) AS "trialCatalogAvailable",
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
           'planPriceId',pp."id",'interval',pp."interval"::text,'currency',pp."currency",
           'amountMinor',pp."amountMinor",'razorpayPlanId',pp."razorpayPlanId"
@@ -322,7 +329,7 @@ export class PrismaCustomerBillingRepository {
       currentPlanPriceId: string;
     }>>`
       SELECT o.status AS "organizationStatus",s.status::text AS status,s."razorpaySubscriptionId" AS "providerSubscriptionId",s."planPriceId" AS "currentPlanPriceId",
-        s."currentPeriodStart",s."currentPeriodEnd",s."trialEndsAt",s."createdAt",p.code AS "planCode",
+        s."currentPeriodStart",s."currentPeriodEnd",s."trialEndsAt",(s."createdAt" AT TIME ZONE 'UTC') AS "createdAt",p.code AS "planCode",
         pp."interval"::text AS interval,pp."amountMinor",pp.currency,pp."razorpayPlanId",pp."isApproved" AS approved,
         pp."effectiveFrom",pp."effectiveUntil",tc.id AS "trialCatalogId",tc.code AS "trialCatalogCode",tc.version AS "trialCatalogVersion",
         tc."durationDays" AS "trialDurationDays",tc."perOrganizationLimit" AS "trialPerOrganizationLimit",tc."paymentMethodRequired" AS "trialPaymentMethodRequired",tc.enabled AS "trialCatalogEnabled",
@@ -364,6 +371,7 @@ export class PrismaCustomerBillingRepository {
           effectiveUntil: row.effectiveUntil,
         },
         trialCatalog: row.trialCatalogId ? {
+          planCode: row.planCode,
           enabled: row.trialCatalogEnabled!, code: row.trialCatalogCode!, version: row.trialCatalogVersion!, durationDays: row.trialDurationDays!,
           perOrganizationLimit: row.trialPerOrganizationLimit!, paymentMethodRequired: row.trialPaymentMethodRequired!,
           postExpiryBehavior: row.trialPostExpiryBehavior!, policyVersion: row.trialPolicyVersion!, trialDecisionRef: row.trialDecisionRef!,
@@ -449,7 +457,8 @@ export class PrismaCustomerBillingRepository {
         pp.interval::text AS interval
       FROM "payment_transactions" payment
       LEFT JOIN "organization_subscriptions" s ON s.id = payment."subscriptionId"
-      LEFT JOIN "plan_prices" pp ON pp.id = s."planPriceId"
+      LEFT JOIN "billing_payment_contexts" bpc ON bpc."paymentId" = payment.id AND bpc."organizationId" = payment."organizationId"
+      LEFT JOIN "plan_prices" pp ON pp.id = COALESCE(bpc."planPriceId", s."planPriceId")
       LEFT JOIN "plans" p ON p.id = pp."planId"
       LEFT JOIN "billing_invoices" invoice ON invoice."paymentId" = payment.id
       LEFT JOIN "billing_invoice_reconciliation_jobs" recon ON recon."paymentId" = payment.id

@@ -8,7 +8,7 @@ export const APPROVED_TEST_COMMERCIAL_POLICY: CommercialPolicy = {
     razorpayPlanId: "plan_test_only", approved: true, approvalRef: "test-fixture-only",
   }],
   intervals: { approved: true, decisionRef: "test-fixture-only" },
-  subscriptionTerm: { approved: true, decisionRef: "test-fixture-only", cycleCounts: { MONTH: 12, YEAR: 1 } },
+  subscriptionTerm: { approved: true, decisionRef: "test-fixture-only", cycleCounts: { MONTH: 1200, YEAR: 100 } },
   trial: {
     approved: true, decisionRef: "test-fixture-only", enabled: true, durationDays: 1,
     perOrganizationLimit: 1, paymentMethodRequired: true, postExpiryBehavior: "READ_ONLY",

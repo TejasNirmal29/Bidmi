@@ -27,9 +27,9 @@ const safeEnv: NodeJS.ProcessEnv = {
 function sandboxPolicy() {
   const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
   policy.prices = [
-    ["BASIC", "MONTH", 1_180_000, "plan_Tvc4oiPXLmRGAv"], ["BASIC", "YEAR", 14_160_000, "plan_Tvc75n4yVR7qjF"],
-    ["BUSINESS", "MONTH", 2_360_000, "plan_Tvc97TN170jln4"], ["BUSINESS", "YEAR", 28_320_000, "plan_TvcBEI2cTJOFAs"],
-    ["ENTERPRISE", "MONTH", 3_540_000, "plan_TvcE02k1frJswL"], ["ENTERPRISE", "YEAR", 42_480_000, "plan_TvcGQZNV9Ss9Nc"],
+    ["BASIC", "MONTH", 117_882, "plan_UBsx14TXLdiEdB"], ["BASIC", "YEAR", 1_343_855, "plan_UBsx1PPXN830Ht"],
+    ["BUSINESS", "MONTH", 294_882, "plan_UBsx1hDQwJCLHh"], ["BUSINESS", "YEAR", 3_361_655, "plan_UBsx21wFPLFeBr"],
+    ["ENTERPRISE", "MONTH", 589_882, "plan_UBsx2QyuJCTFt5"], ["ENTERPRISE", "YEAR", 6_724_655, "plan_UBsx2m2RpYKPv3"],
   ].map(([planCode, interval, amountMinor, razorpayPlanId]) => ({
     planCode: String(planCode), interval: interval as "MONTH" | "YEAR", amountMinor: Number(amountMinor), razorpayPlanId: String(razorpayPlanId),
     currency: "INR", approved: true, approvalRef: `LOCAL_TEST_SANDBOX_${planCode}_${interval}`,

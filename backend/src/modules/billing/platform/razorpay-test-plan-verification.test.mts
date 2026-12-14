@@ -11,7 +11,7 @@ function policy(): CommercialPolicy {
       planCode: plan.planCode, interval: plan.interval, currency: "INR", amountMinor: plan.grossAmountMinor,
       razorpayPlanId: plan.razorpayPlanId, approved: true, approvalRef: "synthetic-policy-fixture",
     })),
-    subscriptionTerm: { approved: true, decisionRef: "docs/billing/BIDMI_SUBSCRIPTION_CYCLE_OWNER_APPROVAL_2026-11-08.md", cycleCounts: { MONTH: 12, YEAR: 1 } },
+    subscriptionTerm: { approved: true, decisionRef: "docs/billing/BIDMI_SUBSCRIPTION_CYCLE_OWNER_APPROVAL_2026-11-08.md", cycleCounts: { MONTH: 1200, YEAR: 100 } },
     enterpriseSelfService: { approved: true, decisionRef: "synthetic-policy-fixture", enabled: false },
   };
 }

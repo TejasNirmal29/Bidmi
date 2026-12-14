@@ -19,6 +19,7 @@ import Services from "@services";
 import Helpers from "@helpers/common";
 import Constants from "@constants";
 import { BRAND } from "@constants/buyer";
+import { useSearchParams } from "react-router-dom";
 
 const { Text, Paragraph } = Typography;
 
@@ -105,6 +106,15 @@ function PasswordTab() {
 }
 
 export default function PlatformSettings() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabItems = [
+    { key: "security", label: "Security / MFA", children: <MfaSecurityPanel /> },
+    { key: "password", label: "Password", children: <PasswordTab /> },
+    { key: "help-support", label: "Help & support", children: <HelpSupportPanel /> },
+  ];
+  const requestedTab = searchParams.get("tab");
+  const activeTab = tabItems.some((tab) => tab.key === requestedTab) ? requestedTab : "security";
+
   return (
     <AppLayout>
       <PageShell
@@ -125,23 +135,9 @@ export default function PlatformSettings() {
             }
           />
           <Tabs
-            items={[
-              {
-                key: "security",
-                label: "Security / MFA",
-                children: <MfaSecurityPanel />,
-              },
-              {
-                key: "password",
-                label: "Password",
-                children: <PasswordTab />,
-              },
-              {
-                key: "help-support",
-                label: "Help & support",
-                children: <HelpSupportPanel />,
-              },
-            ]}
+            activeKey={activeTab}
+            onChange={(tab) => setSearchParams({ tab })}
+            items={tabItems}
           />
         </Space>
       </PageShell>

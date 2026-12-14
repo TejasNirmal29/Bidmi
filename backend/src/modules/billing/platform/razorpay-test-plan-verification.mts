@@ -32,8 +32,8 @@ export function validateReadOnlyPlanPolicy(policy: CommercialPolicy): void {
   }
   if (!policy.subscriptionTerm.approved ||
       policy.subscriptionTerm.decisionRef !== "docs/billing/BIDMI_SUBSCRIPTION_CYCLE_OWNER_APPROVAL_2026-11-08.md" ||
-      policy.subscriptionTerm.cycleCounts.MONTH !== 12 || policy.subscriptionTerm.cycleCounts.YEAR !== 1) {
-    throw new Error("The owner-approved finite subscription cycle policy is missing or inconsistent");
+      policy.subscriptionTerm.cycleCounts.MONTH !== 1200 || policy.subscriptionTerm.cycleCounts.YEAR !== 100) {
+    throw new Error("The owner-approved recurring subscription cycle policy is missing or inconsistent");
   }
   for (const expected of RAZORPAY_PLAN_CANDIDATES) {
     const matches = policy.prices.filter((price) => price.planCode === expected.planCode && price.interval === expected.interval);

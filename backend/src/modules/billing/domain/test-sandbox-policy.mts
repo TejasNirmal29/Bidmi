@@ -20,12 +20,12 @@ function deterministicLoopbackProviderOnly(env: NodeJS.ProcessEnv): boolean {
 }
 
 const expectedPlans = [
-  ["BASIC", "MONTH", 1_180_000, "plan_Tvc4oiPXLmRGAv"],
-  ["BASIC", "YEAR", 14_160_000, "plan_Tvc75n4yVR7qjF"],
-  ["BUSINESS", "MONTH", 2_360_000, "plan_Tvc97TN170jln4"],
-  ["BUSINESS", "YEAR", 28_320_000, "plan_TvcBEI2cTJOFAs"],
-  ["ENTERPRISE", "MONTH", 3_540_000, "plan_TvcE02k1frJswL"],
-  ["ENTERPRISE", "YEAR", 42_480_000, "plan_TvcGQZNV9Ss9Nc"],
+  ["BASIC", "MONTH", 117_882, "plan_UBsx14TXLdiEdB"],
+  ["BASIC", "YEAR", 1_343_855, "plan_UBsx1PPXN830Ht"],
+  ["BUSINESS", "MONTH", 294_882, "plan_UBsx1hDQwJCLHh"],
+  ["BUSINESS", "YEAR", 3_361_655, "plan_UBsx21wFPLFeBr"],
+  ["ENTERPRISE", "MONTH", 589_882, "plan_UBsx2QyuJCTFt5"],
+  ["ENTERPRISE", "YEAR", 6_724_655, "plan_UBsx2m2RpYKPv3"],
 ] as const;
 
 /** This marker is set only by the explicit local launcher option after DB identity checks. */
@@ -69,8 +69,8 @@ export function localTestSandboxPolicyBlockers(policy: CommercialPolicy): string
   if (policy.tax.approved || policy.tax.decisionRef || policy.invoice.approved || policy.invoice.decisionRef) {
     blockers.push("sandbox policy must not carry Finance or invoice approval evidence");
   }
-  if (policy.subscriptionTerm.cycleCounts.MONTH !== 12 || policy.subscriptionTerm.cycleCounts.YEAR !== 1) {
-    blockers.push("sandbox subscription cycles must be monthly=12 and yearly=1");
+  if (policy.subscriptionTerm.cycleCounts.MONTH !== 1200 || policy.subscriptionTerm.cycleCounts.YEAR !== 100) {
+    blockers.push("sandbox subscription cycles must be monthly=1200 and yearly=100");
   }
   if (policy.prices.length !== expectedPlans.length) blockers.push("sandbox policy must contain exactly the six approved synthetic plan mappings");
   for (const [planCode, interval, amountMinor, razorpayPlanId] of expectedPlans) {

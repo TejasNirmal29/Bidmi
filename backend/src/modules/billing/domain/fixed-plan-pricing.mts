@@ -21,14 +21,20 @@ export interface FixedPlanProposal {
 // Commercial proposals supplied for Phase 58. This is a single server-side source
 // used by the authorized admin review API and opt-in local preview only. It never
 // approves prices, links Razorpay plans, or enables checkout.
+export const ANNUAL_DISCOUNT_BASIS_POINTS = 500;
+
+export function calculateAnnualDiscountedPriceMinor(monthlyAmountMinor: number): number {
+  return Math.round(monthlyAmountMinor * 12 * (10_000 - ANNUAL_DISCOUNT_BASIS_POINTS) / 10_000);
+}
+
 export const FIXED_PLAN_PRICE_PROPOSALS: readonly FixedPlanProposal[] = [
   {
     code: "BASIC",
     label: "Basic",
     summary: "Starter plan",
     prices: [
-      { interval: "MONTH", amountMinor: 1_000_000, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
-      { interval: "YEAR", amountMinor: 12_000_000, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "MONTH", amountMinor: 99_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "YEAR", amountMinor: 1_138_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
     ],
   },
   {
@@ -36,8 +42,8 @@ export const FIXED_PLAN_PRICE_PROPOSALS: readonly FixedPlanProposal[] = [
     label: "Business",
     summary: "For growing organizations",
     prices: [
-      { interval: "MONTH", amountMinor: 2_000_000, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
-      { interval: "YEAR", amountMinor: 24_000_000, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "MONTH", amountMinor: 249_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "YEAR", amountMinor: 2_848_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
     ],
   },
   {
@@ -45,8 +51,8 @@ export const FIXED_PLAN_PRICE_PROPOSALS: readonly FixedPlanProposal[] = [
     label: "Enterprise",
     summary: "Enterprise organization plan",
     prices: [
-      { interval: "MONTH", amountMinor: 3_000_000, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
-      { interval: "YEAR", amountMinor: 36_000_000, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "MONTH", amountMinor: 499_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "YEAR", amountMinor: 5_698_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
     ],
   },
 ];

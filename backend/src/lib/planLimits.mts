@@ -185,7 +185,7 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
     policyVersion: "WEBSITE_ALIGNED_V2",
     supportTier,
     limits: {
-      maxVendors: null, // Unlimited vendors for all plans under WEBSITE_ALIGNED_V2
+      maxVendors: ["BASIC", "BUSINESS", "ENTERPRISE"].includes(plan.code) ? null : (plan.maxVendors ?? null),
       maxSuperAdmins,
       maxEmployees,
       monthlyBidLimit,

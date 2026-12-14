@@ -983,6 +983,9 @@ export const billingController = {
       const subscription = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
       const current = subscription?.subscription;
       if (!current?.providerSubscriptionId || !current.paidAccessActive || !current.currentPeriodEnd) throw new AppError("An active paid Razorpay subscription is required", 409);
+      if (current.cancelAtPeriodEnd || current.status === "SCHEDULED_CANCELLATION") {
+        throw new AppError("A plan change cannot be requested while cancellation is scheduled. Renew or keep your subscription first.", 409);
+      }
       const pendingRenewal = await pool.query<{ id: string; replacementProviderSubscriptionId: string | null }>(
         `SELECT id,"replacementProviderSubscriptionId" FROM billing_subscription_replacements
          WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='RENEWAL'
@@ -1091,7 +1094,7 @@ export const billingController = {
         : null;
       let providerOperationId: string | null = null;
       if (!created) {
-        const totalCount = input.interval === "YEAR" ? 1 : 12;
+        const totalCount = configuredPolicy().subscriptionTerm.cycleCounts[input.interval] ?? (input.interval === "YEAR" ? 100 : 1200);
         const op = await new RazorpaySubscriptionOperationService(
           new PostgresBillingProviderOperationStore(pool), provider, providerConfig.mode,
         ).createSubscription({ organizationId, razorpayPlanId: price.razorpayPlanId, totalCount,

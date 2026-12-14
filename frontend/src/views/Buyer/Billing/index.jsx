@@ -91,9 +91,11 @@ const CURRENT_STATUSES = new Set(["TRIALING", "PENDING_AUTHORIZATION", "ACTIVE",
 
 function formatMoney(amountMinor, currency = "INR") {
   if (amountMinor == null || !Number.isFinite(amountMinor)) return "—";
+  const hasPaise = Math.round(amountMinor) % 100 !== 0;
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: currency || "INR",
+    minimumFractionDigits: hasPaise ? 2 : 0,
     maximumFractionDigits: 2,
   }).format(amountMinor / 100);
 }
@@ -315,28 +317,31 @@ function PlanCard({
         {price ? (
           <div>
             <Title level={3} style={{ margin: 0, color: BRAND }}>
-              {formatMoney(price.amountMinor, price.currency)}
+              {effectiveGstBasisPoints
+                ? formatMoney(splitGst(price.amountMinor, effectiveGstBasisPoints)?.base ?? price.amountMinor, price.currency)
+                : formatMoney(price.amountMinor, price.currency)}
             </Title>
             <Flex align="center" gap={6} wrap="wrap" style={{ marginTop: 2 }}>
               <Text type="secondary">
                 {plan.currentPaid && plan.currentInterval !== interval
                   ? `${interval === "MONTH" ? "Monthly" : "Annual"} option`
-                  : `per ${interval === "MONTH" ? "month" : "year"}`}
+                  : `/${interval === "MONTH" ? "month" : "year"}`}
               </Text>
               {effectiveGstBasisPoints ? (
                 <Tag color="blue" style={{ fontSize: 11, margin: 0 }}>
-                  Incl. {effectiveGstBasisPoints / 100}% GST
+                  + {effectiveGstBasisPoints / 100}% GST ({formatMoney(price.amountMinor, price.currency)} at checkout)
                 </Tag>
               ) : (
                 <Tag color="default" style={{ fontSize: 11, margin: 0 }}>
-                  Tax: Calculated at checkout
+                  + applicable GST
                 </Tag>
               )}
             </Flex>
             <Flex align="center" gap={6} wrap="wrap" style={{ marginTop: 6 }}>
               <Tag color="default" style={{ fontSize: 11, margin: 0 }}>
-                {interval === "YEAR" ? "1 billing cycle · Annual finite term" : "12 billing cycles · Monthly finite term"}
+                {interval === "YEAR" ? "Renews yearly until cancelled" : "Renews monthly until cancelled"}
               </Tag>
+              {interval === "YEAR" ? <Tag color="green" style={{ fontSize: 11, margin: 0 }}>5% annual discount</Tag> : null}
               <Tag color="default" style={{ fontSize: 11, margin: 0 }}>Fixed price</Tag>
             </Flex>
             {effectiveGstBasisPoints ? (
@@ -641,8 +646,10 @@ function BillingPortalInner() {
   const currentPlanIsEntitled = Boolean(subscription?.entitlementActive);
   const currentPlanIsPaid = paidPeriodActive;
   const activeBasicTrial = subscription?.status === "TRIALING" && subscription?.trialActive === true;
+  const trialEndMs = subscription?.trialEndsAt ? new Date(subscription.trialEndsAt).getTime() : null;
+  const trialEnded = trialEndMs != null && Number.isFinite(trialEndMs) && trialEndMs <= Date.now();
   const expiredBasicTrial = (subscription?.status === "EXPIRED" ||
-    (subscription?.status === "TRIALING" && subscription?.trialActive === false)) &&
+    (subscription?.status === "TRIALING" && subscription?.trialActive === false && trialEnded)) &&
     subscription?.planCode === "BASIC" && Boolean(subscription?.trialCatalogEntryId);
   const billingAccessLocked = Boolean(user?.billingEnforced && !user?.hasBillingAccess);
   const basicTrialHistory = activeBasicTrial || expiredBasicTrial;
@@ -653,10 +660,13 @@ function BillingPortalInner() {
     subscription.providerTotalCount >= subscription.providerPaidCount &&
     Boolean(subscription?.providerSnapshotVerifiedAt);
   const paidEntitlementPlan = plans.find((plan) => plan.code === paidPlanCode) ?? null;
+  const isFiniteLegacyTerm = Number.isSafeInteger(subscription?.providerTotalCount) &&
+    ((subscription?.interval === "YEAR" && subscription.providerTotalCount <= 1) ||
+     (subscription?.interval === "MONTH" && subscription.providerTotalCount <= 12));
   const isSingleCycleCompleted = Boolean(
     subscription?.paidAccessActive && (
-      subscription?.interval === "YEAR" ||
-      subscription?.providerStatus?.toLowerCase() === "completed"
+      subscription?.providerStatus?.toLowerCase() === "completed" ||
+      (subscription?.interval === "YEAR" && subscription?.providerTotalCount === 1)
     )
   );
 
@@ -1820,37 +1830,39 @@ function BillingPortalInner() {
               <Col xs={24} sm={12} lg={6}>
                 <Card size="small" style={{ borderRadius: 10, background: "#fafafa", height: "100%", border: "1px solid #f0f0f0" }}>
                   <Statistic
-                    title={<Text type="secondary" style={{ fontSize: 12 }}>Total Price (incl. GST)</Text>}
+                    title={<Text type="secondary" style={{ fontSize: 12 }}>{subGst ? "Total Price (incl. GST)" : "Plan Price (excl. GST)"}</Text>}
                     value={subscription?.amountMinor != null ? formatMoney(subscription.amountMinor, subscription.currency) : "—"}
                     valueStyle={{ fontSize: 18, fontWeight: 700 }}
                   />
                   <Text type="secondary" style={{ fontSize: 11, marginTop: 6, display: "block" }}>
-                    {subGst ? `Taxable ${formatMoney(subGst.base, subscription?.currency)} + GST ${formatMoney(subGst.tax, subscription?.currency)}` : (subTaxRate ? "—" : "Tax: Calculated on invoice")}
+                    {subGst ? `Taxable ${formatMoney(subGst.base, subscription?.currency)} + GST ${formatMoney(subGst.tax, subscription?.currency)}` : (subTaxRate ? "—" : "+ applicable GST (not configured)")}
                   </Text>
                 </Card>
               </Col>
               <Col xs={24} sm={12} lg={6}>
                 <Card size="small" style={{ borderRadius: 10, background: "#fafafa", height: "100%", border: "1px solid #f0f0f0" }}>
                   <Statistic
-                    title={<Text type="secondary" style={{ fontSize: 12 }}>Billing Term &amp; Cycles</Text>}
+                    title={<Text type="secondary" style={{ fontSize: 12 }}>Billing Term &amp; Renewal</Text>}
                     value={
-                      providerCycleProgressAvailable
+                      isFiniteLegacyTerm && providerCycleProgressAvailable
                         ? `${subscription.providerPaidCount} of ${subscription.providerTotalCount} cycles`
                         : subscription?.interval === "YEAR"
-                          ? "Annual finite term"
+                          ? "Yearly recurring"
                           : subscription?.interval === "MONTH"
-                            ? "Monthly finite term"
+                            ? "Monthly recurring"
                             : "—"
                     }
                     valueStyle={{ fontSize: 18, fontWeight: 700 }}
                     prefix={<ClockCircleOutlined style={{ fontSize: 16 }} />}
                   />
                   <Text type="secondary" style={{ fontSize: 11, marginTop: 6, display: "block" }}>
-                    {subscription?.interval === "YEAR"
-                      ? "Annual finite term (Non-renewing)"
-                      : subscription?.interval === "MONTH"
-                      ? "Monthly recurring finite term"
-                      : "Base tier term"}
+                    {isFiniteLegacyTerm
+                      ? (subscription?.interval === "YEAR" ? "Legacy annual finite term" : "Legacy monthly finite term")
+                      : subscription?.interval === "YEAR"
+                        ? "Renews yearly until cancelled"
+                        : subscription?.interval === "MONTH"
+                          ? "Renews monthly until cancelled"
+                          : "Base tier term"}
                   </Text>
                 </Card>
               </Col>
@@ -1918,20 +1930,24 @@ function BillingPortalInner() {
                 <strong>{paidPlanCode ? `${paidEntitlementPlan?.name ?? paidPlanCode} (${paidPlanCode})` : effectiveSubscriptionExpired || billingAccessLocked ? "None (Access expired)" : "None (Base plan active)"}</strong>
               </Descriptions.Item>
               <Descriptions.Item label="Billing interval">
-                {subscription?.interval === "YEAR" ? "Annual (Finite 1 cycle)" : subscription?.interval === "MONTH" ? "Monthly (Finite 12 cycles)" : "Monthly"}
+                {subscription?.interval === "YEAR"
+                  ? (isFiniteLegacyTerm ? "Annual (Legacy finite 1 cycle)" : "Yearly (Renews until cancelled)")
+                  : subscription?.interval === "MONTH"
+                    ? (isFiniteLegacyTerm ? "Monthly (Legacy finite 12 cycles)" : "Monthly (Renews until cancelled)")
+                    : "Monthly"}
               </Descriptions.Item>
-              <Descriptions.Item label="Total price (incl. GST)">
+              <Descriptions.Item label={subGst ? "Total price (incl. GST)" : "Plan price (excl. GST)"}>
                 <Text strong style={{ color: BRAND }}>
                   {subscription?.amountMinor != null
-                    ? `${formatMoney(subscription.amountMinor, subscription.currency)} / ${subscription?.interval === "YEAR" ? "year" : "month"}`
+                    ? `${formatMoney(subscription.amountMinor, subscription.currency)} / ${subscription?.interval === "YEAR" ? "year" : "month"}${subGst ? "" : " + applicable GST"}`
                     : "—"}
                 </Text>
               </Descriptions.Item>
               <Descriptions.Item label="Taxable value (excl. GST)">
-                {subGst ? formatMoney(subGst.base, subscription.currency) : "—"}
+                {subGst ? formatMoney(subGst.base, subscription.currency) : (subscription?.amountMinor != null ? formatMoney(subscription.amountMinor, subscription.currency) : "—")}
               </Descriptions.Item>
               <Descriptions.Item label={subTaxRate ? `GST (${subTaxRate / 100}% — included)` : "GST"}>
-                {subGst ? formatMoney(subGst.tax, subscription.currency) : (subTaxRate ? "—" : "Calculated on invoice")}
+                {subGst ? formatMoney(subGst.tax, subscription.currency) : (subTaxRate ? "—" : "+ applicable GST (not configured)")}
               </Descriptions.Item>
               <Descriptions.Item label="Subscription status">
                 <Space>
@@ -1959,7 +1975,7 @@ function BillingPortalInner() {
                 </Descriptions.Item>
               ) : null}
               <Descriptions.Item label="Next scheduled charge">
-                {subscription?.interval === "YEAR" || subscription?.providerStatus === "completed" ? (
+                {isSingleCycleCompleted ? (
                   <Text type="secondary">None (Single-cycle finite term)</Text>
                 ) : scheduledPlanChangeActive ? (
                   <Text type="secondary">
@@ -1984,19 +2000,19 @@ function BillingPortalInner() {
                     : "No payment recorded"}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="Authorized billing cycles">
-                {providerCycleProgressAvailable
-                  ? `${subscription.providerTotalCount} provider-authorized cycles`
+              <Descriptions.Item label="Authorized billing term">
+                {isFiniteLegacyTerm && providerCycleProgressAvailable
+                  ? `${subscription.providerTotalCount} provider-authorized cycles (legacy finite)`
                   : subscription?.interval === "YEAR"
-                    ? "Annual finite term (provider count unavailable)"
+                    ? "Yearly recurring until cancelled (provider max 100 cycles)"
                     : subscription?.interval === "MONTH"
-                      ? "Monthly finite term (provider count unavailable)"
-                      : "Finite approved term"}
+                      ? "Monthly recurring until cancelled (provider max 1200 cycles)"
+                      : "Recurring until cancelled"}
               </Descriptions.Item>
-              <Descriptions.Item label="Remaining billing cycles">
+              <Descriptions.Item label="Billing progress">
                 {subscription?.paidAccessActive
                   ? providerCycleProgressAvailable
-                    ? `${subscription.providerRemainingCount ?? Math.max(0, subscription.providerTotalCount - subscription.providerPaidCount)} remaining (${subscription.providerPaidCount} of ${subscription.providerTotalCount} paid); verified ${formatDateTime(subscription.providerSnapshotVerifiedAt)}`
+                    ? `${subscription.providerPaidCount} cycle(s) paid${isFiniteLegacyTerm ? ` of ${subscription.providerTotalCount}` : ""}; verified ${formatDateTime(subscription.providerSnapshotVerifiedAt)}`
                     : "Provider cycle count is not available yet"
                   : "—"}
               </Descriptions.Item>
@@ -2007,7 +2023,7 @@ function BillingPortalInner() {
                   <Tag color="blue">Renewal scheduled for {formatDate(subscription.currentPeriodEnd)}</Tag>
                 ) : subscription?.cancelAtPeriodEnd ? (
                   <Tag color="orange">Scheduled for {formatDate(subscription.currentPeriodEnd)}</Tag>
-                ) : subscription?.interval === "YEAR" || subscription?.providerStatus === "completed" ? (
+                ) : isSingleCycleCompleted ? (
                   <Tag color="blue">Non-renewing finite term</Tag>
                 ) : (
                   <Tag color="green">Not scheduled</Tag>
@@ -2072,7 +2088,7 @@ function BillingPortalInner() {
                         ? `Your ${paidEntitlementPlan?.name ?? "subscription"} will end on ${formatDate(subscription?.currentPeriodEnd)} unless you authorize the renewal with Razorpay.`
                         : periodEndCancellationExpired
                       ? `Your ${paidEntitlementPlan?.name ?? "subscription"} paid period ended on ${formatDate(subscription?.currentPeriodEnd)}. No further renewal charge will occur. Choose a plan below to restore paid access.`
-                      : `Your ${paidEntitlementPlan?.name ?? "subscription"} is scheduled to end on ${formatDate(subscription?.currentPeriodEnd)}. Paid access remains active until then. No further renewal charge will occur.`}</span>
+                      : `Your ${paidEntitlementPlan?.name ? `${paidEntitlementPlan.name} plan` : "subscription"} is scheduled to end on ${formatDate(subscription?.currentPeriodEnd)}. Paid access remains active until then. No further renewal charge will occur.`}</span>
                     {canManageBilling && scheduledPlanChangeQuery.isSuccess && subscription?.cancelAtPeriodEnd && !periodEndCancellationExpired && !renewalAlreadyScheduled && !renewalAuthorizationPending && !scheduledPlanChangeQuery.data?.hasScheduledChanges && !scheduledPlanChangeQuery.data?.replacementAuthorizationPending ? <Button type="primary" loading={renewalState.isLoading} onClick={() => setRenewalModalOpen(true)}>Renew subscription</Button> : null}
                     {canManageBilling && (["CANCELED", "EXPIRED"].includes(subscription?.status) || effectiveSubscriptionExpired) ? <Button type="primary" onClick={() => plansSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Choose a plan</Button> : null}
                   </Space>}
@@ -2336,7 +2352,7 @@ function BillingPortalInner() {
               ) : (
                 <div style={{ background: "#f6f8fa", borderRadius: 8, padding: "12px 16px" }}>
                   <Text type="secondary" style={{ fontSize: 12 }}>
-                    Tax treatment: GST will be calculated and applied at checkout according to approved jurisdiction policy.
+                    Price shown is before GST (+ applicable GST). GST calculation is not configured for this environment.
                   </Text>
                 </div>
               )}
