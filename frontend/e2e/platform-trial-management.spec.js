@@ -84,12 +84,12 @@ test("MFA-authenticated Platform Admin recovers an eligible missed Basic trial a
     await buyerPage.getByRole("button", { name: "Sign In", exact: true }).click();
     await expect(buyerPage).toHaveURL(/\/buyer\/home/);
     const welcome = buyerPage.getByRole("dialog");
-    await expect(welcome.getByText("Welcome to BID MI!", { exact: true })).toBeVisible();
+    await expect(welcome.getByRole("heading", { name: /Welcome to BID MI! Your 30-day Basic free trial is active/ })).toBeVisible();
     await mkdir(outputDirectory, { recursive: true });
     await buyerPage.screenshot({ path: path.join(outputDirectory, "recovered-buyer-welcome-desktop.png"), fullPage: true });
-    await welcome.getByRole("button", { name: "Get Started" }).click();
+    await welcome.getByRole("button", { name: "Continue with Free Basic Trial" }).click();
     await expect(welcome).toBeHidden();
-    await expect(buyerPage.getByRole("alert").filter({ hasText: "Free Trial Active" })).toBeVisible();
+    await expect(buyerPage.getByRole("button", { name: /Basic trial · \d+ days left · Review plans/ })).toBeVisible();
     await buyerPage.setViewportSize({ width: 375, height: 812 });
     expect(await buyerPage.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) <= window.innerWidth + 2)).toBe(true);
     await buyerPage.screenshot({ path: path.join(outputDirectory, "recovered-buyer-trial-mobile.png"), fullPage: true });

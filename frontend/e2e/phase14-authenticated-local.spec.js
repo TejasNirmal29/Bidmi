@@ -142,8 +142,8 @@ test("real Buyer login reaches billing, plans and history with checkout blocked"
   await expect(page).toHaveURL(/\/buyer\/home/);
   await page.goto("/buyer/billing");
   await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
-  await expect(page.getByText("Current organization plan", { exact: true })).toHaveCount(2);
-  await expect(page.getByText("Subscription history", { exact: true })).toBeVisible();
+  await expect(page.getByText("Current organization plan", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "4. Billing history" })).toBeVisible();
   // Unsupported checkout actions are hidden; disabled placeholder buttons are
   // not presented as if a purchase action exists.
   await expect(page.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
@@ -241,7 +241,9 @@ test("real Buyer staff login cannot read organization or Platform billing", asyn
 test("real Iravya Vendor login has no assignment or quotation workflow", async ({ page }) => {
   await login(page, "vendor", fixtures.iravyaVendor, fixtures.iravyaVendorOrganization?.slug ?? fixtures.organization.slug);
   await expect(page).toHaveURL(/\/vendor\/home/);
-  await expect(page.getByRole("textbox", { name: "Search modules" })).toBeVisible();
+  const dashboardSearch = page.getByRole("combobox", { name: /Search modules/ });
+  await expect(dashboardSearch).toBeVisible();
+  await dashboardSearch.fill("");
   // Company Profile is intentionally omitted from the home tile grid.
   await expect(page.getByText("Company Profile", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Assigned Procurement Items", { exact: true })).toHaveCount(0);
@@ -321,54 +323,23 @@ test("Platform Admin reads current Test Mode preflight while checkout stays disa
   console.log(`AUTHENTICATED_TEST_MODE_PREFLIGHT ${JSON.stringify({ blockerCount: preflight.blockers.length, blockers: preflight.blockers })}`);
 });
 
-test("Platform Admin can save, revise and submit an unapproved draft price", async ({ page }) => {
+test("Platform Admin billing pricing directs plan configuration to Platform Plans", async ({ page }) => {
   if (!await restorePlatformState(page, process.env.PHASE31_PLATFORM_ADMIN_STATE)) await platformLogin(page);
   await page.goto("/platform/billing");
   await page.getByRole("tab", { name: "Plan pricing" }).click();
-  await expect(page.getByText("Approval and provider verification are separate")).toBeVisible();
-  const basicMonthly = page.locator(".ant-table-row").filter({ hasText: "Basic · Monthly" });
-  await expect(basicMonthly).toBeVisible();
-  await expect(basicMonthly.getByText("DRAFT", { exact: true })).toBeVisible();
-  // An approved price may remain linked while this separate draft is unapproved.
-  await expect(basicMonthly.getByText("Draft is not approved or chargeable", { exact: true })).toBeVisible();
-
-  const businessMonthly = page.locator(".ant-table-row").filter({ hasText: "Business · Monthly" });
-  const pendingApproval = businessMonthly.getByText("PENDING APPROVAL", { exact: true });
-  if (await pendingApproval.count()) {
-    await expect(pendingApproval).toBeVisible();
-    await expect(businessMonthly.getByRole("button", { name: "Create revised draft" })).toBeDisabled();
-    return;
-  }
-  await businessMonthly.getByRole("button", { name: /Save as draft|Create revised draft/ }).click();
-  await page.getByRole("spinbutton", { name: "Draft amount in rupees" }).fill("6001");
-  await page.getByRole("button", { name: "Save new draft version" }).click();
-  await expect(businessMonthly.getByText("DRAFT", { exact: true })).toBeVisible();
-  await expect(businessMonthly.getByText("Draft is not approved or chargeable", { exact: true })).toBeVisible();
-
-  await businessMonthly.getByRole("button", { name: "Create revised draft" }).click();
-  await page.getByRole("spinbutton", { name: "Draft amount in rupees" }).fill("6002");
-  await page.getByRole("button", { name: "Save new draft version" }).click();
-  await businessMonthly.getByRole("button", { name: "Submit for approval" }).click();
-  await page.getByRole("textbox", { name: "Approval submission reason" }).fill("Review the proposed Business monthly amount.");
-  await page.getByRole("button", { name: "Submit for approval" }).last().click();
-  await expect(businessMonthly.getByText("PENDING APPROVAL", { exact: true })).toBeVisible();
+  await expect(page.getByText("Plan prices are managed with the plan")).toBeVisible();
+  await page.getByRole("button", { name: "Open Plans" }).click();
+  await expect(page).toHaveURL(/\/platform\/plans$/);
+  await expect(page.getByRole("heading", { name: "Plans" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create Plan" })).toBeVisible();
 });
 
-test("a different synthetic Platform Admin can open review for the submitted draft without approving it", async ({ page }) => {
-  const submitter = fixtures.platformAdminPhase15 ?? fixtures.platformAdmin;
+test("Platform Admin can open the plan catalog from a fresh session", async ({ page }) => {
   const reviewer = fixtures.platformAdmin;
-  expect(reviewer.email).not.toBe(submitter.email);
   await platformLogin(page, reviewer);
-  await page.goto("/platform/billing");
-  await page.getByRole("tab", { name: "Plan pricing" }).click();
-  await expect(page.getByText("Approval and provider verification are separate")).toBeVisible();
-  const businessMonthly = page.locator(".ant-table-row").filter({ hasText: "Business · Monthly" });
-  await expect(businessMonthly.getByText("PENDING APPROVAL", { exact: true })).toBeVisible();
-  await businessMonthly.getByRole("button", { name: "Review price" }).click();
-  await expect(page.getByRole("dialog", { name: "Review Business month" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Approve price" })).toBeDisabled();
-  await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("/platform/plans");
+  await expect(page.getByRole("heading", { name: "Plans" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create Plan" })).toBeVisible();
 });
 
 test("production bundle preserves authenticated Buyer session and authorized API access", async ({ page }) => {

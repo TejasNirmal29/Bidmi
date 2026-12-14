@@ -52,20 +52,20 @@ test("disposable registration delivers verification through the outbox, creates 
   await expect(page).toHaveURL(/\/buyer\/home/);
   const welcomeDialog = page.getByRole("dialog");
   await expect(welcomeDialog).toBeVisible();
-  await expect(welcomeDialog.getByText("Welcome to BID MI!", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByText("Your 30-day Basic free trial is now active.", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByText("Trial Start Date")).toBeVisible();
-  await expect(welcomeDialog.getByText("Trial Expiry Date")).toBeVisible();
-  await expect(welcomeDialog.getByText("2 employees", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByText("1 organization Super Admin", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByText("250 published Buyer RFQs per month", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByText("Unlimited vendors", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByText("Unlimited Iravya Procurement", { exact: true })).toBeVisible();
-  await expect(welcomeDialog.getByRole("button", { name: "Get Started" })).toBeEnabled();
+  await expect(welcomeDialog.getByRole("heading", { name: /Welcome to BID MI! Your 30-day Basic free trial is active/ })).toBeVisible();
+  await expect(welcomeDialog.getByText("No automatic charges when your trial ends.")).toBeVisible();
+  await expect(welcomeDialog.getByText(/\d{2} [A-Za-z]{3} \d{4} – \d{2} [A-Za-z]{3} \d{4}/)).toBeVisible();
+  await expect(welcomeDialog.getByText(/Admins: 1 · Employees: 2/)).toBeVisible();
+  await expect(welcomeDialog.getByText(/Published Buyer RFQs: 250 \/ month/)).toBeVisible();
+  const basicPlan = welcomeDialog.getByText("Basic", { exact: true }).locator('xpath=ancestor::div[contains(@class, "ant-col")][1]');
+  await expect(basicPlan.getByText(/Vendors: Unlimited · Admins: 1 · Employees: 2/)).toBeVisible();
+  await expect(basicPlan.getByText(/Iravya Procurement: Included · Unlimited/)).toBeVisible();
+  await expect(welcomeDialog.getByRole("button", { name: "Continue with Free Basic Trial" })).toBeEnabled();
   await capture(page, "buyer-trial-welcome-desktop.png");
-  await welcomeDialog.getByRole("button", { name: "Get Started" }).click();
+  await welcomeDialog.getByRole("button", { name: "Continue with Free Basic Trial" }).click();
   await expect(welcomeDialog).toBeHidden();
-  await expect(page.getByRole("alert").filter({ hasText: "Free Trial Active" }).getByText(/\d+ days remaining/)).toBeVisible();
+  const trialPlanButton = page.getByRole("button", { name: /Basic trial · \d+ days left · Review plans/ });
+  await expect(trialPlanButton).toBeVisible();
   await capture(page, "buyer-trial-dashboard-desktop.png");
 
   const token = await page.evaluate(() => {
@@ -84,8 +84,9 @@ test("disposable registration delivers verification through the outbox, creates 
   expect(plansResponse.status()).toBe(200);
   const plansData = (await plansResponse.json()).data;
   const plans = plansData.plans;
-  const trialPlan = plans.find((plan) => plan.trialAvailable === true);
-  expect(trialPlan, "the disposable fixture may exercise the trial policy through the API").toBeTruthy();
+  const basicCatalogPlan = plans.find((plan) => plan.code === "BASIC");
+  expect(basicCatalogPlan, "the newly registered organization retains the public Basic plan in its catalog").toBeTruthy();
+  expect(basicCatalogPlan.trialAvailable, "an organization that already activated its one-time trial cannot enroll a second time").toBe(false);
 
   const trialRequests = [];
   const providerRequests = [];
@@ -95,9 +96,9 @@ test("disposable registration delivers verification through the outbox, creates 
   });
   expect(providerRequests).toEqual([]);
   expect(trialRequests).toHaveLength(0);
-  await page.getByRole("button", { name: "View plans and billing" }).click();
+  await trialPlanButton.click();
   await expect(page).toHaveURL(/\/buyer\/billing/);
-  await expect(page.getByRole("alert").filter({ hasText: "Free Trial Active" }).getByText(/\d+ days remaining/)).toBeVisible();
+  await expect(trialPlanButton).toBeVisible();
   await expect(page.getByText("Current organization plan", { exact: true }).first()).toBeVisible();
   await capture(page, "buyer-trial-billing-desktop.png");
   await page.setViewportSize({ width: 375, height: 812 });
@@ -119,20 +120,15 @@ test("disposable registration delivers verification through the outbox, creates 
   expect(subscription.organizationPlan.code).toBe("BASIC");
   const accessAfterTrial = await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
   expect((await accessAfterTrial.json()).data.hasBillingAccess).toBe(true);
-  expect(trialPlan.planCode ?? trialPlan.code).toBe("BASIC");
+  expect(basicCatalogPlan.code).toBe("BASIC");
   expect(plansData.checkoutAvailable).toBe(false);
-  const upgradeInfoButton = page.getByRole("button", { name: "View Plans" });
-  await expect(upgradeInfoButton).toHaveCount(1);
-  await expect(upgradeInfoButton).toBeVisible();
-  await expect(upgradeInfoButton).toBeEnabled();
-  await expect(upgradeInfoButton).toHaveText("View Plans");
-  const planSection = page.getByText("2. Available plans and pricing", { exact: true });
+  const planSection = page.getByText("3. Available plans and pricing", { exact: true });
   const actionPosts = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (request.method() === "POST" && url.pathname.startsWith("/api/v1/billing/")) actionPosts.push(url.pathname);
   });
-  await upgradeInfoButton.click();
+  await planSection.scrollIntoViewIfNeeded();
   await expect(planSection).toBeInViewport();
   expect(actionPosts, "the informational scroll action must not call a billing mutation").toEqual([]);
   expect(providerRequests).toEqual([]);
@@ -163,5 +159,5 @@ test("disposable registration delivers verification through the outbox, creates 
   await page.locator("form").first().locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/buyer\/home/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText(/Free Trial Active/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Basic trial · \d+ days left · Review plans/ })).toBeVisible();
 });

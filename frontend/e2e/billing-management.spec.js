@@ -27,9 +27,9 @@ test("authenticated buyer billing administrator can review Core subscription man
   await page.goto("/buyer/billing");
   await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
   await expect(page.getByText(/Current (?:paid subscription|organization plan)/).first()).toBeVisible();
-  await expect(page.getByText("Feature and usage summary", { exact: true })).toBeVisible();
-  await expect(page.getByText("Only issued invoice PDFs can be downloaded")).toBeVisible();
-  await expect(page.getByText("Invoice documents are not available for download")).toHaveCount(0);
+  await expect(page.getByText("Available plans and pricing", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "4. Billing history" })).toBeVisible();
+  await expect(page.getByText("Paid invoice history is unavailable", { exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("buyer-billing-empty-and-available-plans.png"), fullPage: true, animations: "disabled" });
   const subscriptionResponse = await apiGet(page, "/billing/subscription");
   expect(subscriptionResponse.status()).toBe(200);
@@ -77,8 +77,14 @@ test("reconciled BASIC Buyer sees paid-plan mapping and BASIC entitlements over 
   expect(paymentsData.items.some((payment) => payment.status === "SUCCEEDED" && payment.amountMinor === 1180000 && payment.currency === "INR")).toBe(true);
   await expect(page.getByRole("heading", { name: /Current subscription overview Current paid subscription/ })).toBeVisible();
   await expect(page.getByText("Basic (BASIC)", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("SILVER · active", { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(/Your organization maintains its Business base plan record/)).toBeVisible();
+  await expect(page.getByText(/SILVER|GOLD|DIAMOND/)).toHaveCount(0);
+  await expect(page.getByText(/Business base plan record/)).toHaveCount(0);
+  const basicPlanCard = page.getByText("Starter plan for small procurement teams.", { exact: true })
+    .locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' ant-card ')][1]");
+  await expect(basicPlanCard.locator(".ant-descriptions-row").filter({ hasText: "Organization Super Admins" })).toContainText("1");
+  await expect(basicPlanCard.locator(".ant-descriptions-row").filter({ hasText: "Employees" })).toContainText("2");
+  await expect(basicPlanCard.locator(".ant-descriptions-row").filter({ hasText: "Published Buyer RFQs per month" })).toContainText("250");
+  await expect(basicPlanCard.getByText("Purchase Orders", { exact: true })).toBeVisible();
   const expectedRenewalDate = await page.evaluate((value) => new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value)), subscriptionData.subscription.currentPeriodEnd);
   await expect(page.locator(".ant-descriptions-row").filter({ hasText: "Next scheduled charge" })).toContainText(expectedRenewalDate);
   await expect(page.getByText("SUBSCRIPTION CANCEL: RECONCILIATION REQUIRED", { exact: true })).toHaveCount(0);
@@ -87,7 +93,7 @@ test("reconciled BASIC Buyer sees paid-plan mapping and BASIC entitlements over 
   await context.close();
 });
 
-test("paid BASIC subscription stays current across intervals and hides unsupported plan changes", async ({ browser }) => {
+test("paid BASIC subscription shows upgrade timing without starting a checkout", async ({ browser }) => {
   const storageState = process.env.PLAYWRIGHT_BILLING_RECONCILED_BUYER_STATE;
   test.skip(!storageState, "Requires the existing authenticated reconciled Buyer in the isolated Test Mode database");
   const context = await browser.newContext({ storageState });
@@ -112,10 +118,15 @@ test("paid BASIC subscription stays current across intervals and hides unsupport
   await expect(businessCard.getByRole("button", { name: "Upgrade to Business" })).toBeVisible();
   await expect(businessCard.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
   await businessCard.getByRole("button", { name: "Upgrade to Business" }).click();
-  await expect(page.getByText("Upgrade preparation only", { exact: true })).toBeVisible();
-  await expect(page.getByText(/does not request Platform Admin approval, authorize payment, or change your subscription/)).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
-  await page.getByText("Annual", { exact: true }).click();
+  const changeDialog = page.getByRole("dialog", { name: "Change subscription plan" });
+  await expect(changeDialog).toBeVisible();
+  await expect(changeDialog.getByText("Upgrade now", { exact: true })).toBeVisible();
+  await expect(changeDialog.getByText("At renewal", { exact: true })).toBeVisible();
+  await changeDialog.getByText("At renewal", { exact: true }).click();
+  await expect(changeDialog.getByText("Authorize the new plan to schedule it for renewal")).toBeVisible();
+  // Ant Design exposes both the modal close icon and the footer Close button.
+  await changeDialog.getByRole("button", { name: "Close" }).first().click();
+  await page.getByText("Yearly", { exact: true }).click();
   await expect(basicCard.getByText("Current paid plan · Monthly", { exact: true })).toBeVisible();
   await expect(businessCard.getByRole("button", { name: "Continue to checkout" })).toHaveCount(0);
   expect(providerRequests).toEqual([]);
@@ -236,40 +247,49 @@ test("Buyer billing layout and keyboard focus work at desktop, tablet, and mobil
   await context.close();
 });
 
-test("issued invoice row exposes and downloads the authorized PDF action", async ({ browser }) => {
+test("verified paid Razorpay invoice history exposes the provider invoice link", async ({ browser }) => {
   const storageState = process.env.PLAYWRIGHT_BILLING_BUYER_STATE;
   test.skip(!storageState, "Requires an authenticated synthetic Buyer admin and isolated backend");
   const context = await browser.newContext({ storageState });
   const page = await context.newPage();
-  await page.route("**/api/v1/billing/invoices**", async (route) => {
-    const url = new URL(route.request().url());
-    if (url.pathname.endsWith("/download")) {
-      await route.fulfill({ status: 200, contentType: "application/pdf", body: Buffer.from("%PDF-1.4\nphase63 synthetic browser fixture\n%%EOF\n") });
-      return;
-    }
+  await page.route("**/api/v1/billing/subscription/provider-history", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ success: true, data: { items: [{
-        id: "phase63-issued-invoice-fixture",
-        invoiceNumber: "BIDMI-TEST-000001",
-        issuedAt: "2026-11-03T00:00:00.000Z",
-        subtotalMinor: 10000,
-        taxMinor: 1800,
-        totalMinor: 11800,
+      body: JSON.stringify({ success: true, data: { available: true, partial: false, subscriptions: [], invoices: [
+        {
+        id: "inv_phase63_verified_paid",
+        subscriptionId: "sub_phase63_verified_paid",
+        invoiceNumber: "RZP-TEST-000001",
+        createdAt: "2026-11-03T00:00:00.000Z",
+        paidAt: "2026-11-03T00:00:00.000Z",
+        amountMinor: 11800,
+        amountPaidMinor: 11800,
         currency: "INR",
-        status: "ISSUED",
-        documentAvailable: true,
-      }], total: 1 } }),
+        status: "paid",
+        paymentId: "pay_phase63_verified_paid",
+        url: "https://razorpay.com/invoices/inv_phase63_verified_paid",
+        },
+        {
+          id: "inv_phase63_unpaid",
+          subscriptionId: "sub_phase63_verified_paid",
+          invoiceNumber: "RZP-TEST-UNPAID",
+          amountMinor: 11800,
+          amountPaidMinor: 0,
+          currency: "INR",
+          status: "issued",
+          paymentId: null,
+          url: "https://razorpay.com/invoices/inv_phase63_unpaid",
+        },
+      ] } }),
     });
   });
   await page.goto("/buyer/billing");
   await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
-  await expect(page.getByText("BIDMI-TEST-000001")).toBeVisible();
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download PDF" }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toBe("invoice-BIDMI-TEST-000001.pdf");
+  const paidInvoice = page.getByRole("row").filter({ hasText: "RZP-TEST-000001" });
+  await expect(paidInvoice).toBeVisible();
+  await expect(paidInvoice.getByRole("link", { name: "Open Razorpay invoice" })).toHaveAttribute("href", "https://razorpay.com/invoices/inv_phase63_verified_paid");
+  await expect(page.getByText("RZP-TEST-UNPAID", { exact: true })).toHaveCount(0);
   await context.close();
 });
 

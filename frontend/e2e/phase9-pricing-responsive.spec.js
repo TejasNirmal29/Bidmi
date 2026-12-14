@@ -4,7 +4,7 @@ const catalog = {
   plans: [
     { code: "BASIC", name: "Basic", description: "Basic organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [] },
     { code: "BUSINESS", name: "Business", description: "Business organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [] },
-    { code: "ENTERPRISE", name: "Enterprise", description: "Enterprise organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [], contactSales: true },
+    { code: "ENTERPRISE", name: "Enterprise", description: "Enterprise organization plan", features: {}, limits: {}, procurement: { enabled: true, tier: "UNIVERSAL", offerTiers: ["L1", "L2", "L3"] }, prices: [] },
   ],
   availableIntervals: [],
   trial: null,
@@ -31,11 +31,11 @@ test("database plan pricing remains responsive, accessible, and shows universal 
     await expect(page.getByText("Included · Unlimited", { exact: true })).toHaveCount(3);
     await expect(page.getByText(/SILVER|GOLD|DIAMOND|mapping alone does not activate/i)).toHaveCount(0);
     await expect(page.getByText("Commercial approvals are pending")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Pricing pending approval" }).first()).toBeVisible();
+    await expect(page.getByRole("alert").getByText("Checkout is not available yet")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create buyer profile to view plans" }).first()).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Create buyer profile to view plans" })).toHaveCount(3);
     await expect(page.getByText(/₹\s?[\d,]+/)).toHaveCount(0);
-    // Enterprise contact is a non-binding enquiry and remains available while checkout approval is pending.
-    await expect(page.getByRole("button", { name: "Contact sales" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Contact sales" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${viewport.name} has horizontal overflow`).toBe(true);
     const accessibilityFindings = await page.evaluate(() => {
       const isVisible = (element) => Boolean(element.getClientRects().length);

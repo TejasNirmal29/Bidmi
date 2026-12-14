@@ -40,6 +40,10 @@ const reviewedLossyMigrations = new Set([
   "20261211160000_fix_scheduled_plan_price_id_type",
   "20261212120000_backfill_active_plan_price_tax_policy",
   "20261213120000_builtin_basic_free_trial",
+  "20261214120000_recurring_terms_and_gst_exclusive_pricing",
+  "20261214123000_fix_v2_utc_effective_timestamps",
+  "20261214130000_gst_inclusive_razorpay_checkout_amounts",
+  "20261214140000_update_plan_pricing_999_2499_4999",
 ]);
 
 function removeSqlComments(sql) {
@@ -50,7 +54,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 142, "the integrated trial, PO self-approval, universal procurement, subscription lifecycle, and plan price catalog chain currently contains 142 migrations; update the audit on chain change");
+  assert.equal(names.length, 147, "the integrated trial, PO self-approval, universal procurement, recurring subscription, and plan price catalog chain currently contains 147 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");
