@@ -27,7 +27,7 @@ test("authenticated buyer billing administrator can review Core subscription man
   await page.goto("/buyer/billing");
   await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
   await expect(page.getByText(/Current (?:paid subscription|organization plan)/).first()).toBeVisible();
-  await expect(page.getByText("Available plans and pricing", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "3. Available plans and pricing" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "4. Billing history" })).toBeVisible();
   await expect(page.getByText("Paid invoice history is unavailable", { exact: true })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("buyer-billing-empty-and-available-plans.png"), fullPage: true, animations: "disabled" });
