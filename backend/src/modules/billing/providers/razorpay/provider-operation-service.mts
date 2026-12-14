@@ -9,7 +9,11 @@ function fingerprint(input: unknown): string {
   return createHash("sha256").update(JSON.stringify(input)).digest("hex");
 }
 
-function scheduledPlanId(change: Record<string, unknown>): string | null {
+function scheduledPlanIds(response: Record<string, unknown>): string[] {
+  const changes = Array.isArray(response.items) ? response.items.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    : Array.isArray(response.scheduled_changes) ? response.scheduled_changes.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+      : [response];
+  return changes.flatMap((change) => {
   const plan = typeof change.plan === "object" && change.plan !== null
     ? change.plan as Record<string, unknown> : null;
   const subscription = typeof change.subscription === "object" && change.subscription !== null
@@ -17,7 +21,8 @@ function scheduledPlanId(change: Record<string, unknown>): string | null {
   const entity = typeof change.entity === "object" && change.entity !== null
     ? change.entity as Record<string, unknown> : null;
   const candidate = change.plan_id ?? plan?.id ?? subscription?.plan_id ?? entity?.plan_id;
-  return typeof candidate === "string" && /^plan_[A-Za-z0-9]+$/.test(candidate) ? candidate : null;
+    return typeof candidate === "string" && /^plan_[A-Za-z0-9]+$/.test(candidate) ? [candidate] : [];
+  });
 }
 
 export class RazorpaySubscriptionOperationService {
@@ -31,8 +36,8 @@ export class RazorpaySubscriptionOperationService {
     await this.store.requireSubscriptionAttachmentReconciliation(operationId, "PROVIDER_SUBSCRIPTION_CREATED_BUT_LOCAL_ATTACHMENT_FAILED");
   }
 
-  async createSubscription(input: { organizationId: string; razorpayPlanId: string; totalCount: number; idempotencyKey: string }): Promise<{ operationId: string; subscriptionId: string; status: string; replayed: boolean }> {
-    const requestFingerprint = fingerprint({ planId: input.razorpayPlanId, totalCount: input.totalCount });
+  async createSubscription(input: { organizationId: string; razorpayPlanId: string; totalCount: number; idempotencyKey: string; startAt?: Date }): Promise<{ operationId: string; subscriptionId: string; status: string; planId?: string; startAt?: Date | null; shortUrl?: string | null; replayed: boolean }> {
+    const requestFingerprint = fingerprint({ planId: input.razorpayPlanId, totalCount: input.totalCount, startAt: input.startAt?.toISOString() ?? null });
     const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
     const reservation = {
       organizationId: input.organizationId,
@@ -48,7 +53,7 @@ export class RazorpaySubscriptionOperationService {
       const op = reserved.operation;
       if (op.state === "SUCCEEDED" && op.providerObjectId) {
         const existing = await this.provider.fetchSubscription(op.providerObjectId);
-        return { operationId: op.id, ...existing, replayed: true };
+        return { operationId: op.id, subscriptionId: existing.subscriptionId, status: existing.status, planId: existing.planId, startAt: existing.startAt, replayed: true };
       }
       // Only a definite provider rejection may be retried. Network failures,
       // timeouts, 408 and 5xx responses are ambiguous and remain operator-gated.
@@ -67,6 +72,7 @@ export class RazorpaySubscriptionOperationService {
         razorpayPlanId: input.razorpayPlanId,
         totalCount: input.totalCount,
         idempotencyKey: `${input.organizationId}:${input.idempotencyKey}`,
+        ...(input.startAt ? { startAt: input.startAt } : {}),
       });
       await this.store.markSucceeded(op.id, created.subscriptionId);
       return { operationId: op.id, ...created, replayed: false };
@@ -167,12 +173,12 @@ export class RazorpaySubscriptionOperationService {
       if (operation.state !== "SUCCEEDED" || operation.targetProviderObjectId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
       if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
-      const scheduledTargetPlanId = input.scheduleChangeAt === "cycle_end"
-        ? scheduledPlanId(await this.provider.fetchScheduledSubscriptionChanges!(input.subscriptionId))
-        : null;
+      const scheduledTargetPlanIds = input.scheduleChangeAt === "cycle_end"
+        ? scheduledPlanIds(await this.provider.fetchScheduledSubscriptionChanges!(input.subscriptionId))
+        : [];
       if (input.scheduleChangeAt === "now"
         ? snapshot.planId !== input.planId
-        : !snapshot.hasScheduledChanges || scheduledTargetPlanId !== input.planId) {
+        : !snapshot.hasScheduledChanges || !scheduledTargetPlanIds.includes(input.planId)) {
         await this.store.markSucceededMismatch(operation.id, "Razorpay read-back no longer matches the requested plan change");
         throw new ProviderOperationReconciliationRequiredError(operation.id);
       }
@@ -182,13 +188,13 @@ export class RazorpaySubscriptionOperationService {
     try {
       await this.provider.updateSubscription(input.subscriptionId, { planId: input.planId, scheduleChangeAt: input.scheduleChangeAt });
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
-      const scheduledTargetPlanId = input.scheduleChangeAt === "cycle_end"
-        ? scheduledPlanId(await this.provider.fetchScheduledSubscriptionChanges!(input.subscriptionId))
-        : null;
+      const scheduledTargetPlanIds = input.scheduleChangeAt === "cycle_end"
+        ? scheduledPlanIds(await this.provider.fetchScheduledSubscriptionChanges!(input.subscriptionId))
+        : [];
       const confirmed = snapshot.subscriptionId === input.subscriptionId && snapshot.status.toLowerCase() === "active" &&
         (input.scheduleChangeAt === "now"
           ? snapshot.planId === input.planId
-          : snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null && scheduledTargetPlanId === input.planId);
+          : snapshot.hasScheduledChanges === true && snapshot.changeScheduledAt != null && scheduledTargetPlanIds.includes(input.planId));
       if (!confirmed) {
         await this.store.markAmbiguous(operation.id, "PROVIDER_STATE_NOT_CONFIRMED");
         throw new ProviderOperationReconciliationRequiredError(operation.id);

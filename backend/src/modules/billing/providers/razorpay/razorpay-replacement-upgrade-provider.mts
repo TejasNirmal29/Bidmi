@@ -159,7 +159,8 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       const payment = invoice.paymentId === input.callbackPaymentId
         ? callback
         : await this.client.fetchPayment(invoice.paymentId).catch(() => null);
-      if (!payment || payment.id !== invoice.paymentId || payment.subscription_id !== input.replacementSubscriptionId ||
+      if (!payment || payment.id !== invoice.paymentId ||
+          (payment.subscription_id != null && payment.subscription_id !== input.replacementSubscriptionId) ||
           payment.invoice_id !== invoice.id || payment.status !== "captured" || payment.captured !== true ||
           payment.amount !== expectedAmount || payment.currency.toUpperCase() !== input.currency || payment.amount_refunded !== 0) continue;
       return { payment, invoice };
@@ -302,7 +303,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     requireProviderId(input.oldSubscriptionId, "sub");
     const current = await this.client.fetchSubscription(input.oldSubscriptionId);
     if (current.subscriptionId !== input.oldSubscriptionId) throw new RazorpayReplacementUpgradeError("SOURCE_SUBSCRIPTION_ID_MISMATCH", "Provider returned a different source subscription identity");
-    if (current.status === "cancelled" || current.status === "completed") return { cancelled: true };
+    if (current.status === "cancelled" || current.status === "completed" || current.cancelAtCycleEnd === true) return { cancelled: true };
     if (current.status !== "active" && current.status !== "authenticated") return { cancelled: false };
     try {
       // Schedule cancellation at the end of the paid cycle to preserve access.
@@ -311,6 +312,37 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
         (canceled.status === "cancelled" || (canceled.status === "active" && canceled.cancelAtCycleEnd === true)) };
     } catch {
       throw new RazorpayReplacementUpgradeError("SOURCE_CANCELLATION_AMBIGUOUS", "Source cancellation outcome is unknown; reconcile by fetching this subscription before retry", "AMBIGUOUS_OUTCOME");
+    }
+  }
+
+  /** Cancel only an unauthorised replacement created for a buyer upgrade. */
+  async cancelUnauthorisedReplacement(input: { replacementSubscriptionId: string; paidAmountProtectionMinor: number }): Promise<{ cancelled: boolean; status: string }> {
+    this.requireEnabled();
+    requireProviderId(input.replacementSubscriptionId, "sub");
+    if (!Number.isSafeInteger(input.paidAmountProtectionMinor) || input.paidAmountProtectionMinor <= 0) {
+      throw new TypeError("A positive payment-protection amount is required before abandoning an upgrade checkout");
+    }
+    let snapshot;
+    try {
+      snapshot = await this.client.fetchSubscription(input.replacementSubscriptionId);
+      if (snapshot.subscriptionId !== input.replacementSubscriptionId) {
+        throw new RazorpayReplacementUpgradeError("REPLACEMENT_IDENTITY_MISMATCH", "Provider returned a different replacement subscription");
+      }
+      const status = snapshot.status.toLowerCase();
+      if (status === "cancelled") return { cancelled: true, status };
+      if (status !== "created" && status !== "authenticated") return { cancelled: false, status };
+      const invoices = await this.client.fetchSubscriptionInvoices(input.replacementSubscriptionId);
+      if (invoices.some((invoice) => invoice.status === "paid" && invoice.amountPaid >= input.paidAmountProtectionMinor)) {
+        return { cancelled: false, status: "payment_received" };
+      }
+      const canceled = await this.client.cancelSubscription(input.replacementSubscriptionId, false);
+      if (canceled.subscriptionId !== input.replacementSubscriptionId) {
+        throw new RazorpayReplacementUpgradeError("REPLACEMENT_CANCELLATION_IDENTITY_MISMATCH", "Provider returned a different subscription after cancellation");
+      }
+      return { cancelled: canceled.status.toLowerCase() === "cancelled", status: canceled.status.toLowerCase() };
+    } catch (error) {
+      if (error instanceof RazorpayReplacementUpgradeError) throw error;
+      throw new RazorpayReplacementUpgradeError("REPLACEMENT_CANCELLATION_AMBIGUOUS", "Could not confirm cancellation of the unauthorised replacement subscription", "AMBIGUOUS_OUTCOME");
     }
   }
 

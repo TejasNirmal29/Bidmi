@@ -230,7 +230,8 @@ test("a plan change is journaled, verified by Razorpay read-back, and safely rep
       return state;
     },
     fetchSubscription: async () => state,
-    fetchScheduledSubscriptionChanges: async () => { scheduledChangeFetches += 1; return { plan_id: "plan_new", entity: "subscription" }; },
+    // Razorpay returns retrieve_scheduled_changes as a collection, not a single change object.
+    fetchScheduledSubscriptionChanges: async () => { scheduledChangeFetches += 1; return { entity: "collection", count: 1, items: [{ plan_id: "plan_new", entity: "subscription" }] }; },
   };
   const service = new RazorpaySubscriptionOperationService(store as any, provider as any, "razorpay_test");
   const input = { organizationId: "org-a", subscriptionId: "sub_a", planId: "plan_new", scheduleChangeAt: "cycle_end" as const, idempotencyKey: "plan-change-a" };

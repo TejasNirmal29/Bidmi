@@ -9,6 +9,7 @@ import {
   Dropdown,
   Grid,
   Menu,
+  Alert,
 } from "antd";
 import {
   MenuOutlined,
@@ -16,6 +17,8 @@ import {
   UserOutlined,
   SettingOutlined,
   HomeOutlined,
+  CreditCardOutlined,
+  QuestionCircleOutlined,
 } from "@ant-design/icons";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -33,6 +36,7 @@ import useVendorAuth from "@hooks/vendor/useVendorAuth";
 import NotificationBell from "@components/common/NotificationBell";
 import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
 import { useGetBillingSubscriptionQuery } from "@redux/api/billingApi";
+import { activeTrialDaysRemaining } from "@components/trialStatus.mjs";
 const { Header } = Layout;
 const { Text, Title } = Typography;
 const { useBreakpoint } = Grid;
@@ -45,7 +49,8 @@ const AppHeader = () => {
   const { user: buyerUser, skipQuery: skipBuyerQuery } = useBuyerAuth();
   const { skipQuery: skipVendorQuery } = useVendorAuth();
   const { data: iravyaSummary } = useGetIravyaSubscriptionSummaryQuery(undefined, {
-    skip: getNavRoleFromUser(storeUser) !== "buyer" || !accessToken,
+    skip: getNavRoleFromUser(storeUser) !== "buyer" || !accessToken ||
+      (storeUser?.billingEnforced && !storeUser?.hasBillingAccess),
   });
   const screens = useBreakpoint();
   const navigate = useNavigate();
@@ -57,31 +62,26 @@ const AppHeader = () => {
   const navRole = getNavRoleFromUser(storeUser);
   const sourceUser = navRole === "buyer" && !skipBuyerQuery ? buyerUser : storeUser;
   const user = navRole === "buyer" ? { ...sourceUser, hasIravyaProcurementAccess: iravyaSummary?.status === "ACTIVE" } : sourceUser;
+  const billingOnlyBuyer = navRole === "buyer" && user?.billingEnforced && !user?.hasBillingAccess;
   const { data: billingSubData } = useGetBillingSubscriptionQuery(
     { limit: 1, offset: 0 },
     { skip: navRole !== "buyer" || !accessToken, pollingInterval: 60_000 },
   );
   const activeTrialSub = billingSubData?.subscription;
-  const trialDaysLeft =
-    activeTrialSub?.trialActive === true && activeTrialSub?.trialEndsAt
-      ? (activeTrialSub.trialDaysRemaining ??
-          Math.max(
-            0,
-            Math.ceil(
-              (new Date(activeTrialSub.trialEndsAt).getTime() - Date.now()) /
-                86_400_000,
-            ),
-          ))
-      : null;
+  const trialDaysLeft = activeTrialDaysRemaining(activeTrialSub);
   const config = NAV_CONFIG[navRole];
   const visibleItems = useMemo(() => {
+    if (billingOnlyBuyer) return [
+      { key: "billing", label: "Plans & billing", path: "/buyer/billing", icon: <CreditCardOutlined /> },
+      { key: "help", label: "Help & support", path: "/buyer/help", icon: <QuestionCircleOutlined /> },
+    ];
     if (navRole === "buyer") return filterBuyerNavItems(config?.items ?? [], user);
     if (navRole === "vendor") return filterVendorNavItems(config?.items ?? [], user);
     if (navRole === "platform") return config?.items ?? [];
     return config?.items ?? [];
-  }, [navRole, config, user]);
+  }, [navRole, config, user, billingOnlyBuyer]);
   const navItems = [
-    { path: config?.homePath || "/" },
+    { path: billingOnlyBuyer ? "/buyer/billing" : config?.homePath || "/" },
     ...visibleItems,
   ];
   const selectedKey = getSelectedNavKey(location.pathname, navItems);
@@ -93,7 +93,7 @@ const AppHeader = () => {
     Boolean(accessToken) &&
     onPortalRoute &&
     (navRole === "buyer"
-      ? !skipBuyerQuery
+      ? !skipBuyerQuery && !billingOnlyBuyer
       : navRole === "vendor"
         ? !skipVendorQuery
         : false);
@@ -109,7 +109,7 @@ const AppHeader = () => {
             {
               key: "settings",
               icon: <SettingOutlined />,
-              label: <Link to={getSettingsPathForUser(user)} style={{ color: "inherit" }}>Settings</Link>,
+              label: <Link to={billingOnlyBuyer ? "/buyer/help" : getSettingsPathForUser(user)} style={{ color: "inherit" }}>{billingOnlyBuyer ? "Help & support" : "Settings"}</Link>,
             },
             { type: "divider" },
           ]
@@ -138,7 +138,7 @@ const AppHeader = () => {
           align="center"
           gap={10}
           style={{ cursor: "pointer" }}
-          onClick={() => navigate(config?.homePath || "/")}
+          onClick={() => navigate(billingOnlyBuyer ? "/buyer/billing" : config?.homePath || "/")}
         >
           <div
             style={{
@@ -187,13 +187,18 @@ const AppHeader = () => {
               onClick={() => navigate("/buyer/billing")}
               style={{
                 cursor: "pointer",
-                fontWeight: 600,
+                fontWeight: 700,
                 borderRadius: 999,
-                padding: "2px 10px",
+                padding: "2px 12px",
                 margin: 0,
+                background: "rgba(245, 176, 65, 0.18)",
+                borderColor: "rgba(255, 213, 128, 0.7)",
+                color: "#fff4d6",
               }}
             >
-              Trial · {trialDaysLeft}d left
+              {isMobile
+                ? `Trial · ${trialDaysLeft}d left`
+                : `Basic trial · ${trialDaysLeft} ${trialDaysLeft === 1 ? "day" : "days"} left · Review plans`}
             </Button>
           )}
           {notificationsEnabled && (
@@ -248,6 +253,22 @@ const AppHeader = () => {
         </Flex>
       </Header>
 
+      {navRole === "buyer" && trialDaysLeft !== null && trialDaysLeft > 0 && trialDaysLeft <= 3 ? (
+        <Alert
+          type="warning"
+          showIcon
+          banner
+          message={`Your BID MI free trial ends in ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"}.`}
+          description="Choose a plan before it ends to keep procurement features available. The trial does not automatically convert to a paid subscription."
+          action={(
+            <Button size="small" onClick={() => navigate("/buyer/billing#billing-plans-section")}>
+              Review plans
+            </Button>
+          )}
+          style={{ borderRadius: 0 }}
+        />
+      ) : null}
+
       {useLocation().pathname.endsWith("/home") && (
       <div
         style={{
@@ -300,11 +321,11 @@ const AppHeader = () => {
             setMobileOpen(false);
           }}
           items={[
-            {
+            ...(billingOnlyBuyer ? [] : [{
               key: config?.homePath || "/",
               icon: <HomeOutlined />,
               label: "Home",
-            },
+            }]),
             ...(visibleItems.map((item) => ({
               key: item.path,
               icon: item.icon,

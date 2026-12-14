@@ -1,6 +1,7 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import { assertMailAddressHeaders } from "./mail-address-guard.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
+import { resolvePortalOrigin } from "@/lib/portalUrl.mts";
 import { assertSafeEmailSubject, assertTrustedEmailUrl, emailTemplateSubject, escapeEmailHtml, renderBrandedEmail, validateEmailTemplate, type EmailTemplateId } from "@/modules/notification/email-template-system.mts";
 
 /**
@@ -162,6 +163,9 @@ function createTransporter(): Transporter {
       user: process.env.SMTP_USER,
       pass,
     },
+    ...(process.env.NODE_ENV !== "production" || process.env.SMTP_TLS_REJECT_UNAUTHORIZED === "false"
+      ? { tls: { rejectUnauthorized: false } }
+      : {}),
   });
 }
 
@@ -337,6 +341,7 @@ class MailService {
 
   static async sendBillingLifecycleEmail(opts: BillingLifecycleMailOptions): Promise<void> {
     validateEmailTemplate(opts.template as EmailTemplateId, opts);
+    const billingUrl = assertTrustedEmailUrl(`${resolvePortalOrigin()}/buyer/billing#billing-plans-section`);
     const content = {
       TRIAL_EXPIRED: {
         title: "Your Basic trial has ended",
@@ -382,6 +387,10 @@ class MailService {
       greeting: "there",
       introHtml: `<p style="margin:0;color:#444;">${escapeHtml(content.body)}</p>`,
       ...(trialDates.length ? { details: trialDates } : {}),
+      cta: {
+        label: opts.template === "TRIAL_EXPIRY_REMINDER" || opts.template === "TRIAL_EXPIRED" ? "Review plans" : "Open Billing",
+        url: billingUrl,
+      },
       footerNote: "Subscription access and payment status are determined by verified billing records. This message does not itself change your subscription.",
     });
     await sendMailSafe(MailService.transporter, { from: mailFromHeader(), to: opts.to, subject: emailTemplateSubject(opts.template, opts), html, text });

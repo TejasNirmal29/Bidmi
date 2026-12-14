@@ -11,18 +11,27 @@ const policyVersion = "UPWARD_SAME_INTERVAL_SYNTHETIC_V1";
 const quoteTtlMs = 20 * 60_000;
 const allowedTargets: Record<string, readonly string[]> = { BASIC: ["BUSINESS", "ENTERPRISE"], BUSINESS: ["ENTERPRISE"], ENTERPRISE: [] };
 
-function resolveTaxTreatment(source: Record<string, unknown> | null, destination: Record<string, unknown> | null, allowUnresolved: boolean) {
+type NormalizedUpgradeTaxPolicy = { pricingMode: "INCLUSIVE" | "EXCLUSIVE"; taxRateBps: number };
+
+/** Normalize the legacy PlanPrice.taxPolicy format used by seeded/admin plan prices. */
+function normalizeUpgradeTaxPolicy(value: Record<string, unknown> | null): NormalizedUpgradeTaxPolicy | null {
+  if (!value) return null;
+  const pricingMode = value.pricingMode;
+  const taxRateBps = value.taxRateBps;
+  if ((pricingMode !== "INCLUSIVE" && pricingMode !== "EXCLUSIVE") || typeof taxRateBps !== "number") return null;
+  return { pricingMode, taxRateBps };
+}
+
+export function resolveUpgradeTaxTreatment(source: Record<string, unknown> | null, destination: Record<string, unknown> | null, allowUnresolved: boolean, sourceLabel = "source plan", destinationLabel = "destination plan", interval = "selected") {
   if (!source && !destination && allowUnresolved) return "UNRESOLVED" as const;
-  const sourceMode = source?.pricingMode;
-  const destinationMode = destination?.pricingMode;
-  const sourceRate = source?.taxRateBps;
-  const destinationRate = destination?.taxRateBps;
-  if (sourceRate !== destinationRate || sourceRate !== 1800 || sourceMode !== destinationMode) {
-    throw new SyntheticUpgradeError(409, "UPGRADE_TAX_PRICING_POLICY_MISMATCH");
+  const sourcePolicy = normalizeUpgradeTaxPolicy(source);
+  const destinationPolicy = normalizeUpgradeTaxPolicy(destination);
+  if (!sourcePolicy || !destinationPolicy) throw new SyntheticUpgradeError(409, `UPGRADE_TAX_PRICING_POLICY_UNAVAILABLE: Configure explicit pricingMode and taxRateBps for ${!sourcePolicy ? sourceLabel : destinationLabel} (${interval}).`);
+  if (sourcePolicy.taxRateBps !== destinationPolicy.taxRateBps || sourcePolicy.taxRateBps !== 1_800 || sourcePolicy.pricingMode !== destinationPolicy.pricingMode) {
+    throw new SyntheticUpgradeError(409, `UPGRADE_TAX_PRICING_POLICY_MISMATCH: ${sourceLabel} (${sourcePolicy.pricingMode}, ${sourcePolicy.taxRateBps} bps) and ${destinationLabel} (${destinationPolicy.pricingMode}, ${destinationPolicy.taxRateBps} bps) must match approved 18% GST pricing.`);
   }
-  if (sourceMode === "INCLUSIVE") return "TAX_INCLUSIVE_18_GST" as const;
-  if (sourceMode === "EXCLUSIVE") return "TAX_EXCLUSIVE_18_GST" as const;
-  throw new SyntheticUpgradeError(409, "UPGRADE_TAX_PRICING_POLICY_UNAVAILABLE");
+  if (sourcePolicy.pricingMode === "INCLUSIVE") return "TAX_INCLUSIVE_18_GST" as const;
+  return "TAX_EXCLUSIVE_18_GST" as const;
 }
 
 export function isSyntheticUpgradeTransitionAllowed(
@@ -32,9 +41,10 @@ export function isSyntheticUpgradeTransitionAllowed(
   destinationInterval: string = sourceInterval,
 ): boolean {
   const supportedIntervalChange = sourceInterval === destinationInterval || (sourceInterval === "MONTH" && destinationInterval === "YEAR");
+  const annualCommitmentUpgrade = sourcePlanCode === destinationPlanCode && sourceInterval === "MONTH" && destinationInterval === "YEAR";
   return supportedIntervalChange && (sourceInterval === "MONTH" || sourceInterval === "YEAR") &&
     (destinationInterval === "MONTH" || destinationInterval === "YEAR") &&
-    (allowedTargets[sourcePlanCode] ?? []).includes(destinationPlanCode);
+    (annualCommitmentUpgrade || (allowedTargets[sourcePlanCode] ?? []).includes(destinationPlanCode));
 }
 
 /**
@@ -118,21 +128,22 @@ export class SyntheticUpgradeVerticalSliceService {
           ORDER BY CASE candidate.code WHEN 'BUSINESS' THEN 1 WHEN 'ENTERPRISE' THEN 2 ELSE 3 END) AS destinations
         FROM (SELECT DISTINCT ON (dp.code,d.interval) dp.code,d.id,d."amountMinor",d.interval::text AS interval
           FROM plan_prices d JOIN plans dp ON dp.id=d."planId"
-          WHERE ((p.code='BASIC' AND dp.code IN ('BUSINESS','ENTERPRISE')) OR (p.code='BUSINESS' AND dp.code='ENTERPRISE'))
+          WHERE ((p.code='BASIC' AND dp.code IN ('BUSINESS','ENTERPRISE')) OR (p.code='BUSINESS' AND dp.code='ENTERPRISE')
+            OR (p.code=dp.code AND pp.interval='MONTH' AND d.interval='YEAR'))
             AND dp."isActive"=TRUE AND dp."isInternal"=FALSE AND d.currency=pp.currency
             AND d."isApproved"=TRUE AND d."effectiveFrom"<=clock_timestamp()
             AND (d."effectiveUntil" IS NULL OR d."effectiveUntil">clock_timestamp())
           ORDER BY dp.code,d.interval,d."effectiveFrom" DESC,d.version DESC) candidate
       ) dest ON TRUE
-      WHERE s."organizationId"=$1 AND s.status='ACTIVE'
+      WHERE s."organizationId"=$1 AND s.status IN ('ACTIVE','SCHEDULED_CANCELLATION') AND s."currentPeriodEnd">clock_timestamp()
       ORDER BY s."updatedAt" DESC LIMIT 1`, [actor.organizationId, this.executionClass]);
     const row = result.rows[0];
     const destinations = row?.destinations ?? [];
-    const supported = Boolean(row && (row.planCode === "BASIC" || row.planCode === "BUSINESS") &&
+    const supported = Boolean(row && ["BASIC", "BUSINESS", "ENTERPRISE"].includes(row.planCode) &&
       row.paymentId && row.capturedAt && destinations.length && row.periodStart && row.periodEnd && row.periodEnd > row.periodStart);
     return {
       enabled: true, executionClass: this.executionClass, supported,
-      blocker: supported ? null : "A captured payment matching the active subscription price, an active monthly or annual Basic/Business subscription, and an approved same-interval upward price are required",
+      blocker: supported ? null : "A captured payment matching the active subscription price, an active paid plan subscription, and an approved higher-tier or Monthly-to-Annual price are required",
       subscription: supported ? { planCode: row!.planCode, interval: row!.interval, amountMinor: row!.amountMinor, currency: row!.currency,
         periodStart: row!.periodStart, periodEnd: row!.periodEnd, renewalAt: row!.periodEnd, remainingCycles: row!.interval === "MONTH" ? 12 : 1 } : null,
       destinations: supported ? destinations.map((destination) => ({ ...destination, currency: row!.currency })) : [],
@@ -162,9 +173,20 @@ export class SyntheticUpgradeVerticalSliceService {
       if (!source || !isSyntheticUpgradeTransitionAllowed(source.planCode, input.destinationPlanCode, source.interval, source.destinationInterval) || !source.destinationPriceId) {
         throw new SyntheticUpgradeError(409, "SYNTHETIC_UPWARD_SAME_INTERVAL_UPGRADE_UNAVAILABLE");
       }
+      const scheduledReplacement = await client.query<{ id: string }>(
+        `SELECT id FROM billing_subscription_replacements
+         WHERE "organizationId"=$1 AND kind='PLAN_CHANGE'
+           AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
+         LIMIT 1`,
+        [actor.organizationId],
+      );
+      if (scheduledReplacement.rowCount) {
+        throw new SyntheticUpgradeError(409, "Cancel the scheduled plan change before starting an immediate upgrade");
+      }
       const now = source.now;
       const expiresAt = new Date(now.getTime() + quoteTtlMs);
-      const taxTreatment = resolveTaxTreatment(source.sourceTaxPolicy, source.destinationTaxPolicy, executionClass === "SYNTHETIC_ONLY");
+      const taxTreatment = resolveUpgradeTaxTreatment(source.sourceTaxPolicy, source.destinationTaxPolicy, executionClass === "SYNTHETIC_ONLY",
+        `${source.planCode} source`, `${input.destinationPlanCode} destination`, source.destinationInterval);
       const destinationPriceForCurrentPeriodMinor = destinationPriceForCurrentPeriod(
         source.destinationAmountMinor, source.interval, source.destinationInterval,
       );
@@ -496,7 +518,8 @@ export class SyntheticUpgradeVerticalSliceService {
       COALESCE(payment."providerCapturedAt",payment."providerCreatedAt",payment."createdAt",s."currentPeriodStart") AS "sourceCapturedAt"
       FROM organization_subscriptions s JOIN plan_prices source ON source.id=s."planPriceId" JOIN plans p ON p.id=source."planId"
       JOIN LATERAL (SELECT d.id,d.interval,d."amountMinor",d."taxPolicy" FROM plan_prices d JOIN plans dp ON dp.id=d."planId" WHERE dp.code=$2 AND dp."isActive"=TRUE AND dp."isInternal"=FALSE
-        AND ((p.code='BASIC' AND dp.code IN ('BUSINESS','ENTERPRISE')) OR (p.code='BUSINESS' AND dp.code='ENTERPRISE'))
+        AND ((p.code='BASIC' AND dp.code IN ('BUSINESS','ENTERPRISE')) OR (p.code='BUSINESS' AND dp.code='ENTERPRISE')
+          OR (p.code=dp.code AND source.interval='MONTH' AND d.interval='YEAR'))
         AND d.interval=COALESCE($4::"BillingInterval",source.interval) AND d.currency='INR' AND d."isApproved"=TRUE AND d."effectiveFrom"<=clock_timestamp()
         AND (d."effectiveUntil" IS NULL OR d."effectiveUntil">clock_timestamp()) ORDER BY d."effectiveFrom" DESC LIMIT 1) dest ON TRUE
       JOIN LATERAL (SELECT pt.id,pt."razorpayPaymentId",pt."amountMinor",pt."providerCapturedAt",pt."providerCreatedAt",pt."createdAt",pt.currency,pt."providerPayload"
@@ -510,7 +533,7 @@ export class SyntheticUpgradeVerticalSliceService {
           AND COALESCE(pt."providerPayload"->>'refund_status','none') IN ('none','')
           AND COALESCE(pt."providerPayload"->>'dispute_status','none') IN ('none','')
         ORDER BY pt."providerCapturedAt" DESC LIMIT 1) payment ON TRUE
-      WHERE s."organizationId"=$1 AND s.status='ACTIVE' AND s."currentPeriodStart"<=clock_timestamp() AND s."currentPeriodEnd">clock_timestamp()
+      WHERE s."organizationId"=$1 AND s.status IN ('ACTIVE','SCHEDULED_CANCELLATION') AND s."currentPeriodStart"<=clock_timestamp() AND s."currentPeriodEnd">clock_timestamp()
         AND source."isApproved"=TRUE AND source."effectiveFrom"<=clock_timestamp() AND (source."effectiveUntil" IS NULL OR source."effectiveUntil">clock_timestamp())
       ${lock ? "FOR UPDATE OF s" : ""} LIMIT 1`, [organizationId, destinationPlanCode, executionClass, destinationInterval ?? null]);
     return result.rows[0] ?? null;
@@ -571,15 +594,17 @@ export async function hasCompletedSyntheticUpgradeEntitlement(pool: Pool, organi
           AND c."amountMinor"=LEAST(q."sourceCreditMinor",q."destinationRemainderMinor")))
       AND ((q."payableMinor"=0 AND o."paymentId" IS NULL AND NOT EXISTS
           (SELECT 1 FROM billing_upgrade_synthetic_payments p WHERE p."operationId"=o.id))
-        OR (q."payableMinor">0 AND EXISTS (SELECT 1 FROM billing_upgrade_synthetic_payments p
-          JOIN payment_transactions pt ON pt."razorpayPaymentId"=p."providerPaymentId" AND pt."organizationId"=p."organizationId"
-          WHERE p."operationId"=o.id AND p."syntheticOnly"=(o."executionClass"<>'RAZORPAY_TEST_MODE') AND p.status='CAPTURED' AND p."amountMinor"=q."payableMinor"
-            AND p.currency=q.currency AND pt.status='SUCCEEDED' AND pt."amountMinor"=q."payableMinor" AND pt.currency=q.currency
-            AND pt."providerPayload"->>'executionClass'=o."executionClass" AND pt."providerPayload"->>'operationId'=o.id
-            AND pt."providerCapturedAt" IS NOT NULL
-            AND (o."executionClass"='SYNTHETIC_ONLY' OR (
-              o."executionClass" IN ('RAZORPAY_ADAPTER_MOCK','RAZORPAY_TEST_MODE') AND pt."razorpayPaymentId" LIKE 'pay_%'
-              AND pt."providerPayload"->>'status'='captured' AND (
+        OR (q."payableMinor">0 AND (
+          (o."executionClass"='RAZORPAY_TEST_MODE' AND EXISTS (
+            SELECT 1 FROM payment_transactions pt
+            WHERE pt."organizationId"=o."organizationId" AND pt."subscriptionId"=o."subscriptionId"
+              AND pt."razorpayPaymentId"=o."paymentId" AND pt."razorpayPaymentId" LIKE 'pay_%'
+              AND pt.status='SUCCEEDED' AND pt."amountMinor"=q."payableMinor" AND pt.currency=q.currency
+              AND pt."providerPayload"->>'executionClass'='RAZORPAY_TEST_MODE'
+              AND pt."providerPayload"->>'operationId'=o.id
+              AND pt."providerPayload"->>'status'='captured'
+              AND pt."providerCapturedAt" IS NOT NULL
+              AND (
                 (q.snapshot->>'collectionStrategy'='ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'
                   AND pt."providerPayload"->>'subscription_id'=o."replacementSubscriptionId"
                   AND NULLIF(pt."providerPayload"->>'invoice_id','') IS NOT NULL
@@ -587,7 +612,27 @@ export async function hasCompletedSyntheticUpgradeEntitlement(pool: Pool, organi
                 OR (q.snapshot->>'collectionStrategy'<>'ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'
                   AND pt."providerPayload"->>'order_id'=o."orderId")
               )
-              )))))
+          ))
+          OR (o."executionClass"<>'RAZORPAY_TEST_MODE' AND EXISTS (
+            SELECT 1 FROM billing_upgrade_synthetic_payments p
+            JOIN payment_transactions pt ON pt."razorpayPaymentId"=p."providerPaymentId" AND pt."organizationId"=p."organizationId"
+            WHERE p."operationId"=o.id AND p."syntheticOnly"=TRUE AND p.status='CAPTURED' AND p."amountMinor"=q."payableMinor"
+              AND p.currency=q.currency AND pt.status='SUCCEEDED' AND pt."amountMinor"=q."payableMinor" AND pt.currency=q.currency
+              AND pt."providerPayload"->>'executionClass'=o."executionClass" AND pt."providerPayload"->>'operationId'=o.id
+              AND pt."providerCapturedAt" IS NOT NULL
+              AND (o."executionClass"='SYNTHETIC_ONLY' OR (
+                o."executionClass"='RAZORPAY_ADAPTER_MOCK' AND pt."razorpayPaymentId" LIKE 'pay_%'
+                AND pt."providerPayload"->>'status'='captured' AND (
+                  (q.snapshot->>'collectionStrategy'='ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'
+                    AND pt."providerPayload"->>'subscription_id'=o."replacementSubscriptionId"
+                    AND NULLIF(pt."providerPayload"->>'invoice_id','') IS NOT NULL
+                    AND pt."providerPayload"->>'invoice_status'='paid')
+                  OR (q.snapshot->>'collectionStrategy'<>'ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'
+                    AND pt."providerPayload"->>'order_id'=o."orderId")
+                )
+              ))
+          ))
+        )))
     LIMIT 1`, [organizationId, subscriptionId, planPriceId]);
   const proof = result.rows[0];
   return Boolean(proof && isCompletedUpgradeProviderBindingValid(proof));

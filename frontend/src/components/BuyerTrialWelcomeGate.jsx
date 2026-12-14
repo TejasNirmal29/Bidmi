@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Alert } from "antd";
 import { useNotifier } from "@components/NotificationProvider";
@@ -10,23 +10,25 @@ import {
 } from "@redux/api/billingApi";
 import { useGetIravyaSubscriptionSummaryQuery } from "@redux/api/iravyaProcurementApi";
 import { TrialWelcomeModal } from "@views/Buyer/Billing/components/TrialWelcomeModal";
+import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
+import { isActiveTrial } from "./trialStatus.mjs";
 
 export default function BuyerTrialWelcomeGate({ user, children }) {
+  const { user: profileUser } = useBuyerAuth();
+  const [interval, setInterval] = useState("MONTH");
   const navigate = useNavigate();
   const location = useLocation();
   const notifier = useNotifier();
   const notify = typeof notifier === "function" ? notifier : notifier?.notify;
-  const eligibleAdmin = user?.buyerPermission === "PROCUREMENT_ADMIN";
+  const gateUser = profileUser?.buyerPermission ? profileUser : user;
+  const eligibleAdmin = gateUser?.buyerPermission === "PROCUREMENT_ADMIN";
   const subscriptionQuery = useGetBillingSubscriptionQuery(
     { limit: 1, offset: 0 },
     { skip: !eligibleAdmin, refetchOnMountOrArgChange: true, pollingInterval: 60_000 },
   );
   const [acknowledge, acknowledgement] = useAcknowledgeTrialWelcomeMutation();
   const subscription = subscriptionQuery.data?.subscription;
-  const activeTrial =
-    subscription?.status === "TRIALING" &&
-    Boolean(subscription?.trialEndsAt) &&
-    subscription?.trialActive !== false;
+  const activeTrial = isActiveTrial(subscription);
   const plansQuery = useGetBillingPlansQuery(undefined, { skip: !activeTrial });
   const usageQuery = useGetBillingUsageQuery(undefined, { skip: !activeTrial });
   const procurementQuery = useGetIravyaSubscriptionSummaryQuery(undefined, { skip: !activeTrial });
@@ -42,16 +44,24 @@ export default function BuyerTrialWelcomeGate({ user, children }) {
     advancedAnalytics: "Analytics",
     reminders: "Reminders",
     auditLogs: "Audit Logs",
+    mfa: "Multi-factor authentication",
   };
   const trialEntitlements = limits ? {
     employees: limits.maxEmployees,
     superAdmins: limits.maxSuperAdmins,
     monthlyRfqs: limits.monthlyBidLimit,
+    storageMb: limits.storageMb,
     vendorsUnlimited: limits.maxVendors == null,
     unlimitedIravya: procurementQuery.data?.status === "ACTIVE" && procurementQuery.data?.monthlyRequestLimit == null,
     commonCapabilities: Object.entries(featureLabels).filter(([key]) => usageQuery.data?.plan?.features?.[key] === true).map(([, label]) => label),
   } : null;
-  const showWelcome = activeTrial && subscription?.trialWelcomeAcknowledged === false;
+  const welcomePlans = (plansQuery.data?.plans ?? []).filter((plan) =>
+    ["BASIC", "BUSINESS", "ENTERPRISE"].includes(String(plan?.code ?? "").toUpperCase()),
+  );
+  // The billing record is the source of truth for whether the welcome flow was
+  // completed. Login counters can be absent from a refreshed session or change
+  // before this gate mounts, which used to suppress the trial prompt entirely.
+  const showWelcome = eligibleAdmin && activeTrial && subscription?.trialWelcomeAcknowledged === false;
 
   useEffect(() => {
     if (location.pathname !== "/buyer/billing" || location.hash !== "#billing-plans-section") return undefined;
@@ -87,10 +97,15 @@ export default function BuyerTrialWelcomeGate({ user, children }) {
           trialStartDate={subscription.currentPeriodStart}
           trialExpiryDate={subscription.trialEndsAt}
           entitlements={trialEntitlements}
-          plans={plansQuery.data?.plans ?? []}
+          plans={welcomePlans}
+          interval={interval}
           loading={acknowledgement.isLoading}
+          onIntervalChange={setInterval}
           onGetStarted={() => acknowledgeAndContinue("/buyer/home")}
-          onViewPlanDetails={() => acknowledgeAndContinue("/buyer/billing")}
+          onViewPlanDetails={() => acknowledgeAndContinue("/buyer/billing#billing-plans-section")}
+          onSelectPlan={(plan, selectedInterval) => acknowledgeAndContinue(
+            `/buyer/billing?planCode=${encodeURIComponent(plan.code)}&interval=${encodeURIComponent(selectedInterval)}#billing-plans-section`,
+          )}
         />
       )}
       {subscriptionQuery.isError && eligibleAdmin && (

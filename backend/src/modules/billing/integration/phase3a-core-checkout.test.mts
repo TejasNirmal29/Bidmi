@@ -27,7 +27,7 @@ test("Core checkout persistence resolves only approved server pricing and stays 
   const policyPrice = { ...sourcePrice, planCode, razorpayPlanId: `plan_phase3a_${orgId.replaceAll("-", "")}` };
   const razorpayPlanId = policyPrice.razorpayPlanId;
   const testPolicy = { ...APPROVED_TEST_COMMERCIAL_POLICY, prices: [policyPrice] };
-  await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Approved test plan',$3)`, [planId, planCode, now]);
+  await pool.query(`INSERT INTO plans (id,code,name,"publicationStatus","updatedAt") VALUES ($1,$2,'Approved test plan','PUBLIC',$3)`, [planId, planCode, now]);
   await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Checkout test org',$2,$3,$4)`, [orgId, slug, planId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerId, orgId, now]);
   const findPolicyPrice = () => pool.query<{ id: string; version: number; interval: string; currency: string; amountMinor: number; isApproved: boolean; razorpayPlanId: string }>(
@@ -60,10 +60,33 @@ test("Core checkout persistence resolves only approved server pricing and stays 
     razorpayPlanId: policyPrice.razorpayPlanId,
   }, "shared TEST_ONLY price must match the approved commercial fixture exactly");
   planPriceId = approvedPrice.id;
+  const newerPriceId = randomUUID();
+  await pool.query(
+    `INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt")
+     VALUES ($1,$2,2,'MONTH','INR',$3,true,$4,now() - interval '1 second',now())`,
+    [newerPriceId, planId, policyPrice.amountMinor + 100, `plan_phase3a_newer_${orgId.replaceAll("-", "")}`],
+  );
+  await pool.query(`UPDATE organizations SET "assignedPlanPriceId"=$2 WHERE id=$1`, [orgId, planPriceId]);
 
   const repository = new PrismaBillingRepository();
   const target = await repository.resolveCheckoutTarget({ organizationId: orgId, planCode, interval: "MONTH", policy: testPolicy });
-  assert.deepEqual(target, { planPriceId, razorpayPlanId, billingCustomerId: customerId });
+  assert.equal(target?.planPriceId, planPriceId, "the assigned price wins over a newer price version");
+  assert.equal(target?.razorpayPlanId, razorpayPlanId);
+  assert.equal(target?.billingCustomerId, customerId);
+  await assert.rejects(
+    repository.resolveCheckoutTarget({ organizationId: orgId, planCode, interval: "YEAR", policy: testPolicy }),
+    /assigned .* MONTH/,
+  );
+  await assert.rejects(repository.createPendingSubscription({
+    organizationId: orgId, actorUserId: "synthetic-billing-admin", billingCustomerId: customerId,
+    planPriceId: newerPriceId, idempotencyKey: `wrong-assigned-price-${orgId}`, commercialPolicy: testPolicy,
+  }), /exact platform-assigned plan/);
+  await pool.query(`UPDATE plan_prices SET "isApproved"=false WHERE id=$1`, [planPriceId]);
+  await assert.rejects(
+    repository.resolveCheckoutTarget({ organizationId: orgId, planCode, interval: "MONTH", policy: testPolicy }),
+    /assigned .* price is no longer approved, effective, or linked to Razorpay/,
+  );
+  await pool.query(`UPDATE plan_prices SET "isApproved"=true WHERE id=$1`, [planPriceId]);
 
   const trialId = randomUUID();
   const trialEnd = new Date(now.getTime() + 30 * 86_400_000);
@@ -71,6 +94,8 @@ test("Core checkout persistence resolves only approved server pricing and stays 
     (id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","currentPeriodStart","currentPeriodEnd","trialEndsAt","updatedAt")
     VALUES ($1,$2,$3,$4,'TRIALING',$5,$6::timestamptz,$7::timestamptz,$7::timestamptz,($6::timestamptz AT TIME ZONE 'UTC'))`,
     [trialId, orgId, customerId, planPriceId, `trial-${orgId}`, now, trialEnd]);
+  const trialSelection = await repository.resolveCheckoutTarget({ organizationId: orgId, planCode, interval: "MONTH", policy: testPolicy });
+  assert.equal(trialSelection?.planPriceId, newerPriceId, "a trialing organization may select a current public price");
 
   const idempotencyKey = `phase3a-checkout-${orgId}`;
   const first = await repository.createPendingSubscription({ organizationId: orgId, actorUserId: "synthetic-billing-admin", billingCustomerId: customerId, planPriceId, idempotencyKey, commercialPolicy: testPolicy });
@@ -104,6 +129,7 @@ test("Core checkout persistence resolves only approved server pricing and stays 
   await pool.query(`DELETE FROM organization_subscriptions WHERE id=$1`, [trialId]);
   await pool.query(`DELETE FROM billing_customers WHERE id=$1 AND "organizationId"=$2`, [customerId, orgId]);
   await pool.query(`DELETE FROM organizations WHERE id=$1`, [orgId]);
+  await pool.query(`DELETE FROM plan_prices WHERE id=$1 AND "planId"=$2`, [newerPriceId, planId]);
   await pool.query(`DELETE FROM plan_prices WHERE id=$1 AND "planId"=$2`, [planPriceId, planId]);
   await pool.query(`DELETE FROM plans WHERE id=$1`, [planId]);
 });

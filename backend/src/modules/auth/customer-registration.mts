@@ -6,7 +6,7 @@ import PasswordService from "@/lib/brcypt.mts";
 import { resolvePortalOrigin } from "@/lib/portalUrl.mts";
 import { AppError } from "@/middlewares/error.middleware.mts";
 import { enqueueEmail } from "@/modules/notification/email-outbox.mts";
-import { readCommercialPolicy } from "@/modules/billing/domain/commercial-policy-runtime.mts";
+import { BASIC_FREE_TRIAL_CATALOG } from "@/modules/billing/domain/basic-free-trial.mts";
 
 const emailSchema = z.string().trim().toLowerCase().pipe(z.email().max(200));
 const passwordSchema = z
@@ -40,44 +40,7 @@ const GENERIC_VERIFY =
   "The verification link is invalid or expired. Request a new email and try again.";
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
-type TrialActivationState =
-  | "TRIAL_ACTIVATED"
-  | "TRIAL_POLICY_DISABLED"
-  | "TRIAL_POLICY_NOT_APPROVED"
-  | "TRIAL_POLICY_INVALID"
-  | "ENTITLEMENT_BRIDGE_UNAVAILABLE"
-  | "TRIAL_CATALOG_DISABLED"
-  | "TRIAL_CATALOG_NOT_APPROVED"
-  | "TRIAL_CATALOG_MISSING"
-  | "TRIAL_ALREADY_CONSUMED"
-  | "TRIAL_ACTIVATION_FAILED";
-
-function automaticTrialPolicy(env: NodeJS.ProcessEnv = process.env):
-  | { policy: ReturnType<typeof readCommercialPolicy>; state: "READY" }
-  | { policy: null; state: Exclude<TrialActivationState, "TRIAL_ACTIVATED">; reason: string } {
-  let policy: ReturnType<typeof readCommercialPolicy>;
-  try { policy = readCommercialPolicy(env); }
-  catch { return { policy: null, state: "TRIAL_POLICY_INVALID", reason: "Commercial trial policy could not be parsed or validated." }; }
-  const trial = policy.trial;
-  if (env.BILLING_TRIAL_CATALOG_ENABLED !== "true" || trial.enabled === false || policy.trialCatalog.enabled === false) {
-    return { policy: null, state: "TRIAL_POLICY_DISABLED", reason: "Basic trial activation is disabled by runtime configuration." };
-  }
-  if (!trial.approved || !trial.decisionRef || !trial.policyVersion ||
-    !policy.entitlementActivation.approved || !policy.entitlementActivation.decisionRef || policy.entitlementActivation.enabled !== true ||
-    !policy.trialCatalog.approved || !policy.trialCatalog.decisionRef || !policy.trialCatalog.decouplingDecisionRef) {
-    return { policy: null, state: "TRIAL_POLICY_NOT_APPROVED", reason: "Required trial and entitlement approvals are not present in the configured commercial policy." };
-  }
-  if (trial.enabled !== true || trial.durationDays !== 30 || trial.perOrganizationLimit !== 1 ||
-    trial.paymentMethodRequired !== false || trial.postExpiryBehavior !== "SUSPEND" ||
-    policy.trialCatalog.enabled !== true || policy.trialCatalog.planCode !== "BASIC" ||
-    policy.trialCatalog.decoupledFromPaidPricing !== true || !policy.trialCatalog.code || !policy.trialCatalog.version) {
-    return { policy: null, state: "TRIAL_POLICY_INVALID", reason: "Configured trial terms do not match the approved 30-day non-chargeable Basic policy." };
-  }
-  if (env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED !== "true") {
-    return { policy: null, state: "ENTITLEMENT_BRIDGE_UNAVAILABLE", reason: "The dedicated trial entitlement bridge is disabled." };
-  }
-  return { policy, state: "READY" };
-}
+type TrialActivationState = "TRIAL_ACTIVATED" | "TRIAL_ALREADY_CONSUMED" | "TRIAL_ACTIVATION_FAILED";
 
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
@@ -197,74 +160,27 @@ export class CustomerRegistrationService {
       }
 
       const now = new Date();
-      const trialResolution = automaticTrialPolicy();
-      const automaticTrial = trialResolution.state === "READY" ? trialResolution : null;
-      let trialActivationState: TrialActivationState = trialResolution.state === "READY" ? "TRIAL_ACTIVATION_FAILED" : trialResolution.state;
-      let trialActivationReason = "reason" in trialResolution ? trialResolution.reason : "Trial activation did not complete.";
-      let selectedPlanId: string | null = null;
-      let trialCatalog: { id: string; policyVersion: string; trialDecisionRef: string; entitlementDecisionRef: string; catalogDecisionRef: string; decouplingDecisionRef: string; durationDays: number; perOrganizationLimit: number; paymentMethodRequired: boolean; postExpiryBehavior: string } | null = null;
-      let trialPlanEntitlements: { maxEmployees: number | null; maxSuperAdmins: number | null; monthlyBidLimit: number | null; maxVendors: number | null; procurementEntitlement: { enabled: boolean; monthlyRequestLimit: number | null } | null } | null = null;
-      if (automaticTrial) {
-        const basic = await tx.plan.findFirst({
-          where: { code: "BASIC", isActive: true, isInternal: false, publicationStatus: "PUBLIC", trialDurationDays: 30 },
-          select: { id: true, maxEmployees: true, maxSuperAdmins: true, monthlyBidLimit: true, maxVendors: true, procurementEntitlement: { select: { enabled: true, monthlyRequestLimit: true } } },
-        });
-        if (!basic) throw new AppError("BASIC trial plan configuration is unavailable.", 503);
-        trialPlanEntitlements = basic;
-        const catalog = await tx.trialCatalogEntry.findFirst({ where: {
-          code: automaticTrial.policy.trialCatalog.code!, version: automaticTrial.policy.trialCatalog.version!, planId: basic.id,
-          enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND",
-          policyVersion: automaticTrial.policy.trial.policyVersion!, trialDecisionRef: automaticTrial.policy.trial.decisionRef!,
-          entitlementDecisionRef: automaticTrial.policy.entitlementActivation.decisionRef!, catalogDecisionRef: automaticTrial.policy.trialCatalog.decisionRef!,
-          decouplingDecisionRef: automaticTrial.policy.trialCatalog.decouplingDecisionRef!, effectiveFrom: { lte: now }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
-        } });
-        if (catalog) {
-          trialCatalog = catalog;
-          selectedPlanId = basic.id;
-        } else {
-          trialActivationState = "TRIAL_CATALOG_MISSING";
-          trialActivationReason = "Approved trial policy is configured but its matching active catalog entry is missing.";
-        }
-      }
-      if (!trialCatalog) {
-        const onboardingPlan = await tx.plan.findFirst({
-          where: { code: "ONBOARDING_PENDING", isActive: true, isInternal: true },
-          select: {
-            id: true,
-            maxVendors: true,
-            maxSuperAdmins: true,
-            maxEmployees: true,
-            storageMb: true,
-            featureVendorPortal: true,
-            featureRfq: true,
-            featureBidSubmission: true,
-            featureNegotiations: true,
-            featureBudget: true,
-            featurePurchaseOrders: true,
-            featureApprovalWorkflow: true,
-            featureAdvancedAnalytics: true,
-            featureEmailNotifications: true,
-            featureReminders: true,
-            featureAuditLogs: true,
-            featureRbac: true,
-            featureMfa: true,
-            featureWhiteLabel: false,
-          },
-        });
-        if (!onboardingPlan) throw new AppError("Onboarding plan configuration is unavailable.", 503);
-        const planIsClosed = [
-          onboardingPlan.maxVendors, onboardingPlan.maxSuperAdmins, onboardingPlan.maxEmployees, onboardingPlan.storageMb,
-        ].every((limit) => limit === 0) && [
-          onboardingPlan.featureVendorPortal, onboardingPlan.featureRfq, onboardingPlan.featureBidSubmission,
-          onboardingPlan.featureNegotiations, onboardingPlan.featureBudget, onboardingPlan.featurePurchaseOrders,
-          onboardingPlan.featureApprovalWorkflow, onboardingPlan.featureAdvancedAnalytics,
-          onboardingPlan.featureEmailNotifications, onboardingPlan.featureReminders, onboardingPlan.featureAuditLogs,
-          onboardingPlan.featureRbac, onboardingPlan.featureMfa,
-        ].every((enabled) => enabled === false);
-        if (!planIsClosed) throw new AppError("Onboarding plan configuration is unsafe.", 503);
-        selectedPlanId = onboardingPlan.id;
-      }
-      if (!selectedPlanId) throw new AppError("Organization plan configuration is unavailable.", 503);
+      const basic = await tx.plan.findFirst({
+        where: { code: BASIC_FREE_TRIAL_CATALOG.planCode, isActive: true, isInternal: false, publicationStatus: "PUBLIC", trialDurationDays: BASIC_FREE_TRIAL_CATALOG.durationDays },
+        select: { id: true, maxEmployees: true, maxSuperAdmins: true, monthlyBidLimit: true, maxVendors: true, procurementEntitlement: { select: { enabled: true, monthlyRequestLimit: true } } },
+      });
+      if (!basic) throw new AppError("The public Basic plan is unavailable; email verification was not completed. Contact support and retry after the plan is restored.", 503);
+      const trialCatalog = await tx.trialCatalogEntry.findFirst({ where: {
+        code: BASIC_FREE_TRIAL_CATALOG.code, version: BASIC_FREE_TRIAL_CATALOG.version, planId: basic.id,
+        enabled: true, durationDays: BASIC_FREE_TRIAL_CATALOG.durationDays,
+        perOrganizationLimit: BASIC_FREE_TRIAL_CATALOG.perOrganizationLimit,
+        paymentMethodRequired: BASIC_FREE_TRIAL_CATALOG.paymentMethodRequired,
+        postExpiryBehavior: BASIC_FREE_TRIAL_CATALOG.postExpiryBehavior,
+        policyVersion: BASIC_FREE_TRIAL_CATALOG.policyVersion,
+        trialDecisionRef: BASIC_FREE_TRIAL_CATALOG.trialDecisionRef,
+        entitlementDecisionRef: BASIC_FREE_TRIAL_CATALOG.entitlementDecisionRef,
+        catalogDecisionRef: BASIC_FREE_TRIAL_CATALOG.catalogDecisionRef,
+        decouplingDecisionRef: BASIC_FREE_TRIAL_CATALOG.decouplingDecisionRef,
+        effectiveFrom: { lte: now }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: now } }],
+      } });
+      if (!trialCatalog) throw new AppError("The built-in 30-day Basic trial catalog is unavailable. Apply the latest database migrations, then retry email verification.", 503);
+      const trialPlanEntitlements = basic;
+      const selectedPlanId = basic.id;
       const organization = await tx.organization.create({
         data: {
           name: registration.organizationName,
@@ -290,80 +206,64 @@ export class CustomerRegistrationService {
       const billingCustomer = await tx.billingCustomer.create({
         data: { organizationId: organization.id, contactEmail: registration.email },
       });
-      let trialEndsAt: Date | undefined;
-      if (automaticTrial && trialCatalog) {
-        trialEndsAt = new Date(now);
-        trialEndsAt.setUTCDate(trialEndsAt.getUTCDate() + trialCatalog.durationDays);
-        const idempotencyKey = `customer-registration-trial:${registration.id}`;
-        const subscription = await tx.organizationSubscription.create({ data: {
-          organizationId: organization.id, billingCustomerId: billingCustomer.id, trialCatalogEntryId: trialCatalog.id,
-          idempotencyKey, status: "TRIALING", version: 1, currentPeriodStart: now,
-          currentPeriodEnd: trialEndsAt, trialEndsAt,
-        } });
-        const trialMetadata = {
-          planCode: "BASIC", interval: "MONTH", durationDays: 30,
-          policyVersion: trialCatalog.policyVersion,
-          decisionRef: trialCatalog.trialDecisionRef,
-          entitlementDecisionRef: trialCatalog.entitlementDecisionRef,
-          catalogDecisionRef: trialCatalog.catalogDecisionRef,
-          decouplingDecisionRef: trialCatalog.decouplingDecisionRef,
-          trialCatalogEntryId: trialCatalog.id,
-          source: "VERIFIED_CUSTOMER_REGISTRATION",
-        };
-        await tx.subscriptionHistory.create({ data: {
-          subscriptionId: subscription.id, idempotencyKey: `trial-start:${subscription.id}`,
-          toStatus: "TRIALING", source: "CUSTOMER_REGISTRATION", reason: "Versioned BASIC trial began on verified organization activation.",
-          metadata: { ...trialMetadata, trialEndsAt: trialEndsAt.toISOString() }, occurredAt: now,
-        } });
-        await tx.billingAuditLog.create({ data: {
-          organizationId: organization.id, actorUserId: user.id, action: "CORE_TRIAL_ENROLLED",
-          entityType: "OrganizationSubscription", entityId: subscription.id,
-          details: { ...trialMetadata, trialEndsAt: trialEndsAt.toISOString() }, occurredAt: now,
-        } });
-        const procurement = trialPlanEntitlements?.procurementEntitlement;
-        const billingUrl = `${resolvePortalOrigin()}/buyer/billing`;
-        await enqueueEmail(tx, {
-          recipient: registration.email,
-          template: "BASIC_TRIAL_WELCOME",
-          organizationId: organization.id,
-          idempotencyKey: `basic-trial-welcome:${subscription.id}`,
-          payload: {
-            name: registration.name,
-            organizationName: organization.name,
-            trialStartsAt: now.toISOString(),
-            trialEndsAt: trialEndsAt.toISOString(),
-            durationDays: trialCatalog.durationDays,
-            employeeLimit: trialPlanEntitlements?.maxEmployees ?? null,
-            administratorLimit: trialPlanEntitlements?.maxSuperAdmins ?? null,
-            monthlyRfqLimit: trialPlanEntitlements?.monthlyBidLimit ?? null,
-            vendorLimit: trialPlanEntitlements?.maxVendors ?? null,
-            procurementEnabled: procurement?.enabled ?? false,
-            procurementRequestLimit: procurement?.monthlyRequestLimit ?? null,
-            paymentMethodRequired: trialCatalog.paymentMethodRequired,
-            automaticCharge: false,
-            billingUrl,
-          },
-        });
-      } else {
-        await tx.billingAuditLog.create({ data: {
-          organizationId: organization.id, actorUserId: user.id, action: "TRIAL_ACTIVATION_UNAVAILABLE",
-          entityType: "CustomerRegistration", entityId: registration.id,
-          details: { outcome: trialActivationState, reason: trialActivationReason, retryable: true }, occurredAt: now,
-        } });
-        await enqueueEmail(tx, {
-          recipient: registration.email,
-          template: "ACCOUNT_ACTIVATED",
-          organizationId: organization.id,
-          idempotencyKey: `customer-account-activated:${organization.id}`,
-          payload: { name: registration.name, organizationName: organization.name, billingUrl: `${resolvePortalOrigin()}/buyer/billing` },
-        });
-      }
+      const trialEndsAt = new Date(now);
+      trialEndsAt.setUTCDate(trialEndsAt.getUTCDate() + trialCatalog.durationDays);
+      const idempotencyKey = `customer-registration-trial:${registration.id}`;
+      const subscription = await tx.organizationSubscription.create({ data: {
+        organizationId: organization.id, billingCustomerId: billingCustomer.id, trialCatalogEntryId: trialCatalog.id,
+        idempotencyKey, status: "TRIALING", version: 1, currentPeriodStart: now,
+        currentPeriodEnd: trialEndsAt, trialEndsAt,
+      } });
+      const trialMetadata = {
+        planCode: "BASIC", interval: "MONTH", durationDays: trialCatalog.durationDays,
+        policyVersion: trialCatalog.policyVersion,
+        decisionRef: trialCatalog.trialDecisionRef,
+        entitlementDecisionRef: trialCatalog.entitlementDecisionRef,
+        catalogDecisionRef: trialCatalog.catalogDecisionRef,
+        decouplingDecisionRef: trialCatalog.decouplingDecisionRef,
+        trialCatalogEntryId: trialCatalog.id,
+        source: "VERIFIED_CUSTOMER_REGISTRATION",
+      };
+      await tx.subscriptionHistory.create({ data: {
+        subscriptionId: subscription.id, idempotencyKey: `trial-start:${subscription.id}`,
+        toStatus: "TRIALING", source: "CUSTOMER_REGISTRATION", reason: "Versioned BASIC trial began on verified organization activation.",
+        metadata: { ...trialMetadata, trialEndsAt: trialEndsAt.toISOString() }, occurredAt: now,
+      } });
+      await tx.billingAuditLog.create({ data: {
+        organizationId: organization.id, actorUserId: user.id, action: "CORE_TRIAL_ENROLLED",
+        entityType: "OrganizationSubscription", entityId: subscription.id,
+        details: { ...trialMetadata, trialEndsAt: trialEndsAt.toISOString() }, occurredAt: now,
+      } });
+      const procurement = trialPlanEntitlements.procurementEntitlement;
+      const billingUrl = `${resolvePortalOrigin()}/buyer/billing`;
+      await enqueueEmail(tx, {
+        recipient: registration.email,
+        template: "BASIC_TRIAL_WELCOME",
+        organizationId: organization.id,
+        idempotencyKey: `basic-trial-welcome:${subscription.id}`,
+        payload: {
+          name: registration.name,
+          organizationName: organization.name,
+          trialStartsAt: now.toISOString(),
+          trialEndsAt: trialEndsAt.toISOString(),
+          durationDays: trialCatalog.durationDays,
+          employeeLimit: trialPlanEntitlements.maxEmployees ?? null,
+          administratorLimit: trialPlanEntitlements.maxSuperAdmins ?? null,
+          monthlyRfqLimit: trialPlanEntitlements.monthlyBidLimit ?? null,
+          vendorLimit: trialPlanEntitlements.maxVendors ?? null,
+          procurementEnabled: procurement?.enabled ?? false,
+          procurementRequestLimit: procurement?.monthlyRequestLimit ?? null,
+          paymentMethodRequired: trialCatalog.paymentMethodRequired,
+          automaticCharge: false,
+          billingUrl,
+        },
+      });
       await tx.notification.create({
         data: {
           userId: user.id,
           organizationId: organization.id,
           title: "Organization setup complete",
-          bodyText: trialEndsAt ? "Your BASIC trial is active for 30 days. It will not automatically convert to a paid plan." : "Your organization is verified, but the Basic trial is not active yet. Please contact your administrator for assistance.",
+          bodyText: `Your BASIC trial is active for ${trialCatalog.durationDays} days. It will not automatically convert to a paid plan.`,
           actionUrl: "/buyer/billing",
           dedupeKey: `customer-onboarding:${organization.id}:welcome`,
         },
@@ -376,8 +276,8 @@ export class CustomerRegistrationService {
           action: "CUSTOMER_SELF_SERVICE_ONBOARDED",
           performedByUserId: user.id,
           description: "Organization created through verified customer registration.",
-          changePayload: { planCode: automaticTrial ? "BASIC" : "ONBOARDING_PENDING", billingEnforced: true,
-            ...(automaticTrial ? { trial: { policyVersion: automaticTrial.policy.trial.policyVersion, trialEndsAt: trialEndsAt?.toISOString() } } : {}) },
+          changePayload: { planCode: "BASIC", billingEnforced: true,
+            trial: { policyVersion: trialCatalog.policyVersion, trialEndsAt: trialEndsAt.toISOString() } },
         },
       });
       const consumed = await tx.customerRegistration.updateMany({
@@ -385,17 +285,18 @@ export class CustomerRegistrationService {
         data: { verifiedAt: new Date(), consumedAt: new Date(), passwordHash: "CONSUMED" },
       });
       if (consumed.count !== 1) throw new AppError(GENERIC_VERIFY, 400);
-      return { completed: true as const, organizationSlug: organization.slug, trialStarted: Boolean(trialEndsAt),
-        trialActivationState: trialEndsAt ? "TRIAL_ACTIVATED" as const : trialActivationState,
-        ...(!trialEndsAt ? { trialActivationReason } : {}),
-        ...(trialEndsAt ? { trialEndsAt: trialEndsAt.toISOString(), trialPolicyVersion: automaticTrial?.policy.trial.policyVersion ?? undefined } : {}) };
+      return { completed: true as const, organizationSlug: organization.slug, trialStarted: true,
+        trialActivationState: "TRIAL_ACTIVATED" as const,
+        trialEndsAt: trialEndsAt.toISOString(), trialPolicyVersion: trialCatalog.policyVersion };
     }, { isolationLevel: "Serializable" });
 
     if (!result) throw new AppError(GENERIC_VERIFY, 400);
     if (result.trialActivationState === "TRIAL_ALREADY_CONSUMED") {
       return { ...result, message: "Email verification was already completed. Sign in to check your current trial and billing status." };
     }
-    return { ...result, message: result.trialStarted ? "Email verified. Your BASIC trial is active; sign in to continue." : "Email verified. Your organization is active, but the Basic trial could not be activated. Contact your administrator before using paid or restricted features." };
+    return { ...result, message: result.trialStarted
+      ? "Email verified. Your BASIC trial is active; sign in to continue."
+      : "Email verification was already completed. Sign in to check Billing, or contact support if your trial is not active." };
   }
 }
 

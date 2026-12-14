@@ -10,15 +10,18 @@ const target = {
   planPriceId: "price-internal-id",
   razorpayPlanId: "plan_test_only",
   billingCustomerId: "billing-customer-internal-id",
+  amountMinor: 12_500,
+  currency: "INR",
 };
 
-function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitlementBridgeEnabled?: boolean; manualTestCheckoutEnabled?: () => Promise<boolean>; taxInvoicePathReady?: boolean; pendingError?: Error; providerError?: Error; attachError?: Error; expectedTotalCount?: number; target?: typeof target; localTestSandbox?: boolean; annualSandboxTestEnabled?: boolean } = {}) {
+function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitlementBridgeEnabled?: boolean; manualTestCheckoutEnabled?: () => Promise<boolean>; taxInvoicePathReady?: boolean; resolveError?: Error; pendingError?: Error; providerError?: Error; attachError?: Error; expectedTotalCount?: number; target?: typeof target; localTestSandbox?: boolean; annualSandboxTestEnabled?: boolean } = {}) {
   const calls = { resolve: 0, createPending: 0, attach: 0, provider: 0 };
   const checkoutTarget = options.target ?? target;
   const repo: CoreCheckoutRepository = {
     resolveCheckoutTarget: async (input) => {
       calls.resolve += 1;
       assert.equal(input.organizationId, actor.organizationId);
+      if (options.resolveError) throw options.resolveError;
       return checkoutTarget;
     },
     createPendingSubscription: async (input) => {
@@ -65,6 +68,16 @@ function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitle
   return { service, calls };
 }
 
+test("assigned-price conflict stops checkout before a pending subscription or Razorpay call", async () => {
+  const { service, calls } = setup({ resolveError: new CoreCheckoutRepositoryConflictError("Authorize the platform-assigned Business Monthly price") });
+  await assert.rejects(
+    service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "assigned-price-mismatch" }),
+    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409 &&
+      /platform-assigned Business Monthly/.test(error.message),
+  );
+  assert.deepEqual(calls, { resolve: 1, createPending: 0, attach: 0, provider: 0 });
+});
+
 test("checkout preserves a pending subscription after an ambiguous provider timeout", async () => {
   const { service, calls } = setup({ taxInvoicePathReady: true, providerError: new Error("NETWORK_OR_TIMEOUT") });
   await assert.rejects(service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "ambiguous-timeout" }), /NETWORK_OR_TIMEOUT/);
@@ -93,13 +106,13 @@ function localSandboxCommercialPolicy(): CommercialPolicy {
   return policy;
 }
 
-test("pending commercial policy blocks Core checkout before any persistence or provider call", async () => {
+test("a policy without a recurring cycle count blocks before persistence or provider mutation", async () => {
   const { service, calls } = setup({ policy: PENDING_COMMERCIAL_POLICY });
   await assert.rejects(
     service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-1" }),
     (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409,
   );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  assert.deepEqual(calls, { resolve: 1, createPending: 0, attach: 0, provider: 0 });
 });
 
 test("Core checkout stays blocked when an approved policy is missing the selected interval cycle count", async () => {
@@ -107,12 +120,12 @@ test("Core checkout stays blocked when an approved policy is missing the selecte
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     subscriptionTerm: { ...APPROVED_TEST_COMMERCIAL_POLICY.subscriptionTerm, cycleCounts: { MONTH: null, YEAR: 1 } },
   };
-  const { service, calls } = setup({ policy });
+  const { service, calls } = setup({ policy, taxInvoicePathReady: true });
   await assert.rejects(
     service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-no-term" }),
     (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409,
   );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  assert.deepEqual(calls, { resolve: 1, createPending: 0, attach: 0, provider: 0 });
 });
 
 test("Core checkout uses the owner-approved yearly total_count", async () => {
@@ -124,13 +137,11 @@ test("Core checkout uses the owner-approved yearly total_count", async () => {
   assert.equal(calls.provider, 1);
 });
 
-test("a conflicting requested interval cannot borrow another interval's approved cycle count", async () => {
-  const { service, calls } = setup({ taxInvoicePathReady: true });
-  await assert.rejects(
-    service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "YEAR", idempotencyKey: "checkout-unmapped-year" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 404,
-  );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+test("a DB-backed yearly plan price uses the owner-approved yearly cycle count", async () => {
+  const { service, calls } = setup({ taxInvoicePathReady: true, expectedTotalCount: 1 });
+  const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "YEAR", idempotencyKey: "checkout-db-backed-year" });
+  assert.equal(result.status, "PENDING_AUTHORIZATION");
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
 test("caller-supplied cycle counts are ignored in favor of the server policy", async () => {
@@ -163,12 +174,18 @@ test("Core checkout requires an authenticated organization buyer with billing-ad
 });
 
 test("Enterprise direct checkout uses the fixed configured price without a separate self-service gate", async () => {
+  const enterprisePrice = {
+    ...APPROVED_TEST_COMMERCIAL_POLICY.prices[0]!,
+    planCode: "ENTERPRISE",
+    amountMinor: 3_540_000,
+    razorpayPlanId: "plan_enterprise_month",
+  };
   const policy: CommercialPolicy = {
     ...APPROVED_TEST_COMMERCIAL_POLICY,
+    prices: [...APPROVED_TEST_COMMERCIAL_POLICY.prices, enterprisePrice],
     enterpriseSelfService: { ...APPROVED_TEST_COMMERCIAL_POLICY.enterpriseSelfService, enabled: false },
   };
-  const enterprisePrice = policy.prices.find((price) => price.planCode === "ENTERPRISE" && price.interval === "MONTH")!;
-  const { service, calls } = setup({ policy, taxInvoicePathReady: true, target: { ...target, razorpayPlanId: enterprisePrice.razorpayPlanId } });
+  const { service, calls } = setup({ policy, target: { ...target, amountMinor: enterprisePrice.amountMinor, razorpayPlanId: enterprisePrice.razorpayPlanId } });
   const result = await service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "checkout-enterprise" });
   assert.equal(result.status, "PENDING_AUTHORIZATION");
   assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
@@ -200,36 +217,30 @@ test("an existing current subscription becomes a clean 409 before any provider o
   assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 0, provider: 0 });
 });
 
-test("Core checkout fails closed before persistence if the approved GST invoice path is not ready", async () => {
+test("Razorpay checkout does not depend on separate GST invoice readiness approval", async () => {
   const { service, calls } = setup();
-  await assert.rejects(
-    service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-tax-blocked" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 503 && /GST collection and invoice issuance/.test(error.message),
-  );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-tax-independent" });
+  assert.equal(result.status, "PENDING_AUTHORIZATION");
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
-test("Core checkout cannot call Razorpay without explicit test-mode approval", async () => {
+test("Razorpay checkout does not require a separate test-mode approval record", async () => {
   const { service, calls } = setup({ approved: false });
-  await assert.rejects(
-    service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-1" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 503,
-  );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-no-approval-record" });
+  assert.equal(result.status, "PENDING_AUTHORIZATION");
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
-test("Core checkout remains blocked until the approved entitlement bridge is explicitly enabled", async () => {
+test("Core checkout does not require a separate entitlement bridge approval toggle", async () => {
   const { service, calls } = setup({ entitlementBridgeEnabled: false });
-  await assert.rejects(
-    service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-bridge-off" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 503,
-  );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-no-bridge-toggle" });
+  assert.equal(result.status, "PENDING_AUTHORIZATION");
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
 test("explicit local Test Sandbox permits BASIC Monthly without Finance invoice approval and keeps other checkout scopes blocked", async () => {
   const policy = localSandboxCommercialPolicy();
-  const checkoutTarget = { ...target, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" };
+  const checkoutTarget = { ...target, amountMinor: 1_180_000, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" };
   const { service, calls } = setup({ policy, localTestSandbox: true, taxInvoicePathReady: false, target: checkoutTarget });
   const result = await service.createCheckout({ actor, planCode: "BASIC", interval: "MONTH", idempotencyKey: "sandbox-basic-month-01" });
   assert.equal(result.status, "PENDING_AUTHORIZATION");
@@ -246,19 +257,17 @@ test("explicit local Test Sandbox permits BASIC Monthly without Finance invoice 
 test("local Test Sandbox rejects any policy carrying Finance or legal invoice approval data", async () => {
   const policy = localSandboxCommercialPolicy();
   policy.tax = { ...policy.tax, approved: true, decisionRef: "NOT_ALLOWED" };
-  const { service, calls } = setup({ policy, localTestSandbox: true, target: { ...target, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" } });
+  const { service, calls } = setup({ policy, localTestSandbox: true, target: { ...target, amountMinor: 1_180_000, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" } });
   await assert.rejects(service.createCheckout({ actor, planCode: "BASIC", interval: "MONTH", idempotencyKey: "sandbox-invalid-finance-01" }),
     (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409);
   assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
 });
 
-test("Platform Admin manual disable blocks checkout before persistence and provider calls", async () => {
+test("Core checkout does not require a separate Platform Admin enable toggle", async () => {
   const { service, calls } = setup({ manualTestCheckoutEnabled: async () => false });
-  await assert.rejects(
-    service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-manual-disabled" }),
-    (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 503 && /disabled for this environment/.test(error.message),
-  );
-  assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
+  const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "MONTH", idempotencyKey: "checkout-no-manual-toggle" });
+  assert.equal(result.status, "PENDING_AUTHORIZATION");
+  assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
 test("Enterprise fixed-price checkout works in local Test Mode for monthly and configured annual prices", async () => {
@@ -267,7 +276,7 @@ test("Enterprise fixed-price checkout works in local Test Mode for monthly and c
     policy,
     localTestSandbox: true,
     expectedTotalCount: 12,
-    target: { ...target, razorpayPlanId: "plan_TvcE02k1frJswL" },
+    target: { ...target, amountMinor: 3_540_000, razorpayPlanId: "plan_TvcE02k1frJswL" },
   });
   const monthlyRes = await monthly.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "sandbox-ent-month-01" });
   assert.equal(monthlyRes.status, "PENDING_AUTHORIZATION");
@@ -280,7 +289,7 @@ test("Enterprise fixed-price checkout works in local Test Mode for monthly and c
     localTestSandbox: true,
     annualSandboxTestEnabled: true,
     expectedTotalCount: 1,
-    target: { ...target, razorpayPlanId: "plan_TvcGQZNV9Ss9Nc" },
+    target: { ...target, amountMinor: 42_480_000, razorpayPlanId: "plan_TvcGQZNV9Ss9Nc" },
   });
   const annualRes = await annual.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "YEAR", idempotencyKey: "sandbox-ent-year-01" });
   assert.equal(annualRes.status, "PENDING_AUTHORIZATION");
@@ -290,7 +299,7 @@ test("Enterprise fixed-price checkout works in local Test Mode for monthly and c
     policy: { ...APPROVED_TEST_COMMERCIAL_POLICY, enterpriseSelfService: { approved: true, decisionRef: "contact-sales-only", enabled: false } },
     localTestSandbox: false,
     taxInvoicePathReady: true,
-    target: { ...target, razorpayPlanId: "plan_TvcE02k1frJswL" },
+    target: { ...target, amountMinor: 3_540_000, razorpayPlanId: "plan_TvcE02k1frJswL" },
   });
   const nonSandboxRes = await nonSandbox.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "non-sandbox-ent-enabled" });
   assert.equal(nonSandboxRes.status, "PENDING_AUTHORIZATION");
@@ -434,7 +443,7 @@ test("CoreCheckoutService enforces external Test Mode exposure guard fail-closed
   assert.deepEqual(reserved[0], {
     organizationId: actor.organizationId,
     razorpayPlanId: target.razorpayPlanId,
-    amountMinor: 100,
+    amountMinor: target.amountMinor,
     idempotencyKey: "ext-ok-1",
   });
 });

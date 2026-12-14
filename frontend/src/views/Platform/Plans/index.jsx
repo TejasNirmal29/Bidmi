@@ -255,7 +255,7 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
           type="info"
           showIcon
           message="No price versions configured"
-          description="Create draft pricing and submit for commercial review to activate catalog subscriptions."
+          description="Set monthly and annual prices directly. Connect a verified Razorpay plan or keep the price offline for manual billing."
         />
       )}
 

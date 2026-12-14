@@ -22,6 +22,7 @@ import { assertReadOnlyVerificationRuntime, verifySixPlansReadOnly } from "./raz
 import { BillingWebhookReplayError, PostgresBillingWebhookProcessor } from "../services/durable-webhook-processor.mts";
 import { TrialEnrollmentError, TrialEnrollmentService } from "../services/trial-enrollment.service.mts";
 import { PostgresTrialEnrollmentRepository } from "../repositories/trial-enrollment.repository.mts";
+import { BASIC_FREE_TRIAL_CATALOG } from "../domain/basic-free-trial.mts";
 
 const repository = new PlatformBillingRepository(pool);
 
@@ -49,22 +50,18 @@ export const platformBillingController = {
     const query = req.parsedQuery as PlatformBillingListQueryType;
     const search = query.search?.trim() ? `%${query.search.trim()}%` : null;
     const status = query.status?.trim().toUpperCase() || null;
-    const policy = policyOrPending();
-    const policyReady = process.env.BILLING_TRIAL_CATALOG_ENABLED === "true" && process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true" &&
-      policy.trial.approved && Boolean(policy.trial.decisionRef && policy.trial.policyVersion) && policy.trial.enabled === true &&
-      policy.trial.durationDays === 30 && policy.trial.perOrganizationLimit === 1 && policy.trial.paymentMethodRequired === false && policy.trial.postExpiryBehavior === "SUSPEND" &&
-      policy.entitlementActivation.approved && Boolean(policy.entitlementActivation.decisionRef) && policy.entitlementActivation.enabled === true &&
-      policy.trialCatalog.approved && Boolean(policy.trialCatalog.decisionRef && policy.trialCatalog.decouplingDecisionRef && policy.trialCatalog.code && policy.trialCatalog.version) &&
-      policy.trialCatalog.enabled === true && policy.trialCatalog.planCode === "BASIC" && policy.trialCatalog.decoupledFromPaidPricing === true;
-    const activeCatalog = policyReady ? await pool.query(`SELECT 1 FROM trial_catalog_entries tc JOIN plans p ON p.id=tc."planId"
-      WHERE tc.code=$1 AND tc.version=$2 AND p.code='BASIC' AND tc.enabled=true AND tc."durationDays"=30 AND tc."perOrganizationLimit"=1
-        AND tc."paymentMethodRequired"=false AND tc."postExpiryBehavior"='SUSPEND' AND tc."policyVersion"=$3
-        AND tc."trialDecisionRef"=$4 AND tc."entitlementDecisionRef"=$5 AND tc."catalogDecisionRef"=$6 AND tc."decouplingDecisionRef"=$7
+    const activeCatalog = await pool.query(`SELECT 1 FROM trial_catalog_entries tc JOIN plans p ON p.id=tc."planId"
+      WHERE tc.code=$1 AND tc.version=$2 AND p.code=$3 AND tc.enabled=true AND tc."durationDays"=$9 AND tc."perOrganizationLimit"=$10
+        AND tc."paymentMethodRequired"=false AND tc."postExpiryBehavior"='SUSPEND' AND tc."policyVersion"=$4
+        AND tc."trialDecisionRef"=$5 AND tc."entitlementDecisionRef"=$6 AND tc."catalogDecisionRef"=$7 AND tc."decouplingDecisionRef"=$8
         AND tc."effectiveFrom"<=now() AND (tc."effectiveUntil" IS NULL OR tc."effectiveUntil">now()) LIMIT 1`,
-      [policy.trialCatalog.code, policy.trialCatalog.version, policy.trial.policyVersion, policy.trial.decisionRef,
-        policy.entitlementActivation.decisionRef, policy.trialCatalog.decisionRef, policy.trialCatalog.decouplingDecisionRef]) : { rowCount: 0 };
-    const recoveryReady = policyReady && Boolean(activeCatalog.rowCount);
-    const recoveryBlocker = recoveryReady ? null : "Recovery requires an enabled, approved 30-day Basic trial policy and its matching active catalog entry.";
+      [BASIC_FREE_TRIAL_CATALOG.code, BASIC_FREE_TRIAL_CATALOG.version, BASIC_FREE_TRIAL_CATALOG.planCode,
+        BASIC_FREE_TRIAL_CATALOG.policyVersion, BASIC_FREE_TRIAL_CATALOG.trialDecisionRef,
+        BASIC_FREE_TRIAL_CATALOG.entitlementDecisionRef, BASIC_FREE_TRIAL_CATALOG.catalogDecisionRef,
+        BASIC_FREE_TRIAL_CATALOG.decouplingDecisionRef, BASIC_FREE_TRIAL_CATALOG.durationDays,
+        BASIC_FREE_TRIAL_CATALOG.perOrganizationLimit]);
+    const recoveryReady = Boolean(activeCatalog.rowCount);
+    const recoveryBlocker = recoveryReady ? null : "Built-in Basic trial catalog is unavailable. Apply the latest database migrations.";
     const values = [search, status, query.limit, query.offset, recoveryReady, recoveryBlocker];
     const result = await pool.query(`
       WITH latest_sub AS (
@@ -116,7 +113,7 @@ export const platformBillingController = {
     const { organizationId } = req.parsedParams as { organizationId: string };
     const { reason } = req.body as { reason: string };
     try {
-      const service = new TrialEnrollmentService(new PostgresTrialEnrollmentRepository(pool), policyOrPending(), process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true", process.env.BILLING_TRIAL_CATALOG_ENABLED === "true");
+      const service = new TrialEnrollmentService(new PostgresTrialEnrollmentRepository(pool));
       const recovered = await service.enroll({ organizationId, actorUserId: actor.sub, actorType: "PLATFORM", recoveryReason: reason,
         planCode: "BASIC", interval: "MONTH", idempotencyKey: `platform-trial-recovery:${organizationId}` });
       return HttpResponse.ok(res, { ...recovered, status: "TRIALING" }, recovered.replayed ? "Existing trial enrollment confirmed; no dates were changed" : "Basic trial activated and audited");

@@ -24,6 +24,8 @@ export class PostgresSubscriptionCancellationRepository implements SubscriptionC
     operationId: string;
     idempotencyKey: string;
     approvalRef: string;
+    source?: "CUSTOMER_REQUEST" | "PLATFORM_ADMIN_OVERRIDE";
+    reason?: string;
   }): Promise<{ status: BillingSubscriptionStatus; effectiveAt: Date | null; replayed: boolean }> {
     const client = await this.database.connect();
     try {
@@ -60,15 +62,16 @@ export class PostgresSubscriptionCancellationRepository implements SubscriptionC
       if (!updated.rowCount) throw new Error("Subscription changed concurrently; reload before cancellation");
       await client.query(`
         INSERT INTO subscription_history (id,"subscriptionId","idempotencyKey","fromStatus","toStatus",source,reason,metadata,"occurredAt")
-        VALUES ($1,$2,$3,$4::"BillingSubscriptionStatus",$5::"BillingSubscriptionStatus",'CUSTOMER_REQUEST',$6,$7::jsonb,now())
+        VALUES ($1,$2,$3,$4::"BillingSubscriptionStatus",$5::"BillingSubscriptionStatus",$6,$7,$8::jsonb,now())
       `, [randomUUID(), current.id, input.idempotencyKey, current.status, input.status,
-        input.status === "SCHEDULED_CANCELLATION" ? "Provider confirmed cancellation at period end" : "Provider confirmed immediate cancellation",
-        JSON.stringify({ providerOperationId: input.operationId, effectiveAt: input.effectiveAt?.toISOString() ?? null, approvalRef: input.approvalRef })]);
+        input.source ?? "CUSTOMER_REQUEST",
+        input.reason?.trim() || (input.status === "SCHEDULED_CANCELLATION" ? "Provider confirmed cancellation at period end" : "Provider confirmed immediate cancellation"),
+        JSON.stringify({ providerOperationId: input.operationId, effectiveAt: input.effectiveAt?.toISOString() ?? null, approvalRef: input.approvalRef, source: input.source ?? "CUSTOMER_REQUEST" })]);
       await client.query(`
         INSERT INTO billing_audit_logs (id,"organizationId",action,"entityType","entityId",details,"occurredAt")
         VALUES ($1,$2,'CORE_CANCELLATION_CONFIRMED','OrganizationSubscription',$3,$4::jsonb,now())
       `, [randomUUID(), current.organizationId, current.id,
-        JSON.stringify({ providerOperationId: input.operationId, fromStatus: current.status, toStatus: input.status, effectiveAt: input.effectiveAt?.toISOString() ?? null, approvalRef: input.approvalRef })]);
+        JSON.stringify({ providerOperationId: input.operationId, fromStatus: current.status, toStatus: input.status, effectiveAt: input.effectiveAt?.toISOString() ?? null, approvalRef: input.approvalRef, source: input.source ?? "CUSTOMER_REQUEST", reason: input.reason?.trim() || null })]);
       await client.query("COMMIT");
       return { status: updated.rows[0]!.status, effectiveAt: input.effectiveAt, replayed: false };
     } catch (error) {

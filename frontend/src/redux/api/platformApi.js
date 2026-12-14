@@ -240,10 +240,11 @@ export const platformApi = baseApi.injectEndpoints({
     }),
 
     updateOrganization: builder.mutation({
-      query: ({ id, ...body }) => ({
+      query: ({ id, idempotencyKey, ...body }) => ({
         url: `/platform/organizations/${id}`,
         method: "PATCH",
         body,
+        ...(idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : {}),
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_r, _e, { id }) => [
@@ -280,10 +281,11 @@ export const platformApi = baseApi.injectEndpoints({
     }),
 
     assignPlan: builder.mutation({
-      query: ({ id, planCode }) => ({
+      query: ({ id, planCode, planPriceId, platformAccessUntil, reason, forcePlanOverride, idempotencyKey }) => ({
         url: `/platform/organizations/${id}/assign-plan`,
         method: "POST",
-        body: { planCode },
+        body: { planCode, planPriceId, platformAccessUntil, reason, forcePlanOverride },
+        ...(idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : {}),
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_r, _e, { id }) => [

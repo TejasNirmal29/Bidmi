@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import crypto from "node:crypto";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
+import { resolveOrgPlanContext } from "@/lib/orgContext.mts";
 import { CustomerRegistrationService } from "./customer-registration.mts";
 import { processEmailOutboxBatch } from "@/modules/notification/email-outbox.mts";
-import { APPROVED_TEST_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.fixture.mts";
 
-test("verified registration persists one owner, a locked organization and billing setup on the disposable database", async () => {
+test("verified registration persists one owner, a Basic trial and full plan entitlements on the disposable database", async () => {
   const previousEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
   const previousOutboxEnabled = process.env.EMAIL_OUTBOX_ENABLED;
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
@@ -50,11 +50,11 @@ test("verified registration persists one owner, a locked organization and billin
 
     const organization = await prisma.organization.findUnique({
       where: { slug },
-      include: { users: true, billingCustomer: true, plan: true },
+      include: { users: true, billingCustomer: true, plan: true, billingSubscriptions: true },
     });
     assert.ok(organization);
     assert.equal(organization.billingEnforced, true);
-    assert.equal(organization.plan.code, "ONBOARDING_PENDING");
+    assert.equal(organization.plan.code, "BASIC");
     assert.equal(organization.companyType, "Private Limited");
     assert.equal(organization.billingCustomer?.contactEmail, email);
     assert.equal(organization.users.length, 1);
@@ -62,18 +62,36 @@ test("verified registration persists one owner, a locked organization and billin
     assert.equal(organization.users[0]?.role, "BUYER");
     assert.equal(organization.users[0]?.buyerPermission, "PROCUREMENT_ADMIN");
     assert.equal(organization.users[0]?.organizationId, organization.id);
+    assert.equal(organization.billingSubscriptions.length, 1);
+    assert.equal(organization.billingSubscriptions[0]?.status, "TRIALING");
+    assert.equal(organization.billingSubscriptions[0]?.razorpaySubscriptionId, null);
+    const access = await resolveOrgPlanContext(organization.id);
+    assert.equal(access.hasBillingAccess, true);
+    assert.equal(access.planCode, "BASIC");
+    assert.equal(access.features?.vendorPortal, true);
+    assert.equal(access.features?.rfq, true);
+    assert.equal(access.features?.bidSubmission, true);
+    assert.equal(access.features?.negotiations, true);
+    assert.equal(access.features?.budget, true);
+    assert.equal(access.features?.purchaseOrders, true);
+    assert.equal(access.features?.approvalWorkflow, true);
+    assert.equal(access.features?.advancedAnalytics, true);
+    assert.equal(access.features?.auditLogs, true);
     assert.equal(await prisma.notification.count({ where: { userId: organization.users[0]!.id, dedupeKey: `customer-onboarding:${organization.id}:welcome` } }), 1);
-    const activationEmail = await prisma.emailOutbox.findFirstOrThrow({ where: { organizationId: organization.id, template: "ACCOUNT_ACTIVATED" } });
-    const activationPayload = activationEmail.payload as { organizationName?: string; billingUrl?: string; trialEndsAt?: string };
-    assert.equal(activationPayload.organizationName, "Phase 28 Synthetic Organization");
-    assert.equal(activationPayload.trialEndsAt, undefined, "non-trial activation must not claim trial access");
-    const activationDelivery = await processEmailOutboxBatch(async (item) => {
-      assert.equal(item.template, "ACCOUNT_ACTIVATED");
+    const welcomeEmail = await prisma.emailOutbox.findFirstOrThrow({ where: { organizationId: organization.id, template: "BASIC_TRIAL_WELCOME" } });
+    const welcomePayload = welcomeEmail.payload as { organizationName?: string; trialEndsAt?: string; employeeLimit?: number; administratorLimit?: number; monthlyRfqLimit?: number };
+    assert.equal(welcomePayload.organizationName, "Phase 28 Synthetic Organization");
+    assert.equal(welcomePayload.trialEndsAt, organization.billingSubscriptions[0]?.trialEndsAt?.toISOString());
+    assert.equal(welcomePayload.employeeLimit, organization.plan.maxEmployees);
+    assert.equal(welcomePayload.administratorLimit, organization.plan.maxSuperAdmins);
+    assert.equal(welcomePayload.monthlyRfqLimit, organization.plan.monthlyBidLimit);
+    const welcomeDelivery = await processEmailOutboxBatch(async (item) => {
+      assert.equal(item.template, "BASIC_TRIAL_WELCOME");
       assert.equal(item.to, email);
-      assert.equal((item.payload as typeof activationPayload).trialEndsAt, undefined);
-    }, 10, prisma, { idempotencyKeys: [activationEmail.idempotencyKey] });
-    assert.equal(activationDelivery.sent, 1);
-    assert.equal((await prisma.emailOutbox.findUniqueOrThrow({ where: { id: activationEmail.id } })).status, "SENT");
+      assert.equal((item.payload as typeof welcomePayload).trialEndsAt, welcomePayload.trialEndsAt);
+    }, 10, prisma, { idempotencyKeys: [welcomeEmail.idempotencyKey] });
+    assert.equal(welcomeDelivery.sent, 1);
+    assert.equal((await prisma.emailOutbox.findUniqueOrThrow({ where: { id: welcomeEmail.id } })).status, "SENT");
 
     const replay = await service.verify(verificationToken);
     assert.equal(replay.completed, true);
@@ -87,34 +105,23 @@ test("verified registration persists one owner, a locked organization and billin
   }
 });
 
-test("approved Basic trial starts only at verification without paid prices or Razorpay configuration", async () => {
+test("the built-in Basic trial starts only at verification without approvals or Razorpay configuration", async () => {
   const names = ["CUSTOMER_REGISTRATION_ENABLED", "EMAIL_OUTBOX_ENABLED", "BILLING_COMMERCIAL_POLICY_JSON", "BILLING_TRIAL_CATALOG_ENABLED", "BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED", "BILLING_MODE", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"] as const;
   const previous = Object.fromEntries(names.map((name) => [name, process.env[name]]));
   const suffix = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const email = `trial-${suffix}@example.invalid`;
   const slug = `trial-${suffix}`;
-  const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
-  policy.trial = { approved: true, decisionRef: "SYNTHETIC-TRIAL-APPROVAL", policyVersion: "basic-free-trial-test-v1", enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND" };
-  policy.entitlementActivation = { approved: true, decisionRef: "SYNTHETIC-ENTITLEMENT-APPROVAL", enabled: true };
-  policy.trialCatalog = { approved: true, decisionRef: "SYNTHETIC-CATALOG-APPROVAL", enabled: true, code: "SYNTHETIC_BASIC_FREE_TRIAL", version: 1, planCode: "BASIC", decoupledFromPaidPricing: true, decouplingDecisionRef: "SYNTHETIC-DECOUPLING-APPROVAL" };
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "true";
-  process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policy);
-  process.env.BILLING_TRIAL_CATALOG_ENABLED = "true";
-  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "true";
+  delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
+  process.env.BILLING_TRIAL_CATALOG_ENABLED = "false";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "false";
   process.env.BILLING_MODE = "disabled";
   delete process.env.RAZORPAY_KEY_ID;
   delete process.env.RAZORPAY_KEY_SECRET;
   try {
     const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
     assert.equal(await prisma.planPrice.count({ where: { planId: basic.id, isApproved: true, amountMinor: { not: null }, effectiveFrom: { lte: new Date() }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] } }), 0, "the trial workflow must not rely on approved paid prices");
-    await prisma.trialCatalogEntry.create({ data: {
-      code: policy.trialCatalog.code!, version: 1, planId: basic.id, durationDays: 30, perOrganizationLimit: 1,
-      paymentMethodRequired: false, postExpiryBehavior: "SUSPEND", policyVersion: policy.trial.policyVersion!,
-      trialDecisionRef: policy.trial.decisionRef!, entitlementDecisionRef: policy.entitlementActivation.decisionRef!,
-      catalogDecisionRef: policy.trialCatalog.decisionRef!, decouplingDecisionRef: policy.trialCatalog.decouplingDecisionRef!,
-      effectiveFrom: new Date(Date.now() - 60_000), enabled: true,
-    } });
     const service = new CustomerRegistrationService();
     await service.start({ name: "Synthetic Trial Buyer", email, password: "StrongTrialPass1!", organizationName: "Synthetic Trial Org", organizationSlug: slug });
     assert.equal(await prisma.organization.findUnique({ where: { slug } }), null, "trial must not start before email verification");

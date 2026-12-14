@@ -1,7 +1,7 @@
 import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-import { APPROVED_TEST_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.fixture.mts";
+import { BASIC_FREE_TRIAL_CATALOG } from "@/modules/billing/domain/basic-free-trial.mts";
 
 const db = {
   registration: null as any,
@@ -20,6 +20,7 @@ const db = {
 let existingUserRecord: any = null;
 let registrationLookupRecord: any = null;
 let existingOrganizationRecord: any = null;
+let trialCatalogAvailable = true;
 let sentVerification: { to: string; name: string; verificationUrl: string; expiresInHours: number } | null = null;
 
 const transaction = {
@@ -57,12 +58,12 @@ const transaction = {
     featureEmailNotifications: false, featureReminders: false, featureAuditLogs: false,
     featureRbac: false, featureMfa: false, featureWhiteLabel: false,
   }) },
-  trialCatalogEntry: { findFirst: async ({ where }: any) => ({
+  trialCatalogEntry: { findFirst: async ({ where }: any) => trialCatalogAvailable ? ({
     id: "trial-catalog-basic-v1", code: where.code, version: where.version, planId: where.planId,
     durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND",
     policyVersion: where.policyVersion, trialDecisionRef: where.trialDecisionRef, entitlementDecisionRef: where.entitlementDecisionRef,
     catalogDecisionRef: where.catalogDecisionRef, decouplingDecisionRef: where.decouplingDecisionRef,
-  }) },
+  }) : null },
   user: {
     findFirst: async () => existingUserRecord,
     create: async (args: any) => { db.userCreates.push(args); return { id: "user-owner" }; },
@@ -119,7 +120,7 @@ test("registration validates strong passwords and canonical organization identif
   assert.throws(() => StartCustomerRegistrationSchema.parse({ ...validInput(), organizationSlug: "-bad-" }));
 });
 
-test("email verification creates a billing-locked tenant and owner once", async () => {
+test("email verification creates a fully entitled Basic trial tenant and owner once", async () => {
   const originalNodeEnv = process.env.NODE_ENV;
   const originalEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
   const originalOutboxEnabled = process.env.EMAIL_OUTBOX_ENABLED;
@@ -143,10 +144,13 @@ test("email verification creates a billing-locked tenant and owner once", async 
     assert.equal(result.organizationSlug, "synthetic-buyer-co");
     assert.equal(db.organizationCreates.length, 1);
     assert.equal(db.organizationCreates[0].data.billingEnforced, true);
-    assert.equal(db.organizationCreates[0].data.planId, "plan-onboarding");
+    assert.equal(db.organizationCreates[0].data.planId, "plan-basic");
     assert.equal(db.userCreates[0].data.role, "BUYER");
     assert.equal(db.userCreates[0].data.buyerPermission, "PROCUREMENT_ADMIN");
     assert.equal(db.billingCreates.length, 1);
+    assert.equal(db.subscriptionCreates.length, 1);
+    assert.equal(db.subscriptionCreates[0].data.status, "TRIALING");
+    assert.equal(db.subscriptionCreates[0].data.trialCatalogEntryId, "trial-catalog-basic-v1");
     assert.equal(db.notifications.length, 1);
     assert.equal(db.audits.length, 1);
     assert.equal(db.registration.consumedAt instanceof Date, true);
@@ -350,7 +354,7 @@ test("expired verification tokens cannot replay even after completion", async ()
   }
 });
 
-test("approved versioned policy atomically enrolls a verified organization in a 30-day BASIC trial", async () => {
+test("verified signup gets the 30-day Basic trial despite Razorpay, bridge, or commercial-policy switches", async () => {
   const original = {
     nodeEnv: process.env.NODE_ENV,
     enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
@@ -364,15 +368,9 @@ test("approved versioned policy atomically enrolls a verified organization in a 
   process.env.NODE_ENV = "test";
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "true";
-  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "true";
-  const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
-  policy.checkoutEnabled = false;
-  policy.prices = [];
-  policy.trial = { ...policy.trial, approved: true, decisionRef: "unit-fixture", policyVersion: "basic-30-day-v1", enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND" };
-  policy.entitlementActivation = { approved: true, decisionRef: "unit-fixture", enabled: true };
-  policy.trialCatalog = { approved: true, decisionRef: "unit-catalog", enabled: true, code: "BASIC_FREE_TRIAL", version: 1, planCode: "BASIC", decoupledFromPaidPricing: true, decouplingDecisionRef: "unit-decoupling" };
-  process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policy);
-  process.env.BILLING_TRIAL_CATALOG_ENABLED = "true";
+  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "false";
+  process.env.BILLING_TRIAL_CATALOG_ENABLED = "false";
+  delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
   db.registration = {
     id: "registration-trial-test", email: "trial-owner@example.test", name: "Trial Owner", passwordHash: "hash:StrongPass1!",
     organizationName: "Trial Organization", organizationSlug: "trial-organization", companyType: null,
@@ -381,7 +379,7 @@ test("approved versioned policy atomically enrolls a verified organization in a 
   try {
     const result = await new CustomerRegistrationService().verify(token);
     assert.equal(result.trialStarted, true);
-    assert.equal(result.trialPolicyVersion, "basic-30-day-v1");
+    assert.equal(result.trialPolicyVersion, BASIC_FREE_TRIAL_CATALOG.policyVersion);
     assert.ok(result.trialEndsAt);
     assert.equal(db.organizationCreates.at(-1)?.data.planId, "plan-basic");
     const created = db.subscriptionCreates.at(-1)?.data;
@@ -389,7 +387,7 @@ test("approved versioned policy atomically enrolls a verified organization in a 
     assert.equal(created.planPriceId, undefined);
     assert.equal(created.trialCatalogEntryId, "trial-catalog-basic-v1");
     assert.equal(created.currentPeriodEnd.getTime() - created.currentPeriodStart.getTime(), 30 * 86_400_000);
-    assert.equal(db.billingAuditCreates.at(-1)?.data.details.policyVersion, "basic-30-day-v1");
+    assert.equal(db.billingAuditCreates.at(-1)?.data.details.policyVersion, BASIC_FREE_TRIAL_CATALOG.policyVersion);
     const welcome = db.emails.at(-1);
     assert.equal(welcome.template, "BASIC_TRIAL_WELCOME");
     assert.equal(welcome.idempotencyKey, "basic-trial-welcome:trial-subscription");
@@ -415,7 +413,7 @@ test("approved versioned policy atomically enrolls a verified organization in a 
   }
 });
 
-test("verified registration reports and audits disabled trial activation without claiming access", async () => {
+test("trial activation does not silently fall back to a restricted organization when the trial catalog is unavailable", async () => {
   const original = {
     nodeEnv: process.env.NODE_ENV,
     enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
@@ -424,33 +422,26 @@ test("verified registration reports and audits disabled trial activation without
     catalogEnabled: process.env.BILLING_TRIAL_CATALOG_ENABLED,
     trialBridge: process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED,
     registration: db.registration,
+    trialCatalogAvailable,
   };
   const token = "e".repeat(64);
   process.env.NODE_ENV = "test";
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "true";
-  process.env.BILLING_TRIAL_CATALOG_ENABLED = "false";
-  process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED = "false";
-  delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
+  trialCatalogAvailable = false;
   const subscriptionCount = db.subscriptionCreates.length;
+  const organizationCount = db.organizationCreates.length;
   db.registration = {
     id: "registration-trial-disabled-test", email: "trial-disabled@example.test", name: "Trial Owner", passwordHash: "hash:StrongPass1!",
     organizationName: "Trial Disabled Organization", organizationSlug: "trial-disabled-organization", companyType: null,
     tokenHash: crypto.createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000), consumedAt: null,
   };
   try {
-    const result = await new CustomerRegistrationService().verify(token);
-    assert.equal(result.trialStarted, false);
-    assert.equal(result.trialActivationState, "TRIAL_POLICY_DISABLED");
-    assert.match(result.trialActivationReason ?? "", /disabled by runtime configuration/);
-    const diagnostic = db.billingAuditCreates.at(-1)?.data;
-    assert.equal(diagnostic?.action, "TRIAL_ACTIVATION_UNAVAILABLE");
-    assert.equal(diagnostic?.details.outcome, "TRIAL_POLICY_DISABLED");
-    const activationNotice = db.emails.at(-1);
-    assert.equal(activationNotice.template, "ACCOUNT_ACTIVATED");
-    assert.equal(activationNotice.payload.organizationName, "Trial Disabled Organization");
-    assert.equal(activationNotice.payload.trialEndsAt, undefined, "account activation must not falsely claim trial dates");
+    await assert.rejects(() => new CustomerRegistrationService().verify(token),
+      (error: any) => error.statusCode === 503 && /built-in 30-day Basic trial catalog is unavailable/.test(error.message));
+    assert.equal(db.organizationCreates.length, organizationCount, "verification must not create a restricted no-trial tenant");
     assert.equal(db.subscriptionCreates.length, subscriptionCount);
+    assert.equal(db.registration.consumedAt, null, "verification stays retryable after catalog recovery");
   } finally {
     process.env.NODE_ENV = original.nodeEnv ?? "";
     process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled ?? "";
@@ -460,5 +451,6 @@ test("verified registration reports and audits disabled trial activation without
     if (original.policy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
     else process.env.BILLING_COMMERCIAL_POLICY_JSON = original.policy;
     db.registration = original.registration;
+    trialCatalogAvailable = original.trialCatalogAvailable;
   }
 });

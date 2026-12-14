@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  Alert,
   Button,
   Card,
   Checkbox,
@@ -40,6 +41,7 @@ import {
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
+import { buildOrganizationPlanOptions, decodePlanPriceSelection, encodePlanPriceSelection, formatPlatformDateInput, isOfflinePlanPrice } from "../plan-price-options";
 
 const { Text, Title } = Typography;
 const PRIMARY = "#701a40";
@@ -59,8 +61,9 @@ const STATUS_OPTIONS = [
 
 function UsageStat({ label, used, limit, unit = "" }) {
   const limitLabel = limit == null ? "Unlimited" : `${limit}${unit}`;
+  const exceedsLimit = limit != null && Number(used ?? 0) > Number(limit);
   return (
-    <Card size="small" style={{ height: "100%", borderRadius: 10 }}>
+    <Card size="small" style={{ height: "100%", borderRadius: 10, borderColor: exceedsLimit ? "#ff4d4f" : undefined }}>
       <Text type="secondary" style={{ fontSize: 12 }}>
         {label}
       </Text>
@@ -68,9 +71,10 @@ function UsageStat({ label, used, limit, unit = "" }) {
         {used ?? 0}
         {unit}
       </Title>
-      <Text type="secondary" style={{ fontSize: 12 }}>
+      <Text type={exceedsLimit ? "danger" : "secondary"} style={{ fontSize: 12 }}>
         of {limitLabel}
       </Text>
+      {exceedsLimit ? <Text type="danger" style={{ display: "block", fontSize: 11 }}>Over plan limit</Text> : null}
     </Card>
   );
 }
@@ -81,6 +85,7 @@ export default function OrganizationView() {
   const notify = useNotifier();
   const [modal, contextHolder] = Modal.useModal();
   const [editForm] = Form.useForm();
+  const selectedPlanSelection = Form.useWatch("planSelection", editForm);
   const [editOpen, setEditOpen] = useState(false);
   const [iravyaOpen, setIravyaOpen] = useState(false);
   const [iravyaForm] = Form.useForm();
@@ -111,14 +116,15 @@ export default function OrganizationView() {
 
   const planOptions = useMemo(
     () =>
-      plans
-        .filter((p) => p.isActive !== false)
-        .map((p) => ({
-          label: `${p.name} (${p.code})`,
-          value: p.code,
-        })),
-    [plans],
+      buildOrganizationPlanOptions(
+        plans,
+        [org?.plan?.code],
+        org?.assignedPlanPrice ? [{ ...org.assignedPlanPrice, plan: org.plan }] : [],
+      ),
+    [plans, org],
   );
+  const selectedPlanOption = planOptions.find((option) => option.value === selectedPlanSelection);
+  const needsManualAccessDate = Boolean(selectedPlanOption && isOfflinePlanPrice(selectedPlanOption.price));
 
   const adminColumns = useMemo(
     () => [
@@ -184,7 +190,10 @@ export default function OrganizationView() {
   const openEdit = () => {
     editForm.setFieldsValue({
       name: org.name,
-      planCode: org.plan?.code,
+      planSelection: encodePlanPriceSelection(org.plan?.code, org.assignedPlanPrice?.id),
+      platformAccessUntil: formatPlatformDateInput(org.platformAccessUntil),
+      planAssignmentReason: "",
+      forcePlanOverride: false,
       status: org.status,
     });
     setEditOpen(true);
@@ -230,10 +239,35 @@ export default function OrganizationView() {
   const handleSaveSubscription = async () => {
     try {
       const values = await editForm.validateFields();
+      const { planCode, planPriceId } = decodePlanPriceSelection(values.planSelection);
+      const initialSelection = encodePlanPriceSelection(org.plan?.code, org.assignedPlanPrice?.id);
+      const planSelectionChanged = values.planSelection !== initialSelection;
+      const selectedAccessUntil = needsManualAccessDate ? values.platformAccessUntil || null : null;
+      const accessDateChanged = needsManualAccessDate && selectedAccessUntil !== (formatPlatformDateInput(org.platformAccessUntil) || null);
+      const planAssignmentChanged = planSelectionChanged || accessDateChanged || org.billingEnforced === false;
+      if (planAssignmentChanged && values.forcePlanOverride) {
+        const confirmed = await new Promise((resolve) => modal.confirm({
+          title: "Apply this administrative override now?",
+          content: "This override immediately cancels an active Razorpay subscription and ends any current platform access grant before applying the new assignment. Paid access may end immediately; no refund is issued by this action.",
+          okText: "Apply override",
+          okButtonProps: { danger: true },
+          cancelText: "Go back",
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        }));
+        if (!confirmed) return;
+      }
       await updateOrg({
         id,
         name: values.name.trim(),
-        planCode: values.planCode,
+        ...(planAssignmentChanged ? {
+          planCode,
+          planPriceId,
+          platformAccessUntil: selectedAccessUntil,
+          planAssignmentReason: values.planAssignmentReason.trim(),
+          forcePlanOverride: Boolean(values.forcePlanOverride),
+          ...(values.forcePlanOverride ? { idempotencyKey: window.crypto.randomUUID() } : {}),
+        } : {}),
         status: values.status,
       }).unwrap();
       notify("success", { message: "Subscription updated" });
@@ -255,6 +289,15 @@ export default function OrganizationView() {
     (usage.storageUsedBytes != null
       ? Math.floor(Number(usage.storageUsedBytes) / (1024 * 1024))
       : 0);
+  const superAdminLimit = org?.customSuperAdminsUnlimited ? null : org?.customMaxSuperAdmins ?? plan.maxSuperAdmins;
+  const employeeLimit = org?.customEmployeesUnlimited ? null : org?.customMaxEmployees ?? plan.maxEmployees;
+  const storageLimit = org?.customStorageUnlimited ? null : org?.customStorageMb ?? plan.storageMb;
+  const overLimitResources = [
+    ["vendors", usage.vendors, plan.maxVendors],
+    ["super admins", usage.superAdmins ?? usage.admins, superAdminLimit],
+    ["employees", usage.employees, employeeLimit],
+    ["storage", storageMb, storageLimit],
+  ].filter(([, used, limit]) => limit != null && Number(used ?? 0) > Number(limit)).map(([label]) => label);
 
   return (
     <AppLayout>
@@ -308,14 +351,54 @@ export default function OrganizationView() {
               <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
                 <Descriptions.Item label="Name">{org.name}</Descriptions.Item>
                 <Descriptions.Item label="Slug">{org.slug}</Descriptions.Item>
-                <Descriptions.Item label="Subscription">
+                <Descriptions.Item label="Organization status">
                   <Tag color={STATUS_COLORS[org.status] ?? "default"}>
                     {org.status}
                   </Tag>
                 </Descriptions.Item>
                 <Descriptions.Item label="Plan">
-                  <Tag color="blue">{plan.name ?? plan.code ?? "—"}</Tag>
+                  <Space direction="vertical" size={2}>
+                    <Tag color="blue">{plan.name ?? plan.code ?? "—"}</Tag>
+                    {org.assignedPlanPrice ? (
+                      <Text type="secondary">
+                        {org.assignedPlanPrice.amountMinor === 0 ? "Offline / Custom · " : !org.assignedPlanPrice.razorpayPlanId ? "Offline contract · " : ""}
+                        {org.assignedPlanPrice.amountMinor == null
+                          ? "Price on request"
+                          : new Intl.NumberFormat("en-IN", { style: "currency", currency: org.assignedPlanPrice.currency ?? "INR", maximumFractionDigits: 2 }).format(org.assignedPlanPrice.amountMinor / 100)} / organization / {org.assignedPlanPrice.interval === "YEAR" ? "year" : "month"}
+                      </Text>
+                    ) : <Text type="secondary">No organization price assigned</Text>}
+                    {org.assignedPlanPrice?.razorpayPlanId ? <Text type="secondary">Razorpay plan {org.assignedPlanPrice.razorpayPlanId}</Text> : null}
+                    {!org.assignedPlanPrice?.razorpayPlanId && org.assignedPlanPrice?.requestedRazorpayPlanId ? <Text type="secondary">Razorpay ID requested: {org.assignedPlanPrice.requestedRazorpayPlanId} · verification required</Text> : null}
+                  </Space>
                 </Descriptions.Item>
+                <Descriptions.Item label="Billing state">
+                  <Space direction="vertical" size={2}>
+                    <Tag color={org.billingState?.type === "PLAN_MISMATCH" || org.billingState?.type === "PLATFORM_ACCESS_EXPIRED" ? "red" : org.billingState?.type === "PLATFORM_ACCESS" ? "green" : org.billingState?.status ? "blue" : "default"}>
+                      {org.billingState?.type === "PLAN_MISMATCH"
+                          ? `Plan mismatch · subscription ${org.billingState.planCode ?? "unknown"}`
+                          : org.billingState?.type === "PLATFORM_ACCESS"
+                            ? "Platform access grant"
+                            : org.billingState?.type === "PLATFORM_ACCESS_EXPIRED"
+                              ? "Platform access expired"
+                              : org.billingState?.status ?? "No active subscription"}
+                    </Tag>
+                    {org.billingState?.currentPeriodEnd ? <Text type="secondary">Current period ends {dayjs(org.billingState.currentPeriodEnd).format("DD MMM YYYY")}</Text> : null}
+                    {org.billingState?.trialEndsAt ? <Text type="secondary">Trial ends {dayjs(org.billingState.trialEndsAt).format("DD MMM YYYY")}</Text> : null}
+                    {org.platformAccessUntil ? <Text type={org.billingState?.type === "PLATFORM_ACCESS_EXPIRED" ? "danger" : "secondary"}>Platform access ends {dayjs(org.platformAccessUntil).format("DD MMM YYYY")}</Text> : null}
+                    {org.billingEnforced === false ? <Text type="warning">Legacy organization: billing entitlement enforcement is disabled.</Text> : null}
+                    {org.billingState?.type === "PLAN_MISMATCH" ? <Text type="danger">The provider subscription plan differs from the organization’s effective plan. Reconcile billing before making a direct assignment.</Text> : null}
+                  </Space>
+                </Descriptions.Item>
+                {org.platformAccessUntil ? (
+                  <Descriptions.Item label="Platform access">
+                    <Space direction="vertical" size={2}>
+                      <Tag color={new Date(org.platformAccessUntil) > new Date() ? "green" : "red"}>
+                        {new Date(org.platformAccessUntil) > new Date() ? "Active grant" : "Expired grant"}
+                      </Tag>
+                      <Text type="secondary">Ends {dayjs(org.platformAccessUntil).format("DD MMM YYYY")}</Text>
+                    </Space>
+                  </Descriptions.Item>
+                ) : null}
                 <Descriptions.Item label="Created">
                   {dayjs(org.createdAt).format("DD MMM YYYY HH:mm")}
                 </Descriptions.Item>
@@ -326,6 +409,15 @@ export default function OrganizationView() {
             </Card>
 
             <Card title="Usage & limits" style={{ borderRadius: 12 }}>
+              {overLimitResources.length > 0 ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  message="Existing usage exceeds the assigned plan"
+                  description={`The organization currently exceeds its ${overLimitResources.join(", ")} limit. Existing records are preserved; BIDMI blocks new usage where the plan quota is enforced.`}
+                />
+              ) : null}
               <Row gutter={[12, 12]}>
                 <Col xs={12} md={8} lg={6}>
                   <UsageStat
@@ -338,21 +430,21 @@ export default function OrganizationView() {
                   <UsageStat
                     label="Super admins"
                     used={usage.superAdmins ?? usage.admins}
-                    limit={plan.maxSuperAdmins}
+                    limit={superAdminLimit}
                   />
                 </Col>
                 <Col xs={12} md={8} lg={6}>
                   <UsageStat
                     label="Employees"
                     used={usage.employees}
-                    limit={plan.maxEmployees}
+                    limit={employeeLimit}
                   />
                 </Col>
                 <Col xs={12} md={8} lg={6}>
                   <UsageStat
                     label="Storage"
                     used={storageMb}
-                    limit={plan.storageMb}
+                    limit={storageLimit}
                     unit=" MB"
                   />
                 </Col>
@@ -403,11 +495,50 @@ export default function OrganizationView() {
             <Input placeholder="Acme Corp" />
           </Form.Item>
           <Form.Item
-            name="planCode"
-            label="Subscription plan"
+            name="planSelection"
+            label="Plan and billing price"
             rules={[{ required: true, message: "Select a plan" }]}
           >
-            <Select placeholder="Select plan" options={planOptions} />
+            <Select
+              placeholder="Select plan"
+              options={planOptions}
+              onChange={(value) => {
+                const nextOption = planOptions.find((option) => option.value === value);
+                editForm.setFieldValue("platformAccessUntil", "");
+              }}
+            />
+          </Form.Item>
+          {needsManualAccessDate ? (
+            <>
+              <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Offline / platform-managed access" description="No Razorpay subscription is started. Choose an access end date, or leave it blank to grant a new one-year period." />
+              <Form.Item name="platformAccessUntil" label="Platform access ends on" extra="Optional. Blank defaults to one year from the assignment date.">
+                <Input type="date" />
+              </Form.Item>
+            </>
+          ) : (
+            <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Razorpay billing assignment" description="A linked paid price requires buyer checkout after any creation-time trial. Reassigning an organization does not start a new trial." />
+          )}
+          <Form.Item name="forcePlanOverride" valuePropName="checked" style={{ marginBottom: 8 }}>
+            <Checkbox>Allow administrative override (cancel provider subscription or end active platform access)</Checkbox>
+          </Form.Item>
+          <Alert type="warning" showIcon style={{ marginBottom: 16 }} message="Override ends active platform access immediately. If there is an active Razorpay subscription, it is canceled first. No refund is issued by this action." />
+          <Form.Item
+            name="planAssignmentReason"
+            label="Plan assignment reason"
+            dependencies={["planSelection", "platformAccessUntil"]}
+            rules={[{
+              validator: (_, value) => {
+                const planSelectionChanged = editForm.getFieldValue("planSelection") !== encodePlanPriceSelection(org?.plan?.code, org?.assignedPlanPrice?.id);
+                const currentDate = formatPlatformDateInput(org?.platformAccessUntil) || null;
+                const nextDate = needsManualAccessDate ? editForm.getFieldValue("platformAccessUntil") || null : null;
+                const accessDateChanged = needsManualAccessDate && nextDate !== currentDate;
+                const requiresReason = planSelectionChanged || accessDateChanged || org?.billingEnforced === false;
+                if (!requiresReason || String(value ?? "").trim().length >= 10) return Promise.resolve();
+                return Promise.reject(new Error("Enter at least 10 characters for the audit record"));
+              },
+            }]}
+          >
+            <Input.TextArea rows={2} maxLength={500} placeholder="Reason for assigning the plan and price (recorded in the audit log)." />
           </Form.Item>
           <Form.Item
             name="status"

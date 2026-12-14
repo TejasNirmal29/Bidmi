@@ -17,6 +17,7 @@ export type SubscriptionTransitionSource =
   | "APPROVED_TRIAL_POLICY"
   | "CUSTOMER_REQUEST"
   | "PLATFORM_ADMIN"
+  | "PLATFORM_ADMIN_OVERRIDE"
   | "SYSTEM_EXPIRY";
 
 export interface SubscriptionTransitionContext {

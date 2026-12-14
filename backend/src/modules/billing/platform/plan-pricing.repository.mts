@@ -69,19 +69,6 @@ export class PlatformPlanPricingRepository {
         return { priceId: current.id, version: current.version, planId, planName: plan.rows[0].name, razorpayPlanId: current.razorpayPlanId, alreadyConfigured: true };
       }
 
-      const pending = await client.query<{ id: string; version: number }>(`
-        SELECT pp.id,pp.version FROM plan_prices pp
-        WHERE pp."planId"=$1 AND pp.interval=$2::"BillingInterval" AND pp."amountMinor"=$3
-          AND pp."isApproved"=false AND pp."effectiveFrom" IS NULL AND pp."razorpayPlanId" IS NULL
-          AND EXISTS (SELECT 1 FROM audit_logs a WHERE a."organizationId" IS NULL
-            AND a."entityType"='PlanPrice' AND a."entityId"=pp.id AND a.action='PLATFORM_PLAN_PRICE_CONFIGURATION_STARTED')
-        ORDER BY pp.version DESC LIMIT 1
-      `, [planId, input.interval, input.amountMinor]);
-      if (pending.rows[0]) {
-        await client.query("COMMIT");
-        return { priceId: pending.rows[0].id, version: pending.rows[0].version, planId, planName: plan.rows[0].name, alreadyConfigured: false };
-      }
-
       const versionResult = await client.query<{ nextVersion: number }>(
         `SELECT COALESCE(max(version),0)+1 AS "nextVersion" FROM plan_prices WHERE "planId"=$1 AND interval=$2::"BillingInterval"`,
         [planId, input.interval],
@@ -115,8 +102,8 @@ export class PlatformPlanPricingRepository {
     const client = await this.database.connect();
     try {
       await client.query("BEGIN");
-      const candidate = await client.query<{ planId: string; planCode: string; interval: BillingInterval; amountMinor: number | null; version: number }>(`
-        SELECT pp."planId",p.code AS "planCode",pp.interval::text AS interval,pp."amountMinor",pp.version
+      const candidate = await client.query<{ planId: string; planCode: string; interval: BillingInterval; amountMinor: number | null; version: number; listAmountMinor: number | null }>(`
+        SELECT pp."planId",p.code AS "planCode",pp.interval::text AS interval,pp."amountMinor",pp."listAmountMinor",pp.version
         FROM plan_prices pp JOIN plans p ON p.id=pp."planId"
         WHERE pp.id=$1 AND pp."isApproved"=false AND pp."effectiveFrom" IS NULL FOR UPDATE OF pp
       `, [input.priceId]);
@@ -127,22 +114,30 @@ export class PlatformPlanPricingRepository {
         const duplicate = await client.query(`SELECT id FROM plan_prices WHERE "razorpayPlanId"=$1 AND id<>$2 LIMIT 1`, [input.razorpayPlanId, input.priceId]);
         if (duplicate.rowCount) throw new PlanPricingConflictError("This Razorpay Plan ID is already linked to another BID MI price.");
       }
-      await client.query(`
+      const retired = await client.query<{ id: string; amountMinor: number | null; razorpayPlanId: string | null }>(`
         UPDATE plan_prices SET "effectiveUntil"=now(),"updatedAt"=now()
-        WHERE "planId"=$1 AND interval=$2::"BillingInterval" AND id<>$3 AND "isApproved"=true
-          AND "effectiveFrom" IS NOT NULL AND "effectiveFrom"<=now()
-          AND ("effectiveUntil" IS NULL OR "effectiveUntil">now())
+        WHERE "planId"=$1 AND interval=$2::"BillingInterval" AND "isApproved"=true AND "effectiveFrom" IS NOT NULL
+          AND "effectiveFrom"<=now() AND ("effectiveUntil" IS NULL OR "effectiveUntil">now()) AND id<>$3
+        RETURNING id,"amountMinor","razorpayPlanId"
       `, [price.planId, price.interval, input.priceId]);
+      for (const previous of retired.rows) await client.query(`
+        INSERT INTO audit_logs (id,"organizationId","entityType","entityId",action,"performedByUserId",description,"changePayload","ipAddress","userAgent","occurredAt")
+        VALUES ($1,NULL,'PlanPrice',$2,'PLATFORM_PLAN_PRICE_RETIRED',$3,$4,$5::jsonb,$6,$7,now())
+      `, [randomUUID(), previous.id, actor.userId, `Platform admin superseded ${price.planCode} ${price.interval} catalog price version.`,
+        JSON.stringify({ planCode: price.planCode, interval: price.interval, amountMinor: previous.amountMinor, razorpayPlanId: previous.razorpayPlanId }),
+        actor.ipAddress ?? null, actor.userAgent?.slice(0, 500) ?? null]);
       const activated = await client.query(`
-        UPDATE plan_prices SET "isApproved"=true,"razorpayPlanId"=$2,"effectiveFrom"=now(),"effectiveUntil"=NULL,"updatedAt"=now()
+        UPDATE plan_prices SET "isApproved"=true,"razorpayPlanId"=$2,"requestedRazorpayPlanId"=$2,"effectiveFrom"=now(),"effectiveUntil"=NULL,"updatedAt"=now()
         WHERE id=$1 AND "isApproved"=false AND "effectiveFrom" IS NULL
+          AND EXISTS (SELECT 1 FROM audit_logs a WHERE a."organizationId" IS NULL AND a."entityType"='PlanPrice'
+            AND a."entityId"=plan_prices.id AND a.action='PLATFORM_PLAN_PRICE_CONFIGURATION_STARTED')
       `, [input.priceId, input.razorpayPlanId]);
       if (activated.rowCount !== 1) throw new PlanPricingConflictError("Price configuration changed while it was being saved; reload and try again.");
       await client.query(`
         INSERT INTO audit_logs (id,"organizationId","entityType","entityId",action,"performedByUserId",description,"changePayload","ipAddress","userAgent","occurredAt")
         VALUES ($1,NULL,'PlanPrice',$2,'PLATFORM_PLAN_PRICE_ACTIVATED',$3,$4,$5::jsonb,$6,$7,now())
       `, [randomUUID(), input.priceId, actor.userId, `Platform admin activated ${price.planCode} ${price.interval} price version v${price.version}.`,
-        JSON.stringify({ planCode: price.planCode, interval: price.interval, amountMinor: price.amountMinor, currency: "INR", version: price.version, razorpayPlanId: input.razorpayPlanId, providerVerified: Boolean(input.razorpayPlanId) }),
+        JSON.stringify({ planCode: price.planCode, interval: price.interval, amountMinor: price.amountMinor, listAmountMinor: price.listAmountMinor, currency: "INR", version: price.version, razorpayPlanId: input.razorpayPlanId, providerVerified: Boolean(input.razorpayPlanId) }),
         actor.ipAddress ?? null, actor.userAgent?.slice(0, 500) ?? null]);
       await client.query("COMMIT");
       return { priceId: input.priceId, planCode: price.planCode, interval: price.interval, version: price.version, razorpayPlanId: input.razorpayPlanId, status: "ACTIVE" };
@@ -202,6 +197,7 @@ export class PlatformPlanPricingRepository {
       syncLastAttemptAt: Date | null;
       syncLastErrorCategory: string | null;
       syncReconciliationStatus: string | null;
+      requestedRazorpayPlanId: string | null; listAmountMinor: number | null;
     }>(`
       SELECT p.code,p.name,p.description,p."supportTier",p."maxVendors",p."maxSuperAdmins",p."maxEmployees",p."storageMb",p."publicationStatus"::text,p."isDefault",p."salesAssisted",p."trialDurationDays",
         jsonb_build_object(
@@ -213,8 +209,8 @@ export class PlatformPlanPricingRepository {
           'featureAuditLogs',p."featureAuditLogs",'featureRbac',p."featureRbac",
           'featureMfa',p."featureMfa",'featureWhiteLabel',p."featureWhiteLabel"
         ) AS features,
-        pp.id AS "priceId",pp.version,pp.interval::text AS interval,pp.currency,pp."amountMinor",pp."isApproved" AS approved,
-        pp."razorpayPlanId",(pp."razorpayPlanId" IS NOT NULL) AS "providerPlanLinked",pp."effectiveFrom",pp."effectiveUntil",
+        pp.id AS "priceId",pp.version,pp.interval::text AS interval,pp.currency,pp."amountMinor",pp."listAmountMinor",pp."isApproved" AS approved,
+        pp."razorpayPlanId",pp."requestedRazorpayPlanId",(pp."razorpayPlanId" IS NOT NULL) AS "providerPlanLinked",pp."effectiveFrom",pp."effectiveUntil",
         pp."taxPolicy",
         submitted."performedByUserId" AS "submittedByUserId",submitted."occurredAt" AS "submittedAt",
         review.action AS "reviewAction",review."performedByUserId" AS "reviewedByUserId",review."occurredAt" AS "reviewedAt",
@@ -263,6 +259,7 @@ export class PlatformPlanPricingRepository {
         const status = row.approved && row.effectiveFrom && !row.effectiveUntil
           ? (row.providerPlanLinked ? "ACTIVE" : "ACTIVE_UNLINKED")
           : row.approved ? "HISTORICAL"
+          : row.effectiveFrom && row.amountMinor === 0 ? "OFFLINE_CUSTOM"
           : row.reviewAction === "PLATFORM_BILLING_PRICE_REJECTED" ? "REJECTED"
             : row.approvalSubmitted ? "PENDING_APPROVAL" : "DRAFT";
         value.prices.push({
@@ -271,6 +268,7 @@ export class PlatformPlanPricingRepository {
         interval: row.interval,
         currency: row.currency,
         amountMinor: row.amountMinor,
+        listAmountMinor: row.listAmountMinor,
         status,
         approvalRef: row.approvalRef,
         submittedByUserId: row.submittedByUserId,
@@ -279,6 +277,7 @@ export class PlatformPlanPricingRepository {
         reviewedAt: row.reviewedAt,
         reviewReason: row.reviewReason,
         razorpayPlanId: row.razorpayPlanId,
+        requestedRazorpayPlanId: row.requestedRazorpayPlanId,
         providerPlanLinked: row.providerPlanLinked === true,
         effectiveFrom: row.effectiveFrom,
         effectiveUntil: row.effectiveUntil,

@@ -432,9 +432,13 @@ model Organization {
   status               OrganizationStatus @default(ACTIVE)
   isIravyaVendorTenant Boolean            @default(false)
   billingEnforced      Boolean            @default(false)
+  /// Platform-provisioned trial or offline access expires at this instant.
+  platformAccessUntil  DateTime?          @db.Timestamptz(3)
 
   plan   Plan   @relation(fields: [planId], references: [id], onDelete: Restrict)
   planId String
+  assignedPlanPriceId String?
+  assignedPlanPrice PlanPrice? @relation("OrganizationAssignedPlanPrice", fields: [assignedPlanPriceId], references: [id], onDelete: SetNull)
 
   storageUsedBytes BigInt @default(0)
 
@@ -1937,8 +1941,9 @@ model BillingCustomer {
   @@map("billing_customers")
 }
 
-/// Immutable price versions. A price is non-chargeable until amountMinor is
-/// populated and isApproved is explicitly approved by the commercial owner.
+/// Immutable price versions. A Razorpay-connected version is immediately usable
+/// for checkout after its provider amount and interval are verified. Unlinked
+/// prices remain assignable as offline contracts and cannot start checkout.
 model PlanPrice {
   id             String          @id @default(uuid(7))
   planId         String
@@ -1946,8 +1951,10 @@ model PlanPrice {
   interval       BillingInterval
   currency       String          @default("INR")
   amountMinor    Int?
+  listAmountMinor Int?
   isApproved     Boolean         @default(false)
   razorpayPlanId String?         @unique
+  requestedRazorpayPlanId String?
   taxPolicy      Json?
   effectiveFrom  DateTime?
   effectiveUntil DateTime?
@@ -1955,6 +1962,7 @@ model PlanPrice {
   updatedAt      DateTime        @updatedAt
 
   plan               Plan                            @relation(fields: [planId], references: [id], onDelete: Restrict)
+  assignedOrganizations Organization[]                @relation("OrganizationAssignedPlanPrice")
   subscriptions      OrganizationSubscription[]
   changeRequestsFrom SubscriptionPlanChangeRequest[] @relation("PlanChangeFromPrice")
   changeRequestsTo   SubscriptionPlanChangeRequest[] @relation("PlanChangeToPrice")
@@ -2016,6 +2024,31 @@ model OrganizationSubscription {
   @@index([status, currentPeriodEnd])
   @@index([providerSnapshotVerifiedAt])
   @@map("organization_subscriptions")
+}
+
+/// A future-start Razorpay mandate that replaces the current paid subscription
+/// only after buyer authorization and the current provider-confirmed period end.
+/// The source subscription remains the organization's sole current subscription
+/// while this record is awaiting authorization or waiting for renewal.
+model BillingSubscriptionReplacement {
+  id                                String   @id @db.Uuid
+  organizationId                    String
+  sourceSubscriptionId              String
+  sourceProviderSubscriptionId      String
+  targetPlanPriceId                 String
+  targetProviderPlanId              String
+  replacementProviderSubscriptionId String?  @unique
+  effectiveAt                       DateTime @db.Timestamptz(3)
+  idempotencyKey                    String
+  kind                              String   @default("PLAN_CHANGE")
+  status                            String   @default("CREATING")
+  providerOperationId               String?
+  createdAt                         DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt                         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([status, effectiveAt])
+  @@map("billing_subscription_replacements")
 }
 
 /// Versioned, non-chargeable trial policy catalog. Deliberately has no price,

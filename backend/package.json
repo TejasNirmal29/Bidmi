@@ -24,6 +24,7 @@
     "test:isolated:fresh": "node test/run-fresh-isolated-tests.mjs",
     "migrate:deploy:test-isolated": "node test/run-isolated.mjs migrate-deploy",
     "dev": "nodemon",
+    "dev:email-outbox": "cross-env NODE_ENV=development node --import=tsx src/email-outbox-worker.mts",
     "start": "node dist/index.mjs",
     "start:email-outbox": "node dist/email-outbox-worker.mjs",
     "email:preview": "node --import tsx scripts/preview-email-templates.mts",

@@ -462,11 +462,11 @@ test("verified payment failure moves active subscription to past due without gra
   assert.equal(sent.rows[0]?.status, "SENT");
 });
 
-test("billing recipient fallback selects only valid active Buyers in the owning organization and emits a redacted diagnostic otherwise", { skip: !pool && "Set BILLING_TEST_DATABASE_URL to a disposable migrated billing database" }, async () => {
+test("billing recipient fallback selects only valid active billing admins in the owning organization and emits a redacted diagnostic otherwise", { skip: !pool && "Set BILLING_TEST_DATABASE_URL to a disposable migrated billing database" }, async () => {
   assert.ok(pool);
   const selectedRecipient = `buyer-${randomUUID().slice(0, 8)}@example.invalid`;
   const buyerFixture = await createWebhookBillingFixture("ACTIVE", null, null);
-  await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"organizationId","createdAt","updatedAt") VALUES ($1,$2,'Billing buyer','not-a-real-password-hash','BUYER',$3,now(),now())`, [randomUUID(), selectedRecipient, buyerFixture.orgId]);
+  await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","createdAt","updatedAt") VALUES ($1,$2,'Billing admin','not-a-real-password-hash','BUYER','PROCUREMENT_ADMIN',$3,now(),now())`, [randomUUID(), selectedRecipient, buyerFixture.orgId]);
 
   const noRecipientFixture = await createWebhookBillingFixture("ACTIVE", "malformed billing address", null);
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"organizationId","isActive","createdAt","updatedAt") VALUES ($1,$2,'Inactive billing buyer','not-a-real-password-hash','BUYER',$3,false,now(),now())`, [randomUUID(), `inactive-${randomUUID().slice(0, 8)}@example.invalid`, noRecipientFixture.orgId]);

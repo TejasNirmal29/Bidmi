@@ -1,3 +1,5 @@
+import { classifyCustomerPlanChange, customerPlanChangeBlocker } from "./customer-plan-change-policy.mts";
+
 export interface PlanLimits {
   maxVendors: number | null;
   maxEmployees: number | null;
@@ -51,20 +53,20 @@ export function planChangePreview(input: {
   if (overQuota.length) {
     blockers.push("current usage exceeds one or more target plan quotas");
   }
-  const direction = input.currentPlanCode === input.targetPlanCode
-    ? "INTERVAL_CHANGE"
-    : overQuota.length || featureChanges.some((change) => change.currentlyEnabled && !change.targetEnabled)
-      ? "DOWNGRADE_OR_MIXED"
-      : "UPGRADE_OR_MIXED";
+  const direction = classifyCustomerPlanChange(input);
+  const changeBlocker = customerPlanChangeBlocker(direction);
+  if (changeBlocker) blockers.push(changeBlocker);
   return {
     allowed: blockers.length === 0,
     requestAvailable: input.priceAvailable && Boolean(input.subscriptionStatus) &&
-      input.subscriptionStatus === "ACTIVE" &&
+      ["ACTIVE", "SCHEDULED_CANCELLATION"].includes(input.subscriptionStatus ?? "") &&
+      !changeBlocker &&
       !(input.currentPlanCode === input.targetPlanCode && input.currentInterval === input.targetInterval),
     requestBlockers: [
       ...(!input.priceAvailable ? ["an approved current price is unavailable for the target plan and interval"] : []),
-      ...(input.subscriptionStatus !== "ACTIVE" ? ["an active subscription is required to request a plan change"] : []),
-      ...(input.currentPlanCode === input.targetPlanCode && input.currentInterval === input.targetInterval ? ["target plan and interval already match the current subscription"] : []),
+      ...(!input.subscriptionStatus || !["ACTIVE", "SCHEDULED_CANCELLATION"].includes(input.subscriptionStatus)
+        ? ["an active subscription is required to request a plan change"] : []),
+      ...(changeBlocker ? [changeBlocker] : []),
     ],
     current: { planCode: input.currentPlanCode, interval: input.currentInterval },
     target: { planCode: input.targetPlanCode, interval: input.targetInterval },

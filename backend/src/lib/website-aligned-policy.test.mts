@@ -35,14 +35,14 @@ function makeOrg(planCode: string, overrides: Partial<OrgWithPlan> = {}): OrgWit
       featureVendorPortal: true,
       featureRfq: true,
       featureBidSubmission: true,
-      featureNegotiations: false,
-      featureBudget: false,
-      featurePurchaseOrders: false,
-      featureApprovalWorkflow: false,
-      featureAdvancedAnalytics: false,
+      featureNegotiations: true,
+      featureBudget: true,
+      featurePurchaseOrders: true,
+      featureApprovalWorkflow: true,
+      featureAdvancedAnalytics: true,
       featureEmailNotifications: true,
-      featureReminders: false,
-      featureAuditLogs: false,
+      featureReminders: true,
+      featureAuditLogs: true,
       featureRbac: true,
       featureMfa: true,
       featureWhiteLabel: false,
@@ -94,6 +94,16 @@ describe("Website-Aligned Subscription Policy (WEBSITE_ALIGNED_V2)", () => {
     const enterprisePlan = makeOrg("ENTERPRISE").plan;
     const eff = resolveEffectivePolicy(makeOrg("ENTERPRISE", { plan: { ...enterprisePlan, featureWhiteLabel: true } }));
     assert.equal(eff.features.whiteLabel, true);
+  });
+
+  it("uses configured feature flags for the effective plan", () => {
+    const basicPlan = makeOrg("BASIC").plan;
+    const effective = resolveEffectivePolicy(makeOrg("BASIC", {
+      plan: { ...basicPlan, featurePurchaseOrders: false, featureAuditLogs: false },
+    }));
+    assert.equal(effective.features.purchaseOrders, false);
+    assert.equal(effective.features.auditLogs, false);
+    assert.equal(effective.features.rfq, true);
   });
 
   it("requires explicit Enterprise configuration (never silently unlimited) and supports finite or unlimited overrides", () => {

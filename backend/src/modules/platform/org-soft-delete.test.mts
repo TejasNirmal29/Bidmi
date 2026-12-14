@@ -47,6 +47,7 @@ function baseOrg(partial?: Partial<OrgState>): OrgState {
 mock.module("@/lib/prisma.mts", {
   namedExports: {
     prismaUnscoped: {
+      $queryRaw: async () => [],
       organization: {
         findFirst: async (args: {
           where: { id?: string; slug?: string };
@@ -124,6 +125,15 @@ mock.module("@/lib/auth-token.mts", {
     invalidateTokenVersionCache: () => {
       cacheInvalidated = true;
     },
+  },
+});
+
+// This unit test exercises soft-delete behavior only. Keep the billing pricing
+// service isolated so importing the platform service does not require a real
+// pg.Pool from the mocked Prisma module.
+mock.module("@/modules/billing/platform/plan-pricing.service.mts", {
+  namedExports: {
+    PlatformPlanPricingService: class {},
   },
 });
 

@@ -405,7 +405,8 @@ export type BillingReconciliationStatus = (typeof BillingReconciliationStatus)[k
 export const BillingProviderOperationType = {
   CUSTOMER_CREATE: 'CUSTOMER_CREATE',
   SUBSCRIPTION_CREATE: 'SUBSCRIPTION_CREATE',
-  SUBSCRIPTION_CANCEL: 'SUBSCRIPTION_CANCEL'
+  SUBSCRIPTION_CANCEL: 'SUBSCRIPTION_CANCEL',
+  SUBSCRIPTION_UPDATE: 'SUBSCRIPTION_UPDATE'
 } as const
 
 export type BillingProviderOperationType = (typeof BillingProviderOperationType)[keyof typeof BillingProviderOperationType]

@@ -3,6 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { prismaUnscoped as prisma, shutdownDb } from "@/lib/prisma.mts";
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.fixture.mts";
+import { BASIC_FREE_TRIAL_CATALOG } from "@/modules/billing/domain/basic-free-trial.mts";
 
 test("organization PO self-approval policy is tenant-scoped, audited, and enforced by the approval API", async (t) => {
   assert.equal(process.env.BIDMI_TEST_TARGET_KIND, "DISPOSABLE_POSTGRES_CLUSTER");
@@ -24,9 +25,9 @@ test("organization PO self-approval policy is tenant-scoped, audited, and enforc
   assert.equal(databaseIdentity[0]?.instanceId, process.env.BIDMI_TEST_INSTANCE_ID);
   const now = new Date();
   const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
-  const trialCatalogCode = `BASIC_TRIAL_SELF_APPROVAL_${suffix}`;
-  const trialPolicyVersion = "self-approval-integration-test";
-  const trialDecisionRef = "disposable-integration-fixture";
+  const trialCatalogCode = BASIC_FREE_TRIAL_CATALOG.code;
+  const trialPolicyVersion = BASIC_FREE_TRIAL_CATALOG.policyVersion;
+  const trialDecisionRef = BASIC_FREE_TRIAL_CATALOG.trialDecisionRef;
   const policyEnvKeys = [
     "BILLING_COMMERCIAL_POLICY_JSON",
     "BILLING_TRIAL_CATALOG_ENABLED",
@@ -43,9 +44,9 @@ test("organization PO self-approval policy is tenant-scoped, audited, and enforc
     paymentMethodRequired: false, postExpiryBehavior: "SUSPEND",
   };
   trialPolicy.trialCatalog = {
-    approved: true, decisionRef: trialDecisionRef, enabled: true, code: trialCatalogCode,
-    version: 1, planCode: "BASIC", decoupledFromPaidPricing: true,
-    decouplingDecisionRef: trialDecisionRef,
+    approved: true, decisionRef: BASIC_FREE_TRIAL_CATALOG.catalogDecisionRef, enabled: true, code: trialCatalogCode,
+    version: BASIC_FREE_TRIAL_CATALOG.version, planCode: BASIC_FREE_TRIAL_CATALOG.planCode, decoupledFromPaidPricing: true,
+    decouplingDecisionRef: BASIC_FREE_TRIAL_CATALOG.decouplingDecisionRef,
   };
   trialPolicy.entitlementActivation = { approved: true, decisionRef: trialDecisionRef, enabled: true };
   process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(trialPolicy);
@@ -332,20 +333,19 @@ test("organization PO self-approval policy is tenant-scoped, audited, and enforc
   assert.ok(basicPlan, "the integrated database must retain the authoritative Basic plan");
   assert.equal(basicPlan.maxSuperAdmins, 1, "the Basic trial policy allows one organization administrator");
   assert.equal(basicPlan.featurePurchaseOrders, true, "Basic trial PO acceptance requires the configured PO entitlement");
-  const trialCatalog = await prisma.trialCatalogEntry.create({ data: {
+  const trialCatalog = await prisma.trialCatalogEntry.findFirstOrThrow({ where: {
     code: trialCatalogCode,
-    version: 1,
+    version: BASIC_FREE_TRIAL_CATALOG.version,
     planId: basicPlan.id,
-    durationDays: 30,
-    perOrganizationLimit: 1,
-    paymentMethodRequired: false,
-    postExpiryBehavior: "SUSPEND",
+    durationDays: BASIC_FREE_TRIAL_CATALOG.durationDays,
+    perOrganizationLimit: BASIC_FREE_TRIAL_CATALOG.perOrganizationLimit,
+    paymentMethodRequired: BASIC_FREE_TRIAL_CATALOG.paymentMethodRequired,
+    postExpiryBehavior: BASIC_FREE_TRIAL_CATALOG.postExpiryBehavior,
     policyVersion: trialPolicyVersion,
-    trialDecisionRef,
-    entitlementDecisionRef: trialDecisionRef,
-    catalogDecisionRef: trialDecisionRef,
-    decouplingDecisionRef: trialDecisionRef,
-    effectiveFrom: now,
+    trialDecisionRef: BASIC_FREE_TRIAL_CATALOG.trialDecisionRef,
+    entitlementDecisionRef: BASIC_FREE_TRIAL_CATALOG.entitlementDecisionRef,
+    catalogDecisionRef: BASIC_FREE_TRIAL_CATALOG.catalogDecisionRef,
+    decouplingDecisionRef: BASIC_FREE_TRIAL_CATALOG.decouplingDecisionRef,
     enabled: true,
   } });
   const basicTrialOrganization = await prisma.organization.create({ data: {

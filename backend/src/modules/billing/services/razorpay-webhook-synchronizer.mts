@@ -162,15 +162,84 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
     return {
       kind: "apply",
       apply: async (client) => {
+        // A period-end replacement is a distinct Razorpay subscription. Keep
+        // the source subscription authoritative until the replacement's
+        // provider event proves that its future start has arrived.
+        const replacementRows = await client.query<{
+          id: string; organizationId: string; sourceSubscriptionId: string; sourceProviderSubscriptionId: string;
+          targetPlanPriceId: string; targetProviderPlanId: string; effectiveAt: Date; status: string;
+          replacementProviderSubscriptionId: string | null;
+        }>(`SELECT id,"organizationId","sourceSubscriptionId","sourceProviderSubscriptionId","targetPlanPriceId","targetProviderPlanId","effectiveAt",status,"replacementProviderSubscriptionId"
+            FROM billing_subscription_replacements
+            WHERE ("replacementProviderSubscriptionId"=$1 OR "sourceProviderSubscriptionId"=$1)
+              AND status IN ('AUTHORIZED','APPLIED','CANCELED') FOR UPDATE`, [subscriptionId]);
+        const replacement = replacementRows.rows.find((row) => row.replacementProviderSubscriptionId === subscriptionId);
+        const sourceReplacement = replacementRows.rows.find((row) => row.sourceProviderSubscriptionId === subscriptionId);
+        if (replacement?.status === "CANCELED") {
+          // A provider event for a future renewal mandate canceled by the buyer
+          // must never activate it or change the still-ending source plan.
+          return;
+        }
+        if (!replacement && sourceReplacement?.status === "APPLIED") {
+          // Late source cancellation/renewal events belong to the superseded
+          // mandate; they must not overwrite the replacement's active state.
+          return;
+        }
+        if (replacement && replacement.status === "AUTHORIZED" && subscriptionId !== replacement.sourceProviderSubscriptionId) {
+          if (subscription.planId !== replacement.targetProviderPlanId) {
+            throw new BillingWebhookQuarantineError("REPLACEMENT_PLAN_DOES_NOT_MATCH_PENDING_CHANGE");
+          }
+          const startEpoch = subscription.startAt ? Math.floor(subscription.startAt.getTime() / 1000) : null;
+          const effectiveEpoch = Math.floor(replacement.effectiveAt.getTime() / 1000);
+          if (startEpoch !== effectiveEpoch) throw new BillingWebhookQuarantineError("REPLACEMENT_START_DOES_NOT_MATCH_RENEWAL");
+          if (providerEventAt.getTime() >= replacement.effectiveAt.getTime() &&
+              ["active", "completed"].includes(subscription.status.toLowerCase())) {
+            const destinationPrice = await client.query<{ amountMinor: number | null; currency: string; isApproved: boolean }>(
+              `SELECT "amountMinor",currency,"isApproved" FROM plan_prices WHERE id=$1 FOR KEY SHARE`, [replacement.targetPlanPriceId]);
+            const confirmedFirstCharge = payment && normalizeRazorpayPaymentStatus(payment.status) === "captured" &&
+              destinationPrice.rows[0]?.isApproved === true && destinationPrice.rows[0]?.amountMinor === payment.amount &&
+              destinationPrice.rows[0]?.currency === payment.currency && payment.subscription_id === subscriptionId;
+            if (!confirmedFirstCharge) return;
+            const switched = await client.query(`UPDATE organization_subscriptions s SET
+                "razorpaySubscriptionId"=$3,"planPriceId"=$4,"scheduledPlanPriceId"=NULL,"scheduledPlanEffectiveAt"=NULL,
+                "cancelAtPeriodEnd"=false,status='ACTIVE',"providerStatus"=$5,"providerStatusEventAt"=$6,
+                "currentPeriodStart"=COALESCE($7,s."currentPeriodStart"),"currentPeriodEnd"=COALESCE($8,s."currentPeriodEnd"),
+                "providerPaidCount"=COALESCE($9,s."providerPaidCount"),"providerTotalCount"=COALESCE($10,s."providerTotalCount"),
+                version=version+1,"updatedAt"=now()
+              WHERE s.id=$1 AND s."organizationId"=$2 AND s."razorpaySubscriptionId"=$11 AND s.status IN ('ACTIVE','SCHEDULED_CANCELLATION','PAST_DUE','CANCELED','EXPIRED')
+              RETURNING s.id`, [replacement.sourceSubscriptionId, replacement.organizationId, subscriptionId,
+              replacement.targetPlanPriceId, subscription.status, providerEventAt, subscription.currentPeriodStart ?? null,
+              subscription.currentPeriodEnd ?? null, subscription.paidCount ?? null, subscription.totalCount ?? null,
+              replacement.sourceProviderSubscriptionId]);
+            if (switched.rowCount !== 1) throw new BillingWebhookQuarantineError("SOURCE_SUBSCRIPTION_CHANGED_BEFORE_REPLACEMENT");
+            await client.query(`UPDATE organizations SET "planId"=(SELECT "planId" FROM plan_prices WHERE id=$2),"updatedAt"=now() WHERE id=$1`,
+              [replacement.organizationId, replacement.targetPlanPriceId]);
+            await client.query(`UPDATE billing_subscription_replacements SET status='APPLIED',"updatedAt"=now() WHERE id=$1 AND status='AUTHORIZED'`, [replacement.id]);
+            await client.query(`INSERT INTO subscription_history (id,"subscriptionId","idempotencyKey","fromStatus","toStatus",source,reason,metadata,"occurredAt")
+              VALUES ($1,$2,$3,'ACTIVE','ACTIVE','PROVIDER_WEBHOOK','Authorized replacement subscription started at renewal',$4::jsonb,$5)
+              ON CONFLICT ("subscriptionId","idempotencyKey") DO NOTHING`, [randomUUID(), replacement.sourceSubscriptionId,
+              `replacement-applied:${replacement.id}`, JSON.stringify({ providerEventId: event.providerEventId, replacementSubscriptionId: subscriptionId,
+                targetPlanPriceId: replacement.targetPlanPriceId, effectiveAt: replacement.effectiveAt.toISOString() }), providerEventAt]);
+            await client.query(`INSERT INTO billing_audit_logs (id,"organizationId",action,"entityType","entityId",details,"occurredAt")
+              VALUES ($1,$2,'BILLING_REPLACEMENT_PLAN_APPLIED','OrganizationSubscription',$3,$4::jsonb,$5)
+              ON CONFLICT DO NOTHING`, [randomUUID(), replacement.organizationId, replacement.sourceSubscriptionId,
+              JSON.stringify({ providerEventId: event.providerEventId, oldSubscriptionId: replacement.sourceProviderSubscriptionId,
+                replacementSubscriptionId: subscriptionId, targetPlanPriceId: replacement.targetPlanPriceId }), providerEventAt]);
+          } else {
+            // The authorization event confirms a future mandate only. Do not
+            // attach it as the live subscription or alter paid access early.
+            return;
+          }
+        }
         let internalRows = await client.query<{
           id: string; organizationId: string; billingCustomerId: string; status: string; version: number; providerStatus: string | null;
           providerStatusEventAt: Date | null;
-          currentPeriodStart: Date | null; currentPeriodEnd: Date | null;
+          currentPeriodStart: Date | null; currentPeriodEnd: Date | null; cancelAtPeriodEnd: boolean;
           scheduledPlanPriceId: string | null; scheduledPlanEffectiveAt: Date | null;
           interval: "MONTH" | "YEAR";
           amountMinor: number | null; currency: string; planPriceApproved: boolean; razorpayPlanId: string | null;
         }>(`
-          SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",s."scheduledPlanPriceId",s."scheduledPlanEffectiveAt",
+          SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",s."cancelAtPeriodEnd",s."scheduledPlanPriceId",s."scheduledPlanEffectiveAt",
             pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId",pp.interval::text AS interval
           FROM organization_subscriptions s
           JOIN plan_prices pp ON pp.id=s."planPriceId"
@@ -204,7 +273,7 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
               "reconciliationNote"='PROVIDER_SUBSCRIPTION_RECOVERED_FROM_WEBHOOK',"updatedAt"=now()
               WHERE id=$1 AND state IN ('SUCCEEDED','RECONCILIATION_REQUIRED') AND "providerObjectId"=$2`, [recovered.operationId, subscriptionId]);
             internalRows = await client.query(`
-              SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",s."scheduledPlanPriceId",s."scheduledPlanEffectiveAt",
+               SELECT s.id,s."organizationId",s."billingCustomerId",s.status,s.version,s."providerStatus",s."providerStatusEventAt",s."currentPeriodStart",s."currentPeriodEnd",s."cancelAtPeriodEnd",s."scheduledPlanPriceId",s."scheduledPlanEffectiveAt",
                 pp."amountMinor",pp.currency,pp."isApproved" AS "planPriceApproved",pp."razorpayPlanId",pp.interval::text AS interval
               FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
               WHERE s."razorpaySubscriptionId"=$1 FOR UPDATE OF s
@@ -288,6 +357,14 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
           // Razorpay remains active until a period-end cancellation takes
           // effect. An ordinary active webhook must not erase its accepted
           // cancellation request before the paid period closes.
+          nextTarget = "SCHEDULED_CANCELLATION";
+        }
+        if (internal.status === "SCHEDULED_CANCELLATION" && internal.cancelAtPeriodEnd &&
+          nextTarget === "CANCELED" && effectivePeriodEnd && effectivePeriodEnd.getTime() > this.now().getTime() &&
+          await this.hasVerifiedPaidAccess(client, internal.organizationId, internal.id, policy)) {
+          // The cancellation was requested for period end. Razorpay can emit a
+          // terminal state before the already-paid period closes; retain only
+          // access backed by the recorded, verified payment and period.
           nextTarget = "SCHEDULED_CANCELLATION";
         }
         if (event.eventType === "subscription.completed" && internal.status === "ACTIVE" && nextTarget === "EXPIRED" &&
@@ -480,7 +557,7 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
   }
 
   private emailTemplateFor(eventType: string, paymentStatus: string, from: string, to: string): string | null {
-    if (eventType === "payment.failed" || paymentStatus === "failed") return "PAYMENT_FAILED";
+    if (eventType === "payment.failed" || eventType === "subscription.halted" || paymentStatus === "failed") return "PAYMENT_FAILED";
     if (paymentStatus === "captured" && (eventType === "subscription.charged" || from === "PAST_DUE")) return "RENEWAL_SUCCEEDED";
     if (to === "CANCELED") return "SUBSCRIPTION_CANCELED";
     if (to === "EXPIRED" || to === "COMPLETED") return "SUBSCRIPTION_EXPIRED";
@@ -488,9 +565,27 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
   }
 
   private async enqueueLifecycleEmail(client: PoolClient, organizationId: string, subscriptionId: string, idempotencyKey: string, template: string): Promise<void> {
+    if (template === "PAYMENT_FAILED") {
+      const admins = await client.query<{ id: string }>(`
+        SELECT id FROM users
+        WHERE "organizationId"=$1 AND role='BUYER' AND "buyerPermission"='PROCUREMENT_ADMIN' AND "isActive"=TRUE
+        ORDER BY "createdAt" ASC,id ASC
+      `, [organizationId]);
+      for (const admin of admins.rows) {
+        await client.query(`
+          INSERT INTO notifications (id,"organizationId","userId",title,"bodyText","actionUrl","dedupeKey","createdAt")
+          VALUES ($1,$2,$3,'Razorpay payment needs attention',
+            'Razorpay reported a failed or halted subscription payment. Review Billing for the verified status and recovery options.',
+            '/buyer/billing',$4,now())
+          ON CONFLICT ("dedupeKey") DO NOTHING
+        `, [randomUUID(), organizationId, admin.id, `${idempotencyKey}:notification:${admin.id}`]);
+      }
+    }
+
     const rows = await client.query<{ billingEmail: string | null; billingCustomerEmail: string | null; buyerEmail: string | null }>(`
       SELECT o."billingEmail" AS "billingEmail",bc."contactEmail" AS "billingCustomerEmail",
-        (SELECT u.email FROM users u WHERE u."organizationId"=o.id AND u."isActive"=true AND u.role='BUYER' ORDER BY u."createdAt" LIMIT 1) AS "buyerEmail"
+        (SELECT u.email FROM users u WHERE u."organizationId"=o.id AND u."isActive"=true AND u.role='BUYER'
+          AND u."buyerPermission"='PROCUREMENT_ADMIN' ORDER BY u."createdAt",u.id LIMIT 1) AS "buyerEmail"
       FROM organizations o LEFT JOIN billing_customers bc ON bc."organizationId"=o.id
       WHERE o.id=$1 AND o."deletedAt" IS NULL
     `, [organizationId]);

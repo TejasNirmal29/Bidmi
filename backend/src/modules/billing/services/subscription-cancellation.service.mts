@@ -23,10 +23,13 @@ export interface SubscriptionCancellationRepository {
     operationId: string;
     idempotencyKey: string;
     approvalRef: string;
+    source?: "CUSTOMER_REQUEST" | "PLATFORM_ADMIN_OVERRIDE";
+    reason?: string;
   }): Promise<{ status: BillingSubscriptionStatus; effectiveAt: Date | null; replayed: boolean }>;
 }
 
 export interface CancellationOperation {
+  fetchSubscription?(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot>;
   cancelSubscription(input: {
     organizationId: string;
     subscriptionId: string;
@@ -50,8 +53,8 @@ export class SubscriptionCancellationService {
     private readonly providerTestModeApproved: boolean,
   ) {}
 
-  async preview(organizationId: string) {
-    const target = await this.repository.find(organizationId);
+  async preview(organizationId: string, options: { platformOverride?: boolean; subscriptionId?: string } = {}) {
+    const target = await this.repository.find(organizationId, options.subscriptionId);
     const blockers: string[] = [];
     if (!this.providerTestModeApproved) blockers.push("Razorpay is unavailable for this environment");
     if (!target) blockers.push("no Core subscription exists for this organization");
@@ -59,44 +62,117 @@ export class SubscriptionCancellationService {
       if (target.providerStatus?.toLowerCase() === "completed") {
         blockers.push("This finite-term subscription has completed its authorized billing cycles and will not renew automatically. Paid access remains active until the end of your billing period without cancellation.");
       }
-      if (!target.razorpaySubscriptionId && target.status !== "PENDING_AUTHORIZATION") blockers.push("subscription has no verified provider reference");
-      if (!["PENDING_AUTHORIZATION", "ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"].includes(target.status)) blockers.push("subscription state cannot be canceled");
-      if (target.status === "SCHEDULED_CANCELLATION" || target.cancelAtPeriodEnd) blockers.push("cancellation is already scheduled");
+      const canVoidTrialLocally = options.platformOverride && target.status === "TRIALING" && !target.razorpaySubscriptionId;
+      if (!target.razorpaySubscriptionId && target.status !== "PENDING_AUTHORIZATION" && !canVoidTrialLocally) blockers.push("subscription has no verified provider reference");
+      const cancellableStates = ["PENDING_AUTHORIZATION", "ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"];
+      if (options.platformOverride) cancellableStates.push("TRIALING");
+      if (!cancellableStates.includes(target.status)) blockers.push("subscription state cannot be canceled");
+      if ((target.status === "SCHEDULED_CANCELLATION" || target.cancelAtPeriodEnd) && !options.platformOverride) blockers.push("cancellation is already scheduled");
     }
-    const isPending = target?.status === "PENDING_AUTHORIZATION";
+    const canVoidLocally = target?.status === "PENDING_AUTHORIZATION" || (options.platformOverride && target?.status === "TRIALING");
     return {
       allowed: blockers.length === 0,
       status: target?.status ?? null,
-      effectiveTiming: isPending ? "IMMEDIATE" : "PERIOD_END",
+      effectiveTiming: canVoidLocally ? "IMMEDIATE" : "PERIOD_END",
       currentPeriodEnd: target?.currentPeriodEnd ?? null,
       blockers,
     };
   }
 
-  async request(input: { organizationId: string; idempotencyKey: string }) {
+  async request(input: {
+    organizationId: string;
+    idempotencyKey: string;
+    atPeriodEnd?: boolean;
+    source?: "CUSTOMER_REQUEST" | "PLATFORM_ADMIN_OVERRIDE";
+    reason?: string;
+    subscriptionId?: string;
+    pendingCheckoutOnly?: boolean;
+  }) {
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) throw new SubscriptionCancellationError(400, "A valid Idempotency-Key header is required");
-    const preview = await this.preview(input.organizationId);
+    const source = input.source ?? "CUSTOMER_REQUEST";
+    if (source === "PLATFORM_ADMIN_OVERRIDE" && !input.reason?.trim()) {
+      throw new SubscriptionCancellationError(400, "A reason is required for an administrative subscription cancellation");
+    }
+    const preview = await this.preview(input.organizationId, {
+      platformOverride: source === "PLATFORM_ADMIN_OVERRIDE",
+      subscriptionId: input.subscriptionId,
+    });
     if (!preview.allowed) throw new SubscriptionCancellationError(409, "Cancellation is unavailable right now", preview.blockers);
-    const target = await this.repository.find(input.organizationId);
+    const target = await this.repository.find(input.organizationId, input.subscriptionId);
     if (!target) throw new SubscriptionCancellationError(404, "Core subscription was not found");
-    const isPending = target.status === "PENDING_AUTHORIZATION";
+    const pendingAuthorization = target.status === "PENDING_AUTHORIZATION";
+    if (input.pendingCheckoutOnly && !pendingAuthorization) {
+      throw new SubscriptionCancellationError(409, "This checkout is no longer awaiting authorization. Its subscription was left unchanged.");
+    }
+    const canVoidLocally = target.status === "PENDING_AUTHORIZATION" || (source === "PLATFORM_ADMIN_OVERRIDE" && target.status === "TRIALING");
     if (!target.razorpaySubscriptionId) {
-      if (isPending) {
+      if (canVoidLocally) {
         const result = await this.repository.applyVerified({
           target,
           status: "CANCELED",
           effectiveAt: null,
-          operationId: `local-pending-void:${input.idempotencyKey}`,
+          operationId: `local-${source === "PLATFORM_ADMIN_OVERRIDE" ? "platform-override" : "pending"}-void:${input.idempotencyKey}`,
           idempotencyKey: input.idempotencyKey,
-          approvalRef: this.policy.cancellation.decisionRef || "LOCAL_TEST_SANDBOX_VOID_UNCONFIRMED_PENDING",
+          approvalRef: source === "PLATFORM_ADMIN_OVERRIDE"
+            ? "PLATFORM_ADMIN_OVERRIDE"
+            : this.policy.cancellation.decisionRef || "LOCAL_TEST_SANDBOX_VOID_UNCONFIRMED_PENDING",
+          source,
+          reason: input.reason?.trim(),
         });
-        return { ...result, operationId: `local-pending-void:${input.idempotencyKey}` };
+        return { ...result, operationId: `local-${source === "PLATFORM_ADMIN_OVERRIDE" ? "platform-override" : "pending"}-void:${input.idempotencyKey}` };
       }
       throw new SubscriptionCancellationError(404, "Core subscription was not found");
     }
-    // Paid buyer cancellation is period-end by default so the organization keeps
-    // already-paid access. Pending checkouts (not yet authorized) are cancelled immediately.
-    const atPeriodEnd = Boolean(target.razorpaySubscriptionId);
+    let pendingProviderStatus: string | null = null;
+    if (pendingAuthorization) {
+      if (!this.operations.fetchSubscription && input.pendingCheckoutOnly) {
+        throw new SubscriptionCancellationError(503, "Razorpay checkout status cannot be verified, so the pending order was left unchanged");
+      }
+      if (this.operations.fetchSubscription) {
+        let beforeCancellation: RazorpaySubscriptionSnapshot;
+        try {
+          beforeCancellation = await this.operations.fetchSubscription(target.razorpaySubscriptionId);
+        } catch {
+          throw new SubscriptionCancellationError(503, "Razorpay checkout status could not be refreshed. The pending order was left unchanged.");
+        }
+        if (beforeCancellation.subscriptionId !== target.razorpaySubscriptionId) {
+          throw new SubscriptionCancellationError(503, "Razorpay returned a different subscription reference. The pending order was left unchanged.");
+        }
+        pendingProviderStatus = beforeCancellation.status.toLowerCase();
+        if (pendingProviderStatus === "cancelled") {
+          const operationId = `provider-already-cancelled:${beforeCancellation.subscriptionId}`;
+          const result = await this.repository.applyVerified({
+            target,
+            status: "CANCELED",
+            effectiveAt: null,
+            operationId,
+            idempotencyKey: `pending-checkout-void:${input.idempotencyKey}`,
+            approvalRef: "UNPAID_CHECKOUT_VOID",
+            source,
+            reason: input.reason?.trim() || "Pending checkout was already cancelled by Razorpay",
+          });
+          return { ...result, operationId };
+        }
+        // A checkout can finish authorization while its modal is closing. The
+        // automatic abandon path may void only an unauthorised Razorpay object.
+        if (input.pendingCheckoutOnly && pendingProviderStatus !== "created") {
+          throw new SubscriptionCancellationError(409, `Razorpay reports this checkout as ${beforeCancellation.status}; check payment status before taking another action. The subscription was left unchanged.`);
+        }
+        // Preserve verified paid access when an old local pending record has
+        // already become active at Razorpay; customer initiated cancellation
+        // then follows the normal period-end path.
+        if (!input.pendingCheckoutOnly && pendingProviderStatus !== "created" && pendingProviderStatus !== "active") {
+          throw new SubscriptionCancellationError(409, `Razorpay reports this checkout as ${beforeCancellation.status}; check payment status before taking another action. The subscription was left unchanged.`);
+        }
+      }
+    }
+    // Buyer cancellation remains period-end. Only an explicitly authorized
+    // platform override may terminate a paid plan immediately. An unpaid
+    // checkout has no paid period and is voided immediately after Razorpay
+    // confirms it is still in the unauthorised "created" state.
+    const atPeriodEnd = source === "PLATFORM_ADMIN_OVERRIDE"
+      ? input.atPeriodEnd === true
+      : !pendingAuthorization || pendingProviderStatus !== "created";
     let operation: Awaited<ReturnType<CancellationOperation["cancelSubscription"]>>;
     try {
       operation = await this.operations.cancelSubscription({
@@ -119,9 +195,18 @@ export class SubscriptionCancellationService {
     let effectiveAt: Date | null;
     if (atPeriodEnd) {
       if (provider.status.toLowerCase() === "cancelled") {
-        // The provider may report cancellation already effective; do not defer it internally.
-        nextStatus = "CANCELED";
-        effectiveAt = null;
+        // Some provider responses use a terminal status immediately after an
+        // accepted period-end cancellation. Keep access through a matching,
+        // provider-confirmed paid period; otherwise treat it as ended now.
+        if (provider.currentPeriodEnd && providerPeriodEnd &&
+          Math.abs(provider.currentPeriodEnd.getTime() - providerPeriodEnd.getTime()) < 60_000 &&
+          providerPeriodEnd.getTime() > Date.now()) {
+          nextStatus = "SCHEDULED_CANCELLATION";
+          effectiveAt = providerPeriodEnd;
+        } else {
+          nextStatus = "CANCELED";
+          effectiveAt = null;
+        }
       } else if (provider.status.toLowerCase() === "active" && provider.currentPeriodEnd && providerPeriodEnd &&
         Math.abs(provider.currentPeriodEnd.getTime() - providerPeriodEnd.getTime()) < 60_000) {
         // The successful, durable cancel operation is the provider evidence.
@@ -150,7 +235,11 @@ export class SubscriptionCancellationService {
       effectiveAt,
       operationId: operation.operationId,
       idempotencyKey: `cancellation:${operation.operationId}`,
-      approvalRef: this.policy.cancellation.decisionRef!,
+      approvalRef: source === "PLATFORM_ADMIN_OVERRIDE"
+        ? "PLATFORM_ADMIN_OVERRIDE"
+        : pendingAuthorization ? "UNPAID_CHECKOUT_VOID" : this.policy.cancellation.decisionRef!,
+      source,
+      reason: input.reason?.trim() || (pendingAuthorization ? "Pending checkout cancelled before authorization" : undefined),
     });
     return { ...result, operationId: operation.operationId };
   }

@@ -8,6 +8,7 @@ type FetchLike = typeof fetch;
 export class RazorpayProviderError extends Error {
   readonly statusCode?: number;
   readonly providerCode?: string;
+  readonly providerDescription?: string;
   readonly retryable: boolean;
   readonly correlationId?: string;
 
@@ -17,11 +18,13 @@ export class RazorpayProviderError extends Error {
     providerCode?: string,
     retryable = false,
     correlationId?: string,
+    providerDescription?: string,
   ) {
     super(message);
     this.name = "RazorpayProviderError";
     this.statusCode = statusCode;
     this.providerCode = providerCode;
+    this.providerDescription = providerDescription;
     this.retryable = retryable;
     this.correlationId = correlationId;
   }
@@ -290,7 +293,11 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
 
   async cancelSubscription(subscriptionId: string, atPeriodEnd: boolean): Promise<RazorpaySubscriptionSnapshot> {
     const body = await this.request("POST", `/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`, { cancel_at_cycle_end: atPeriodEnd }, false);
-    return subscriptionSnapshot(body);
+    const snapshot = subscriptionSnapshot(body);
+    if (atPeriodEnd && snapshot.cancelAtCycleEnd === undefined && snapshot.status.toLowerCase() === "active") {
+      return { ...snapshot, cancelAtCycleEnd: true };
+    }
+    return snapshot;
   }
 
   async cancelScheduledSubscriptionChanges(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot> {
@@ -306,7 +313,7 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
     const body = await this.request("PATCH", `/subscriptions/${encodeURIComponent(subscriptionId)}`, {
       plan_id: input.planId,
       schedule_change_at: input.scheduleChangeAt ?? "now",
-      customer_notify: 1,
+      customer_notify: true,
     }, false);
     return subscriptionSnapshot(body);
   }
@@ -476,12 +483,16 @@ export class RazorpayHttpProvider implements RazorpaySubscriptionProvider {
         try { parsed = responseText ? JSON.parse(responseText) : {}; } catch { throw new RazorpayProviderError("Provider returned an invalid response", response.status, undefined, false, correlationId); }
         if (!response.ok) {
           const error = isObject(parsed) && isObject(parsed.error) ? parsed.error : {};
+          const providerDescription = typeof error.description === "string"
+            ? error.description.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 240)
+            : undefined;
           const normalized = new RazorpayProviderError(
             "Razorpay request failed",
             response.status,
             typeof error.code === "string" ? error.code : undefined,
             isRetryableProviderStatus(response.status),
             response.headers.get("x-razorpay-request-id") ?? correlationId,
+            providerDescription,
           );
           if (retrySafe && normalized.retryable && attempt + 1 < attempts) {
             await new Promise((resolve) => setTimeout(resolve, 100 * (attempt + 1)));

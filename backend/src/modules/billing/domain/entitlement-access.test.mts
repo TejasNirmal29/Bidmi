@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { APPROVED_TEST_COMMERCIAL_POLICY } from "./commercial-policy.fixture.mts";
 import { PENDING_COMMERCIAL_POLICY } from "./commercial-policy.mts";
+import { BASIC_FREE_TRIAL_CATALOG } from "./basic-free-trial.mts";
 import { hasEffectiveBillingEntitlement, type EntitlementEvidence } from "./entitlement-access.mts";
 
 const now = new Date("2026-01-10T00:00:00.000Z");
@@ -59,29 +60,21 @@ test("trials require complete approved policy, an unexpired term, and configured
   assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: activeTrial }), PENDING_COMMERCIAL_POLICY, now), false);
 });
 
-test("independent BASIC trial catalog grants only time-bounded trial access without a paid price", () => {
-  const policy = {
-    ...APPROVED_TEST_COMMERCIAL_POLICY,
-    trial: { approved: true, decisionRef: "synthetic-trial", policyVersion: "trial-v1", enabled: true, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND" as const },
-    entitlementActivation: { approved: true, decisionRef: "synthetic-entitlement", enabled: true },
-    trialCatalog: { approved: true, decisionRef: "synthetic-catalog", enabled: true, code: "BASIC_FREE_TRIAL", version: 1, planCode: "BASIC" as const, decoupledFromPaidPricing: true, decouplingDecisionRef: "synthetic-decoupling" },
-  };
+test("Basic free-trial catalog grants time-bounded access without Finance, Razorpay, or bridge configuration", () => {
   const expiresAt = new Date(start.getTime() + 30 * 86_400_000);
   const trialSubscription = {
     ...evidence().subscription!, status: "TRIALING" as const, providerSubscriptionId: null,
     currentPeriodStart: start, currentPeriodEnd: expiresAt, trialEndsAt: expiresAt,
-    price: null, successfulPayments: [], entitlementBridgeEnabled: true, trialCatalogRuntimeEnabled: true,
+    price: null, successfulPayments: [], entitlementBridgeEnabled: false, trialCatalogRuntimeEnabled: false,
     trialCatalog: {
-      enabled: true, code: "BASIC_FREE_TRIAL", version: 1, durationDays: 30, perOrganizationLimit: 1,
-      paymentMethodRequired: false, postExpiryBehavior: "SUSPEND", policyVersion: "trial-v1",
-      trialDecisionRef: "synthetic-trial", entitlementDecisionRef: "synthetic-entitlement", catalogDecisionRef: "synthetic-catalog",
-      decouplingDecisionRef: "synthetic-decoupling", effectiveFrom: start, effectiveUntil: null,
+      enabled: true, ...BASIC_FREE_TRIAL_CATALOG, effectiveFrom: start, effectiveUntil: null,
     },
   };
-  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: trialSubscription }), policy, now), true);
-  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, trialEndsAt: now, currentPeriodEnd: now } }), policy, now), false);
-  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, entitlementBridgeEnabled: false } }), policy, now), false);
-  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, trialCatalog: { ...trialSubscription.trialCatalog, decouplingDecisionRef: "wrong" } } }), policy, now), false);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: trialSubscription }), PENDING_COMMERCIAL_POLICY, now), true);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, trialEndsAt: now, currentPeriodEnd: now } }), PENDING_COMMERCIAL_POLICY, now), false);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, trialCatalog: { ...trialSubscription.trialCatalog, enabled: false } } }), PENDING_COMMERCIAL_POLICY, now), false);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, trialCatalog: { ...trialSubscription.trialCatalog, planCode: "ONBOARDING_PENDING" } } }), PENDING_COMMERCIAL_POLICY, now), false);
+  assert.equal(hasEffectiveBillingEntitlement(evidence({ subscription: { ...trialSubscription, trialCatalog: { ...trialSubscription.trialCatalog, code: "OTHER_TRIAL" } } }), PENDING_COMMERCIAL_POLICY, now), false);
 });
 
 test("past-due access preserves only a verified paid-through period and adds no grace", () => {

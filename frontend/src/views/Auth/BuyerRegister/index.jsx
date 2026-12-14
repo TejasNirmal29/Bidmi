@@ -92,7 +92,7 @@ export default function BuyerRegister() {
   }
 
   return (
-    <AuthPageShell title="Create a buyer profile" subtitle="Set up your organization, verify your email, then review the available plans" maxWidth={480}>
+    <AuthPageShell title="Create a buyer profile" subtitle="Create your organization and admin account, then verify your email to start an eligible 30-day Basic trial. No plan selection or payment method is required." maxWidth={480}>
       <Form layout="vertical" onFinish={onFinish} requiredMark={false} autoComplete="on">
         <Form.Item label="Your name" name="name" rules={[{ required: true }, { max: 120 }]}>
           <Input autoComplete="name" maxLength={120} />
@@ -119,7 +119,7 @@ export default function BuyerRegister() {
         <Text type="secondary" style={{ display: "block", marginTop: 14 }}>
           Vendor accounts join an organization by invitation. <Link to="/auth/vendor-login">Vendor login</Link>
         </Text>
-        <Text type="secondary" style={{ display: "block", marginTop: 8 }}>After email verification, sign in to review available plans. A trial appears only when the plan price, trial terms, and entitlement activation are approved. Paid checkout also requires approved Razorpay Test Mode configuration.</Text>
+        <Text type="secondary" style={{ display: "block", marginTop: 8 }}>After verification, sign in to see your Basic trial welcome and plan options. Trial access is activated only when the configured trial and entitlement rules are ready.</Text>
         <Button type="link" block onClick={() => navigate("/auth/buyer-login")} style={{ color: BRAND, marginTop: 8 }}>Already registered? Sign in</Button>
       </Form>
     </AuthPageShell>

@@ -60,8 +60,16 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
       payments: { where: { status: "SUCCEEDED" }, select: { amountMinor: true, currency: true, providerCreatedAt: true, razorpayPaymentId: true } },
     },
   }) : [];
-  const subscription = subscriptions.find((item) => item.status !== "TRIALING") ??
-    subscriptions.find((item) => item.status === "TRIALING") ?? null;
+  const now = new Date();
+  // A delayed provider event can leave an older paid row marked ACTIVE after
+  // its recorded period ended. Prefer the subscription whose paid period (or
+  // approved trial window) currently covers the request. Entitlement checks
+  // below still require verified payment and policy evidence.
+  const subscription = subscriptions.find((item) => item.status !== "TRIALING" &&
+    item.currentPeriodStart && item.currentPeriodStart <= now && item.currentPeriodEnd && item.currentPeriodEnd > now) ??
+    subscriptions.find((item) => item.status === "TRIALING" && item.trialEndsAt && item.trialEndsAt > now &&
+      item.currentPeriodStart && item.currentPeriodStart <= now) ??
+    subscriptions[0] ?? null;
   const planForEntitlement = subscription?.planPrice?.plan ?? (subscription?.trialCatalogEntry
     ? await prisma.plan.findUnique({ where: { id: subscription.trialCatalogEntry.planId } }) : null);
   const syntheticUpgradeVerified = subscription?.planPrice && subscription.planPriceId
@@ -69,7 +77,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
     : false;
   let commercialPolicy = PENDING_COMMERCIAL_POLICY;
   try { commercialPolicy = readCommercialPolicy(process.env); } catch { /* malformed policy denies enforced access */ }
-  const hasBillingAccess = hasEffectiveBillingEntitlement({
+  const hasSubscriptionBillingAccess = hasEffectiveBillingEntitlement({
     enforced: org.billingEnforced,
     organizationStatus: org.status,
     subscription: subscription && planForEntitlement ? {
@@ -91,6 +99,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
         effectiveUntil: subscription.planPrice.effectiveUntil,
       } : null,
       trialCatalog: subscription.trialCatalogEntry ? {
+        planCode: planForEntitlement.code,
         enabled: subscription.trialCatalogEntry.enabled,
         code: subscription.trialCatalogEntry.code,
         version: subscription.trialCatalogEntry.version,
@@ -117,7 +126,11 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
       })),
     } : null,
   }, commercialPolicy);
-  const effectivePlan = org.billingEnforced && hasBillingAccess && planForEntitlement ? planForEntitlement : org.plan;
+  const platformAccessActive = Boolean(org.platformAccessUntil && org.platformAccessUntil > new Date());
+  const hasBillingAccess = hasSubscriptionBillingAccess || platformAccessActive;
+  const effectivePlan = org.billingEnforced && hasSubscriptionBillingAccess && planForEntitlement
+    ? planForEntitlement
+    : org.plan;
   const features: PlanFeatures = org.billingEnforced && !hasBillingAccess
     ? {
         vendorPortal: false, rfq: false, bidSubmission: false, negotiations: false,
@@ -125,15 +138,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
         advancedAnalytics: false, emailNotifications: false, reminders: false,
         auditLogs: false, rbac: false, mfa: false, whiteLabel: false,
       }
-    : effectivePlan.code !== "ONBOARDING_PENDING"
-      ? {
-          vendorPortal: true, rfq: true, bidSubmission: true, negotiations: true,
-          budget: true, purchaseOrders: true, approvalWorkflow: true,
-          advancedAnalytics: true, emailNotifications: true, reminders: true,
-          auditLogs: true, rbac: true, mfa: true,
-          whiteLabel: effectivePlan.code === "ENTERPRISE" && effectivePlan.featureWhiteLabel,
-        }
-      : planToFeatures(effectivePlan);
+    : planToFeatures(effectivePlan);
 
   return {
     organizationId: org.id,

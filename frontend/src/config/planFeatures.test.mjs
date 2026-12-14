@@ -8,9 +8,11 @@ test("customer plan bullets show approved allowances and omit retired limits", (
     limits: { maxEmployees: 50, maxSuperAdmins: 10, monthlyBidLimit: 15, storageMb: 51200 },
     supportTier: "8x5",
     procurement: { monthlyRequestLimit: 15 },
-    featureEmailNotifications: true,
-    featureRbac: true,
-    featureVendorPortal: true,
+    features: {
+      featureEmailNotifications: true,
+      featureRbac: true,
+      featureVendorPortal: true,
+    },
     storageMb: 51200,
   });
 
@@ -30,15 +32,27 @@ test("storage display keeps unlimited and bounded values distinct", () => {
   assert.equal(formatStorageFromMb(51200), "50 GB Secure Storage");
 });
 
-test("current Basic and Business plan display uses approved quotas and unlimited vendors and Iravya", () => {
-  const basic = getCustomerPlanPolicy({ code: "BASIC", limits: { maxEmployees: 99, storageMb: 51200 }, procurement: { monthlyRequestLimit: 15 } });
-  const business = getCustomerPlanPolicy({ code: "BUSINESS", limits: { maxSuperAdmins: 99, monthlyBidLimit: 25 } });
+test("current Basic and Business plan display uses approved quotas and stored feature flags", () => {
+  const basic = getCustomerPlanPolicy({
+    code: "BASIC",
+    limits: { maxEmployees: 99, storageMb: 51200 },
+    procurement: { monthlyRequestLimit: 15 },
+    features: { featurePurchaseOrders: false, featureRfq: true },
+  });
+  const business = getCustomerPlanPolicy({
+    code: "BUSINESS",
+    limits: { maxSuperAdmins: 99, monthlyBidLimit: 25 },
+    features: { featurePurchaseOrders: true },
+  });
 
   assert.deepEqual(basic.limits, { maxVendors: null, maxSuperAdmins: 1, maxEmployees: 2, monthlyBidLimit: 250, storageMb: null });
   assert.deepEqual(business.limits, { maxVendors: null, maxSuperAdmins: 2, maxEmployees: 5, monthlyBidLimit: 500, storageMb: null });
   assert.equal(basic.procurement.unlimited, true);
   assert.equal(business.procurement.unlimited, true);
-  assert.equal(isCustomerPlanFeatureIncluded(basic, "featurePurchaseOrders"), true);
+  assert.equal(isCustomerPlanFeatureIncluded(basic, "featurePurchaseOrders"), false);
+  assert.equal(isCustomerPlanFeatureIncluded(basic, "featureRfq"), true);
+  assert.equal(isCustomerPlanFeatureIncluded(business, "featurePurchaseOrders"), true);
+  assert.equal(isCustomerPlanFeatureIncluded(business, "featureAuditLogs"), false);
 });
 
 test("Enterprise keeps configured limits but does not offer White Label", () => {
@@ -51,5 +65,5 @@ test("Enterprise keeps configured limits but does not offer White Label", () => 
   assert.equal(isCustomerPlanFeatureIncluded(enterprise, "featureWhiteLabel"), false);
   assert.equal(isCustomerPlanFeatureIncluded(basic, "featureWhiteLabel"), false);
   assert.ok(!CUSTOMER_PLAN_FEATURE_DEFS.some(({ key }) => key === "featureWhiteLabel"));
-  assert.equal(formatCustomerPlanLimit({ code: "ENTERPRISE", limits: { maxEmployees: null } }, "maxEmployees"), "Unlimited");
+  assert.equal(formatCustomerPlanLimit({ code: "ENTERPRISE", limits: { maxEmployees: null } }, "maxEmployees"), "Custom limit required");
 });

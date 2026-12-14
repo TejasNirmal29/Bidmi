@@ -19,7 +19,7 @@ function mutationErrorMessage(error, fallback) {
 }
 
 function StatusTag({ status }) {
-  const color = status === "LINKED_UNVERIFIED" ? "blue" : status === "APPROVED_UNLINKED" ? "green" : status === "PENDING_APPROVAL" ? "gold" : status === "REJECTED" ? "red" : "default";
+  const color = status === "LINKED_UNVERIFIED" ? "blue" : status === "APPROVED_UNLINKED" || status === "OFFLINE_CUSTOM" ? "green" : status === "PENDING_APPROVAL" ? "gold" : status === "REJECTED" ? "red" : "default";
   const label = String(status ?? "UNKNOWN").replaceAll("_", " ");
   return <Tag color={color}>{label}</Tag>;
 }
@@ -136,19 +136,21 @@ export default function DraftPricingPanel() {
   const pricingColumns = [
     { title: "Plan", key: "plan", render: (_, row) => <Space direction="vertical" size={2}><Text strong>{row.plan.label} · {row.proposal.interval === "MONTH" ? "Monthly" : "Annual"}</Text><Text type="secondary">{row.plan.code} · {row.plan.summary}</Text></Space> },
     { title: "Current proposal", key: "proposal", render: (_, row) => {
-      const current = row.proposal.draft ?? row.proposal.approved;
+      const current = row.proposal.draft ?? row.proposal.approved ?? row.proposal.offline;
       const note = current?.status === "LINKED_UNVERIFIED" ? "Locally linked; independent provider verification remains required"
         : current?.status === "APPROVED_UNLINKED" ? "Commercially approved; provider mapping is still required"
+          : current?.status === "OFFLINE_CUSTOM" ? "Offline / Custom · no Razorpay plan or recurring charge"
           : current ? "Draft is not approved or chargeable" : "No price entered";
       return <Space direction="vertical" size={2}><Text strong>{current ? money(current.amountMinor, current.currency) : "No price entered"}</Text><Text type="secondary">{note}</Text></Space>;
     } },
     { title: "Draft / approval status", key: "status", render: (_, row) => {
-      const latest = row.proposal.draft ?? row.proposal.approved;
+      const latest = row.proposal.draft ?? row.proposal.approved ?? row.proposal.offline;
       return <Space direction="vertical" size={3}><StatusTag status={row.proposal.status} />{row.proposal.versions?.length ? row.proposal.versions.map((version) => <Text key={version.id} type="secondary">v{version.version} {version.status.replaceAll("_", " ")}{version.effectiveFrom ? ` · effective ${new Date(version.effectiveFrom).toLocaleString()}` : ""}{version.effectiveUntil ? ` until ${new Date(version.effectiveUntil).toLocaleString()}` : ""}</Text>) : null}{latest?.reviewedByUserId ? <Text type="secondary">Reviewed by {latest.reviewedByUserId} · {latest.reviewedAt ? new Date(latest.reviewedAt).toLocaleString() : ""}</Text> : null}</Space>;
     } },
     { title: "Provider linkage", key: "provider", render: (_, row) => { const linked = row.proposal.versions?.find((version) => version.providerPlanLinked); return linked ? <Space direction="vertical" size={2}><Tag color="blue">Linked · provider verification separate</Tag><Text code>{linked.razorpayPlanId}</Text></Space> : <Tag>Not linked</Tag>; } },
     { title: "Active subscriptions", key: "subscriptions", align: "right", render: (_, row) => row.proposal.approved?.activeSubscriptionCount ?? 0 },
     { title: "Actions", key: "actions", render: (_, row) => {
+      if (row.proposal.offline) return <Tag color="green">Offline / Custom · no provider plan</Tag>;
       const draft = row.proposal.draft;
       const approved = row.proposal.approved;
       return <Space wrap>
@@ -160,7 +162,7 @@ export default function DraftPricingPanel() {
         </> : null}
         {approved?.status === "APPROVED_UNLINKED" ? (
           <>
-            <Button icon={<LinkOutlined />} onClick={() => { setLinking({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}`, expectedProviderPlanId: row.proposal.expectedProviderPlanId }); setProviderPlanId(row.proposal.expectedProviderPlanId ?? ""); setProviderApprovalRef(""); setActionError(""); }}>Link Test Mode Plan</Button>
+            <Button icon={<LinkOutlined />} onClick={() => { setLinking({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}`, expectedProviderPlanId: row.proposal.expectedProviderPlanId }); setProviderPlanId(approved.requestedRazorpayPlanId ?? row.proposal.expectedProviderPlanId ?? ""); setProviderApprovalRef(""); setActionError(""); }}>Link Test Mode Plan</Button>
             <Button type="primary" icon={<SyncOutlined />} onClick={() => { setSyncing({ priceId: approved.id, label: `${row.plan.label} ${row.proposal.interval.toLowerCase()}` }); setSyncConfirmation(""); setSyncApprovalRef(row.proposal.commercialApprovalRef ?? ""); setActionError(""); }}>Synchronize Razorpay</Button>
           </>
         ) : null}

@@ -117,18 +117,11 @@ export function commercialPolicyBlockers(policy: CommercialPolicy): string[] {
   for (const section of REQUIRED_APPROVALS) {
     if (!policy[section].approved || !policy[section].decisionRef) blockers.push(`${section} approval is pending`);
   }
-  if (policy.intervals.approved && policy.intervals.decisionRef && policy.prices.length === 0) {
-    blockers.push("no approved billing intervals are configured");
-  }
-  if (policy.subscriptionTerm.approved && policy.subscriptionTerm.decisionRef) {
-    const usedIntervals = [...new Set(policy.prices.filter((price) => price.approved && price.approvalRef).map((price) => price.interval))];
-    if (usedIntervals.some((interval) => policy.subscriptionTerm.cycleCounts[interval] == null)) {
-      blockers.push("approved recurring cycle count is missing for a priced interval");
-    }
-  }
+  // Plan price versions are catalog data. The checkout path checks that the
+  // selected interval has a configured recurring cycle count.
   if (!policy.checkoutEnabled) blockers.push("checkout is disabled");
-  const approvedPrices = policy.prices.filter((price) => price.approved && price.approvalRef);
-  if (approvedPrices.length === 0) blockers.push("no approved plan prices are configured");
+  // Active catalog prices and provider mappings are checked against versioned
+  // plan-price records by checkout callers.
   if (policy.trial.approved && policy.trial.decisionRef && policy.trial.enabled == null) blockers.push("trial enablement decision is missing");
   if (policy.trial.enabled === true && (
     policy.trial.durationDays == null || policy.trial.perOrganizationLimit == null ||
@@ -161,12 +154,7 @@ export function commercialPolicyBlockersForCatalog(
   policy: CommercialPolicy,
   catalogPrices: ReadonlyArray<{ interval: "MONTH" | "YEAR" }>,
 ): string[] {
-  const priceOnlyBlockers = new Set([
-    "no approved billing intervals are configured",
-    "approved recurring cycle count is missing for a priced interval",
-    "no approved plan prices are configured",
-  ]);
-  const blockers = commercialPolicyBlockers(policy).filter((blocker) => !priceOnlyBlockers.has(blocker));
+  const blockers = commercialPolicyBlockers(policy);
   const intervals = new Set(catalogPrices.map((price) => price.interval));
   if (!catalogPrices.length) blockers.push("no active plan prices are configured for provider checkout");
   if (policy.subscriptionTerm.approved && policy.subscriptionTerm.decisionRef &&

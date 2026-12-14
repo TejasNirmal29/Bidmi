@@ -11,11 +11,12 @@ const base = {
   priceAvailable: true, subscriptionStatus: "ACTIVE",
 };
 
-test("plan preview lists over-quota usage and never proposes deletion", () => {
-  const result = planChangePreview(base);
+test("active paid tier downgrades are blocked and never propose resource deletion", () => {
+  const result = planChangePreview({ ...base, usage: { ...base.usage, vendors: 3 } });
   assert.equal(result.allowed, false);
-  assert.equal(result.direction, "DOWNGRADE_OR_MIXED");
-  assert.deepEqual(result.overQuota, [{ resource: "vendors", used: 8, targetLimit: 5 }]);
+  assert.equal(result.requestAvailable, false);
+  assert.equal(result.direction, "DOWNGRADE");
+  assert.ok(result.requestBlockers.some((blocker) => blocker.includes("upgrade-only")));
   assert.match(result.resourceHandling, /No resources will be removed/);
 });
 
@@ -26,14 +27,32 @@ test("plan preview remains available independently of finance review but blocks 
   assert.equal(result.requestAvailable, false);
 });
 
-test("an active buyer can schedule a provider-backed change without an admin review gate", () => {
-  const result = planChangePreview({ ...base, usage: { ...base.usage, vendors: 3 } });
+test("an active buyer can request a higher tier and a Monthly-to-Annual change", () => {
+  const result = planChangePreview({
+    ...base,
+    currentPlanCode: "BASIC",
+    targetPlanCode: "BUSINESS",
+    targetFeatures: { rfq: true, budget: true, analytics: true },
+    targetLimits: { maxVendors: null, maxEmployees: null, maxSuperAdmins: 3, storageMb: null },
+    usage: { ...base.usage, vendors: 3 },
+  });
   assert.equal(result.allowed, true);
   assert.equal(result.requestAvailable, true);
   assert.deepEqual(result.requestBlockers, []);
+
+  const annual = planChangePreview({
+    ...base,
+    currentPlanCode: "BASIC",
+    currentInterval: "MONTH",
+    targetPlanCode: "BASIC",
+    targetInterval: "YEAR",
+    usage: { ...base.usage, vendors: 3 },
+  });
+  assert.equal(annual.direction, "ANNUAL_COMMITMENT_UPGRADE");
+  assert.equal(annual.requestAvailable, true);
 });
 
-test("over-quota use remains visible and blocks a downgrade without preventing upgrades", () => {
+test("down-tier and Annual-to-Monthly changes are blocked while upgrades remain available", () => {
   const downgrade = planChangePreview(base);
   const upgrade = planChangePreview({
     ...base,
@@ -42,9 +61,19 @@ test("over-quota use remains visible and blocks a downgrade without preventing u
     targetFeatures: { rfq: true, budget: true, analytics: true },
     targetLimits: { maxVendors: null, maxEmployees: null, maxSuperAdmins: 3, storageMb: null },
   });
-  assert.equal(downgrade.requestAvailable, true);
+  assert.equal(downgrade.requestAvailable, false);
   assert.ok(downgrade.blockers.includes("current usage exceeds one or more target plan quotas"));
   assert.equal(upgrade.allowed, true);
+
+  const annualToMonthly = planChangePreview({
+    ...base,
+    currentPlanCode: "BUSINESS",
+    currentInterval: "YEAR",
+    targetPlanCode: "BUSINESS",
+    targetInterval: "MONTH",
+  });
+  assert.equal(annualToMonthly.direction, "DOWNGRADE");
+  assert.equal(annualToMonthly.requestAvailable, false);
 });
 
 test("a plan request is not offered without a provider price or active subscription", () => {

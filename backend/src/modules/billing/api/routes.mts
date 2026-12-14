@@ -5,7 +5,7 @@ import { validate } from "@/lib/validator.mts";
 import { billingController } from "./controller.mts";
 import { CoreCheckoutDto } from "./checkout.dto.mts";
 import { TrialEnrollmentDto } from "./trial-enrollment.dto.mts";
-import { BillingCheckoutOperationParams, BillingInvoiceParams, BillingPaginationQuery, CheckoutVerificationDto, EmptyBillingActionDto, PlanChangePreviewDto, PlanChangeRequestDto, PlanChangeRequestParams, ReconcileSubscriptionDto, UpgradeOperationParams, BuyerUpgradeDemoQuoteDto, BuyerUpgradeDemoConsentDto, SyntheticUpgradeQuoteDto, SyntheticUpgradeConsentDto, SyntheticUpgradeExecuteDto, RazorpayAdapterMockUpgradeQuoteDto, RazorpayAdapterMockUpgradeConsentDto, RazorpayAdapterMockUpgradeExecuteDto, RazorpayAdapterMockAuthorizationDto, RazorpayAdapterMockPaymentDto } from "./billing.dto.mts";
+import { AbandonCheckoutDto, BillingCheckoutOperationParams, BillingInvoiceParams, BillingPaginationQuery, CheckoutVerificationDto, EmptyBillingActionDto, PlanChangePreviewDto, PlanChangeRequestDto, PlanChangeRequestParams, ReconcileSubscriptionDto, UpgradeOperationParams, BuyerUpgradeDemoQuoteDto, BuyerUpgradeDemoConsentDto, SyntheticUpgradeQuoteDto, SyntheticUpgradeConsentDto, SyntheticUpgradeExecuteDto, RazorpayAdapterMockUpgradeQuoteDto, RazorpayAdapterMockUpgradeConsentDto, RazorpayAdapterMockUpgradeExecuteDto, RazorpayAdapterMockAuthorizationDto, RazorpayAdapterMockPaymentDto } from "./billing.dto.mts";
 
 const router = Router();
 // Public, read-only catalog contains no organization/customer data or provider credentials.
@@ -23,6 +23,7 @@ router.get("/subscription/upgrade/synthetic/operations/:operationId", requirePer
 router.post("/subscription/upgrade/razorpay/mock/quote", requirePermission("PROCUREMENT_ADMIN"), validate(RazorpayAdapterMockUpgradeQuoteDto), asyncHandler(billingController.createRazorpayAdapterMockUpgradeQuote));
 router.post("/subscription/upgrade/razorpay/mock/consent", requirePermission("PROCUREMENT_ADMIN"), validate(RazorpayAdapterMockUpgradeConsentDto), asyncHandler(billingController.consentRazorpayAdapterMockUpgrade));
 router.post("/subscription/upgrade/razorpay/mock/execute", requirePermission("PROCUREMENT_ADMIN"), validate(RazorpayAdapterMockUpgradeExecuteDto), asyncHandler(billingController.beginRazorpayAdapterMockUpgrade));
+router.post("/subscription/upgrade/razorpay/mock/operations/:operationId/abandon", requirePermission("PROCUREMENT_ADMIN"), validate(UpgradeOperationParams, "params"), asyncHandler(billingController.abandonRazorpayAdapterMockUpgrade));
 router.post("/subscription/upgrade/razorpay/mock/operations/:operationId/authorization/complete", requirePermission("PROCUREMENT_ADMIN"), validate(UpgradeOperationParams, "params"), validate(RazorpayAdapterMockAuthorizationDto), asyncHandler(billingController.completeRazorpayAdapterMockAuthorization));
 router.post("/subscription/upgrade/razorpay/mock/operations/:operationId/checkout/complete", requirePermission("PROCUREMENT_ADMIN"), validate(UpgradeOperationParams, "params"), validate(RazorpayAdapterMockPaymentDto), asyncHandler(billingController.completeRazorpayAdapterMockPayment));
 router.get("/subscription/upgrade/razorpay/mock/operations/latest", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.getLatestRazorpayAdapterMockUpgradeOperation));
@@ -44,8 +45,13 @@ router.get("/subscription/provider-history", requirePermission("PROCUREMENT_ADMI
 router.get("/invoices/:invoiceId/download", requirePermission("PROCUREMENT_ADMIN"), validate(BillingInvoiceParams, "params"), asyncHandler(billingController.downloadInvoice));
 router.get("/subscription/cancellation/preview", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.previewCancellation));
 router.post("/subscription/cancellation", requirePermission("PROCUREMENT_ADMIN"), validate(EmptyBillingActionDto), asyncHandler(billingController.requestCancellation));
+router.post("/subscription/checkout/abandon", requirePermission("PROCUREMENT_ADMIN"), validate(AbandonCheckoutDto), asyncHandler(billingController.abandonCheckout));
 router.post("/subscription/change/preview", requirePermission("PROCUREMENT_ADMIN"), validate(PlanChangePreviewDto), asyncHandler(billingController.previewPlanChange));
 router.post("/subscription/change", requirePermission("PROCUREMENT_ADMIN"), validate(PlanChangeRequestDto), asyncHandler(billingController.requestPlanChange));
+router.post("/subscription/change/replacement/verify", requirePermission("PROCUREMENT_ADMIN"), validate(CheckoutVerificationDto), asyncHandler(billingController.verifyReplacementPlanChange));
+router.post("/subscription/renewal", requirePermission("PROCUREMENT_ADMIN"), validate(EmptyBillingActionDto), asyncHandler(billingController.startSubscriptionRenewal));
+router.post("/subscription/renewal/verify", requirePermission("PROCUREMENT_ADMIN"), validate(CheckoutVerificationDto), asyncHandler(billingController.verifyReplacementPlanChange));
+router.post("/subscription/renewal/cancel", requirePermission("PROCUREMENT_ADMIN"), validate(EmptyBillingActionDto), asyncHandler(billingController.cancelSubscriptionRenewal));
 router.get("/subscription/change/scheduled", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.getScheduledPlanChange));
 router.post("/subscription/change/scheduled/cancel", requirePermission("PROCUREMENT_ADMIN"), validate(EmptyBillingActionDto), asyncHandler(billingController.cancelScheduledPlanChange));
 router.post("/checkout", requirePermission("PROCUREMENT_ADMIN"), validate(CoreCheckoutDto), asyncHandler(billingController.createCoreCheckout));

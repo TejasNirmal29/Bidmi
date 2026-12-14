@@ -6,6 +6,24 @@ export const FIXED_PLAN_CODES = ["BASIC", "BUSINESS", "ENTERPRISE"] as const;
 export type FixedPlanCode = typeof FIXED_PLAN_CODES[number];
 const planCodeSchema = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9_-]{1,39}$/);
 const planPublicationStatusSchema = z.enum(["DRAFT", "PUBLIC", "HIDDEN", "ARCHIVED"]);
+const planPricingInputSchema = z.object({
+  interval: z.enum(["MONTH", "YEAR"]),
+  amountMinor: z.number().int().min(0).max(2_147_483_647),
+  listAmountMinor: z.number().int().min(0).max(2_147_483_647).nullable().optional(),
+  connectToRazorpay: z.boolean().optional().default(false),
+  razorpayPlanId: z.string().trim().max(128).regex(/^plan_[A-Za-z0-9_-]{1,123}$/, "Enter a valid Razorpay Plan ID").nullable().optional(),
+}).strict().superRefine((value, ctx) => {
+  if (value.listAmountMinor != null && value.listAmountMinor < value.amountMinor) {
+    ctx.addIssue({ code: "custom", path: ["listAmountMinor"], message: "Regular price must be at least the organization price." });
+  }
+  if (value.amountMinor === 0 && (value.razorpayPlanId || value.connectToRazorpay)) {
+    ctx.addIssue({ code: "custom", path: ["razorpayPlanId"], message: "₹0 Offline / Custom plans do not use a Razorpay Plan ID." });
+  }
+  if (!value.connectToRazorpay && value.razorpayPlanId) {
+    ctx.addIssue({ code: "custom", path: ["razorpayPlanId"], message: "Enable Connect to Razorpay before entering a Razorpay Plan ID." });
+  }
+});
+export type PlanPricingInputType = z.infer<typeof planPricingInputSchema>;
 
 const supportTierSchema = z
   .enum(["48h", "24h", "2h", "8x5", "custom"])
@@ -59,6 +77,7 @@ const procurementPlanSettings = z.object({
 export const CreatePlanDto = z.object({
   code: planCodeSchema,
   name: z.string().trim().min(2).max(120),
+  pricing: planPricingInputSchema.optional(),
   procurement: procurementPlanSettings.optional(),
   publicationStatus: planPublicationStatusSchema.optional().default("DRAFT"),
   isDefault: z.boolean().optional().default(false),
@@ -87,6 +106,7 @@ export const UpdatePlanDto = z
   .object({
     procurement: procurementPlanSettings.optional(),
     name: z.string().trim().min(2).max(120).optional(),
+    pricing: planPricingInputSchema.optional(),
     publicationStatus: planPublicationStatusSchema.optional(),
     isDefault: z.boolean().optional(),
     trialDurationDays: z.number().int().min(1).max(365).nullable().optional(),
@@ -115,6 +135,9 @@ export const CreateOrganizationDto = z.object({
     .max(60)
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
   planCode: planCodeSchema,
+  planPriceId: z.uuid().optional().nullable(),
+  platformAccessUntil: z.iso.date().nullable().optional(),
+  planAssignmentReason: z.string().trim().min(10).max(500),
   status: z
     .nativeEnum(OrganizationStatus)
     .optional()
@@ -131,9 +154,21 @@ export const UpdateOrganizationDto = z
     name: z.string().trim().min(2).max(120).optional(),
     status: z.nativeEnum(OrganizationStatus).optional(),
     planCode: planCodeSchema.optional(),
+    planPriceId: z.uuid().optional().nullable(),
+    platformAccessUntil: z.iso.date().nullable().optional(),
+    planAssignmentReason: z.string().trim().min(10).max(500).optional(),
+    forcePlanOverride: z.boolean().optional(),
   })
   .refine((d) => Object.keys(d).length > 0, {
     message: "At least one field required",
+  })
+  .refine((d) => (d.planCode === undefined && d.planPriceId === undefined && d.platformAccessUntil === undefined) || d.planAssignmentReason !== undefined, {
+    path: ["planAssignmentReason"],
+    message: "A reason is required when assigning an organization plan",
+  })
+  .refine((d) => d.forcePlanOverride !== true || (d.planCode !== undefined || d.planPriceId !== undefined || d.platformAccessUntil !== undefined), {
+    path: ["forcePlanOverride"],
+    message: "Administrative override requires a plan assignment",
   });
 export type UpdateOrganizationDtoType = z.infer<typeof UpdateOrganizationDto>;
 
@@ -174,6 +209,10 @@ export type DuplicatePlanDtoType = z.infer<typeof DuplicatePlanDto>;
 
 export const AssignPlanDto = z.object({
   planCode: planCodeSchema,
+  planPriceId: z.uuid().optional().nullable(),
+  platformAccessUntil: z.iso.date().nullable().optional(),
+  reason: z.string().trim().min(10).max(500),
+  forcePlanOverride: z.boolean().optional(),
 });
 export type AssignPlanDtoType = z.infer<typeof AssignPlanDto>;
 

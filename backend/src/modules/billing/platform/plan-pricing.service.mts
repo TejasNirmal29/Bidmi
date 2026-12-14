@@ -5,6 +5,8 @@ import { RazorpayHttpProvider, RazorpayProviderError } from "../providers/razorp
 import { RAZORPAY_PLAN_CANDIDATES } from "../domain/razorpay-plan-candidates.mts";
 import { assertReadOnlyVerificationRuntime } from "./razorpay-test-plan-verification.mts";
 
+export { PlanPricingConflictError } from "./plan-pricing.repository.mts";
+
 export interface SavePlanPriceDraftInput { planCode: string; interval: string; amountMinor: number }
 export interface ConfigurePlanPriceInput {
   planCode: string;
@@ -163,11 +165,11 @@ export class PlatformPlanPricingService {
           proposals: (["MONTH", "YEAR"] as const).map((interval) => {
             const entries = prices.filter((candidate) => candidate.interval === interval);
             const draft = entries.find((candidate) => ["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(String(candidate.status))) ?? null;
-            const approved = entries.find((candidate) => ["ACTIVE_UNLINKED", "ACTIVE"].includes(String(candidate.status))) ?? null;
+            const approved = entries.find((candidate) => ["ACTIVE_UNLINKED", "ACTIVE", "OFFLINE_CUSTOM"].includes(String(candidate.status))) ?? null;
             return {
               interval,
               currency: "INR",
-              expectedProviderPlanId: policy?.prices.find((price) => price.planCode === code && price.interval === interval && price.approved)?.razorpayPlanId ?? null,
+              expectedProviderPlanId: approved?.razorpayPlanId ?? null,
               commercialApprovalRef: policy?.prices.find((price) => price.planCode === code && price.interval === interval && price.approved)?.approvalRef ?? null,
               draft,
               approved,
@@ -177,8 +179,8 @@ export class PlatformPlanPricingService {
           }),
         };
       }),
-      checkoutEnabledByThisWorkflow: false,
-          approvalNote: "Price approval and local Test Mode mapping are audited independently; linking does not verify provider existence or enable checkout.",
+      checkoutEnabledByThisWorkflow: true,
+      approvalNote: "Platform administrators set prices and link Razorpay directly; provider IDs are verified against the selected price and interval.",
     };
   }
 

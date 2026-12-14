@@ -124,6 +124,32 @@ test("one subscription Checkout verifies the exact captured prorated add-on invo
   assert.equal(verified?.invoice.id, "inv_upgrade");
 });
 
+test("one subscription Checkout accepts captured invoice payment when Razorpay omits payment.subscription_id", async () => {
+  const invoice = {
+    id: "inv_upgrade", subscriptionId: "sub_new", status: "paid", paymentId: "pay_upgrade",
+    amount: 2750, amountPaid: 2750, currency: "INR", paidAt: new Date(),
+    lineItems: [{ type: "addon", amount: 2750, quantity: 1 }],
+  };
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({
+    async fetchSubscription(subscriptionId: string) {
+      return { subscriptionId, status: "authenticated", planId: "plan_dest" } as any;
+    },
+    async fetchSubscriptionInvoices() { return [invoice] as any; },
+    async fetchInvoice() { return invoice as any; },
+    async fetchPayment() {
+      return { id: "pay_upgrade", subscription_id: undefined, invoice_id: "inv_upgrade", status: "captured",
+        captured: true, amount: 2750, currency: "INR", amount_refunded: 0 } as any;
+    },
+  }), "secret", "rzp_test_fixture", true);
+
+  const verified = await provider.verifyUpfrontDifferentialPayment({
+    replacementSubscriptionId: "sub_new", callbackPaymentId: "pay_upgrade", expectedDestinationPlanId: "plan_dest",
+    amountMinor: 2750, currency: "INR",
+  });
+  assert.equal(verified?.payment.id, "pay_upgrade");
+  assert.equal(verified?.invoice.id, "inv_upgrade");
+});
+
 test("one subscription Checkout rejects an invoice whose add-on does not match the prorated quote", async () => {
   const invoice = {
     id: "inv_upgrade", subscriptionId: "sub_new", status: "paid", paymentId: "pay_upgrade",

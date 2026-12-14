@@ -891,49 +891,31 @@ test("Plan change adversarial security regression suite: P0 verification matrix"
   assert.equal(subNoUpdateCheck.rows[0]?.planPriceId, actualBasicPrice);
 
   // =========================================================================
-  // NEGATIVE TEST 21: Missing provider capability fails closed on scheduled downgrade (Phase 4)
+  // NEGATIVE TEST 21: Active paid downgrade is rejected before request creation (Phase 4)
   // =========================================================================
   const orgDowngrade = await setupOrg("downgrade");
-  // Set subscription to Business plan
-  const pastDate = new Date(Date.now() - 3600_000);
+  // Set an active, paid-through Business subscription.
+  const futureDate = new Date(Date.now() + 30 * 86_400_000);
   await pool.query(
     `UPDATE organization_subscriptions SET "planPriceId" = $1, "currentPeriodEnd" = $2 WHERE id = $3`,
-    [actualBizPrice, pastDate, orgDowngrade.subId]
+    [actualBizPrice, futureDate, orgDowngrade.subId]
   );
   await pool.query(
     `UPDATE organizations SET "planId" = $1 WHERE id = $2`,
     [actualBizPlan, orgDowngrade.orgId]
   );
 
-  const reqDowngrade = await requestService.request({
+  await assert.rejects(requestService.request({
     organizationId: orgDowngrade.orgId,
     actorUserId: `buyer-${suffix}`,
     planCode: basicCode,
     interval: "MONTH",
     idempotencyKey: `down-req-${suffix}`,
     policy,
-  });
-  await executionService.startReview(reqDowngrade.id, `admin-${suffix}`);
-  const decideRes = await executionService.decide({
-    requestId: reqDowngrade.id,
-    actorUserId: `admin-${suffix}`,
-    decision: "APPROVED",
-    reason: "Scheduled downgrade approved",
-    policy,
-  });
-  assert.equal(decideRes.lifecycleStatus, "SCHEDULED");
+  }), /Active paid subscriptions are upgrade-only/);
 
-  // Execute scheduled downgrade with provider without updateSubscription (using future date so past period is definitely concluded)
-  const futureNow = new Date(Date.now() + 86_400_000 * 2);
-  const downgradeCount = await serviceNoUpdate.executeScheduledDowngrades(futureNow);
-  assert.equal(downgradeCount.executed, 0);
-
-  // Assert request is marked RECONCILIATION_REQUIRED and subscription is STILL Business!
-  const reqDownCheck = await pool.query<{ status: string }>(
-    `SELECT status FROM subscription_plan_change_requests WHERE id = $1`,
-    [reqDowngrade.id]
-  );
-  assert.equal(reqDownCheck.rows[0]?.status, "RECONCILIATION_REQUIRED");
+  const reqDownCheck = await pool.query(`SELECT id FROM subscription_plan_change_requests WHERE "organizationId"=$1`, [orgDowngrade.orgId]);
+  assert.equal(reqDownCheck.rowCount, 0);
   const subDownCheck = await pool.query<{ planPriceId: string }>(
     `SELECT "planPriceId" FROM organization_subscriptions WHERE id = $1`,
     [orgDowngrade.subId]

@@ -106,6 +106,9 @@ test("enforced canceled, expired and delinquent subscriptions do not pass featur
       await pool.query(`UPDATE organization_subscriptions SET status=$2,"currentPeriodStart"=$3,"currentPeriodEnd"=$3 WHERE id=$1`, [fixture.subscriptionId, status, expiredAt]);
       await assert.rejects(() => assertFeature(fixture.id, "purchaseOrders"), (error: unknown) => error instanceof AppError && error.statusCode === 402);
       await assert.rejects(() => assertCanAddEmployee(fixture.id), (error: unknown) => error instanceof AppError && error.statusCode === 402);
+      await assert.rejects(() => getPlanUsage(fixture.id), (error: unknown) => error instanceof AppError && error.statusCode === 402);
+      const billingUsage = await getPlanUsage(fixture.id, { billingOnlyRead: true });
+      assert.equal(billingUsage.usage.employees, 0, "Billing can read usage while workspace quota guards stay closed");
     }
   } finally {
     if (priorPolicy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
@@ -113,7 +116,7 @@ test("enforced canceled, expired and delinquent subscriptions do not pass featur
   }
 });
 
-test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewriting the organization plan", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+test("verified paid plan applies its configured features and quotas without rewriting the organization plan", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
   assert.ok(pool);
   const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
   const fixture = await createOrg({
@@ -130,8 +133,9 @@ test("paid BASIC plan overrides legacy BUSINESS features and quotas without rewr
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
     const resolved = await resolveOrgPlanContext(fixture.id);
     assert.equal(resolved.planCode, fixture.paidCode);
-    assert.equal(resolved.features?.purchaseOrders, true);
-    await assertFeature(fixture.id, "purchaseOrders");
+    assert.equal(resolved.features?.purchaseOrders, false);
+    await assert.rejects(() => assertFeature(fixture.id, "purchaseOrders"),
+      (error: unknown) => error instanceof AppError && error.statusCode === 403);
 
     const effective = await loadOrgWithPlan(fixture.id);
     assert.equal(effective.plan.code, fixture.paidCode);
@@ -193,7 +197,7 @@ test("legacy reminder and branding checks follow the current plan policy", { ski
   });
   try {
     process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(disabled.paidCode, `plan_test_${disabled.paidCode.slice(5)}`));
-    assert.equal(await organizationCanReceiveClosingReminders(disabled.id), true);
+    assert.equal(await organizationCanReceiveClosingReminders(disabled.id), false);
     await assert.rejects(
       () => assertPoBrandingEntitlements(disabled.id, { companyLogoUrl: "/uploads/logo.png" }),
       (error: unknown) => error instanceof AppError && error.statusCode === 403,
@@ -416,4 +420,64 @@ test("Basic RFQ publication consumes one durable monthly quota event and rolls i
   );
   assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId, usageWindowKey: window.usageWindowKey } }), 250,
     "a rejected 251st monthly publication must not consume quota");
+});
+
+test("a verified new paid period starts a fresh RFQ allowance without deleting earlier bids", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+  assert.ok(pool);
+  const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
+  const fixture = await createOrg({ enforced: true, basePurchaseOrders: true, maxEmployees: 2 });
+  assert.ok(fixture.subscriptionId);
+  const now = new Date();
+  const calendar = getKolkataMonthWindow(now);
+  const periodStart = new Date(Math.max(calendar.windowStart.getTime() + 1_000, now.getTime() - 10 * 60_000));
+  await prisma.plan.update({ where: { id: fixture.paidPlanId }, data: { monthlyBidLimit: 2 } });
+  await prisma.organizationSubscription.update({ where: { id: fixture.subscriptionId }, data: { currentPeriodStart: periodStart } });
+  await prisma.organizationBidUsageEvent.createMany({ data: [
+    { organizationId: fixture.id, rfqId: `old-${randomUUID()}`, usageWindowKey: calendar.usageWindowKey, consumedAt: calendar.windowStart },
+    { organizationId: fixture.id, rfqId: `new-${randomUUID()}`, usageWindowKey: calendar.usageWindowKey, consumedAt: now },
+  ] });
+  try {
+    process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
+    const usage = await getPlanUsage(fixture.id);
+    assert.equal(usage.usage.monthlyBids, 1, "earlier same-month bids remain stored but do not use the new paid period's allowance");
+    assert.equal(usage.remaining.monthlyBids, 1);
+    await prisma.$transaction((tx) => assertAndConsumeMonthlyBidQuota(tx, fixture.id, `second-${randomUUID()}`));
+    await assert.rejects(
+      () => prisma.$transaction((tx) => assertAndConsumeMonthlyBidQuota(tx, fixture.id, `third-${randomUUID()}`)),
+      (error: unknown) => error instanceof AppError && error.statusCode === 403,
+    );
+    assert.equal(await prisma.organizationBidUsageEvent.count({ where: { organizationId: fixture.id } }), 3,
+      "the historical event and both newly counted events remain intact");
+  } finally {
+    if (priorPolicy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
+    else process.env.BILLING_COMMERCIAL_POLICY_JSON = priorPolicy;
+  }
+});
+
+test("a verified lower plan preserves existing staff while blocking further seat growth", { skip: !pool && "Requires fresh disposable PostgreSQL" }, async () => {
+  assert.ok(pool);
+  const priorPolicy = process.env.BILLING_COMMERCIAL_POLICY_JSON;
+  const fixture = await createOrg({ enforced: true, basePurchaseOrders: true, baseMaxEmployees: 5, maxEmployees: 2 });
+  const members = await Promise.all(Array.from({ length: 5 }, () => createBuyer(fixture.id, "PROCUREMENT_STAFF")));
+  try {
+    process.env.BILLING_COMMERCIAL_POLICY_JSON = JSON.stringify(policyFor(fixture.paidCode, `plan_test_${fixture.paidCode.slice(5)}`));
+    const usage = await getPlanUsage(fixture.id);
+    assert.equal(usage.plan.code, fixture.paidCode);
+    assert.equal(usage.usage.employees, 5);
+    assert.equal(usage.plan.limits.maxEmployees, 2);
+    assert.equal(usage.remaining.employees, 0);
+    await assert.rejects(() => assertCanAddEmployee(fixture.id),
+      (error: unknown) => error instanceof AppError && error.statusCode === 403 && error.message.includes("currently 5"));
+    assert.equal(await prisma.user.count({ where: { organizationId: fixture.id } }), 5,
+      "activating a lower plan does not delete existing users");
+
+    await prisma.user.updateMany({ where: { id: { in: members.slice(0, 4).map((member) => member.id) } }, data: { isActive: false } });
+    assert.equal((await getPlanUsage(fixture.id)).usage.employees, 1);
+    await assert.doesNotReject(() => assertCanAddEmployee(fixture.id));
+    assert.equal(await prisma.user.count({ where: { organizationId: fixture.id } }), 5,
+      "remediation deactivates seats while preserving their records");
+  } finally {
+    if (priorPolicy === undefined) delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
+    else process.env.BILLING_COMMERCIAL_POLICY_JSON = priorPolicy;
+  }
 });

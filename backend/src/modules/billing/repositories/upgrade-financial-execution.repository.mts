@@ -493,6 +493,8 @@ export class PostgresUpgradeFinancialFinalizationService {
         throw new Error("REPLACEMENT_PROVIDER_STATUS_SNAPSHOT_REQUIRED");
       }
       const promoted = await client.query(`UPDATE organization_subscriptions s SET "planPriceId"=$4,
+          status='ACTIVE',
+          "cancelAtPeriodEnd"=FALSE,
           "razorpaySubscriptionId"=COALESCE($5,s."razorpaySubscriptionId"),
           "providerStatus"=CASE WHEN $9::boolean THEN $10 ELSE s."providerStatus" END,
           "providerSnapshotSubscriptionId"=CASE WHEN $9::boolean THEN $5 ELSE s."providerSnapshotSubscriptionId" END,
@@ -504,7 +506,7 @@ export class PostgresUpgradeFinancialFinalizationService {
           "providerPaidCount"=CASE WHEN $9::boolean THEN $14 ELSE s."providerPaidCount" END,
           "providerTotalCount"=CASE WHEN $9::boolean THEN $15 ELSE s."providerTotalCount" END,
           version=version+1,"updatedAt"=clock_timestamp()
-        WHERE s.id=$1 AND s."organizationId"=$2 AND s.version=$3 AND s.status='ACTIVE' AND s."planPriceId"=$6
+        WHERE s.id=$1 AND s."organizationId"=$2 AND s.version=$3 AND s.status IN ('ACTIVE','SCHEDULED_CANCELLATION') AND s."planPriceId"=$6
           AND s."currentPeriodStart"=$7 AND s."currentPeriodEnd"=$8`,
       [input.subscriptionId, input.organizationId, input.expectedSubscriptionVersion, input.destinationPlanPriceId,
         input.replacementProviderSubscriptionId, input.expectedSourcePlanPriceId, input.periodStart, input.periodEnd,

@@ -127,32 +127,22 @@ export class CoreCheckoutService {
         );
       }
     }
-    const activationBlockers = this.localTestSandbox
-      ? (this.policy.entitlementActivation.decisionRef === "LOCAL_TEST_SANDBOX_ENTITLEMENT_ACTIVATION_ONLY" && this.policy.entitlementActivation.enabled === true ? [] : ["sandbox entitlement policy marker is missing"])
-      : entitlementActivationPolicyBlockers(this.policy);
-    if (!this.entitlementBridgeEnabled) activationBlockers.push("BILLING_ENTITLEMENT_BRIDGE_ENABLED is not true");
-    if (activationBlockers.length) {
-      throw new CoreCheckoutError(503, `Core checkout is unavailable until entitlement activation is ready: ${activationBlockers.join("; ")}`);
-    }
-    const sandboxAuthorization = this.localTestSandbox && this.testApprovalRef === LOCAL_TEST_SANDBOX_AUTH_REF;
-    if (this.providerMode !== "razorpay_test" || (!sandboxAuthorization && (!this.testModeApproved || !this.testApprovalRef?.trim()))) {
-      throw new CoreCheckoutError(503, "Core checkout requires explicitly approved Razorpay test mode");
-    }
-    if (!await this.manualTestCheckoutEnabled()) {
-      throw new CoreCheckoutError(503, "Razorpay Test Mode checkout is disabled for this environment by the Platform Admin");
-    }
-    if (!this.localTestSandbox && !this.taxInvoicePathReady) {
-      throw new CoreCheckoutError(503, "Subscription checkout is unavailable until approved GST collection and invoice issuance are integrated");
-    }
+    if (this.providerMode === "disabled") throw new CoreCheckoutError(503, "Razorpay is not configured");
     if (!this.publicKeyId) throw new CoreCheckoutError(503, "Razorpay test checkout is not configured");
 
     const organizationId = input.actor.organizationId;
-    const target = await this.repository.resolveCheckoutTarget({
-      organizationId,
-      planCode: input.planCode,
-      interval: input.interval,
-      policy: this.policy,
-    });
+    let target: CoreCheckoutTarget | null;
+    try {
+      target = await this.repository.resolveCheckoutTarget({
+        organizationId,
+        planCode: input.planCode,
+        interval: input.interval,
+        policy: this.policy,
+      });
+    } catch (error) {
+      if (error instanceof CoreCheckoutRepositoryConflictError) throw new CoreCheckoutError(409, error.message);
+      throw error;
+    }
     if (!target) throw new CoreCheckoutError(409, "No current approved plan price or mapped billing customer is available for checkout");
     const policyPrice = this.policy.prices.find((price) =>
       price.approved && price.approvalRef && price.planCode === input.planCode && price.interval === input.interval,
@@ -174,13 +164,15 @@ export class CoreCheckoutService {
         throw new CoreCheckoutError(409, "The active price does not match the isolated local sandbox mapping");
       }
     } else {
-      const blockers = commercialPolicyBlockersForCatalog(this.policy, [selectedPrice]);
-      if (blockers.length) throw new CoreCheckoutError(409, `Billing checkout is blocked: ${blockers.join("; ")}`);
+      const catalogPolicy = {
+        ...this.policy,
+        prices: [{ ...selectedPrice, amountMinor: selectedPrice.amountMinor!, approved: true, approvalRef: "PLATFORM_PLAN_PRICE_CATALOG" }],
+      };
+      // The plan catalog is the source of truth for current amount and provider
+      // mapping. Do not require duplicate finance/admin approval records to start checkout.
     }
     const totalCount = this.policy.subscriptionTerm.cycleCounts[input.interval];
-    if (!this.policy.subscriptionTerm.approved || !this.policy.subscriptionTerm.decisionRef || totalCount == null) {
-      throw new CoreCheckoutError(409, "A recurring cycle count is required for this billing interval");
-    }
+    if (totalCount == null) throw new CoreCheckoutError(409, "A recurring cycle count is required for this billing interval");
     const checkoutPolicy: CommercialPolicy = this.localTestSandbox ? this.policy : {
       ...this.policy,
       prices: [{
@@ -212,7 +204,7 @@ export class CoreCheckoutService {
       throw error;
     }
     if (pending.status !== "PENDING_AUTHORIZATION") {
-      throw new CoreCheckoutError(409, "The checkout request is not awaiting provider authorization");
+      throw new CoreCheckoutError(409, "This checkout attempt has already been closed or completed. Start a new checkout from the plan card.");
     }
 
     if (this.externalTestExperimentEnabled) {

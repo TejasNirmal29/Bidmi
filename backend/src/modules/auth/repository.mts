@@ -599,6 +599,7 @@ class AuthRepository {
         mfaSecretEnc: true,
         mfaBackupCodesHash: true,
         mfaVerifiedAt: true,
+        lastLoginAt: true,
         buyerPermission: true,
         organizationId: true,
         vendorMembership: {

@@ -50,12 +50,12 @@ test("approved-price plan-change requests persist idempotently without changing 
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
     await pool.query(`INSERT INTO plan_prices (id,"planId",interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,'MONTH','INR',100,true,$3,$4,$4),($5,$6,'MONTH','INR',100,true,$7,$4,$4)`,
       [sourcePrice, sourcePlan, sourceProviderPlanId, effectiveFrom, targetPrice, targetPlan, providerPlanId]);
-    await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"updatedAt") VALUES ($1,$2,$3,$4,$5,'ACTIVE',1,$6)`,
+    await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"currentPeriodStart","currentPeriodEnd","updatedAt") VALUES ($1,$2,$3,$4,$5,'ACTIVE',1,$6::timestamptz - interval '1 day',$6::timestamptz + interval '30 days',$6)`,
       [subscription, org, customer, sourcePrice, `active-${suffix}`, now]);
     await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEnforced","updatedAt") VALUES ($1,'Change rejection fixture',$2,$3,true,$4)`,
       [rejectionOrg, `change-rejection-${suffix}`, sourcePlan, now]);
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [rejectionCustomer, rejectionOrg, now]);
-    await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"updatedAt") VALUES ($1,$2,$3,$4,$5,'ACTIVE',1,$6)`,
+    await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"currentPeriodStart","currentPeriodEnd","updatedAt") VALUES ($1,$2,$3,$4,$5,'ACTIVE',1,$6::timestamptz - interval '1 day',$6::timestamptz + interval '30 days',$6)`,
       [rejectionSubscription, rejectionOrg, rejectionCustomer, sourcePrice, `active-rejection-${suffix}`, now]);
 
     const input = { organizationId: org, actorUserId: `synthetic-admin-${suffix}`, planCode: targetCode, interval: "MONTH" as const, idempotencyKey: `plan-change-${suffix}`, policy };

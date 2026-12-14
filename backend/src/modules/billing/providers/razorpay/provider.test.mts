@@ -99,6 +99,37 @@ test("serializes approved monthly and annual cycle counts and rejects missing or
   assert.equal(requests.length, 2);
 });
 
+test("updates subscriptions with Razorpay's documented boolean customer_notify field", async () => {
+  let requestUrl = "";
+  let requestBody: Record<string, unknown> = {};
+  const provider = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async (input, init) => {
+      requestUrl = String(input);
+      requestBody = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+      return Response.json({ id: "sub_change", status: "active", plan_id: "plan_current", has_scheduled_changes: true, change_scheduled_at: 1799770320 });
+    },
+  });
+  await provider.updateSubscription("sub_change", { planId: "plan_business", scheduleChangeAt: "cycle_end" });
+  assert.equal(requestUrl, "https://example.invalid/v1/subscriptions/sub_change");
+  assert.deepEqual(requestBody, { plan_id: "plan_business", schedule_change_at: "cycle_end", customer_notify: true });
+});
+
+test("preserves a sanitized Razorpay rejection description for plan-change diagnosis", async () => {
+  const provider = new RazorpayHttpProvider(config, {
+    baseUrl: "https://example.invalid/v1",
+    fetch: async () => Response.json({ error: { code: "BAD_REQUEST_ERROR", description: "Cannot update this plan <script>alert(1)</script>" } }, { status: 400 }),
+  });
+  await assert.rejects(provider.updateSubscription("sub_test", { planId: "plan_test", scheduleChangeAt: "cycle_end" }), (error: unknown) => {
+    assert.ok(error instanceof RazorpayProviderError);
+    assert.equal(error.statusCode, 400);
+    assert.equal(error.providerCode, "BAD_REQUEST_ERROR");
+    assert.doesNotMatch(error.providerDescription ?? "", /<|>/);
+    assert.match(error.providerDescription ?? "", /Cannot update this plan/);
+    return true;
+  });
+});
+
 test("reads and validates provider cycle and lifecycle timestamps", async () => {
   const seconds = (value: string) => Math.floor(new Date(value).getTime() / 1000);
   const provider = new RazorpayHttpProvider(config, {

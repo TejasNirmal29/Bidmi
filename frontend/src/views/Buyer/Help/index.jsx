@@ -1,5 +1,9 @@
 import React from "react";
+import { useSelector } from "react-redux";
 import HelpGuidelines from "@views/shared/HelpGuidelines";
+import HelpSupportPanel from "@components/Settings/HelpSupportPanel";
+import AppLayout from "@layouts/index";
+import PageShell from "@layouts/PageShell";
 import { BUYER_ROUTES } from "@constants/buyer";
 
 const yes = "yes";
@@ -606,6 +610,22 @@ const SECTIONS = [
 ];
 
 export default function BuyerHelp() {
+  const user = useSelector((state) => state.auth.user);
+  const billingOnly = user?.billingEnforced && !user?.hasBillingAccess;
+  if (billingOnly) {
+    return (
+      <AppLayout>
+        <PageShell
+          title="Help & support"
+          subtitle="Contact BID MI support while your organization restores its subscription."
+          backPath="/buyer/billing"
+          backLabel="Return to billing"
+        >
+          <HelpSupportPanel defaultTab="expert" />
+        </PageShell>
+      </AppLayout>
+    );
+  }
   return (
     <HelpGuidelines
       title="Help & Guidelines"

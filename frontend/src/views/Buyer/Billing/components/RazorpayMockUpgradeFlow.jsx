@@ -3,6 +3,7 @@ import { Alert, Button, Card, Descriptions, Space, Spin, Tag, Typography } from 
 import {
   useCompleteRazorpayMockAuthorizationMutation,
   useCreateRazorpayMockUpgradeQuoteMutation,
+  useAbandonRazorpayMockUpgradeCheckoutMutation,
   useExecuteRazorpayMockUpgradeMutation,
   useGetLatestRazorpayMockUpgradeOperationQuery,
   useGetRazorpayMockUpgradeOperationQuery,
@@ -53,15 +54,17 @@ export function RazorpayMockUpgradeFlow({
     }
   });
   const [quote, setQuote] = useState(null);
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [consentRecorded, setConsentRecorded] = useState(false);
   const quoteRequested = useRef(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const completionHandled = useRef(false);
 
   // Stable idempotency keys per quote/consent/execution lifecycle
   const quoteIdempotencyKey = useMemo(
     () => globalThis.crypto?.randomUUID?.() ?? `rzp-mock-quote-${Date.now()}`,
-    [destinationPlanCode, destinationInterval],
+    [destinationPlanCode, destinationInterval, quoteAttempt],
   );
   const consentIdempotencyKey = useMemo(
     () => (quote?.id ? `rzp-mock-consent-${quote.id}` : ""),
@@ -77,9 +80,11 @@ export function RazorpayMockUpgradeFlow({
   const [executeUpgrade, executeState] = useExecuteRazorpayMockUpgradeMutation();
   const [completeAuth, authState] = useCompleteRazorpayMockAuthorizationMutation();
   const [reconcileOp, reconcileState] = useReconcileRazorpayMockUpgradeOperationMutation();
+  const [abandonUpgradeCheckout] = useAbandonRazorpayMockUpgradeCheckoutMutation();
 
   const latestOperationQuery = useGetLatestRazorpayMockUpgradeOperationQuery(undefined, {
     skip: Boolean(operationId),
+    refetchOnMountOrArgChange: true,
   });
 
   useEffect(() => {
@@ -128,7 +133,8 @@ export function RazorpayMockUpgradeFlow({
   }, [activeOperation?.snapshot?.collectionStrategy, storageKey]);
 
   useEffect(() => {
-    if (activeOperation?.status === "COMPLETED" && onCompleted) {
+    if (activeOperation?.status === "COMPLETED" && onCompleted && !completionHandled.current) {
+      completionHandled.current = true;
       onCompleted(activeOperation);
     }
   }, [activeOperation, onCompleted]);
@@ -228,7 +234,14 @@ export function RazorpayMockUpgradeFlow({
             });
           })();
       if (!callbackPayload) {
-        setStatusMessage("Checkout cancelled. You can resume the same prorated checkout when ready.");
+        await abandonUpgradeCheckout(operation.operationId).unwrap();
+        try { sessionStorage.removeItem(storageKey); } catch { /* ignore storage failures */ }
+        setOperationId(null);
+        setQuote(null);
+        setConsentRecorded(false);
+        quoteRequested.current = false;
+        setStatusMessage("");
+        setQuoteAttempt((attempt) => attempt + 1);
         return;
       }
       await completeAuth({
