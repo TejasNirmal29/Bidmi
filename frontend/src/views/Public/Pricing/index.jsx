@@ -12,7 +12,13 @@ function money(price) {
   if (!Number.isSafeInteger(price?.amountMinor) || !price?.currency) return null;
   try {
     const locale = price.currency === "INR" ? "en-IN" : undefined;
-    return new Intl.NumberFormat(locale, { style: "currency", currency: price.currency }).format(price.amountMinor / 100);
+    const hasPaise = price.amountMinor % 100 !== 0;
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: price.currency,
+      minimumFractionDigits: hasPaise ? 2 : 0,
+      maximumFractionDigits: 2,
+    }).format(price.amountMinor / 100);
   } catch {
     return null;
   }
@@ -84,7 +90,7 @@ export default function PublicPricing() {
         ) : (
           <Space direction="vertical" size={20} style={{ width: "100%" }}>
             {availableIntervals.length > 1 ? (
-              <Flex justify="center"><Segmented value={availableIntervals.includes(interval) ? interval : availableIntervals[0]} onChange={setInterval} options={availableIntervals.map((value) => ({ value, label: value === "MONTH" ? "Monthly" : "Yearly" }))} /></Flex>
+              <Flex justify="center"><Segmented value={availableIntervals.includes(interval) ? interval : availableIntervals[0]} onChange={setInterval} options={availableIntervals.map((value) => ({ value, label: value === "MONTH" ? "Monthly" : "Yearly (5% off)" }))} /></Flex>
             ) : null}
             {catalog?.checkoutReady !== true ? (
               <Alert type="warning" showIcon message="Checkout is not available yet" description={catalog?.policyBlockers?.length ? catalog.policyBlockers.join(" · ") : "Commercial approval or provider test-mode readiness is pending. No payment can be started from this page."} />
@@ -93,7 +99,12 @@ export default function PublicPricing() {
             <Row gutter={[16, 16]} align="stretch">
               {plans.map((plan) => {
                 const price = plan.prices?.find((item) => item.interval === interval);
-                const formattedPrice = money(price);
+                const gstBps = price?.taxInclusive && price?.taxRateBasisPoints ? price.taxRateBasisPoints : null;
+                const basePrice = price && gstBps
+                  ? { ...price, amountMinor: Math.round((price.amountMinor * 10000) / (10000 + gstBps)) }
+                  : price;
+                const formattedPrice = money(basePrice);
+                const formattedTotal = gstBps ? money(price) : null;
                 const configured = plan.planDefinitionConfigured !== false;
                 return (
                   <Col key={plan.code} xs={24} md={8}>
@@ -111,8 +122,17 @@ export default function PublicPricing() {
                           <div><Tag color="green">Included · Unlimited</Tag></div>
                         </div>
                         <div>
-                          <Title level={3} style={{ margin: 0, color: "#701a40" }}>{formattedPrice ?? "Pricing unavailable"}</Title>
-                          {formattedPrice ? <Text type="secondary">per {interval === "MONTH" ? "month" : "year"}</Text> : null}
+                          <Title level={3} style={{ margin: 0, color: "#701a40" }}>
+                            {formattedPrice ? `${formattedPrice}/${interval === "MONTH" ? "month" : "year"}` : "Pricing unavailable"}
+                          </Title>
+                          {formattedPrice ? (
+                            <Space size={6} wrap style={{ marginTop: 4 }}>
+                              <Text type="secondary">
+                                {formattedTotal ? `+ ${gstBps / 100}% GST (${formattedTotal} at checkout)` : "+ applicable GST"}
+                              </Text>
+                              {interval === "YEAR" ? <Tag color="green" style={{ margin: 0 }}>5% annual discount</Tag> : null}
+                            </Space>
+                          ) : null}
                         </div>
                         {configured ? (
                           <>

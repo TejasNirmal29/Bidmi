@@ -359,13 +359,29 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
         }
       }
 
-      const current = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "organization_subscriptions"
-        WHERE "organizationId" = ${input.organizationId}
-          AND "status" IN ('PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
-        LIMIT 1 FOR UPDATE
+      const currentRows = await tx.$queryRaw<Array<{ id: string; status: string; idempotencyKey: string | null; razorpaySubscriptionId: string | null; opState: string | null }>>`
+        SELECT s."id", s."status"::text AS status, s."idempotencyKey", s."razorpaySubscriptionId", op."state"::text AS "opState"
+        FROM "organization_subscriptions" s
+        LEFT JOIN "billing_provider_operations" op
+          ON op."organizationId" = s."organizationId"
+          AND op."idempotencyKey" = s."idempotencyKey"
+          AND op."operationType" = 'SUBSCRIPTION_CREATE'
+        WHERE s."organizationId" = ${input.organizationId}
+          AND s."status" IN ('PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
+        LIMIT 1 FOR UPDATE OF s
       `;
-      if (current[0]) throw new ActiveSubscriptionExistsError();
+      const current = currentRows[0];
+      if (current) {
+        if (current.status === "PENDING_AUTHORIZATION" && !current.razorpaySubscriptionId && current.opState === "FAILED") {
+          await tx.$executeRaw`
+            UPDATE "organization_subscriptions"
+            SET "status" = 'CANCELED', "version" = "version" + 1, "updatedAt" = CURRENT_TIMESTAMP
+            WHERE "id" = ${current.id} AND "status" = 'PENDING_AUTHORIZATION' AND "razorpaySubscriptionId" IS NULL
+          `;
+        } else {
+          throw new ActiveSubscriptionExistsError();
+        }
+      }
 
       const id = randomUUID();
       const created = await tx.$queryRaw<SubscriptionRow[]>`

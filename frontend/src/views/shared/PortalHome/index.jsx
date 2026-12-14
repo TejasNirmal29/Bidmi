@@ -4,7 +4,7 @@ import AppLayout from "@layouts/index";
 import { HomePageShell } from "@layouts/HomePageShell";
 import { NAV_CONFIG } from "@components/NavigationConfig";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
-import { filterBuyerNavItems } from "@utils/auth/roles";
+import { filterBuyerNavItems, filterVendorNavItems } from "@utils/auth/roles";
 import { BUYER_ROUTES } from "@constants/buyer";
 import { VENDOR_ROUTES } from "@constants/vendor";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
@@ -35,8 +35,11 @@ export default function PortalHome({ role }) {
     if (role === "buyer" && !skipQuery) {
       return filterBuyerNavItems(config.items, effectiveUser);
     }
-    if (role === "vendor" && effectiveUser?.isIravyaProcurementOnly) {
-      return config.items.filter((item) => ["iravya-procurement", "profile"].includes(item.key));
+    if (role === "vendor") {
+      const roleItems = effectiveUser?.isIravyaProcurementOnly
+        ? config.items.filter((item) => ["iravya-procurement", "profile"].includes(item.key))
+        : config.items;
+      return filterVendorNavItems(roleItems, effectiveUser);
     }
     return config.items;
   }, [config, role, skipQuery, effectiveUser]);

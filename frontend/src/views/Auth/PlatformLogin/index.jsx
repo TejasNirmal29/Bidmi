@@ -57,10 +57,9 @@ export default function PlatformLogin() {
         return;
       }
 
-      notify("error", {
-        message: "Authenticator required",
-        description:
-          "Platform operators must enroll an authenticator app before accessing tenants. Sign in again.",
+      notify("success", {
+        message: "Welcome back!",
+        description: "Signed in to BidMI Platform Administration.",
       });
     } catch (error) {
       notify("error", {

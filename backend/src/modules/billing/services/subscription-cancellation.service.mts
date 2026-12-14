@@ -124,21 +124,18 @@ export class SubscriptionCancellationService {
       throw new SubscriptionCancellationError(404, "Core subscription was not found");
     }
     let pendingProviderStatus: string | null = null;
-    if (pendingAuthorization) {
-      if (!this.operations.fetchSubscription && input.pendingCheckoutOnly) {
-        throw new SubscriptionCancellationError(503, "Razorpay checkout status cannot be verified, so the pending order was left unchanged");
+    if ((pendingAuthorization || target.status === "ACTIVE") && this.operations.fetchSubscription) {
+      let beforeCancellation: RazorpaySubscriptionSnapshot;
+      try {
+        beforeCancellation = await this.operations.fetchSubscription(target.razorpaySubscriptionId);
+      } catch {
+        throw new SubscriptionCancellationError(503, "Razorpay checkout status could not be refreshed. The subscription was left unchanged.");
       }
-      if (this.operations.fetchSubscription) {
-        let beforeCancellation: RazorpaySubscriptionSnapshot;
-        try {
-          beforeCancellation = await this.operations.fetchSubscription(target.razorpaySubscriptionId);
-        } catch {
-          throw new SubscriptionCancellationError(503, "Razorpay checkout status could not be refreshed. The pending order was left unchanged.");
-        }
-        if (beforeCancellation.subscriptionId !== target.razorpaySubscriptionId) {
-          throw new SubscriptionCancellationError(503, "Razorpay returned a different subscription reference. The pending order was left unchanged.");
-        }
-        pendingProviderStatus = beforeCancellation.status.toLowerCase();
+      if (beforeCancellation.subscriptionId !== target.razorpaySubscriptionId) {
+        throw new SubscriptionCancellationError(503, "Razorpay returned a different subscription reference. The subscription was left unchanged.");
+      }
+      pendingProviderStatus = beforeCancellation.status.toLowerCase();
+      if (pendingAuthorization) {
         if (pendingProviderStatus === "cancelled") {
           const operationId = `provider-already-cancelled:${beforeCancellation.subscriptionId}`;
           const result = await this.repository.applyVerified({
@@ -153,26 +150,29 @@ export class SubscriptionCancellationService {
           });
           return { ...result, operationId };
         }
-        // A checkout can finish authorization while its modal is closing. The
-        // automatic abandon path may void only an unauthorised Razorpay object.
         if (input.pendingCheckoutOnly && pendingProviderStatus !== "created") {
           throw new SubscriptionCancellationError(409, `Razorpay reports this checkout as ${beforeCancellation.status}; check payment status before taking another action. The subscription was left unchanged.`);
         }
-        // Preserve verified paid access when an old local pending record has
-        // already become active at Razorpay; customer initiated cancellation
-        // then follows the normal period-end path.
         if (!input.pendingCheckoutOnly && pendingProviderStatus !== "created" && pendingProviderStatus !== "active") {
           throw new SubscriptionCancellationError(409, `Razorpay reports this checkout as ${beforeCancellation.status}; check payment status before taking another action. The subscription was left unchanged.`);
         }
       }
+    } else if (pendingAuthorization && !this.operations.fetchSubscription && input.pendingCheckoutOnly) {
+      throw new SubscriptionCancellationError(503, "Razorpay checkout status cannot be verified, so the pending order was left unchanged");
     }
+    const isFutureAuthenticatedReplacement =
+      !pendingAuthorization && target.status === "ACTIVE" && pendingProviderStatus === "authenticated";
     // Buyer cancellation remains period-end. Only an explicitly authorized
     // platform override may terminate a paid plan immediately. An unpaid
     // checkout has no paid period and is voided immediately after Razorpay
-    // confirms it is still in the unauthorised "created" state.
-    const atPeriodEnd = source === "PLATFORM_ADMIN_OVERRIDE"
-      ? input.atPeriodEnd === true
-      : !pendingAuthorization || pendingProviderStatus !== "created";
+    // confirms it is still in the unauthorised "created" state. A future-start
+    // authenticated replacement mandate is cancelled immediately at Razorpay
+    // while keeping local paid access active through target.currentPeriodEnd.
+    const atPeriodEnd = isFutureAuthenticatedReplacement
+      ? false
+      : source === "PLATFORM_ADMIN_OVERRIDE"
+        ? input.atPeriodEnd === true
+        : !pendingAuthorization || pendingProviderStatus !== "created";
     let operation: Awaited<ReturnType<CancellationOperation["cancelSubscription"]>>;
     try {
       operation = await this.operations.cancelSubscription({
@@ -186,14 +186,27 @@ export class SubscriptionCancellationService {
         const blocker = "A previous cancellation attempt is unresolved and must be reconciled with Razorpay before another request";
         throw new SubscriptionCancellationError(409, `${blocker}.`, [blocker]);
       }
-      throw error;
+      if (error instanceof SubscriptionCancellationError) throw error;
+      throw new SubscriptionCancellationError(502, error?.providerDescription || error?.message || "Razorpay could not cancel the subscription right now. Please try again.");
     }
     const provider = operation.snapshot;
     if (provider.subscriptionId !== target.razorpaySubscriptionId) throw new SubscriptionCancellationError(503, "Provider cancellation identity could not be confirmed");
     const providerPeriodEnd = target.currentPeriodEnd ?? provider.currentPeriodEnd ?? null;
     let nextStatus: "SCHEDULED_CANCELLATION" | "CANCELED";
     let effectiveAt: Date | null;
-    if (atPeriodEnd) {
+    if (isFutureAuthenticatedReplacement) {
+      if (provider.status.toLowerCase() !== "cancelled") {
+        const blocker = `Razorpay still reports subscription status ${provider.status}; future mandate cancellation is not confirmed`;
+        throw new SubscriptionCancellationError(409, `${blocker}. No local cancellation was applied.`, [blocker]);
+      }
+      if (providerPeriodEnd && providerPeriodEnd.getTime() > Date.now()) {
+        nextStatus = "SCHEDULED_CANCELLATION";
+        effectiveAt = providerPeriodEnd;
+      } else {
+        nextStatus = "CANCELED";
+        effectiveAt = null;
+      }
+    } else if (atPeriodEnd) {
       if (provider.status.toLowerCase() === "cancelled") {
         // Some provider responses use a terminal status immediately after an
         // accepted period-end cancellation. Keep access through a matching,

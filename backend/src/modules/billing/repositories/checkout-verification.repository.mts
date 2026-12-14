@@ -135,6 +135,7 @@ export class PostgresCheckoutVerificationRepository implements CheckoutVerificat
       }
 
       const normalized = normalizeRazorpayPaymentStatus(input.payment.status);
+      const effectiveCapturedAt = input.payment.capturedAt ?? (normalized === "captured" ? input.payment.createdAt ?? null : null);
       const priorResult = await client.query<{
         id: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; status: string; providerCapturedAt: Date | null;
       }>(`
@@ -146,7 +147,7 @@ export class PostgresCheckoutVerificationRepository implements CheckoutVerificat
         prior.amountMinor !== input.payment.amount || prior.currency !== input.payment.currency)) {
         throw new Error("Payment identifier is already attached to another billing record");
       }
-      if (prior?.providerCapturedAt && input.payment.capturedAt && prior.providerCapturedAt.getTime() !== input.payment.capturedAt.getTime()) {
+      if (prior?.providerCapturedAt && effectiveCapturedAt && prior.providerCapturedAt.getTime() !== effectiveCapturedAt.getTime()) {
         throw new Error("Provider capture timestamp conflicts with previously persisted payment evidence");
       }
       const paymentStatus = mergeProviderPaymentStatus(prior?.status, normalized);
@@ -157,7 +158,7 @@ export class PostgresCheckoutVerificationRepository implements CheckoutVerificat
         currency: input.payment.currency,
         method: input.payment.method ?? null,
         created_at: input.payment.createdAt?.toISOString() ?? null,
-        captured_at: input.payment.capturedAt?.toISOString() ?? null,
+        captured_at: effectiveCapturedAt?.toISOString() ?? null,
         amount_refunded: input.payment.amount_refunded ?? null,
         refund_status: input.payment.refund_status ?? null,
         subscription_id: input.payment.subscription_id,
@@ -173,7 +174,7 @@ export class PostgresCheckoutVerificationRepository implements CheckoutVerificat
       });
       let paymentId = prior?.id;
       if (prior) {
-        await client.query(`UPDATE payment_transactions SET status=$2::"BillingPaymentStatus","providerCreatedAt"=COALESCE("providerCreatedAt",$4),"providerCapturedAt"=COALESCE("providerCapturedAt",$5),"providerPayload"=$3::jsonb,"updatedAt"=now() WHERE id=$1`, [prior.id, paymentStatus, snapshot, input.payment.createdAt ?? null, input.payment.capturedAt ?? null]);
+        await client.query(`UPDATE payment_transactions SET status=$2::"BillingPaymentStatus","providerCreatedAt"=COALESCE("providerCreatedAt",$4),"providerCapturedAt"=COALESCE("providerCapturedAt",$5),"providerPayload"=$3::jsonb,"updatedAt"=now() WHERE id=$1`, [prior.id, paymentStatus, snapshot, input.payment.createdAt ?? null, effectiveCapturedAt]);
         replayed = true;
       } else {
         paymentId = randomUUID();
@@ -182,7 +183,7 @@ export class PostgresCheckoutVerificationRepository implements CheckoutVerificat
           VALUES ($1,$2,$3,$4,$5,$6,$7,$8::"BillingPaymentStatus",$9,$10,$11::jsonb,now(),now())
           ON CONFLICT DO NOTHING RETURNING id
         `, [paymentId, input.target.organizationId, input.target.id, `razorpay:${input.payment.id}`, input.payment.id,
-          input.payment.amount, input.payment.currency, paymentStatus, input.payment.createdAt ?? null, input.payment.capturedAt ?? null, snapshot]);
+          input.payment.amount, input.payment.currency, paymentStatus, input.payment.createdAt ?? null, effectiveCapturedAt, snapshot]);
         if (inserted.rowCount !== 1) {
           const existing = await client.query<{ id: string; organizationId: string; subscriptionId: string; amountMinor: number; currency: string; providerCapturedAt: Date | null }>(`
             SELECT id,"organizationId","subscriptionId","amountMinor",currency,"providerCapturedAt" FROM payment_transactions WHERE "razorpayPaymentId"=$1 FOR UPDATE
@@ -192,12 +193,12 @@ export class PostgresCheckoutVerificationRepository implements CheckoutVerificat
             row.amountMinor !== input.payment.amount || row.currency !== input.payment.currency) {
             throw new Error("Payment idempotency conflict");
           }
-          if (row.providerCapturedAt && input.payment.capturedAt && row.providerCapturedAt.getTime() !== input.payment.capturedAt.getTime()) {
+          if (row.providerCapturedAt && effectiveCapturedAt && row.providerCapturedAt.getTime() !== effectiveCapturedAt.getTime()) {
             throw new Error("Provider capture timestamp conflicts with previously persisted payment evidence");
           }
           paymentId = row.id;
           replayed = true;
-          await client.query(`UPDATE payment_transactions SET "providerCreatedAt"=COALESCE("providerCreatedAt",$2),"providerCapturedAt"=COALESCE("providerCapturedAt",$3),"updatedAt"=now() WHERE id=$1`, [row.id, input.payment.createdAt ?? null, input.payment.capturedAt ?? null]);
+          await client.query(`UPDATE payment_transactions SET "providerCreatedAt"=COALESCE("providerCreatedAt",$2),"providerCapturedAt"=COALESCE("providerCapturedAt",$3),"updatedAt"=now() WHERE id=$1`, [row.id, input.payment.createdAt ?? null, effectiveCapturedAt]);
         }
       }
 

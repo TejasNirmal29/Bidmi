@@ -229,15 +229,27 @@ export class CoreCheckoutService {
 
     // The provider operation ledger prevents an automatic repeat after an
     // ambiguous POST; callers must reconcile unresolved operations first.
-    // Keep the local subscription and its history on every failure. The provider
-    // operation service distinguishes definite rejection from ambiguity and
-    // blocks duplicate POSTs until an unresolved operation is reconciled.
-    const providerSubscription = await this.provider.createSubscription({
-      organizationId,
-      razorpayPlanId: target.razorpayPlanId,
-      totalCount,
-      idempotencyKey: input.idempotencyKey,
-    });
+    // Keep the local subscription and its history on ambiguous failures, but
+    // surface definite 4xx provider rejections cleanly without leaving an HTTP 500.
+    let providerSubscription: Awaited<ReturnType<CoreCheckoutProvider["createSubscription"]>>;
+    try {
+      providerSubscription = await this.provider.createSubscription({
+        organizationId,
+        razorpayPlanId: target.razorpayPlanId,
+        totalCount,
+        idempotencyKey: input.idempotencyKey,
+      });
+    } catch (providerError) {
+      const status = (providerError as { statusCode?: unknown })?.statusCode;
+      if (typeof status === "number" && status >= 400 && status < 500) {
+        const providerDescription = (providerError as { providerDescription?: unknown })?.providerDescription;
+        const reason = typeof providerDescription === "string" && providerDescription.trim()
+          ? `Razorpay rejected this subscription: ${providerDescription.trim()}`
+          : providerError instanceof Error ? providerError.message : "Razorpay rejected this subscription";
+        throw new CoreCheckoutError(409, reason);
+      }
+      throw providerError;
+    }
     try {
       await this.repository.attachProviderSubscription({
         organizationId,

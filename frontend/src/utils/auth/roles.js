@@ -149,9 +149,17 @@ export function filterBuyerNavItems(items = [], user) {
   return items.filter((item) => {
     if (hidden.has(item.key)) return false;
     const featureKey = item.featureKey ?? BUYER_NAV_FEATURE_KEYS[item.key];
-    if (featureKey && !hasPlanFeature(user, featureKey) && !(item.key === "purchase-orders" && user?.hasIravyaProcurementAccess)) return false;
+    if (featureKey && !hasPlanFeature(user, featureKey)) return false;
     return true;
-  });
+  }).map((item) => ({
+    ...item,
+    pages: (item.pages ?? []).filter((page) => {
+      if (page.requiresBuyerAdmin && !isBuyerAdmin(user)) return false;
+      if (page.requiresRfqCreate && !canCreateRfq(user)) return false;
+      if (page.featureKey && !hasPlanFeature(user, page.featureKey)) return false;
+      return true;
+    }),
+  }));
 }
 
 /** Filter vendor home nav cards by plan features. */
@@ -160,7 +168,7 @@ export function filterVendorNavItems(items = [], user) {
     const featureKey = item.featureKey ?? VENDOR_NAV_FEATURE_KEYS[item.key];
     if (featureKey && !hasPlanFeature(user, featureKey)) return false;
     return true;
-  });
+  }).map((item) => ({ ...item, pages: item.pages ?? [] }));
 }
 
 export function getSelectedNavKey(pathname, navItems = []) {

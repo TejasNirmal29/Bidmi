@@ -219,19 +219,19 @@ test("operator API reconciliation requires linked captured invoice/payment, exac
   const createdAt = new Date(now - 5_000);
   const paidAt = new Date(now - 3_000);
   const reconciliationTarget: CheckoutVerificationTarget = {
-    ...target, status: "PENDING_AUTHORIZATION", amountMinor: 1_180_000, currency: "INR",
-    razorpayPlanId: "plan_Tvc4oiPXLmRGAv", providerCustomerId: "cus_tenant_a",
+    ...target, status: "PENDING_AUTHORIZATION", amountMinor: 117_882, currency: "INR",
+    razorpayPlanId: "plan_UBsx14TXLdiEdB", providerCustomerId: "cus_tenant_a",
     providerCreationVerified: true, planCode: "BASIC", interval: "MONTH",
   };
   const sandboxPolicy = {
     ...PENDING_COMMERCIAL_POLICY,
     checkoutEnabled: true,
     prices: ([
-      ["BASIC", "MONTH", 1_180_000, "plan_Tvc4oiPXLmRGAv"], ["BASIC", "YEAR", 14_160_000, "plan_Tvc75n4yVR7qjF"],
-      ["BUSINESS", "MONTH", 2_360_000, "plan_Tvc97TN170jln4"], ["BUSINESS", "YEAR", 28_320_000, "plan_TvcBEI2cTJOFAs"],
-      ["ENTERPRISE", "MONTH", 3_540_000, "plan_TvcE02k1frJswL"], ["ENTERPRISE", "YEAR", 42_480_000, "plan_TvcGQZNV9Ss9Nc"],
+      ["BASIC", "MONTH", 117_882, "plan_UBsx14TXLdiEdB"], ["BASIC", "YEAR", 1_343_855, "plan_UBsx1PPXN830Ht"],
+      ["BUSINESS", "MONTH", 294_882, "plan_UBsx1hDQwJCLHh"], ["BUSINESS", "YEAR", 3_361_655, "plan_UBsx21wFPLFeBr"],
+      ["ENTERPRISE", "MONTH", 589_882, "plan_UBsx2QyuJCTFt5"], ["ENTERPRISE", "YEAR", 6_724_655, "plan_UBsx2m2RpYKPv3"],
     ] as const).map(([planCode, interval, amountMinor, razorpayPlanId]) => ({ planCode, interval, amountMinor, razorpayPlanId, currency: "INR", approved: true, approvalRef: `LOCAL_TEST_SANDBOX_${planCode}_${interval}` })),
-    subscriptionTerm: { ...PENDING_COMMERCIAL_POLICY.subscriptionTerm, cycleCounts: { MONTH: 12, YEAR: 1 } },
+    subscriptionTerm: { ...PENDING_COMMERCIAL_POLICY.subscriptionTerm, cycleCounts: { MONTH: 1200, YEAR: 100 } },
     enterpriseSelfService: { approved: true, decisionRef: "LOCAL_TEST_SANDBOX_ENTERPRISE_CONTACT_SALES_ONLY", enabled: false },
     entitlementActivation: { approved: true, decisionRef: "LOCAL_TEST_SANDBOX_ENTITLEMENT_ACTIVATION_ONLY", enabled: true },
   };
@@ -246,10 +246,10 @@ test("operator API reconciliation requires linked captured invoice/payment, exac
       return { status: "ACTIVE" as const, paymentStatus: "SUCCEEDED" as const, replayed: applies > 1, paymentTransactionId: "payment-row" };
     },
   };
-  const invoice = { id: "inv_linked", subscriptionId: "sub_test123", status: "paid", paymentId: "pay_captured", amount: 1_180_000, amountPaid: 1_180_000, currency: "INR", paidAt };
+  const invoice = { id: "inv_linked", subscriptionId: "sub_test123", status: "paid", paymentId: "pay_captured", amount: 117_882, amountPaid: 117_882, currency: "INR", paidAt };
   const provider = {
-    fetchSubscription: async () => ({ subscriptionId: "sub_test123", status: "active", planId: "plan_Tvc4oiPXLmRGAv", providerCustomerId: "cus_tenant_a", currentPeriodStart: new Date(now - 10_000), currentPeriodEnd: new Date(now + 30 * 86_400_000) }),
-    fetchPayment: async () => ({ id: "pay_captured", status: "captured", amount: 1_180_000, currency: "INR", subscription_id: "sub_test123", createdAt }),
+    fetchSubscription: async () => ({ subscriptionId: "sub_test123", status: "active", planId: "plan_UBsx14TXLdiEdB", providerCustomerId: "cus_tenant_a", currentPeriodStart: new Date(now - 10_000), currentPeriodEnd: new Date(now + 30 * 86_400_000) }),
+    fetchPayment: async () => ({ id: "pay_captured", status: "captured", amount: 117_882, currency: "INR", subscription_id: "sub_test123", createdAt }),
     fetchSubscriptionInvoices: async () => [invoice],
   };
   const service = new RazorpayApiPaymentReconciliationService(repository as any, provider, sandboxPolicy, true);

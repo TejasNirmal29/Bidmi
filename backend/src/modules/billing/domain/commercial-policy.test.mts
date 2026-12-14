@@ -147,5 +147,5 @@ test("subscription term is required and validated when a selected interval is ch
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     subscriptionTerm: { ...APPROVED_TEST_COMMERCIAL_POLICY.subscriptionTerm, cycleCounts: { MONTH: 12, YEAR: 101 } },
   }));
-  assert.deepEqual(APPROVED_TEST_COMMERCIAL_POLICY.subscriptionTerm.cycleCounts, { MONTH: 12, YEAR: 1 });
+  assert.deepEqual(APPROVED_TEST_COMMERCIAL_POLICY.subscriptionTerm.cycleCounts, { MONTH: 1200, YEAR: 100 });
 });

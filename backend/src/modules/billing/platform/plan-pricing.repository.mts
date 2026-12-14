@@ -116,8 +116,8 @@ export class PlatformPlanPricingRepository {
       }
       const retired = await client.query<{ id: string; amountMinor: number | null; razorpayPlanId: string | null }>(`
         UPDATE plan_prices SET "effectiveUntil"=now(),"updatedAt"=now()
-        WHERE "planId"=$1 AND interval=$2::"BillingInterval" AND "isApproved"=true AND "effectiveFrom" IS NOT NULL
-          AND "effectiveFrom"<=now() AND ("effectiveUntil" IS NULL OR "effectiveUntil">now()) AND id<>$3
+        WHERE "planId"=$1 AND interval=$2::"BillingInterval" AND "isApproved"=true AND ("effectiveFrom" IS NOT NULL OR "razorpayPlanId" IS NULL)
+          AND ("effectiveFrom" IS NULL OR "effectiveFrom"<=now()) AND ("effectiveUntil" IS NULL OR "effectiveUntil">now()) AND id<>$3
         RETURNING id,"amountMinor","razorpayPlanId"
       `, [price.planId, price.interval, input.priceId]);
       for (const previous of retired.rows) await client.query(`
@@ -127,7 +127,9 @@ export class PlatformPlanPricingRepository {
         JSON.stringify({ planCode: price.planCode, interval: price.interval, amountMinor: previous.amountMinor, razorpayPlanId: previous.razorpayPlanId }),
         actor.ipAddress ?? null, actor.userAgent?.slice(0, 500) ?? null]);
       const activated = await client.query(`
-        UPDATE plan_prices SET "isApproved"=true,"razorpayPlanId"=$2,"requestedRazorpayPlanId"=$2,"effectiveFrom"=now(),"effectiveUntil"=NULL,"updatedAt"=now()
+        UPDATE plan_prices SET "isApproved"=true,"razorpayPlanId"=$2,"requestedRazorpayPlanId"=$2,
+          "effectiveFrom"=CASE WHEN $2::text IS NOT NULL THEN now() ELSE NULL END,
+          "effectiveUntil"=NULL,"updatedAt"=now()
         WHERE id=$1 AND "isApproved"=false AND "effectiveFrom" IS NULL
           AND EXISTS (SELECT 1 FROM audit_logs a WHERE a."organizationId" IS NULL AND a."entityType"='PlanPrice'
             AND a."entityId"=plan_prices.id AND a.action='PLATFORM_PLAN_PRICE_CONFIGURATION_STARTED')

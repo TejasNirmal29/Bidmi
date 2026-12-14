@@ -111,7 +111,14 @@ export class SyntheticUpgradeVerticalSliceService {
       LEFT JOIN LATERAL (
         SELECT pt.id,pt."providerPayload",pt."providerCapturedAt",pt."providerCreatedAt",pt."createdAt" FROM payment_transactions pt
         WHERE pt."organizationId"=s."organizationId" AND pt."subscriptionId"=s.id
-          AND pt.status='SUCCEEDED' AND pt.currency=pp.currency AND pt."amountMinor"=pp."amountMinor"
+          AND pt.status='SUCCEEDED' AND pt.currency=pp.currency
+          AND (pt."amountMinor"=pp."amountMinor" OR EXISTS (
+            SELECT 1 FROM billing_upgrade_synthetic_operations op
+            JOIN billing_upgrade_synthetic_quotes uq ON uq.id=op."quoteId" AND uq."organizationId"=op."organizationId"
+            WHERE op."organizationId"=s."organizationId" AND op."subscriptionId"=s.id
+              AND op."paymentId"=pt."razorpayPaymentId" AND op.status IN ('SOURCE_CANCELLED','COMPLETED')
+              AND uq."destinationPlanPriceId"=s."planPriceId"
+          ))
           AND pt."razorpayPaymentId" ~ '^pay_[A-Za-z0-9]+$'
           AND ($2='RAZORPAY_TEST_MODE' OR pt."providerPayload"->>'syntheticOnly'='true')
           AND pt."providerPayload"->>'status'='captured'
@@ -216,9 +223,7 @@ export class SyntheticUpgradeVerticalSliceService {
         // The replacement begins at the current paid period boundary and
         // continues recurring on the destination plan. Razorpay supports up
         // to 1,200 monthly or 100 yearly cycles.
-        remainingCycles: isProviderBackedExecution
-          ? (source.destinationInterval === "MONTH" ? 1200 : 100)
-          : (source.destinationInterval === "MONTH" ? 12 : 1),
+        remainingCycles: source.destinationInterval === "MONTH" ? 12 : 1,
         taxTreatment, taxableValueMinor: calc.taxableValueMinor, gstAmountMinor: calc.gstAmountMinor,
         pricingMode: source.sourceTaxPolicy?.pricingMode ?? null,
       };
@@ -514,7 +519,7 @@ export class SyntheticUpgradeVerticalSliceService {
       p.code AS "planCode",source.interval::text AS interval,source.currency,source."amountMinor" AS "sourceCatalogAmountMinor",source."taxPolicy" AS "sourceTaxPolicy",
       dest.id AS "destinationPriceId",dest."amountMinor" AS "destinationAmountMinor",dest."taxPolicy" AS "destinationTaxPolicy",dest.interval::text AS "destinationInterval",
       payment.id AS "sourcePaymentTransactionId",payment."razorpayPaymentId" AS "sourceProviderPaymentId",
-      payment."amountMinor" AS "sourcePaymentAmountMinor",
+      source."amountMinor" AS "sourcePaymentAmountMinor",
       COALESCE(payment."providerCapturedAt",payment."providerCreatedAt",payment."createdAt",s."currentPeriodStart") AS "sourceCapturedAt"
       FROM organization_subscriptions s JOIN plan_prices source ON source.id=s."planPriceId" JOIN plans p ON p.id=source."planId"
       JOIN LATERAL (SELECT d.id,d.interval,d."amountMinor",d."taxPolicy" FROM plan_prices d JOIN plans dp ON dp.id=d."planId" WHERE dp.code=$2 AND dp."isActive"=TRUE AND dp."isInternal"=FALSE
@@ -524,7 +529,15 @@ export class SyntheticUpgradeVerticalSliceService {
         AND (d."effectiveUntil" IS NULL OR d."effectiveUntil">clock_timestamp()) ORDER BY d."effectiveFrom" DESC LIMIT 1) dest ON TRUE
       JOIN LATERAL (SELECT pt.id,pt."razorpayPaymentId",pt."amountMinor",pt."providerCapturedAt",pt."providerCreatedAt",pt."createdAt",pt.currency,pt."providerPayload"
         FROM payment_transactions pt WHERE pt."organizationId"=s."organizationId" AND pt."subscriptionId"=s.id AND pt.status='SUCCEEDED'
-          AND pt.currency=source.currency AND pt."amountMinor"=source."amountMinor" AND pt."razorpayPaymentId" ~ '^pay_[A-Za-z0-9]+$'
+          AND pt.currency=source.currency
+          AND (pt."amountMinor"=source."amountMinor" OR EXISTS (
+            SELECT 1 FROM billing_upgrade_synthetic_operations op
+            JOIN billing_upgrade_synthetic_quotes uq ON uq.id=op."quoteId" AND uq."organizationId"=op."organizationId"
+            WHERE op."organizationId"=s."organizationId" AND op."subscriptionId"=s.id
+              AND op."paymentId"=pt."razorpayPaymentId" AND op.status IN ('SOURCE_CANCELLED','COMPLETED')
+              AND uq."destinationPlanPriceId"=s."planPriceId"
+          ))
+          AND pt."razorpayPaymentId" ~ '^pay_[A-Za-z0-9]+$'
           AND ($3 IN ('RAZORPAY_ADAPTER_MOCK','RAZORPAY_TEST_MODE') OR pt."providerPayload"->>'syntheticOnly'='true') AND pt."providerPayload"->>'status'='captured'
           AND (NULLIF(pt."providerPayload"->>'subscription_id','') IS NULL OR pt."providerPayload"->>'subscription_id'=s."razorpaySubscriptionId")
           AND COALESCE(pt."providerCapturedAt",pt."providerCreatedAt",pt."createdAt")>=s."currentPeriodStart"-INTERVAL '24 hours'

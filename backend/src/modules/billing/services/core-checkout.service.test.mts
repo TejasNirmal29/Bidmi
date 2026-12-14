@@ -55,7 +55,7 @@ function setup(options: { policy?: CommercialPolicy; approved?: boolean; entitle
         if (options.providerError) throw options.providerError;
         assert.equal(input.organizationId, actor.organizationId);
         assert.equal(input.razorpayPlanId, checkoutTarget.razorpayPlanId);
-        assert.equal(input.totalCount, options.expectedTotalCount ?? 12);
+        assert.equal(input.totalCount, options.expectedTotalCount ?? 1200);
         return { operationId: "00000000-0000-4000-8000-000000000001", subscriptionId: "sub_test_authorization", status: "created", replayed: false };
       },
     },
@@ -93,9 +93,9 @@ test("checkout retains the pending local subscription when provider success cann
 function localSandboxCommercialPolicy(): CommercialPolicy {
   const policy = structuredClone(APPROVED_TEST_COMMERCIAL_POLICY);
   policy.prices = [
-    ["BASIC", "MONTH", 1_180_000, "plan_Tvc4oiPXLmRGAv"], ["BASIC", "YEAR", 14_160_000, "plan_Tvc75n4yVR7qjF"],
-    ["BUSINESS", "MONTH", 2_360_000, "plan_Tvc97TN170jln4"], ["BUSINESS", "YEAR", 28_320_000, "plan_TvcBEI2cTJOFAs"],
-    ["ENTERPRISE", "MONTH", 3_540_000, "plan_TvcE02k1frJswL"], ["ENTERPRISE", "YEAR", 42_480_000, "plan_TvcGQZNV9Ss9Nc"],
+    ["BASIC", "MONTH", 117_882, "plan_UBsx14TXLdiEdB"], ["BASIC", "YEAR", 1_343_855, "plan_UBsx1PPXN830Ht"],
+    ["BUSINESS", "MONTH", 294_882, "plan_UBsx1hDQwJCLHh"], ["BUSINESS", "YEAR", 3_361_655, "plan_UBsx21wFPLFeBr"],
+    ["ENTERPRISE", "MONTH", 589_882, "plan_UBsx2QyuJCTFt5"], ["ENTERPRISE", "YEAR", 6_724_655, "plan_UBsx2m2RpYKPv3"],
   ].map(([planCode, interval, amountMinor, razorpayPlanId]) => ({ planCode: String(planCode), interval: interval as "MONTH" | "YEAR",
     amountMinor: Number(amountMinor), razorpayPlanId: String(razorpayPlanId), currency: "INR", approved: true,
     approvalRef: `LOCAL_TEST_SANDBOX_${planCode}_${interval}` }));
@@ -131,21 +131,21 @@ test("Core checkout stays blocked when an approved policy is missing the selecte
 test("Core checkout uses the owner-approved yearly total_count", async () => {
   const yearlyPrice = { ...APPROVED_TEST_COMMERCIAL_POLICY.prices[0]!, interval: "YEAR" as const };
   const policy: CommercialPolicy = { ...APPROVED_TEST_COMMERCIAL_POLICY, prices: [...APPROVED_TEST_COMMERCIAL_POLICY.prices, yearlyPrice] };
-  const { service, calls } = setup({ policy, expectedTotalCount: 1, taxInvoicePathReady: true });
+  const { service, calls } = setup({ policy, expectedTotalCount: 100, taxInvoicePathReady: true });
   const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "YEAR", idempotencyKey: "checkout-yearly" });
   assert.equal(result.status, "PENDING_AUTHORIZATION");
   assert.equal(calls.provider, 1);
 });
 
 test("a DB-backed yearly plan price uses the owner-approved yearly cycle count", async () => {
-  const { service, calls } = setup({ taxInvoicePathReady: true, expectedTotalCount: 1 });
+  const { service, calls } = setup({ taxInvoicePathReady: true, expectedTotalCount: 100 });
   const result = await service.createCheckout({ actor, planCode: "TEST_ONLY", interval: "YEAR", idempotencyKey: "checkout-db-backed-year" });
   assert.equal(result.status, "PENDING_AUTHORIZATION");
   assert.deepEqual(calls, { resolve: 1, createPending: 1, attach: 1, provider: 1 });
 });
 
 test("caller-supplied cycle counts are ignored in favor of the server policy", async () => {
-  const { service, calls } = setup({ taxInvoicePathReady: true, expectedTotalCount: 12 });
+  const { service, calls } = setup({ taxInvoicePathReady: true, expectedTotalCount: 1200 });
   const untrustedInput = { actor, planCode: "TEST_ONLY", interval: "MONTH" as const, idempotencyKey: "checkout-count-override", totalCount: 1 };
   const result = await service.createCheckout(untrustedInput);
   assert.equal(result.status, "PENDING_AUTHORIZATION");
@@ -240,7 +240,7 @@ test("Core checkout does not require a separate entitlement bridge approval togg
 
 test("explicit local Test Sandbox permits BASIC Monthly without Finance invoice approval and keeps other checkout scopes blocked", async () => {
   const policy = localSandboxCommercialPolicy();
-  const checkoutTarget = { ...target, amountMinor: 1_180_000, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" };
+  const checkoutTarget = { ...target, amountMinor: 117_882, razorpayPlanId: "plan_UBsx14TXLdiEdB" };
   const { service, calls } = setup({ policy, localTestSandbox: true, taxInvoicePathReady: false, target: checkoutTarget });
   const result = await service.createCheckout({ actor, planCode: "BASIC", interval: "MONTH", idempotencyKey: "sandbox-basic-month-01" });
   assert.equal(result.status, "PENDING_AUTHORIZATION");
@@ -257,7 +257,7 @@ test("explicit local Test Sandbox permits BASIC Monthly without Finance invoice 
 test("local Test Sandbox rejects any policy carrying Finance or legal invoice approval data", async () => {
   const policy = localSandboxCommercialPolicy();
   policy.tax = { ...policy.tax, approved: true, decisionRef: "NOT_ALLOWED" };
-  const { service, calls } = setup({ policy, localTestSandbox: true, target: { ...target, amountMinor: 1_180_000, razorpayPlanId: "plan_Tvc4oiPXLmRGAv" } });
+  const { service, calls } = setup({ policy, localTestSandbox: true, target: { ...target, amountMinor: 117_882, razorpayPlanId: "plan_UBsx14TXLdiEdB" } });
   await assert.rejects(service.createCheckout({ actor, planCode: "BASIC", interval: "MONTH", idempotencyKey: "sandbox-invalid-finance-01" }),
     (error: unknown) => error instanceof CoreCheckoutError && error.statusCode === 409);
   assert.deepEqual(calls, { resolve: 0, createPending: 0, attach: 0, provider: 0 });
@@ -275,8 +275,8 @@ test("Enterprise fixed-price checkout works in local Test Mode for monthly and c
   const monthly = setup({
     policy,
     localTestSandbox: true,
-    expectedTotalCount: 12,
-    target: { ...target, amountMinor: 3_540_000, razorpayPlanId: "plan_TvcE02k1frJswL" },
+    expectedTotalCount: 1200,
+    target: { ...target, amountMinor: 589_882, razorpayPlanId: "plan_UBsx2QyuJCTFt5" },
   });
   const monthlyRes = await monthly.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "sandbox-ent-month-01" });
   assert.equal(monthlyRes.status, "PENDING_AUTHORIZATION");
@@ -288,8 +288,8 @@ test("Enterprise fixed-price checkout works in local Test Mode for monthly and c
     policy,
     localTestSandbox: true,
     annualSandboxTestEnabled: true,
-    expectedTotalCount: 1,
-    target: { ...target, amountMinor: 42_480_000, razorpayPlanId: "plan_TvcGQZNV9Ss9Nc" },
+    expectedTotalCount: 100,
+    target: { ...target, amountMinor: 6_724_655, razorpayPlanId: "plan_UBsx2m2RpYKPv3" },
   });
   const annualRes = await annual.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "YEAR", idempotencyKey: "sandbox-ent-year-01" });
   assert.equal(annualRes.status, "PENDING_AUTHORIZATION");
@@ -299,19 +299,19 @@ test("Enterprise fixed-price checkout works in local Test Mode for monthly and c
     policy: { ...APPROVED_TEST_COMMERCIAL_POLICY, enterpriseSelfService: { approved: true, decisionRef: "contact-sales-only", enabled: false } },
     localTestSandbox: false,
     taxInvoicePathReady: true,
-    target: { ...target, amountMinor: 3_540_000, razorpayPlanId: "plan_TvcE02k1frJswL" },
+    target: { ...target, amountMinor: 589_882, razorpayPlanId: "plan_UBsx2QyuJCTFt5" },
   });
   const nonSandboxRes = await nonSandbox.service.createCheckout({ actor, planCode: "ENTERPRISE", interval: "MONTH", idempotencyKey: "non-sandbox-ent-enabled" });
   assert.equal(nonSandboxRes.status, "PENDING_AUTHORIZATION");
   assert.equal(nonSandbox.calls.provider, 1);
 });
 
-test("Basic Annual and Business Annual 1-cycle plans work in local Test Mode only when annualSandboxTestEnabled is true", async () => {
+test("Basic Annual and Business Annual recurring plans work in local Test Mode only when annualSandboxTestEnabled is true", async () => {
   const policy = localSandboxCommercialPolicy();
-  for (const [planCode, planId] of [["BASIC", "plan_Tvc75n4yVR7qjF"], ["BUSINESS", "plan_TvcBEI2cTJOFAs"]] as const) {
+  for (const [planCode, planId] of [["BASIC", "plan_UBsx1PPXN830Ht"], ["BUSINESS", "plan_UBsx21wFPLFeBr"]] as const) {
     const enabled = new CoreCheckoutService(
       {
-        resolveCheckoutTarget: async () => ({ billingCustomerId: "bc-1", planPriceId: `pp-${planCode}-year`, razorpayPlanId: planId, currency: "INR", amountMinor: planCode === "BASIC" ? 14_160_000 : 28_320_000 }),
+        resolveCheckoutTarget: async () => ({ billingCustomerId: "bc-1", planPriceId: `pp-${planCode}-year`, razorpayPlanId: planId, currency: "INR", amountMinor: planCode === "BASIC" ? 1_343_855 : 3_361_655 }),
         createPendingSubscription: async () => ({ id: `sub-local-${planCode}`, status: "PENDING_AUTHORIZATION", version: 1, replayed: false }),
         attachProviderSubscription: async () => {},
       },
@@ -323,7 +323,7 @@ test("Basic Annual and Business Annual 1-cycle plans work in local Test Mode onl
       {
         createSubscription: async (input) => {
           assert.equal(input.razorpayPlanId, planId);
-          assert.equal(input.totalCount, 1);
+          assert.equal(input.totalCount, 100);
           return { operationId: `op-${planCode}`, subscriptionId: `sub_test_${planCode}_year`, status: "created", replayed: false };
         },
         requireSubscriptionAttachmentReconciliation: async () => {},

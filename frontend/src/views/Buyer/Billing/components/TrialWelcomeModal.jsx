@@ -43,127 +43,129 @@ export function TrialWelcomeModal({
   onViewPlanDetails,
   loading = false,
 }) {
-  const formatPrice = (amountMinor, currency = "INR") => new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amountMinor / 100);
+  const formatPrice = (amountMinor, currency = "INR") => {
+    const hasPaise = Math.round(amountMinor) % 100 !== 0;
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: hasPaise ? 2 : 0,
+      maximumFractionDigits: 2,
+    }).format(amountMinor / 100);
+  };
+  const baseMinor = (price) => {
+    if (!price || !Number.isSafeInteger(price.amountMinor)) return null;
+    if (price.taxInclusive && price.taxRateBasisPoints) {
+      return Math.round((price.amountMinor * 10000) / (10000 + price.taxRateBasisPoints));
+    }
+    return price.amountMinor;
+  };
   return (
     <Modal
       open={open}
       onCancel={onGetStarted}
       footer={null}
-      centered
-      width={plans.length > 0 ? 1040 : 560}
+      width="100vw"
+      style={{ top: 0, maxWidth: "100vw", margin: 0, paddingBottom: 0 }}
       closable
       keyboard
       maskClosable
       aria-labelledby="trial-welcome-title"
       styles={{
-        content: { borderRadius: 12, padding: 0, overflow: "hidden" },
-        body: { maxHeight: "calc(100vh - 180px)", overflowY: "auto" },
+        content: {
+          height: "100vh",
+          borderRadius: 0,
+          padding: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+        },
+        body: {
+          flex: 1,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          padding: "12px 28px 14px 28px",
+        },
       }}
     >
       <div
         style={{
           background: `linear-gradient(135deg, ${BURGUNDY} 0%, #5a0016 100%)`,
-          padding: "24px 28px",
+          padding: "12px 28px",
           color: "#fff",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 12,
         }}
       >
-        <Space align="center" size={10} style={{ marginBottom: 8 }}>
-          <RocketOutlined style={{ fontSize: 22, color: "#ffd6e0" }} />
-          <Tag
-            style={{
-              background: "rgba(255,255,255,0.16)",
-              border: "1px solid rgba(255,255,255,0.3)",
-              color: "#fff",
-              fontWeight: 600,
-              margin: 0,
-            }}
+        <div>
+          <Space align="center" size={8} style={{ marginBottom: 2 }}>
+            <RocketOutlined style={{ fontSize: 18, color: "#ffd6e0" }} />
+            <Tag
+              style={{
+                background: "rgba(255,255,255,0.16)",
+                border: "1px solid rgba(255,255,255,0.3)",
+                color: "#fff",
+                fontWeight: 600,
+                margin: 0,
+              }}
+            >
+              30-Day Free Trial
+            </Tag>
+            <Tag color="green" icon={<SafetyCertificateOutlined />} style={{ margin: 0 }}>
+              No payment required
+            </Tag>
+            <Tag color="green" icon={<SafetyCertificateOutlined />} style={{ margin: 0 }}>
+              No credit card required
+            </Tag>
+          </Space>
+          <Title
+            id="trial-welcome-title"
+            level={4}
+            style={{ color: "#fff", margin: "2px 0 0 0" }}
           >
-            30-Day Free Trial
-          </Tag>
-        </Space>
-        <Title
-          id="trial-welcome-title"
-          level={3}
-          style={{ color: "#fff", margin: "4px 0 4px 0" }}
-        >
-        Welcome to BID MI!
-        </Title>
-        <Text style={{ color: "rgba(255,255,255,0.9)", fontSize: 15 }}>
-        Your 30-day Basic free trial is now active.
-        </Text>
+            Welcome to BID MI! Your 30-day Basic free trial is active ({formatDate(trialStartDate)} – {formatDate(trialExpiryDate)}).
+          </Title>
+        </div>
       </div>
 
-      <div style={{ padding: "20px 28px 24px 28px" }}>
-        <Space wrap size={[8, 8]} style={{ marginBottom: 16 }}>
-          <Tag color="green" icon={<SafetyCertificateOutlined />}>
-            No payment required
-          </Tag>
-          <Tag color="green" icon={<SafetyCertificateOutlined />}>
-            No credit card required
-          </Tag>
-        </Space>
-
-        <Row
-          gutter={[12, 12]}
-          style={{
-            background: "#fafafa",
-            border: "1px solid #f0f0f0",
-            borderRadius: 8,
-            padding: "12px 14px",
-            marginBottom: 16,
-          }}
-        >
-          <Col xs={24} sm={12}>
-            <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
-              <CalendarOutlined /> Trial Start Date
-            </Text>
-            <Text strong>{formatDate(trialStartDate)}</Text>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Text type="secondary" style={{ fontSize: 12, display: "block" }}>
-              <CalendarOutlined /> Trial Expiry Date
-            </Text>
-            <Text strong>{formatDate(trialExpiryDate)}</Text>
-          </Col>
-        </Row>
-
-        <Text strong style={{ display: "block", marginBottom: 10, fontSize: 14 }}>
-          Your trial is non-chargeable. No payment method is required, and no paid subscription or automatic charge starts when it ends.
-        </Text>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", overflow: "hidden", padding: "12px 28px 14px 28px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <Text type="secondary" style={{ fontSize: 13 }}>
+            No automatic charges when your trial ends. Activate a paid plan anytime below (ends trial and starts subscription immediately).
+          </Text>
+          <Radio.Group
+            value={interval}
+            onChange={(event) => onIntervalChange?.(event.target.value)}
+            buttonStyle="solid"
+            aria-label="Upgrade billing interval"
+            size="small"
+          >
+            <Radio.Button value="MONTH">Monthly</Radio.Button>
+            <Radio.Button value="YEAR">Annual (5% off)</Radio.Button>
+          </Radio.Group>
+        </div>
 
         {plans.length > 0 ? (
-          <div style={{ marginBottom: 16 }}>
-            <Space align="center" wrap style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-              <Text strong>Compare plans</Text>
-              <Radio.Group
-                value={interval}
-                onChange={(event) => onIntervalChange?.(event.target.value)}
-                buttonStyle="solid"
-                aria-label="Upgrade billing interval"
-                size="small"
-              >
-                <Radio.Button value="MONTH">Monthly</Radio.Button>
-                <Radio.Button value="YEAR">Annual</Radio.Button>
-              </Radio.Group>
-            </Space>
-            <div style={{ paddingRight: 4 }}>
-              <Row gutter={[12, 12]}>
+          <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
+              <Row gutter={[12, 12]} style={{ height: "100%" }}>
                 {plans.map((plan) => {
                   const selectedPrice = plan.prices?.find((price) => price.interval === interval);
+                  const displayBase = baseMinor(selectedPrice);
                   const isBasic = plan.code === "BASIC";
                   const isBusiness = plan.code === "BUSINESS";
                   const policy = getCustomerPlanPolicy(plan);
                   return (
-                    <Col xs={24} md={8} key={plan.code}>
+                    <Col xs={24} md={8} key={plan.code} style={{ height: "100%" }}>
                       <div
                         style={{
                           border: isBasic ? `2px solid ${BURGUNDY}` : "1px solid #e5e7eb",
                           borderRadius: 10,
-                          padding: 14,
+                          padding: 12,
                           height: "100%",
                           display: "flex",
                           flexDirection: "column",
@@ -171,68 +173,71 @@ export function TrialWelcomeModal({
                         }}
                       >
                         <div>
-                          <Space style={{ marginBottom: 4 }}>
+                          <Space style={{ marginBottom: 2 }}>
                             <Text strong style={{ fontSize: 15 }}>{plan.name}</Text>
                             {isBasic && <Tag color="magenta">Active Trial</Tag>}
                             {isBusiness && <Tag color="blue">Recommended</Tag>}
                           </Space>
                           {plan.description ? (
-                            <Text type="secondary" style={{ display: "block", minHeight: 38, fontSize: 12, marginBottom: 8 }}>
+                            <Text type="secondary" style={{ display: "block", fontSize: 11.5, marginBottom: 6, lineHeight: 1.35 }}>
                               {plan.description}
                             </Text>
-                          ) : <div style={{ minHeight: 38 }} />}
-                          <div style={{ fontSize: 17, fontWeight: 700, color: BURGUNDY, marginBottom: 4 }}>
-                            {isBasic ? "Free while trial is active" : selectedPrice
-                              ? <>{formatPrice(selectedPrice.amountMinor, selectedPrice.currency)} <Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>/ {interval === "MONTH" ? "month" : "year"}</Text></>
-                              : plan.contactSales ? "Custom pricing" : "Unavailable"}
+                          ) : null}
+                          <div style={{ fontSize: 17, fontWeight: 700, color: BURGUNDY, marginBottom: 2 }}>
+                            {displayBase != null
+                              ? <>{formatPrice(displayBase, selectedPrice.currency)} <Text type="secondary" style={{ fontSize: 11.5, fontWeight: 400 }}>/ {interval === "MONTH" ? "month" : "year"} + 18% GST</Text></>
+                              : isBasic ? "Free while trial is active" : plan.contactSales ? "Custom pricing" : "Unavailable"}
                           </div>
-                          {isBasic && selectedPrice ? (
-                            <Text type="secondary" style={{ display: "block", fontSize: 11, marginBottom: 8 }}>
-                              Paid activation is optional: {formatPrice(selectedPrice.amountMinor, selectedPrice.currency)} / {interval === "MONTH" ? "month" : "year"}. No automatic conversion.
+                          {selectedPrice?.taxInclusive && selectedPrice?.amountMinor ? (
+                            <Text type="secondary" style={{ display: "block", fontSize: 11, marginBottom: 6 }}>
+                              Checkout total incl. 18% GST: {formatPrice(selectedPrice.amountMinor, selectedPrice.currency)}
                             </Text>
-                          ) : <div style={{ minHeight: 20, marginBottom: 4 }} />}
+                          ) : <div style={{ minHeight: 16, marginBottom: 4 }} />}
 
-                          <Text strong style={{ display: "block", fontSize: 12, marginBottom: 4 }}>Limits and included services</Text>
-                          <ul style={{ margin: "0 0 8px", paddingLeft: 16, fontSize: 11, lineHeight: 1.55, color: "#4b5563" }}>
-                            <li>Vendors: {formatCustomerPlanLimit(plan, "maxVendors")}</li>
-                            <li>Organization admins: {formatCustomerPlanLimit(plan, "maxSuperAdmins")}</li>
-                            <li>Employees: {formatCustomerPlanLimit(plan, "maxEmployees")}</li>
+                          <Text strong style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Limits and included services</Text>
+                          <ul style={{ margin: "0 0 6px", paddingLeft: 16, fontSize: 11, lineHeight: 1.4, color: "#4b5563" }}>
+                            <li>Vendors: {formatCustomerPlanLimit(plan, "maxVendors")} · Admins: {formatCustomerPlanLimit(plan, "maxSuperAdmins")} · Employees: {formatCustomerPlanLimit(plan, "maxEmployees")}</li>
                             <li>Published Buyer RFQs: {formatCustomerPlanLimit(plan, "monthlyBidLimit")} / month</li>
-                            <li>Storage: {formatStorageFromMb(policy ? policy.limits.storageMb : plan.limits?.storageMb ?? null)}</li>
+                            <li>Storage: {formatStorageFromMb(policy ? policy.limits.storageMb : plan.limits?.storageMb ?? null)} · Support: {plan.supportTier ? formatSupportTier(plan.supportTier) : "Not configured"}</li>
                             <li>Iravya Procurement: {isBasic
                               ? entitlements?.unlimitedIravya ? "Included · Unlimited" : "Unavailable during this trial"
                               : policy?.procurement.included ? "Included · Unlimited" : "Not included"}</li>
-                            <li>Support: {plan.supportTier ? formatSupportTier(plan.supportTier) : "Not configured"}</li>
                           </ul>
 
-                          <Text strong style={{ display: "block", fontSize: 12, marginBottom: 4 }}>Plan features</Text>
-                          <div aria-label={`${plan.name} plan features`}>
+                          <Text strong style={{ display: "block", fontSize: 11.5, marginBottom: 2 }}>Plan features</Text>
+                          <div aria-label={`${plan.name} plan features`} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 6, rowGap: 2, marginBottom: 8 }}>
                             {CUSTOMER_PLAN_FEATURE_DEFS.map((feature) => {
                               const enabled = isCustomerPlanFeatureIncluded(plan, feature.key);
                               return (
-                                <div key={feature.key} style={{ display: "flex", alignItems: "flex-start", gap: 6, fontSize: 11, lineHeight: 1.45, paddingBlock: 2 }}>
+                                <div key={feature.key} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10.5, lineHeight: 1.3 }}>
                                   {enabled
-                                    ? <CheckCircleFilled aria-label="Included" style={{ color: "#389e0d", marginTop: 2 }} />
-                                    : <CloseCircleOutlined aria-label="Not included" style={{ color: "#bfbfbf", marginTop: 2 }} />}
-                                  <Text type={enabled ? undefined : "secondary"} style={{ fontSize: 11 }}>{feature.label}</Text>
+                                    ? <CheckCircleFilled aria-label="Included" style={{ color: "#389e0d", fontSize: 11 }} />
+                                    : <CloseCircleOutlined aria-label="Not included" style={{ color: "#bfbfbf", fontSize: 11 }} />}
+                                  <Text type={enabled ? undefined : "secondary"} style={{ fontSize: 10.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{feature.label}</Text>
                                 </div>
                               );
                             })}
                           </div>
                         </div>
                         <Button
-                          type={isBasic ? "default" : "primary"}
+                          type="primary"
                           size="small"
                           block
                           loading={loading}
-                          disabled={isBasic || (!selectedPrice && !plan.contactSales)}
+                          disabled={!selectedPrice && !plan.contactSales}
                           onClick={() => onSelectPlan?.(plan, interval)}
                           style={{
                             marginTop: "auto",
-                            ...(isBasic ? {} : { background: BURGUNDY, borderColor: BURGUNDY }),
+                            background: BURGUNDY,
+                            borderColor: BURGUNDY,
+                            fontWeight: 600,
                           }}
                         >
-                          {isBasic ? "Current Basic Trial" : plan.contactSales && !selectedPrice ? "View contact options" : `Upgrade to ${plan.name}`}
+                          {isBasic
+                            ? `Activate Basic ${interval === "MONTH" ? "Monthly" : "Yearly"}`
+                            : plan.contactSales && !selectedPrice
+                              ? "View contact options"
+                              : `Upgrade to ${plan.name}`}
                         </Button>
                       </div>
                     </Col>
