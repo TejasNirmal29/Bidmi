@@ -129,8 +129,8 @@ const PLAN_SEEDS = [
     maxEmployees: null,
     storageMb: null,
     featurePurchaseOrders: true,
-    featureWhiteLabel: true,
-    salesAssisted: true,
+    featureWhiteLabel: false,
+    salesAssisted: false,
   },
 ] as const;
 
@@ -794,7 +794,7 @@ async function seedPlans() {
         publicationStatus: "PUBLIC",
         isDefault: plan.code === "BASIC",
         trialDurationDays: plan.code === "BASIC" ? 30 : null,
-        salesAssisted: plan.code === "ENTERPRISE",
+        salesAssisted: false,
       },
     });
     byCode[plan.code] = row.id;

@@ -55,7 +55,9 @@ export type OrganizationMinAggregateOutputType = {
   status: $Enums.OrganizationStatus | null
   isIravyaVendorTenant: boolean | null
   billingEnforced: boolean | null
+  platformAccessUntil: Date | null
   planId: string | null
+  assignedPlanPriceId: string | null
   storageUsedBytes: bigint | null
   entitlementPolicyVersion: string | null
   customMaxEmployees: number | null
@@ -106,7 +108,9 @@ export type OrganizationMaxAggregateOutputType = {
   status: $Enums.OrganizationStatus | null
   isIravyaVendorTenant: boolean | null
   billingEnforced: boolean | null
+  platformAccessUntil: Date | null
   planId: string | null
+  assignedPlanPriceId: string | null
   storageUsedBytes: bigint | null
   entitlementPolicyVersion: string | null
   customMaxEmployees: number | null
@@ -157,7 +161,9 @@ export type OrganizationCountAggregateOutputType = {
   status: number
   isIravyaVendorTenant: number
   billingEnforced: number
+  platformAccessUntil: number
   planId: number
+  assignedPlanPriceId: number
   storageUsedBytes: number
   entitlementPolicyVersion: number
   customMaxEmployees: number
@@ -235,7 +241,9 @@ export type OrganizationMinAggregateInputType = {
   status?: true
   isIravyaVendorTenant?: true
   billingEnforced?: true
+  platformAccessUntil?: true
   planId?: true
+  assignedPlanPriceId?: true
   storageUsedBytes?: true
   entitlementPolicyVersion?: true
   customMaxEmployees?: true
@@ -286,7 +294,9 @@ export type OrganizationMaxAggregateInputType = {
   status?: true
   isIravyaVendorTenant?: true
   billingEnforced?: true
+  platformAccessUntil?: true
   planId?: true
+  assignedPlanPriceId?: true
   storageUsedBytes?: true
   entitlementPolicyVersion?: true
   customMaxEmployees?: true
@@ -337,7 +347,9 @@ export type OrganizationCountAggregateInputType = {
   status?: true
   isIravyaVendorTenant?: true
   billingEnforced?: true
+  platformAccessUntil?: true
   planId?: true
+  assignedPlanPriceId?: true
   storageUsedBytes?: true
   entitlementPolicyVersion?: true
   customMaxEmployees?: true
@@ -478,7 +490,9 @@ export type OrganizationGroupByOutputType = {
   status: $Enums.OrganizationStatus
   isIravyaVendorTenant: boolean
   billingEnforced: boolean
+  platformAccessUntil: Date | null
   planId: string
+  assignedPlanPriceId: string | null
   storageUsedBytes: bigint
   entitlementPolicyVersion: string
   customMaxEmployees: number | null
@@ -555,7 +569,9 @@ export type OrganizationWhereInput = {
   status?: Prisma.EnumOrganizationStatusFilter<"Organization"> | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFilter<"Organization"> | boolean
   billingEnforced?: Prisma.BoolFilter<"Organization"> | boolean
+  platformAccessUntil?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   planId?: Prisma.StringFilter<"Organization"> | string
+  assignedPlanPriceId?: Prisma.StringNullableFilter<"Organization"> | string | null
   storageUsedBytes?: Prisma.BigIntFilter<"Organization"> | bigint | number
   entitlementPolicyVersion?: Prisma.StringFilter<"Organization"> | string
   customMaxEmployees?: Prisma.IntNullableFilter<"Organization"> | number | null
@@ -601,6 +617,7 @@ export type OrganizationWhereInput = {
   deletedAt?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   deletionReason?: Prisma.StringNullableFilter<"Organization"> | string | null
   plan?: Prisma.XOR<Prisma.PlanScalarRelationFilter, Prisma.PlanWhereInput>
+  assignedPlanPrice?: Prisma.XOR<Prisma.PlanPriceNullableScalarRelationFilter, Prisma.PlanPriceWhereInput> | null
   bidUsageEvents?: Prisma.OrganizationBidUsageEventListRelationFilter
   users?: Prisma.UserListRelationFilter
   vendors?: Prisma.VendorListRelationFilter
@@ -641,7 +658,9 @@ export type OrganizationOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   isIravyaVendorTenant?: Prisma.SortOrder
   billingEnforced?: Prisma.SortOrder
+  platformAccessUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   planId?: Prisma.SortOrder
+  assignedPlanPriceId?: Prisma.SortOrderInput | Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   entitlementPolicyVersion?: Prisma.SortOrder
   customMaxEmployees?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -687,6 +706,7 @@ export type OrganizationOrderByWithRelationInput = {
   deletedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   deletionReason?: Prisma.SortOrderInput | Prisma.SortOrder
   plan?: Prisma.PlanOrderByWithRelationInput
+  assignedPlanPrice?: Prisma.PlanPriceOrderByWithRelationInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventOrderByRelationAggregateInput
   users?: Prisma.UserOrderByRelationAggregateInput
   vendors?: Prisma.VendorOrderByRelationAggregateInput
@@ -730,7 +750,9 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumOrganizationStatusFilter<"Organization"> | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFilter<"Organization"> | boolean
   billingEnforced?: Prisma.BoolFilter<"Organization"> | boolean
+  platformAccessUntil?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   planId?: Prisma.StringFilter<"Organization"> | string
+  assignedPlanPriceId?: Prisma.StringNullableFilter<"Organization"> | string | null
   storageUsedBytes?: Prisma.BigIntFilter<"Organization"> | bigint | number
   entitlementPolicyVersion?: Prisma.StringFilter<"Organization"> | string
   customMaxEmployees?: Prisma.IntNullableFilter<"Organization"> | number | null
@@ -776,6 +798,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   deletedAt?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   deletionReason?: Prisma.StringNullableFilter<"Organization"> | string | null
   plan?: Prisma.XOR<Prisma.PlanScalarRelationFilter, Prisma.PlanWhereInput>
+  assignedPlanPrice?: Prisma.XOR<Prisma.PlanPriceNullableScalarRelationFilter, Prisma.PlanPriceWhereInput> | null
   bidUsageEvents?: Prisma.OrganizationBidUsageEventListRelationFilter
   users?: Prisma.UserListRelationFilter
   vendors?: Prisma.VendorListRelationFilter
@@ -816,7 +839,9 @@ export type OrganizationOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   isIravyaVendorTenant?: Prisma.SortOrder
   billingEnforced?: Prisma.SortOrder
+  platformAccessUntil?: Prisma.SortOrderInput | Prisma.SortOrder
   planId?: Prisma.SortOrder
+  assignedPlanPriceId?: Prisma.SortOrderInput | Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   entitlementPolicyVersion?: Prisma.SortOrder
   customMaxEmployees?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -878,7 +903,9 @@ export type OrganizationScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumOrganizationStatusWithAggregatesFilter<"Organization"> | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
   billingEnforced?: Prisma.BoolWithAggregatesFilter<"Organization"> | boolean
+  platformAccessUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"Organization"> | Date | string | null
   planId?: Prisma.StringWithAggregatesFilter<"Organization"> | string
+  assignedPlanPriceId?: Prisma.StringNullableWithAggregatesFilter<"Organization"> | string | null
   storageUsedBytes?: Prisma.BigIntWithAggregatesFilter<"Organization"> | bigint | number
   entitlementPolicyVersion?: Prisma.StringWithAggregatesFilter<"Organization"> | string
   customMaxEmployees?: Prisma.IntNullableWithAggregatesFilter<"Organization"> | number | null
@@ -932,6 +959,7 @@ export type OrganizationCreateInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -977,6 +1005,7 @@ export type OrganizationCreateInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -1017,7 +1046,9 @@ export type OrganizationUncheckedCreateInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -1102,6 +1133,7 @@ export type OrganizationUpdateInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1147,6 +1179,7 @@ export type OrganizationUpdateInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -1187,7 +1220,9 @@ export type OrganizationUncheckedUpdateInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1272,7 +1307,9 @@ export type OrganizationCreateManyInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -1326,6 +1363,7 @@ export type OrganizationUpdateManyMutationInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1379,7 +1417,9 @@ export type OrganizationUncheckedUpdateManyInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -1448,7 +1488,9 @@ export type OrganizationCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   isIravyaVendorTenant?: Prisma.SortOrder
   billingEnforced?: Prisma.SortOrder
+  platformAccessUntil?: Prisma.SortOrder
   planId?: Prisma.SortOrder
+  assignedPlanPriceId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   entitlementPolicyVersion?: Prisma.SortOrder
   customMaxEmployees?: Prisma.SortOrder
@@ -1513,7 +1555,9 @@ export type OrganizationMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   isIravyaVendorTenant?: Prisma.SortOrder
   billingEnforced?: Prisma.SortOrder
+  platformAccessUntil?: Prisma.SortOrder
   planId?: Prisma.SortOrder
+  assignedPlanPriceId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   entitlementPolicyVersion?: Prisma.SortOrder
   customMaxEmployees?: Prisma.SortOrder
@@ -1564,7 +1608,9 @@ export type OrganizationMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   isIravyaVendorTenant?: Prisma.SortOrder
   billingEnforced?: Prisma.SortOrder
+  platformAccessUntil?: Prisma.SortOrder
   planId?: Prisma.SortOrder
+  assignedPlanPriceId?: Prisma.SortOrder
   storageUsedBytes?: Prisma.SortOrder
   entitlementPolicyVersion?: Prisma.SortOrder
   customMaxEmployees?: Prisma.SortOrder
@@ -1692,6 +1738,10 @@ export type EnumOrganizationStatusFieldUpdateOperationsInput = {
   set?: $Enums.OrganizationStatus
 }
 
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
+}
+
 export type BigIntFieldUpdateOperationsInput = {
   set?: bigint | number
   increment?: bigint | number
@@ -1716,10 +1766,6 @@ export type OrganizationUpdaterfqCategoriesInput = {
 export type OrganizationUpdatedepartmentsInput = {
   set?: string[]
   push?: string | string[]
-}
-
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
 }
 
 export type OrganizationCreateNestedOneWithoutIravyaSubscriptionInput = {
@@ -1954,6 +2000,48 @@ export type OrganizationUpdateOneRequiredWithoutBillingCustomerNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutBillingCustomerInput, Prisma.OrganizationUpdateWithoutBillingCustomerInput>, Prisma.OrganizationUncheckedUpdateWithoutBillingCustomerInput>
 }
 
+export type OrganizationCreateNestedManyWithoutAssignedPlanPriceInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput> | Prisma.OrganizationCreateWithoutAssignedPlanPriceInput[] | Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput[]
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput | Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput[]
+  createMany?: Prisma.OrganizationCreateManyAssignedPlanPriceInputEnvelope
+  connect?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+}
+
+export type OrganizationUncheckedCreateNestedManyWithoutAssignedPlanPriceInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput> | Prisma.OrganizationCreateWithoutAssignedPlanPriceInput[] | Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput[]
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput | Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput[]
+  createMany?: Prisma.OrganizationCreateManyAssignedPlanPriceInputEnvelope
+  connect?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+}
+
+export type OrganizationUpdateManyWithoutAssignedPlanPriceNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput> | Prisma.OrganizationCreateWithoutAssignedPlanPriceInput[] | Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput[]
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput | Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput[]
+  upsert?: Prisma.OrganizationUpsertWithWhereUniqueWithoutAssignedPlanPriceInput | Prisma.OrganizationUpsertWithWhereUniqueWithoutAssignedPlanPriceInput[]
+  createMany?: Prisma.OrganizationCreateManyAssignedPlanPriceInputEnvelope
+  set?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  disconnect?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  delete?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  connect?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  update?: Prisma.OrganizationUpdateWithWhereUniqueWithoutAssignedPlanPriceInput | Prisma.OrganizationUpdateWithWhereUniqueWithoutAssignedPlanPriceInput[]
+  updateMany?: Prisma.OrganizationUpdateManyWithWhereWithoutAssignedPlanPriceInput | Prisma.OrganizationUpdateManyWithWhereWithoutAssignedPlanPriceInput[]
+  deleteMany?: Prisma.OrganizationScalarWhereInput | Prisma.OrganizationScalarWhereInput[]
+}
+
+export type OrganizationUncheckedUpdateManyWithoutAssignedPlanPriceNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput> | Prisma.OrganizationCreateWithoutAssignedPlanPriceInput[] | Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput[]
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput | Prisma.OrganizationCreateOrConnectWithoutAssignedPlanPriceInput[]
+  upsert?: Prisma.OrganizationUpsertWithWhereUniqueWithoutAssignedPlanPriceInput | Prisma.OrganizationUpsertWithWhereUniqueWithoutAssignedPlanPriceInput[]
+  createMany?: Prisma.OrganizationCreateManyAssignedPlanPriceInputEnvelope
+  set?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  disconnect?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  delete?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  connect?: Prisma.OrganizationWhereUniqueInput | Prisma.OrganizationWhereUniqueInput[]
+  update?: Prisma.OrganizationUpdateWithWhereUniqueWithoutAssignedPlanPriceInput | Prisma.OrganizationUpdateWithWhereUniqueWithoutAssignedPlanPriceInput[]
+  updateMany?: Prisma.OrganizationUpdateManyWithWhereWithoutAssignedPlanPriceInput | Prisma.OrganizationUpdateManyWithWhereWithoutAssignedPlanPriceInput[]
+  deleteMany?: Prisma.OrganizationScalarWhereInput | Prisma.OrganizationScalarWhereInput[]
+}
+
 export type OrganizationCreateNestedOneWithoutBillingSubscriptionsInput = {
   create?: Prisma.XOR<Prisma.OrganizationCreateWithoutBillingSubscriptionsInput, Prisma.OrganizationUncheckedCreateWithoutBillingSubscriptionsInput>
   connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutBillingSubscriptionsInput
@@ -2157,6 +2245,7 @@ export type OrganizationCreateWithoutPlanInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -2201,6 +2290,7 @@ export type OrganizationCreateWithoutPlanInput = {
   updatedAt?: Date | string
   deletedAt?: Date | string | null
   deletionReason?: string | null
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -2241,6 +2331,8 @@ export type OrganizationUncheckedCreateWithoutPlanInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -2354,7 +2446,9 @@ export type OrganizationScalarWhereInput = {
   status?: Prisma.EnumOrganizationStatusFilter<"Organization"> | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFilter<"Organization"> | boolean
   billingEnforced?: Prisma.BoolFilter<"Organization"> | boolean
+  platformAccessUntil?: Prisma.DateTimeNullableFilter<"Organization"> | Date | string | null
   planId?: Prisma.StringFilter<"Organization"> | string
+  assignedPlanPriceId?: Prisma.StringNullableFilter<"Organization"> | string | null
   storageUsedBytes?: Prisma.BigIntFilter<"Organization"> | bigint | number
   entitlementPolicyVersion?: Prisma.StringFilter<"Organization"> | string
   customMaxEmployees?: Prisma.IntNullableFilter<"Organization"> | number | null
@@ -2408,6 +2502,7 @@ export type OrganizationCreateWithoutBidUsageEventsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -2453,6 +2548,7 @@ export type OrganizationCreateWithoutBidUsageEventsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
   rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
@@ -2492,7 +2588,9 @@ export type OrganizationUncheckedCreateWithoutBidUsageEventsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -2592,6 +2690,7 @@ export type OrganizationUpdateWithoutBidUsageEventsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -2637,6 +2736,7 @@ export type OrganizationUpdateWithoutBidUsageEventsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
   rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
@@ -2676,7 +2776,9 @@ export type OrganizationUncheckedUpdateWithoutBidUsageEventsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -2760,6 +2862,7 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -2805,6 +2908,7 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -2844,7 +2948,9 @@ export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -2944,6 +3050,7 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -2989,6 +3096,7 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -3028,7 +3136,9 @@ export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -3112,6 +3222,7 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -3157,6 +3268,7 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -3196,7 +3308,9 @@ export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -3296,6 +3410,7 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -3341,6 +3456,7 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -3380,7 +3496,9 @@ export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -3464,6 +3582,7 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -3509,6 +3628,7 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -3548,7 +3668,9 @@ export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -3648,6 +3770,7 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -3693,6 +3816,7 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -3732,7 +3856,9 @@ export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -3816,6 +3942,7 @@ export type OrganizationCreateWithoutUsersInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -3861,6 +3988,7 @@ export type OrganizationCreateWithoutUsersInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
   rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
@@ -3900,7 +4028,9 @@ export type OrganizationUncheckedCreateWithoutUsersInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -4000,6 +4130,7 @@ export type OrganizationUpdateWithoutUsersInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -4045,6 +4176,7 @@ export type OrganizationUpdateWithoutUsersInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
   rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
@@ -4084,7 +4216,9 @@ export type OrganizationUncheckedUpdateWithoutUsersInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -4168,6 +4302,7 @@ export type OrganizationCreateWithoutVendorsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -4213,6 +4348,7 @@ export type OrganizationCreateWithoutVendorsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
@@ -4252,7 +4388,9 @@ export type OrganizationUncheckedCreateWithoutVendorsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -4352,6 +4490,7 @@ export type OrganizationUpdateWithoutVendorsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -4397,6 +4536,7 @@ export type OrganizationUpdateWithoutVendorsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
@@ -4436,7 +4576,9 @@ export type OrganizationUncheckedUpdateWithoutVendorsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -4520,6 +4662,7 @@ export type OrganizationCreateWithoutRfqsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -4565,6 +4708,7 @@ export type OrganizationCreateWithoutRfqsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -4604,7 +4748,9 @@ export type OrganizationUncheckedCreateWithoutRfqsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -4704,6 +4850,7 @@ export type OrganizationUpdateWithoutRfqsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -4749,6 +4896,7 @@ export type OrganizationUpdateWithoutRfqsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -4788,7 +4936,9 @@ export type OrganizationUncheckedUpdateWithoutRfqsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -4872,6 +5022,7 @@ export type OrganizationCreateWithoutQuotationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -4917,6 +5068,7 @@ export type OrganizationCreateWithoutQuotationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -4956,7 +5108,9 @@ export type OrganizationUncheckedCreateWithoutQuotationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -5056,6 +5210,7 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -5101,6 +5256,7 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -5140,7 +5296,9 @@ export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -5224,6 +5382,7 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -5269,6 +5428,7 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -5308,7 +5468,9 @@ export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -5408,6 +5570,7 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -5453,6 +5616,7 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -5492,7 +5656,9 @@ export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -5576,6 +5742,7 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -5621,6 +5788,7 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -5660,7 +5828,9 @@ export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -5760,6 +5930,7 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -5805,6 +5976,7 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -5844,7 +6016,9 @@ export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -5928,6 +6102,7 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -5973,6 +6148,7 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -6012,7 +6188,9 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -6112,6 +6290,7 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -6157,6 +6336,7 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -6196,7 +6376,9 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -6280,6 +6462,7 @@ export type OrganizationCreateWithoutNotificationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -6325,6 +6508,7 @@ export type OrganizationCreateWithoutNotificationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -6364,7 +6548,9 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -6464,6 +6650,7 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -6509,6 +6696,7 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -6548,7 +6736,9 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -6632,6 +6822,7 @@ export type OrganizationCreateWithoutEmailOutboxInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -6677,6 +6868,7 @@ export type OrganizationCreateWithoutEmailOutboxInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -6716,7 +6908,9 @@ export type OrganizationUncheckedCreateWithoutEmailOutboxInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -6816,6 +7010,7 @@ export type OrganizationUpdateWithoutEmailOutboxInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -6861,6 +7056,7 @@ export type OrganizationUpdateWithoutEmailOutboxInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -6900,7 +7096,9 @@ export type OrganizationUncheckedUpdateWithoutEmailOutboxInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -6984,6 +7182,7 @@ export type OrganizationCreateWithoutEntityCountersInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -7029,6 +7228,7 @@ export type OrganizationCreateWithoutEntityCountersInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -7068,7 +7268,9 @@ export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -7168,6 +7370,7 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -7213,6 +7416,7 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -7252,7 +7456,9 @@ export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -7336,6 +7542,7 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -7381,6 +7588,7 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -7420,7 +7628,9 @@ export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -7520,6 +7730,7 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -7565,6 +7776,7 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -7604,7 +7816,9 @@ export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -7688,6 +7902,7 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -7733,6 +7948,7 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -7772,7 +7988,9 @@ export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -7872,6 +8090,7 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -7917,6 +8136,7 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -7956,7 +8176,9 @@ export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -8040,6 +8262,7 @@ export type OrganizationCreateWithoutBillingCustomerInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -8085,6 +8308,7 @@ export type OrganizationCreateWithoutBillingCustomerInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -8124,7 +8348,9 @@ export type OrganizationUncheckedCreateWithoutBillingCustomerInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -8224,6 +8450,7 @@ export type OrganizationUpdateWithoutBillingCustomerInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -8269,6 +8496,7 @@ export type OrganizationUpdateWithoutBillingCustomerInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -8308,7 +8536,9 @@ export type OrganizationUncheckedUpdateWithoutBillingCustomerInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -8385,13 +8615,14 @@ export type OrganizationUncheckedUpdateWithoutBillingCustomerInput = {
   billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
 }
 
-export type OrganizationCreateWithoutBillingSubscriptionsInput = {
+export type OrganizationCreateWithoutAssignedPlanPriceInput = {
   id?: string
   name: string
   slug: string
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -8454,6 +8685,205 @@ export type OrganizationCreateWithoutBillingSubscriptionsInput = {
   iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
   iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
   billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutAssignedPlanPriceInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  planId: string
+  storageUsedBytes?: bigint | number
+  entitlementPolicyVersion?: string
+  customMaxEmployees?: number | null
+  customEmployeesUnlimited?: boolean
+  customMaxSuperAdmins?: number | null
+  customSuperAdminsUnlimited?: boolean
+  customStorageMb?: number | null
+  customStorageUnlimited?: boolean
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventUncheckedCreateNestedManyWithoutOrganizationInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutAssignedPlanPriceInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput>
+}
+
+export type OrganizationCreateManyAssignedPlanPriceInputEnvelope = {
+  data: Prisma.OrganizationCreateManyAssignedPlanPriceInput | Prisma.OrganizationCreateManyAssignedPlanPriceInput[]
+  skipDuplicates?: boolean
+}
+
+export type OrganizationUpsertWithWhereUniqueWithoutAssignedPlanPriceInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedUpdateWithoutAssignedPlanPriceInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedCreateWithoutAssignedPlanPriceInput>
+}
+
+export type OrganizationUpdateWithWhereUniqueWithoutAssignedPlanPriceInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutAssignedPlanPriceInput, Prisma.OrganizationUncheckedUpdateWithoutAssignedPlanPriceInput>
+}
+
+export type OrganizationUpdateManyWithWhereWithoutAssignedPlanPriceInput = {
+  where: Prisma.OrganizationScalarWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateManyMutationInput, Prisma.OrganizationUncheckedUpdateManyWithoutAssignedPlanPriceInput>
+}
+
+export type OrganizationCreateWithoutBillingSubscriptionsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  storageUsedBytes?: bigint | number
+  entitlementPolicyVersion?: string
+  customMaxEmployees?: number | null
+  customEmployeesUnlimited?: boolean
+  customMaxSuperAdmins?: number | null
+  customSuperAdminsUnlimited?: boolean
+  customStorageMb?: number | null
+  customStorageUnlimited?: boolean
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
   paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
   billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
   billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
@@ -8476,7 +8906,9 @@ export type OrganizationUncheckedCreateWithoutBillingSubscriptionsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -8576,6 +9008,7 @@ export type OrganizationUpdateWithoutBillingSubscriptionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -8621,6 +9054,7 @@ export type OrganizationUpdateWithoutBillingSubscriptionsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -8660,7 +9094,9 @@ export type OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -8744,6 +9180,7 @@ export type OrganizationCreateWithoutPlanChangeRequestsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -8789,6 +9226,7 @@ export type OrganizationCreateWithoutPlanChangeRequestsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -8828,7 +9266,9 @@ export type OrganizationUncheckedCreateWithoutPlanChangeRequestsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -8928,6 +9368,7 @@ export type OrganizationUpdateWithoutPlanChangeRequestsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -8973,6 +9414,7 @@ export type OrganizationUpdateWithoutPlanChangeRequestsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -9012,7 +9454,9 @@ export type OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -9096,6 +9540,7 @@ export type OrganizationCreateWithoutBillingUpgradeQuotesInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -9141,6 +9586,7 @@ export type OrganizationCreateWithoutBillingUpgradeQuotesInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -9180,7 +9626,9 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -9280,6 +9728,7 @@ export type OrganizationUpdateWithoutBillingUpgradeQuotesInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -9325,6 +9774,7 @@ export type OrganizationUpdateWithoutBillingUpgradeQuotesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -9364,7 +9814,9 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -9448,6 +9900,7 @@ export type OrganizationCreateWithoutBillingUpgradeAttributionsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -9493,6 +9946,7 @@ export type OrganizationCreateWithoutBillingUpgradeAttributionsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -9532,7 +9986,9 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput = 
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -9632,6 +10088,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAttributionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -9677,6 +10134,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAttributionsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -9716,7 +10174,9 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput = 
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -9800,6 +10260,7 @@ export type OrganizationCreateWithoutBillingUpgradeCreditReservationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -9845,6 +10306,7 @@ export type OrganizationCreateWithoutBillingUpgradeCreditReservationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -9884,7 +10346,9 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsIn
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -9984,6 +10448,7 @@ export type OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -10029,6 +10494,7 @@ export type OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -10068,7 +10534,9 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsIn
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -10152,6 +10620,7 @@ export type OrganizationCreateWithoutBillingUpgradeAuditEventsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -10197,6 +10666,7 @@ export type OrganizationCreateWithoutBillingUpgradeAuditEventsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -10236,7 +10706,9 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -10336,6 +10808,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAuditEventsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -10381,6 +10854,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAuditEventsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -10420,7 +10894,9 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -10504,6 +10980,7 @@ export type OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -10549,6 +11026,7 @@ export type OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -10588,7 +11066,9 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsI
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -10688,6 +11168,7 @@ export type OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -10733,6 +11214,7 @@ export type OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -10772,7 +11254,9 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsI
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -10856,6 +11340,7 @@ export type OrganizationCreateWithoutPlanChangePaymentOperationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -10901,6 +11386,7 @@ export type OrganizationCreateWithoutPlanChangePaymentOperationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -10940,7 +11426,9 @@ export type OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput =
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -11040,6 +11528,7 @@ export type OrganizationUpdateWithoutPlanChangePaymentOperationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -11085,6 +11574,7 @@ export type OrganizationUpdateWithoutPlanChangePaymentOperationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -11124,7 +11614,9 @@ export type OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput =
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -11208,6 +11700,7 @@ export type OrganizationCreateWithoutPaymentTransactionsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -11253,6 +11746,7 @@ export type OrganizationCreateWithoutPaymentTransactionsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -11292,7 +11786,9 @@ export type OrganizationUncheckedCreateWithoutPaymentTransactionsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -11392,6 +11888,7 @@ export type OrganizationUpdateWithoutPaymentTransactionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -11437,6 +11934,7 @@ export type OrganizationUpdateWithoutPaymentTransactionsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -11476,7 +11974,9 @@ export type OrganizationUncheckedUpdateWithoutPaymentTransactionsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -11560,6 +12060,7 @@ export type OrganizationCreateWithoutBillingInvoicesInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -11605,6 +12106,7 @@ export type OrganizationCreateWithoutBillingInvoicesInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -11644,7 +12146,9 @@ export type OrganizationUncheckedCreateWithoutBillingInvoicesInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -11744,6 +12248,7 @@ export type OrganizationUpdateWithoutBillingInvoicesInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -11789,6 +12294,7 @@ export type OrganizationUpdateWithoutBillingInvoicesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -11828,7 +12334,9 @@ export type OrganizationUncheckedUpdateWithoutBillingInvoicesInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -11912,6 +12420,7 @@ export type OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -11957,6 +12466,7 @@ export type OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -11996,7 +12506,9 @@ export type OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsIn
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -12096,6 +12608,7 @@ export type OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -12141,6 +12654,7 @@ export type OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -12180,7 +12694,9 @@ export type OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsIn
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -12264,6 +12780,7 @@ export type OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -12309,6 +12826,7 @@ export type OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -12348,7 +12866,9 @@ export type OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInpu
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -12448,6 +12968,7 @@ export type OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -12493,6 +13014,7 @@ export type OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -12532,7 +13054,9 @@ export type OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInpu
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -12616,6 +13140,7 @@ export type OrganizationCreateWithoutBillingProviderOperationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -12661,6 +13186,7 @@ export type OrganizationCreateWithoutBillingProviderOperationsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -12700,7 +13226,9 @@ export type OrganizationUncheckedCreateWithoutBillingProviderOperationsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -12800,6 +13328,7 @@ export type OrganizationUpdateWithoutBillingProviderOperationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -12845,6 +13374,7 @@ export type OrganizationUpdateWithoutBillingProviderOperationsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -12884,7 +13414,9 @@ export type OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -12968,6 +13500,7 @@ export type OrganizationCreateWithoutBillingAuditLogsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -13013,6 +13546,7 @@ export type OrganizationCreateWithoutBillingAuditLogsInput = {
   deletedAt?: Date | string | null
   deletionReason?: string | null
   plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
   users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
   vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
@@ -13052,7 +13586,9 @@ export type OrganizationUncheckedCreateWithoutBillingAuditLogsInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
   planId: string
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -13152,6 +13688,7 @@ export type OrganizationUpdateWithoutBillingAuditLogsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -13197,6 +13734,7 @@ export type OrganizationUpdateWithoutBillingAuditLogsInput = {
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -13236,7 +13774,9 @@ export type OrganizationUncheckedUpdateWithoutBillingAuditLogsInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -13320,6 +13860,8 @@ export type OrganizationCreateManyPlanInput = {
   status?: $Enums.OrganizationStatus
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  assignedPlanPriceId?: string | null
   storageUsedBytes?: bigint | number
   entitlementPolicyVersion?: string
   customMaxEmployees?: number | null
@@ -13373,6 +13915,7 @@ export type OrganizationUpdateWithoutPlanInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -13417,6 +13960,7 @@ export type OrganizationUpdateWithoutPlanInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
   bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
   users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
   vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
@@ -13457,6 +14001,8 @@ export type OrganizationUncheckedUpdateWithoutPlanInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -13541,6 +14087,290 @@ export type OrganizationUncheckedUpdateManyWithoutPlanInput = {
   status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
   isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
   billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customEmployeesUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customMaxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customSuperAdminsUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customStorageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customStorageUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type OrganizationCreateManyAssignedPlanPriceInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  planId: string
+  storageUsedBytes?: bigint | number
+  entitlementPolicyVersion?: string
+  customMaxEmployees?: number | null
+  customEmployeesUnlimited?: boolean
+  customMaxSuperAdmins?: number | null
+  customSuperAdminsUnlimited?: boolean
+  customStorageMb?: number | null
+  customStorageUnlimited?: boolean
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+}
+
+export type OrganizationUpdateWithoutAssignedPlanPriceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customEmployeesUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customMaxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customSuperAdminsUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customStorageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customStorageUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutAssignedPlanPriceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customEmployeesUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customMaxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customSuperAdminsUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customStorageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customStorageUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventUncheckedUpdateManyWithoutOrganizationNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateManyWithoutAssignedPlanPriceInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
   storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
   entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
   customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
@@ -13877,7 +14707,9 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   status?: boolean
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: boolean
   planId?: boolean
+  assignedPlanPriceId?: boolean
   storageUsedBytes?: boolean
   entitlementPolicyVersion?: boolean
   customMaxEmployees?: boolean
@@ -13923,6 +14755,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   deletedAt?: boolean
   deletionReason?: boolean
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  assignedPlanPrice?: boolean | Prisma.Organization$assignedPlanPriceArgs<ExtArgs>
   bidUsageEvents?: boolean | Prisma.Organization$bidUsageEventsArgs<ExtArgs>
   users?: boolean | Prisma.Organization$usersArgs<ExtArgs>
   vendors?: boolean | Prisma.Organization$vendorsArgs<ExtArgs>
@@ -13964,7 +14797,9 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   status?: boolean
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: boolean
   planId?: boolean
+  assignedPlanPriceId?: boolean
   storageUsedBytes?: boolean
   entitlementPolicyVersion?: boolean
   customMaxEmployees?: boolean
@@ -14010,6 +14845,7 @@ export type OrganizationSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   deletedAt?: boolean
   deletionReason?: boolean
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  assignedPlanPrice?: boolean | Prisma.Organization$assignedPlanPriceArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
 export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -14019,7 +14855,9 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   status?: boolean
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: boolean
   planId?: boolean
+  assignedPlanPriceId?: boolean
   storageUsedBytes?: boolean
   entitlementPolicyVersion?: boolean
   customMaxEmployees?: boolean
@@ -14065,6 +14903,7 @@ export type OrganizationSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   deletedAt?: boolean
   deletionReason?: boolean
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  assignedPlanPrice?: boolean | Prisma.Organization$assignedPlanPriceArgs<ExtArgs>
 }, ExtArgs["result"]["organization"]>
 
 export type OrganizationSelectScalar = {
@@ -14074,7 +14913,9 @@ export type OrganizationSelectScalar = {
   status?: boolean
   isIravyaVendorTenant?: boolean
   billingEnforced?: boolean
+  platformAccessUntil?: boolean
   planId?: boolean
+  assignedPlanPriceId?: boolean
   storageUsedBytes?: boolean
   entitlementPolicyVersion?: boolean
   customMaxEmployees?: boolean
@@ -14121,9 +14962,10 @@ export type OrganizationSelectScalar = {
   deletionReason?: boolean
 }
 
-export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "status" | "isIravyaVendorTenant" | "billingEnforced" | "planId" | "storageUsedBytes" | "entitlementPolicyVersion" | "customMaxEmployees" | "customEmployeesUnlimited" | "customMaxSuperAdmins" | "customSuperAdminsUnlimited" | "customStorageMb" | "customStorageUnlimited" | "companyName" | "companyType" | "companyWebsite" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "billingEmail" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "allowAdminSelfApproval" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "createdAt" | "updatedAt" | "deletedAt" | "deletionReason", ExtArgs["result"]["organization"]>
+export type OrganizationOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "slug" | "status" | "isIravyaVendorTenant" | "billingEnforced" | "platformAccessUntil" | "planId" | "assignedPlanPriceId" | "storageUsedBytes" | "entitlementPolicyVersion" | "customMaxEmployees" | "customEmployeesUnlimited" | "customMaxSuperAdmins" | "customSuperAdminsUnlimited" | "customStorageMb" | "customStorageUnlimited" | "companyName" | "companyType" | "companyWebsite" | "companyAddress" | "companyCity" | "companyState" | "companyPincode" | "companyPhone" | "companyGstNumber" | "companyContactName" | "billingEmail" | "companyLogoUrl" | "poLetterheadUrl" | "poFooterImageUrl" | "poRequireApproval" | "poApprovalThreshold" | "allowAdminSelfApproval" | "poDefaultTerms" | "defaultCurrency" | "defaultGstPercent" | "rfqCodePrefix" | "poCodePrefix" | "vendorCodePrefix" | "quotationCodePrefix" | "submissionReminderLeadHours" | "allowVendorSelfRegistration" | "defaultNegotiationMaxRounds" | "requireMfaBuyers" | "requireMfaVendors" | "rfqCategories" | "departments" | "departmentCategories" | "createdAt" | "updatedAt" | "deletedAt" | "deletionReason", ExtArgs["result"]["organization"]>
 export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  assignedPlanPrice?: boolean | Prisma.Organization$assignedPlanPriceArgs<ExtArgs>
   bidUsageEvents?: boolean | Prisma.Organization$bidUsageEventsArgs<ExtArgs>
   users?: boolean | Prisma.Organization$usersArgs<ExtArgs>
   vendors?: boolean | Prisma.Organization$vendorsArgs<ExtArgs>
@@ -14159,15 +15001,18 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
 }
 export type OrganizationIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  assignedPlanPrice?: boolean | Prisma.Organization$assignedPlanPriceArgs<ExtArgs>
 }
 export type OrganizationIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   plan?: boolean | Prisma.PlanDefaultArgs<ExtArgs>
+  assignedPlanPrice?: boolean | Prisma.Organization$assignedPlanPriceArgs<ExtArgs>
 }
 
 export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Organization"
   objects: {
     plan: Prisma.$PlanPayload<ExtArgs>
+    assignedPlanPrice: Prisma.$PlanPricePayload<ExtArgs> | null
     bidUsageEvents: Prisma.$OrganizationBidUsageEventPayload<ExtArgs>[]
     users: Prisma.$UserPayload<ExtArgs>[]
     vendors: Prisma.$VendorPayload<ExtArgs>[]
@@ -14207,7 +15052,12 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     status: $Enums.OrganizationStatus
     isIravyaVendorTenant: boolean
     billingEnforced: boolean
+    /**
+     * Platform-provisioned trial or offline access expires at this instant.
+     */
+    platformAccessUntil: Date | null
     planId: string
+    assignedPlanPriceId: string | null
     storageUsedBytes: bigint
     entitlementPolicyVersion: string
     customMaxEmployees: number | null
@@ -14650,6 +15500,7 @@ readonly fields: OrganizationFieldRefs;
 export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   plan<T extends Prisma.PlanDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PlanDefaultArgs<ExtArgs>>): Prisma.Prisma__PlanClient<runtime.Types.Result.GetResult<Prisma.$PlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  assignedPlanPrice<T extends Prisma.Organization$assignedPlanPriceArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$assignedPlanPriceArgs<ExtArgs>>): Prisma.Prisma__PlanPriceClient<runtime.Types.Result.GetResult<Prisma.$PlanPricePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   bidUsageEvents<T extends Prisma.Organization$bidUsageEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$bidUsageEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$OrganizationBidUsageEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   users<T extends Prisma.Organization$usersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$usersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   vendors<T extends Prisma.Organization$vendorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$vendorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VendorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -14716,7 +15567,9 @@ export interface OrganizationFieldRefs {
   readonly status: Prisma.FieldRef<"Organization", 'OrganizationStatus'>
   readonly isIravyaVendorTenant: Prisma.FieldRef<"Organization", 'Boolean'>
   readonly billingEnforced: Prisma.FieldRef<"Organization", 'Boolean'>
+  readonly platformAccessUntil: Prisma.FieldRef<"Organization", 'DateTime'>
   readonly planId: Prisma.FieldRef<"Organization", 'String'>
+  readonly assignedPlanPriceId: Prisma.FieldRef<"Organization", 'String'>
   readonly storageUsedBytes: Prisma.FieldRef<"Organization", 'BigInt'>
   readonly entitlementPolicyVersion: Prisma.FieldRef<"Organization", 'String'>
   readonly customMaxEmployees: Prisma.FieldRef<"Organization", 'Int'>
@@ -15159,6 +16012,25 @@ export type OrganizationDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.
    * Limit how many Organizations to delete.
    */
   limit?: number
+}
+
+/**
+ * Organization.assignedPlanPrice
+ */
+export type Organization$assignedPlanPriceArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlanPrice
+   */
+  select?: Prisma.PlanPriceSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlanPrice
+   */
+  omit?: Prisma.PlanPriceOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlanPriceInclude<ExtArgs> | null
+  where?: Prisma.PlanPriceWhereInput
 }
 
 /**

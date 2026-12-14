@@ -5,8 +5,34 @@ import { RazorpayHttpProvider, RazorpayProviderError } from "../providers/razorp
 import { RAZORPAY_PLAN_CANDIDATES } from "../domain/razorpay-plan-candidates.mts";
 import { assertReadOnlyVerificationRuntime } from "./razorpay-test-plan-verification.mts";
 
+export { PlanPricingConflictError } from "./plan-pricing.repository.mts";
+
 export interface SavePlanPriceDraftInput { planCode: string; interval: string; amountMinor: number }
+export interface ConfigurePlanPriceInput {
+  planCode: string;
+  interval: "MONTH" | "YEAR";
+  amountMinor: number | null;
+  connectToRazorpay: boolean;
+  razorpayPlanId?: string | null;
+}
 export interface ReviewPlanPriceInput { decision: "APPROVE" | "REJECT"; reason: string; approvalRef?: string }
+
+type CatalogPlanProvider = {
+  fetchPlan: (id: string) => Promise<Record<string, unknown>>;
+  createPlan: (input: { name: string; amountMinor: number; currency: "INR"; period: "monthly" | "yearly"; interval: 1; idempotencyKey: string }) => Promise<{ id: string; amount: number; currency: string; period: string; interval: number }>;
+  findPlanByPriceVersion?: (priceVersionId: string) => Promise<Record<string, unknown> | null>;
+};
+
+function assertProviderPlanMatches(plan: Record<string, unknown>, expected: { id?: string; amountMinor: number; interval: "MONTH" | "YEAR" }): string {
+  const item = plan.item && typeof plan.item === "object" ? plan.item as Record<string, unknown> : {};
+  const expectedPeriod = expected.interval === "MONTH" ? "monthly" : "yearly";
+  if (typeof plan.id !== "string" || (expected.id && plan.id !== expected.id) ||
+      item.amount !== expected.amountMinor || item.currency !== "INR" ||
+      plan.period !== expectedPeriod || plan.interval !== 1) {
+    throw new PlanPricingConflictError(`Razorpay Plan must match ₹${(expected.amountMinor / 100).toFixed(2)} INR billed ${expectedPeriod}.`, 409);
+  }
+  return plan.id;
+}
 
 export function assertPriceApprovalMatchesPolicy(input: {
   planCode: string; interval: string; currency: string; amountMinor: number | null;
@@ -43,6 +69,88 @@ export function assertProviderLinkAllowed(env: NodeJS.ProcessEnv, policy: Commer
 export class PlatformPlanPricingService {
   constructor(private readonly repository = new PlatformPlanPricingRepository()) {}
 
+  async configureCatalogPrice(
+    input: ConfigurePlanPriceInput,
+    actor: PlanPricingActor,
+    env: NodeJS.ProcessEnv = process.env,
+    providerOverride?: CatalogPlanProvider,
+  ) {
+    const planCode = input.planCode.trim().toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(planCode)) throw new PlanPricingConflictError("Invalid plan code", 400);
+    if (!(["MONTH", "YEAR"] as const).includes(input.interval)) throw new PlanPricingConflictError("Billing interval must be MONTH or YEAR", 400);
+    if (input.amountMinor == null) {
+      if (input.connectToRazorpay || input.razorpayPlanId) throw new PlanPricingConflictError("Remove the interval price without provider settings.", 400);
+      return this.repository.withCatalogPriceConfigurationLock(planCode, input.interval,
+        () => this.repository.retireCatalogPrice(planCode, input.interval, actor));
+    }
+    if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 0 || input.amountMinor > 2_147_483_647) {
+      throw new PlanPricingConflictError("Price must be a non-negative INR amount in paise.", 400);
+    }
+    if (input.amountMinor === 0 && input.connectToRazorpay) throw new PlanPricingConflictError("A ₹0 plan cannot be connected to a Razorpay recurring plan.", 400);
+    if (!input.connectToRazorpay && input.razorpayPlanId) throw new PlanPricingConflictError("A Razorpay Plan ID requires Razorpay connection to be enabled.", 400);
+    if (input.razorpayPlanId && !/^plan_[A-Za-z0-9_-]{1,123}$/.test(input.razorpayPlanId.trim())) {
+      throw new PlanPricingConflictError("Invalid Razorpay Plan ID", 400);
+    }
+
+    let provider: CatalogPlanProvider | undefined;
+    if (input.connectToRazorpay) {
+      if (!providerOverride && !isRazorpayTestMode(env)) {
+        throw new PlanPricingConflictError("Connect a plan using the configured Razorpay Test Mode credentials.", 409);
+      }
+      try {
+        provider = providerOverride ?? new RazorpayHttpProvider(readRazorpayConfig(env));
+      } catch {
+        throw new PlanPricingConflictError("Razorpay Test Mode is not configured for plan creation or verification.", 503);
+      }
+    }
+
+    return this.repository.withCatalogPriceConfigurationLock(planCode, input.interval, async () => {
+      const prepared = await this.repository.prepareCatalogPriceVersion({
+        planCode,
+        interval: input.interval,
+        amountMinor: input.amountMinor!,
+        connectToRazorpay: input.connectToRazorpay,
+        razorpayPlanId: input.razorpayPlanId,
+      }, actor);
+      if (prepared.alreadyConfigured) return { ...prepared, status: "ACTIVE", razorpayPlanId: prepared.razorpayPlanId ?? null };
+      if (!input.connectToRazorpay) {
+        return this.repository.activateCatalogPriceVersion({ priceId: prepared.priceId, razorpayPlanId: null }, actor);
+      }
+
+      try {
+        let razorpayPlanId: string;
+        if (input.razorpayPlanId?.trim()) {
+          const remote = await provider!.fetchPlan(input.razorpayPlanId.trim());
+          razorpayPlanId = assertProviderPlanMatches(remote, { id: input.razorpayPlanId.trim(), amountMinor: input.amountMinor!, interval: input.interval });
+        } else {
+          const existing = await provider!.findPlanByPriceVersion?.(prepared.priceId);
+          if (existing) {
+            razorpayPlanId = assertProviderPlanMatches(existing, { amountMinor: input.amountMinor!, interval: input.interval });
+          } else {
+            const created = await provider!.createPlan({
+              name: `${prepared.planName} ${input.interval === "MONTH" ? "Monthly" : "Yearly"}`.slice(0, 100),
+              amountMinor: input.amountMinor!,
+              currency: "INR",
+              period: input.interval === "MONTH" ? "monthly" : "yearly",
+              interval: 1,
+              idempotencyKey: prepared.priceId,
+            });
+            if (!/^plan_[A-Za-z0-9_-]+$/.test(created.id) || created.amount !== input.amountMinor || created.currency !== "INR" ||
+                created.period !== (input.interval === "MONTH" ? "monthly" : "yearly") || created.interval !== 1) {
+              throw new PlanPricingConflictError("Razorpay returned a plan that does not match the configured price.", 502);
+            }
+            razorpayPlanId = created.id;
+          }
+        }
+        return this.repository.activateCatalogPriceVersion({ priceId: prepared.priceId, razorpayPlanId }, actor);
+      } catch (error) {
+        if (error instanceof PlanPricingConflictError) throw error;
+        const status = error instanceof RazorpayProviderError && error.statusCode === 404 ? 404 : 502;
+        throw new PlanPricingConflictError("Razorpay could not verify or create this plan. The saved price remains inactive; retry after checking Test Mode credentials.", status);
+      }
+    });
+  }
+
   async list(policy?: CommercialPolicy) {
     const stored = await this.repository.listPlans();
     return {
@@ -57,11 +165,11 @@ export class PlatformPlanPricingService {
           proposals: (["MONTH", "YEAR"] as const).map((interval) => {
             const entries = prices.filter((candidate) => candidate.interval === interval);
             const draft = entries.find((candidate) => ["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(String(candidate.status))) ?? null;
-            const approved = entries.find((candidate) => ["APPROVED_UNLINKED", "LINKED_UNVERIFIED"].includes(String(candidate.status))) ?? null;
+            const approved = entries.find((candidate) => ["ACTIVE_UNLINKED", "ACTIVE", "OFFLINE_CUSTOM"].includes(String(candidate.status))) ?? null;
             return {
               interval,
               currency: "INR",
-              expectedProviderPlanId: policy?.prices.find((price) => price.planCode === code && price.interval === interval && price.approved)?.razorpayPlanId ?? null,
+              expectedProviderPlanId: approved?.razorpayPlanId ?? null,
               commercialApprovalRef: policy?.prices.find((price) => price.planCode === code && price.interval === interval && price.approved)?.approvalRef ?? null,
               draft,
               approved,
@@ -71,8 +179,8 @@ export class PlatformPlanPricingService {
           }),
         };
       }),
-      checkoutEnabledByThisWorkflow: false,
-          approvalNote: "Price approval and local Test Mode mapping are audited independently; linking does not verify provider existence or enable checkout.",
+      checkoutEnabledByThisWorkflow: true,
+      approvalNote: "Platform administrators set prices and link Razorpay directly; provider IDs are verified against the selected price and interval.",
     };
   }
 

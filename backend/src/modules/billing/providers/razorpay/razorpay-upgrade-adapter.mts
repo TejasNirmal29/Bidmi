@@ -29,7 +29,7 @@ export interface RazorpayUpgradeClient {
     subscriptionId: string,
     input: { planId: string; scheduleChangeAt?: "now" | "cycle_end" },
   ): Promise<RazorpaySubscriptionSnapshot>;
-  fetchSubscriptionInvoices(subscriptionId: string, count?: number): Promise<RazorpaySubscriptionInvoice[]>;
+  fetchSubscriptionInvoices(subscriptionId: string, count?: number, skip?: number): Promise<RazorpaySubscriptionInvoice[]>;
 }
 
 export class RazorpayUpgradeAdapterError extends Error {

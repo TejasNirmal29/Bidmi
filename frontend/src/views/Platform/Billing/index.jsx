@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Alert,
   Button,
@@ -44,7 +45,6 @@ import {
   useReconcilePlatformBillingMutation,
   useDecidePlatformBillingPlanChangeRequestMutation,
 } from "@redux/api/platformApi";
-import DraftPricingPanel from "./DraftPricingPanel";
 import EnterpriseInquiries from "./EnterpriseInquiries";
 import TestModeControls from "./TestModeControls";
 
@@ -71,6 +71,7 @@ function StatusTag({ value }) {
 }
 
 export default function PlatformBilling() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState("subscriptions");
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
@@ -447,7 +448,7 @@ export default function PlatformBilling() {
     <AppLayout>
       <PageShell title="Core billing operations" subtitle="Billing oversight, environment-scoped Test Mode activation, and approved reconciliation." backPath={Constants.Paths.PLATFORM_DASHBOARD}>
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
-          <Alert type="info" showIcon message="BID MI Core billing only" description="Legacy Iravya Procurement records and entitlements are not managed from this workspace. Plan pricing tools create auditable unapproved drafts only. Test Mode checkout activation is environment scoped, requires every server approval gate, and is audited; it never enables Live Mode." />
+          <Alert type="info" showIcon message="BID MI Core billing only" description="Manage plan definitions and monthly or yearly prices directly from Platform Plans. Razorpay Test Mode is verified when a linked price is saved; existing subscriptions keep their price version." />
           {summaryQuery.isError || readinessQuery.isError ? <Alert type="warning" message="Billing operations data is temporarily unavailable." /> : null}
           <Row gutter={[12, 12]}>
             {[
@@ -475,7 +476,7 @@ export default function PlatformBilling() {
           </Card>
 
           <Card
-            title={tab === "pricing" ? "Fixed-plan pricing review" : tab === "testMode" ? "Razorpay Test Mode setup and control" : "Billing records"}
+            title={tab === "pricing" ? "Plan catalog and prices" : tab === "testMode" ? "Razorpay Test Mode setup and control" : "Billing records"}
             extra={tab === "pricing" || tab === "testMode" ? null : <Space wrap>
               <Input.Search aria-label="Search billing records" allowClear placeholder="Search organization or record" value={searchInput} onChange={(event) => { setSearchInput(event.target.value); setOffset(0); }} onSearch={(value) => { setSearch(value.trim()); setOffset(0); }} style={{ width: 260 }} />
               <Select aria-label="Filter billing status" allowClear placeholder="All statuses" value={status} onChange={(value) => { setStatus(value); setOffset(0); }} style={{ width: 180 }} options={["ACTIVE", "ACTIVE_TRIAL", "ELIGIBLE_MISSING_TRIAL", "ACTIVATION_FAILURE", "EXPIRED", "PAID", "INELIGIBLE", "PAST_DUE", "PENDING_AUTHORIZATION", "REQUESTED", "APPROVED", "REJECTED", "PROCESSING", "COMPLETED", "WITHDRAWN", "AMBIGUOUS", "RECONCILIATION_REQUIRED", "FAILED", "QUARANTINED", "SUCCEEDED", "RUNNING", "PARTIAL"].map((value) => ({ value, label: value.replaceAll("_", " ") }))} />
@@ -484,7 +485,15 @@ export default function PlatformBilling() {
             </Space>}
           >
             <Tabs activeKey={tab} items={tabs} onChange={setTabAndReset} />
-            {tab === "testMode" ? <TestModeControls /> : tab === "pricing" ? <DraftPricingPanel /> : tab === "enterprise" ? <EnterpriseInquiries /> : <>
+            {tab === "testMode" ? <TestModeControls /> : tab === "pricing" ? (
+              <Alert
+                type="info"
+                showIcon
+                message="Plan prices are managed with the plan"
+                description="Create or edit the plan, configure its monthly and yearly prices, and choose whether each price is linked to Razorpay from Platform Plans. A positive connected price is activated only after its provider terms match. ₹0 prices stay local and cannot start Razorpay checkout."
+                action={<Button type="primary" onClick={() => navigate("/platform/plans")}>Open Plans</Button>}
+              />
+            ) : tab === "enterprise" ? <EnterpriseInquiries /> : <>
               {tab === "trials" ? <Alert type="info" showIcon message="Trial recovery is restricted to verified organizations with no subscription, payment, legacy procurement subscription, or prior trial. Recovery starts a new 30-day period only when current approved policy and catalog gates pass; it cannot extend an existing trial." /> : null}
               {activeQuery?.isError ? <Alert type="warning" message="Could not load this billing view. Retry after checking the platform connection." /> : null}
               <Table

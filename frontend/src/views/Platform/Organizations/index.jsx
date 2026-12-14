@@ -3,11 +3,13 @@ import {
   Alert,
   Button,
   Card,
+  Checkbox,
   Dropdown,
   Form,
   Input,
   Modal,
   Select,
+  Space,
   Tag,
   Typography,
 } from "antd";
@@ -34,6 +36,7 @@ import {
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
+import { buildOrganizationPlanOptions, decodePlanPriceSelection, encodePlanPriceSelection, formatPlatformDateInput, isOfflinePlanPrice } from "../plan-price-options";
 
 const { Text } = Typography;
 const PRIMARY = "#701a40";
@@ -55,6 +58,7 @@ export default function Organizations() {
   const notify = useNotifier();
   const [modal, contextHolder] = Modal.useModal();
   const [editForm] = Form.useForm();
+  const selectedPlanSelection = Form.useWatch("planSelection", editForm);
   const [editingOrg, setEditingOrg] = useState(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -89,14 +93,15 @@ export default function Organizations() {
 
   const planOptions = useMemo(
     () =>
-      plans
-        .filter((p) => p.isActive !== false)
-        .map((p) => ({
-          label: `${p.name} (${p.code})`,
-          value: p.code,
-        })),
-    [plans],
+      buildOrganizationPlanOptions(
+        plans,
+        [editingOrg?.plan?.code],
+        editingOrg?.assignedPlanPrice ? [{ ...editingOrg.assignedPlanPrice, plan: editingOrg.plan }] : [],
+      ),
+    [plans, editingOrg],
   );
+  const selectedPlanOption = planOptions.find((option) => option.value === selectedPlanSelection);
+  const needsManualAccessDate = Boolean(selectedPlanOption && isOfflinePlanPrice(selectedPlanOption.price));
 
   const handleUnlock = useCallback(
     async (org) => {
@@ -151,7 +156,10 @@ export default function Organizations() {
     setEditingOrg(org);
     editForm.setFieldsValue({
       name: org.name,
-      planCode: org.plan?.code,
+      planSelection: encodePlanPriceSelection(org.plan?.code, org.assignedPlanPrice?.id),
+      platformAccessUntil: formatPlatformDateInput(org.platformAccessUntil),
+      planAssignmentReason: "",
+      forcePlanOverride: false,
       status: org.status,
     });
   };
@@ -164,10 +172,35 @@ export default function Organizations() {
   const handleSaveSubscription = async () => {
     try {
       const values = await editForm.validateFields();
+      const { planCode, planPriceId } = decodePlanPriceSelection(values.planSelection);
+      const initialSelection = encodePlanPriceSelection(editingOrg.plan?.code, editingOrg.assignedPlanPrice?.id);
+      const planSelectionChanged = values.planSelection !== initialSelection;
+      const selectedAccessUntil = needsManualAccessDate ? values.platformAccessUntil || null : null;
+      const accessDateChanged = needsManualAccessDate && selectedAccessUntil !== (formatPlatformDateInput(editingOrg.platformAccessUntil) || null);
+      const planAssignmentChanged = planSelectionChanged || accessDateChanged || editingOrg.billingEnforced === false;
+      if (planAssignmentChanged && values.forcePlanOverride) {
+        const confirmed = await new Promise((resolve) => modal.confirm({
+          title: "Apply this administrative override now?",
+          content: "This override immediately cancels an active Razorpay subscription and ends any current platform access grant before applying the new assignment. Paid access may end immediately; no refund is issued by this action.",
+          okText: "Apply override",
+          okButtonProps: { danger: true },
+          cancelText: "Go back",
+          onOk: () => resolve(true),
+          onCancel: () => resolve(false),
+        }));
+        if (!confirmed) return;
+      }
       await updateOrg({
         id: editingOrg.id,
         name: values.name.trim(),
-        planCode: values.planCode,
+        ...(planAssignmentChanged ? {
+          planCode,
+          planPriceId,
+          platformAccessUntil: selectedAccessUntil,
+          planAssignmentReason: values.planAssignmentReason.trim(),
+          forcePlanOverride: Boolean(values.forcePlanOverride),
+          ...(values.forcePlanOverride ? { idempotencyKey: window.crypto.randomUUID() } : {}),
+        } : {}),
         status: values.status,
       }).unwrap();
       notify("success", { message: "Subscription updated" });
@@ -206,7 +239,24 @@ export default function Organizations() {
         key: "plan",
         width: 140,
         render: (_, row) => (
-          <Tag color="blue">{row.plan?.name ?? row.plan?.code ?? "—"}</Tag>
+          <Space direction="vertical" size={2}>
+            <Tag color="blue">{row.plan?.name ?? row.plan?.code ?? "—"}</Tag>
+            {row.assignedPlanPrice ? (
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {row.assignedPlanPrice.amountMinor === 0 ? "Offline / Custom · " : !row.assignedPlanPrice.razorpayPlanId ? "Offline contract · " : ""}
+                {row.assignedPlanPrice.amountMinor == null
+                  ? "Price on request"
+                  : new Intl.NumberFormat("en-IN", { style: "currency", currency: row.assignedPlanPrice.currency ?? "INR", maximumFractionDigits: 2 }).format(row.assignedPlanPrice.amountMinor / 100)} / {row.assignedPlanPrice.interval === "YEAR" ? "year" : "month"}
+              </Text>
+            ) : <Text type="secondary" style={{ fontSize: 12 }}>No price assigned</Text>}
+            {row.platformAccessUntil ? (
+              <Text type={new Date(row.platformAccessUntil) <= new Date() ? "danger" : "secondary"} style={{ fontSize: 11 }}>
+                {new Date(row.platformAccessUntil) <= new Date() ? "Platform access expired · " : "Platform access until · "}
+                {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(new Date(row.platformAccessUntil))}
+              </Text>
+            ) : null}
+            {row.billingEnforced === false ? <Text type="warning" style={{ fontSize: 11 }}>Legacy billing rules</Text> : null}
+          </Space>
         ),
       },
       {
@@ -367,11 +417,52 @@ export default function Organizations() {
             <Input placeholder="Acme Corp" />
           </Form.Item>
           <Form.Item
-            name="planCode"
-            label="Subscription plan"
+            name="planSelection"
+            label="Plan and billing price"
             rules={[{ required: true, message: "Select a plan" }]}
           >
-            <Select placeholder="Select plan" options={planOptions} />
+            <Select
+              placeholder="Select plan"
+              options={planOptions}
+              onChange={(value) => {
+                const nextOption = planOptions.find((option) => option.value === value);
+                editForm.setFieldValue("platformAccessUntil", "");
+              }}
+            />
+          </Form.Item>
+          {needsManualAccessDate ? (
+            <>
+              <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Offline / platform-managed access" description="No Razorpay subscription is started. Choose an access end date, or leave it blank to grant a new one-year period." />
+              <Form.Item name="platformAccessUntil" label="Platform access ends on" extra="Optional. Blank defaults to one year from the assignment date.">
+                <Input type="date" />
+              </Form.Item>
+            </>
+          ) : (
+            <Alert type="info" showIcon style={{ marginBottom: 12 }} message="Razorpay billing assignment" description="A linked paid price requires buyer checkout after any creation-time trial. Reassigning an organization does not start a new trial." />
+          )}
+          <Form.Item name="forcePlanOverride" valuePropName="checked" style={{ marginBottom: 8 }}>
+            <Checkbox>
+              Allow administrative override (cancel provider subscription or end active platform access)
+            </Checkbox>
+          </Form.Item>
+          <Alert type="warning" showIcon style={{ marginBottom: 16 }} message="Override ends active platform access immediately. If there is an active Razorpay subscription, it is canceled first. No refund is issued by this action." />
+          <Form.Item
+            name="planAssignmentReason"
+            label="Plan assignment reason"
+            dependencies={["planSelection", "platformAccessUntil"]}
+            rules={[{
+              validator: (_, value) => {
+                const planSelectionChanged = editForm.getFieldValue("planSelection") !== encodePlanPriceSelection(editingOrg?.plan?.code, editingOrg?.assignedPlanPrice?.id);
+                const currentDate = formatPlatformDateInput(editingOrg?.platformAccessUntil) || null;
+                const nextDate = needsManualAccessDate ? editForm.getFieldValue("platformAccessUntil") || null : null;
+                const accessDateChanged = needsManualAccessDate && nextDate !== currentDate;
+                const requiresReason = planSelectionChanged || accessDateChanged || editingOrg?.billingEnforced === false;
+                if (!requiresReason || String(value ?? "").trim().length >= 10) return Promise.resolve();
+                return Promise.reject(new Error("Enter at least 10 characters for the audit record"));
+              },
+            }]}
+          >
+            <Input.TextArea rows={2} maxLength={500} placeholder="Reason for assigning the plan and price (recorded in the audit log)." />
           </Form.Item>
           <Form.Item
             name="status"

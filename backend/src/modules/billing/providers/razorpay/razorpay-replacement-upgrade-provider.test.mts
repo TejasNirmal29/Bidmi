@@ -87,13 +87,91 @@ test("creates a future-start destination at source period end and provides hoste
   const provider = new RazorpayReplacementUpgradeProvider(client, "secret", "rzp_test_fixture", true);
   const result = await provider.createReplacementSubscription({
     operationId: "op_1", idempotencyKey: "idem_1", organizationId: "org_1", sourceProviderSubscriptionId: "sub_old",
-    destinationPlanId: "plan_dest", totalCount: 12, expectedSourcePeriodEnd: periodEnd,
+    destinationPlanId: "plan_dest", totalCount: 12, upfrontAmountMinor: 2750, expectedSourcePeriodEnd: periodEnd,
   });
   assert.equal(result.replacementSubscriptionId, "sub_new");
   assert.equal(result.shortUrl, "https://rzp.io/i/sub_new");
   assert.equal(createArgs.startAt.getTime(), providerPeriodEnd.getTime());
   assert.equal(createArgs.notes.bidmi_organization_ref, "org_1");
   assert.equal(createArgs.notes.bidmi_upgrade_operation_id, "op_1");
+  assert.equal(createArgs.upfrontAmountMinor, 2750, "the prorated amount is attached to this same subscription Checkout");
+});
+
+test("one subscription Checkout verifies the exact captured prorated add-on invoice", async () => {
+  const invoice = {
+    id: "inv_upgrade", subscriptionId: "sub_new", status: "paid", paymentId: "pay_upgrade",
+    amount: 2750, amountPaid: 2750, currency: "INR", paidAt: new Date(),
+    lineItems: [{ type: "addon", amount: 2750, quantity: 1 }],
+  };
+  const checkoutPayment = {
+    id: "pay_upgrade", subscription_id: "sub_new", invoice_id: "inv_upgrade", status: "captured",
+    captured: true, amount: 2750, currency: "INR", amount_refunded: 0,
+  };
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({
+    async fetchSubscription(subscriptionId: string) {
+      return { subscriptionId, status: "authenticated", planId: "plan_dest" } as any;
+    },
+    async fetchSubscriptionInvoices() { return [invoice] as any; },
+    async fetchInvoice() { return invoice as any; },
+    async fetchPayment() { return checkoutPayment as any; },
+  }), "secret", "rzp_test_fixture", true);
+
+  const verified = await provider.verifyUpfrontDifferentialPayment({
+    replacementSubscriptionId: "sub_new", callbackPaymentId: "pay_upgrade", expectedDestinationPlanId: "plan_dest",
+    amountMinor: 2750, currency: "INR",
+  });
+  assert.equal(verified?.payment.id, "pay_upgrade");
+  assert.equal(verified?.invoice.id, "inv_upgrade");
+});
+
+test("one subscription Checkout accepts captured invoice payment when Razorpay omits payment.subscription_id", async () => {
+  const invoice = {
+    id: "inv_upgrade", subscriptionId: "sub_new", status: "paid", paymentId: "pay_upgrade",
+    amount: 2750, amountPaid: 2750, currency: "INR", paidAt: new Date(),
+    lineItems: [{ type: "addon", amount: 2750, quantity: 1 }],
+  };
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({
+    async fetchSubscription(subscriptionId: string) {
+      return { subscriptionId, status: "authenticated", planId: "plan_dest" } as any;
+    },
+    async fetchSubscriptionInvoices() { return [invoice] as any; },
+    async fetchInvoice() { return invoice as any; },
+    async fetchPayment() {
+      return { id: "pay_upgrade", subscription_id: undefined, invoice_id: "inv_upgrade", status: "captured",
+        captured: true, amount: 2750, currency: "INR", amount_refunded: 0 } as any;
+    },
+  }), "secret", "rzp_test_fixture", true);
+
+  const verified = await provider.verifyUpfrontDifferentialPayment({
+    replacementSubscriptionId: "sub_new", callbackPaymentId: "pay_upgrade", expectedDestinationPlanId: "plan_dest",
+    amountMinor: 2750, currency: "INR",
+  });
+  assert.equal(verified?.payment.id, "pay_upgrade");
+  assert.equal(verified?.invoice.id, "inv_upgrade");
+});
+
+test("one subscription Checkout rejects an invoice whose add-on does not match the prorated quote", async () => {
+  const invoice = {
+    id: "inv_upgrade", subscriptionId: "sub_new", status: "paid", paymentId: "pay_upgrade",
+    amount: 2750, amountPaid: 2750, currency: "INR", paidAt: new Date(),
+    lineItems: [{ type: "addon", amount: 2751, quantity: 1 }],
+  };
+  const provider = new RazorpayReplacementUpgradeProvider(makeClient({
+    async fetchSubscription(subscriptionId: string) {
+      return { subscriptionId, status: "authenticated", planId: "plan_dest" } as any;
+    },
+    async fetchSubscriptionInvoices() { return [invoice] as any; },
+    async fetchInvoice() { return invoice as any; },
+    async fetchPayment() {
+      return { id: "pay_upgrade", subscription_id: "sub_new", invoice_id: "inv_upgrade", status: "captured",
+        captured: true, amount: 2750, currency: "INR", amount_refunded: 0 } as any;
+    },
+  }), "secret", "rzp_test_fixture", true);
+
+  assert.equal(await provider.verifyUpfrontDifferentialPayment({
+    replacementSubscriptionId: "sub_new", callbackPaymentId: "pay_upgrade", expectedDestinationPlanId: "plan_dest",
+    amountMinor: 2750, currency: "INR",
+  }), null);
 });
 
 test("a source period end different from the immutable quote blocks replacement creation", async () => {

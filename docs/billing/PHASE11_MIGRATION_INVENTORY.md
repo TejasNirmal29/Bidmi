@@ -116,3 +116,17 @@ The checkout at the time of this addendum contains 115 migration directories. Th
 - `20261201062814_202612011159`: Prisma-generated constraint/index reconciliation. It must retain `billing_external_test_mutation_intents` and `billing_upgrade_external_test_counters`, which are durable raw-SQL safety ledgers used by the external Test Mode mutation guard and are intentionally outside the Prisma model schema.
 - `20261201120600_restore_upgrade_credit_attribution_guard`: Restores the partial unique index ensuring a verified source payment attribution cannot fund more than one reserved or consumed upgrade credit after the preceding schema reconciliation migration.
 - `20261203120000_org_po_self_approval`: Additive `organizations.allowAdminSelfApproval BOOLEAN NOT NULL DEFAULT false` policy. Existing organizations remain self-approval-disabled; no Purchase Order, approval, subscription, or financial history is rewritten.
+
+## Current checkout safety addendum
+
+The current checkout contains 142 migration directories. The later migrations below were reviewed while updating the migration safety audit:
+
+- `20261211120000_remove_white_label_plan_feature`: Sets the retired `featureWhiteLabel` flag to false only where needed. The legacy column remains in place for compatibility.
+- `20261211150000_platform_org_access_grants`: Adds platform-managed organization access-grant fields and indexes; existing subscription and payment history is retained.
+- `20261211160000_fix_scheduled_plan_price_id_type`: Converts the scheduled plan-price identifier to `TEXT`, matching `plan_prices.id`; existing identifiers are cast without changing their values.
+- `20261212120000_backfill_active_plan_price_tax_policy`: Fills only missing tax policy on currently effective, approved public Basic, Business, and Enterprise price versions with the BID MI inclusive GST-18 policy. Existing non-null tax policy is left untouched.
+- `20261212170000_replacement_subscription_plan_changes`: Adds state and indexes for coordinating replacement Razorpay subscriptions; it does not rewrite existing payments.
+- `20261213100000_subscription_renewal_replacements`: Adds renewal replacement subscription records and constraints; it preserves current subscriptions and payment history.
+- `20261213120000_builtin_basic_free_trial`: Seeds the versioned no-card Basic trial catalog. It restores only recent verified self-service organizations left on `ONBOARDING_PENDING` with the explicit blocked-trial audit marker and no subscription, payment, or legacy Iravya subscription. The restored term starts when the migration is applied; it does not alter existing paid or administrator-provisioned organizations.
+
+These notes record reviewed intent and scope; they do not establish production deployment approval or replace a production backup and migration rehearsal.

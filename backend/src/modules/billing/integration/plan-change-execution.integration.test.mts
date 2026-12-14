@@ -18,7 +18,7 @@ after(async () => {
   if (databaseUrl) await shutdownDb();
 });
 
-test("Plan change full lifecycle: upgrade execution requires payment capture and downgrade is safely scheduled", {
+test("Plan change full lifecycle: verified upgrades execute and active paid downgrades are rejected", {
   skip: !pool && "Requires the disposable migrated billing database",
 }, async () => {
   assert.ok(pool);
@@ -484,30 +484,16 @@ test("Plan change full lifecycle: upgrade execution requires payment capture and
     );
 
     // =========================================================================
-    // STEP 7: Downgrade from BUSINESS to BASIC -> SCHEDULED for period end
-    // =========================================================================
-    const downReq = await requestService.request({
+    // STEP 7: Active paid subscriptions are upgrade-only. A lower plan becomes
+    // selectable through regular checkout after the current term has ended.
+    await assert.rejects(() => requestService.request({
       organizationId: org,
       actorUserId: `buyer-${suffix}`,
       planCode: basicCode,
       interval: "MONTH",
       idempotencyKey: `downgrade-req-${suffix}`,
       policy,
-    });
-    assert.equal(downReq.status, "REQUESTED");
-
-    await executionService.startReview(downReq.id, `admin-${suffix}`);
-    const downApproval = await executionService.decide({
-      requestId: downReq.id,
-      actorUserId: `admin-${suffix}`,
-      decision: "APPROVED",
-      reason: "Buyer requested cost reduction at end of current paid billing cycle",
-      policy,
-    });
-    assert.equal(downApproval.status, "APPROVED");
-    assert.equal(downApproval.lifecycleStatus, "SCHEDULED");
-    assert.equal(downApproval.isDowngrade, true);
-    assert.equal(downApproval.entitlementChanged, false);
+    }), /Active paid subscriptions are upgrade-only/);
 
     // Crucial check: Entitlements remain BUSINESS during scheduled period!
     const midPeriodSub = await pool.query<{ planPriceId: string; planId: string }>(
@@ -520,17 +506,17 @@ test("Plan change full lifecycle: upgrade execution requires payment capture and
     assert.equal(midPeriodSub.rows[0]?.planPriceId, actualBizPrice);
     assert.equal(midPeriodSub.rows[0]?.planId, actualBizPlan);
 
-    // Calling executeScheduledDowngrades BEFORE periodEnd changes nothing
+    // No lower-tier provider update can be scheduled while Business is paid.
     const earlyBatch = await executionService.executeScheduledDowngrades(now);
     assert.equal(earlyBatch.executed, 0);
 
-    // Calling executeScheduledDowngrades AFTER periodEnd executes the downgrade (taking into account preserved mid-period time: 30 + 25 days)
+    // After the cycle end, the customer starts a new plan through checkout.
     const futureDate = new Date(now.getTime() + 60 * 86_400_000);
     const matureBatch = await executionService.executeScheduledDowngrades(futureDate);
-    assert.equal(matureBatch.executed, 1);
-    assert.equal(providerPlanId, basicRazorpayId);
+    assert.equal(matureBatch.executed, 0);
+    assert.equal(providerPlanId, businessRazorpayId);
 
-    // DB state after downgrade: subscription and org are back to BASIC
+    // DB state remains Business until expiry and a new verified Basic checkout.
     const postDowngradeSub = await pool.query<{ planPriceId: string; planId: string }>(
       `SELECT os."planPriceId", o."planId"
        FROM organization_subscriptions os
@@ -538,8 +524,8 @@ test("Plan change full lifecycle: upgrade execution requires payment capture and
        WHERE os.id = $1`,
       [subscription]
     );
-    assert.equal(postDowngradeSub.rows[0]?.planPriceId, actualBasicPrice);
-    assert.equal(postDowngradeSub.rows[0]?.planId, actualBasicPlan);
+    assert.equal(postDowngradeSub.rows[0]?.planPriceId, actualBizPrice);
+    assert.equal(postDowngradeSub.rows[0]?.planId, actualBizPlan);
 
     // =========================================================================
     // STEP 8: Rejection and Cancellation flows
@@ -566,7 +552,7 @@ test("Plan change full lifecycle: upgrade execution requires payment capture and
     const cancelReq = await requestService.request({
       organizationId: org,
       actorUserId: `buyer-${suffix}`,
-      planCode: businessCode,
+      planCode: enterpriseCode,
       interval: "MONTH",
       idempotencyKey: `cancel-req-${suffix}`,
       policy,
@@ -678,8 +664,8 @@ test("Plan change full lifecycle: upgrade execution requires payment capture and
        WHERE subscription.id = $1`,
       [subscription],
     );
-    assert.equal(staleSubscription.rows[0]?.planPriceId, actualBasicPrice);
-    assert.equal(staleSubscription.rows[0]?.planId, actualBasicPlan);
+    assert.equal(staleSubscription.rows[0]?.planPriceId, actualBizPrice);
+    assert.equal(staleSubscription.rows[0]?.planId, actualBizPlan);
 
     // A fresh worker verifies the provider's now-authoritative destination
     // snapshot and completes the same payment without another mutation.

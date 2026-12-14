@@ -82,6 +82,55 @@ export function getKolkataMonthWindow(now: Date = new Date()): MonthlyBidWindow 
 }
 
 /**
+ * A newly paid subscription starts with a fresh monthly RFQ allowance. Keep
+ * the normal Kolkata calendar reset, but exclude events from an earlier paid
+ * subscription in the same calendar month. Only a period backed by a matching
+ * successful provider payment can move the usage boundary forward.
+ */
+export async function getEffectiveMonthlyBidWindow(
+  organizationId: string,
+  now: Date = new Date(),
+  db: Pick<typeof prisma, "organizationSubscription"> = prisma,
+): Promise<MonthlyBidWindow> {
+  const calendar = getKolkataMonthWindow(now);
+  const subscriptions = await db.organizationSubscription.findMany({
+    where: {
+      organizationId,
+      status: { in: ["ACTIVE", "SCHEDULED_CANCELLATION"] },
+      razorpaySubscriptionId: { not: null },
+      currentPeriodStart: { lte: now },
+      currentPeriodEnd: { gt: now },
+    },
+    orderBy: { currentPeriodStart: "desc" },
+    select: {
+      currentPeriodStart: true,
+      currentPeriodEnd: true,
+      planPrice: { select: { amountMinor: true, currency: true, isApproved: true, razorpayPlanId: true, effectiveFrom: true } },
+      payments: {
+        where: { status: "SUCCEEDED", providerCreatedAt: { not: null } },
+        select: { amountMinor: true, currency: true, providerCreatedAt: true, razorpayPaymentId: true },
+      },
+    },
+  });
+  const paid = subscriptions.find((subscription) => {
+    const start = subscription.currentPeriodStart;
+    const end = subscription.currentPeriodEnd;
+    const price = subscription.planPrice;
+    return Boolean(start && end && price && price.isApproved && price.amountMinor && price.amountMinor > 0 &&
+      price.razorpayPlanId && price.effectiveFrom && price.effectiveFrom <= now &&
+      subscription.payments.some((payment) =>
+      payment.razorpayPaymentId?.trim() && payment.providerCreatedAt &&
+      payment.providerCreatedAt >= start && payment.providerCreatedAt <= end &&
+      payment.providerCreatedAt <= now && payment.amountMinor === price.amountMinor &&
+      payment.currency === price.currency));
+  });
+  if (!paid?.currentPeriodStart) return calendar;
+  const windowStart = new Date(Math.max(calendar.windowStart.getTime(), paid.currentPeriodStart.getTime()));
+  const windowEnd = new Date(Math.min(calendar.windowEnd.getTime(), paid.currentPeriodEnd!.getTime()));
+  return { ...calendar, windowStart, windowEnd, resetAt: windowEnd.toISOString() };
+}
+
+/**
  * Authoritative effective subscription policy resolver.
  * Applies the current WEBSITE_ALIGNED_V2 policy to every organization.
  */
@@ -90,24 +139,10 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
   const isEnterprise = plan.code === "ENTERPRISE";
   // Current customer policy also applies to legacy organizations. Historical
   // billing rows remain unchanged, but legacy metadata does not restore retired quotas.
-  const commonFeatures: PlanFeatures = plan.code === "ONBOARDING_PENDING"
-    ? planToFeatures(plan)
-    : {
-        vendorPortal: true,
-        rfq: true,
-        bidSubmission: true,
-        negotiations: true,
-        budget: true,
-        purchaseOrders: true,
-        approvalWorkflow: true,
-        advancedAnalytics: true,
-        emailNotifications: true,
-        reminders: true,
-        auditLogs: true,
-        rbac: true,
-        mfa: true,
-        whiteLabel: isEnterprise && plan.featureWhiteLabel,
-      };
+  const commonFeatures: PlanFeatures = {
+    ...planToFeatures(plan),
+    whiteLabel: isEnterprise && plan.featureWhiteLabel,
+  };
 
   const resolveEnterpriseOrOverride = (
     customUnlimited: boolean,
@@ -162,8 +197,9 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
 
 const BYTES_PER_MB = 1024n * 1024n;
 
-export async function loadOrgWithPlan(
+async function loadOrgWithPlanInternal(
   organizationId: string,
+  billingOnlyRead: boolean,
 ): Promise<OrgWithPlan> {
   // activeOrganizationWhere — soft-deleted orgs cannot use plan quotas
   const org = await prisma.organization.findFirst({
@@ -177,6 +213,7 @@ export async function loadOrgWithPlan(
   if (org.billingEnforced) {
     const billing = await resolveOrgPlanContext(organizationId);
     if (!billing.hasBillingAccess || !billing.planCode) {
+      if (billingOnlyRead) return org;
       throw new AppError("An active subscription or approved trial is required to access this feature.", 402);
     }
     if (billing.planCode !== org.plan.code) {
@@ -186,6 +223,10 @@ export async function loadOrgWithPlan(
     }
   }
   return org;
+}
+
+export async function loadOrgWithPlan(organizationId: string): Promise<OrgWithPlan> {
+  return loadOrgWithPlanInternal(organizationId, false);
 }
 
 function remainingOf(limit: number | null, used: number): number | null {
@@ -359,7 +400,7 @@ export function bytesToStorageMb(bytes: bigint | number): number {
  * Must be called inside the same database transaction as RFQ publication so both commit or roll back together.
  */
 export async function assertAndConsumeMonthlyBidQuota(
-  tx: Pick<typeof prisma, "$executeRaw" | "organizationBidUsageEvent">,
+  tx: Pick<typeof prisma, "$executeRaw" | "organizationBidUsageEvent" | "organizationSubscription">,
   organizationId: string,
   rfqId: string,
 ): Promise<void> {
@@ -375,10 +416,12 @@ export async function assertAndConsumeMonthlyBidQuota(
   });
   if (existing) return;
 
-  const win = getKolkataMonthWindow();
+  const win = org.billingEnforced
+    ? await getEffectiveMonthlyBidWindow(organizationId, new Date(), tx)
+    : getKolkataMonthWindow();
   if (limit != null) {
     const used = await tx.organizationBidUsageEvent.count({
-      where: { organizationId, usageWindowKey: win.usageWindowKey },
+      where: { organizationId, usageWindowKey: win.usageWindowKey, consumedAt: { gte: win.windowStart, lt: win.windowEnd } },
     });
     if (used >= limit) {
       throw new AppError(
@@ -399,11 +442,16 @@ export async function assertAndConsumeMonthlyBidQuota(
 
 export async function getPlanUsage(
   organizationId: string,
+  options: { billingOnlyRead?: boolean } = {},
 ): Promise<PlanUsageSnapshot> {
-  const org = await loadOrgWithPlan(organizationId);
+  // Billing needs counts to explain the impact of a new plan after expiry.
+  // This read option never grants feature access or relaxes the write guards.
+  const org = await loadOrgWithPlanInternal(organizationId, options.billingOnlyRead === true);
   const { plan } = org;
   const effective = resolveEffectivePolicy(org);
-  const win = getKolkataMonthWindow();
+  const win = org.billingEnforced
+    ? await getEffectiveMonthlyBidWindow(organizationId)
+    : getKolkataMonthWindow();
 
   const [vendors, superAdmins, employees, monthlyBids] = await Promise.all([
     prisma.vendor.count({
@@ -426,7 +474,7 @@ export async function getPlanUsage(
       },
     }),
     prisma.organizationBidUsageEvent.count({
-      where: { organizationId, usageWindowKey: win.usageWindowKey },
+      where: { organizationId, usageWindowKey: win.usageWindowKey, consumedAt: { gte: win.windowStart, lt: win.windowEnd } },
     }),
   ]);
 

@@ -21,7 +21,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   let providerServer: Server | undefined;
   const counts = { createSubscription: 0, createOrder: 0, cancel: 0 };
   const subscriptions = new Map<string, any>();
-  const orders = new Map<string, any>(); const payments = new Map<string, any>();
+  const orders = new Map<string, any>(); const payments = new Map<string, any>(); const invoices = new Map<string, any>();
   const loseNextCancellationResponse = { value: false };
   const readBody = async (req: import("node:http").IncomingMessage) => {
     const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk));
@@ -34,7 +34,8 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
       if (method === "POST" && url.pathname === "/v1/subscriptions") {
         counts.createSubscription++; const body = await readBody(req); const id = `sub_${randomUUID().replaceAll("-", "")}`;
         const subscription = { id, plan_id: body.plan_id, status: "created", start_at: body.start_at, current_end: body.start_at,
-          current_start: body.start_at, remaining_count: body.total_count, short_url: "https://checkout.razorpay.com/mock", notes: body.notes };
+          current_start: body.start_at, remaining_count: body.total_count, total_count: body.total_count,
+          upfront_addons: body.addons ?? [], short_url: "https://checkout.razorpay.com/mock", notes: body.notes };
         subscriptions.set(id, subscription); return send(200, subscription);
       }
       const subMatch = url.pathname.match(/^\/v1\/subscriptions\/(sub_[A-Za-z0-9]+)(?:\/(cancel))?$/);
@@ -45,7 +46,12 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
         if (loseNextCancellationResponse.value) { loseNextCancellationResponse.value = false; res.destroy(); return; }
         return send(200, old);
       }
-      if (method === "GET" && url.pathname === "/v1/invoices") return send(200, { items: [] });
+      if (method === "GET" && url.pathname === "/v1/invoices") {
+        const subscriptionId = url.searchParams.get("subscription_id");
+        return send(200, { items: [...invoices.values()].filter((invoice) => invoice.subscription_id === subscriptionId) });
+      }
+      const invoiceMatch = url.pathname.match(/^\/v1\/invoices\/(inv_[A-Za-z0-9]+)$/);
+      if (invoiceMatch && method === "GET") return send(200, invoices.get(invoiceMatch[1]) ?? {});
       if (method === "POST" && url.pathname === "/v1/orders") {
         counts.createOrder++; const body = await readBody(req); const order = { id: `order_${randomUUID().replaceAll("-", "")}`,
           amount: body.amount, currency: body.currency, status: "created", receipt: body.receipt, notes: body.notes };
@@ -114,16 +120,17 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   await pool.query(`INSERT INTO billing_customers(id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'mock@example.invalid',$3)`,[customerId,orgId,now]);
   const sourceRazorpayPlanId = `plan_source${orgId.slice(0, 8)}`, destinationRazorpayPlanId = `plan_dest${orgId.slice(0, 8)}`;
   subscriptions.get(sourceProviderId).plan_id = sourceRazorpayPlanId;
-  await pool.query(`INSERT INTO plan_prices(id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES
-    ($1,$2,$6,$12,'INR',$8,TRUE,$10,clock_timestamp(),$5),($3,$4,$7,$12,'INR',$9,TRUE,$11,clock_timestamp(),$5)`,
-    [priceSource,sourcePlanId,priceDestination,destinationPlanId,now,priceVersions.rows[0]!.sourceVersion+1,priceVersions.rows[0]!.destinationVersion+1,scenario.sourceAmountMinor,scenario.destinationAmountMinor,sourceRazorpayPlanId,destinationRazorpayPlanId,scenario.interval]);
+  await pool.query(`INSERT INTO plan_prices(id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","taxPolicy","effectiveFrom","updatedAt") VALUES
+    ($1,$2,$6,$12,'INR',$8,TRUE,$10,$13::jsonb,clock_timestamp(),$5),($3,$4,$7,$12,'INR',$9,TRUE,$11,$13::jsonb,clock_timestamp(),$5)`,
+    [priceSource,sourcePlanId,priceDestination,destinationPlanId,now,priceVersions.rows[0]!.sourceVersion+1,priceVersions.rows[0]!.destinationVersion+1,scenario.sourceAmountMinor,scenario.destinationAmountMinor,sourceRazorpayPlanId,destinationRazorpayPlanId,scenario.interval,
+      JSON.stringify({ pricingMode: "INCLUSIVE", taxRateBps: 1800, approvalStatus: "APPROVED" })]);
   disposablePriceIds = [priceSource, priceDestination];
   await pool.query(`INSERT INTO organization_subscriptions(id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","razorpaySubscriptionId","currentPeriodStart","currentPeriodEnd",version,"updatedAt")
     VALUES($1,$2,$3,$4,'ACTIVE',$5,$6,$7,$8,4,$9)`,[subId,orgId,customerId,priceSource,`mock-sub-${subId}`,sourceProviderId,periodStart,periodEnd,now]);
   const capturedAt = new Date(now.getTime()-10*86400000);
   await pool.query(`INSERT INTO payment_transactions(id,"organizationId","subscriptionId","idempotencyKey","razorpayPaymentId","amountMinor",currency,status,"providerCreatedAt","providerCapturedAt","providerPayload","createdAt","updatedAt")
-    VALUES($1,$2,$3,$4,$9,$8,'INR','SUCCEEDED',$5,$5,$6::jsonb,$7,$7)`,[sourcePaymentId,orgId,subId,`mock-source-${sourcePaymentId}`,capturedAt,
-      JSON.stringify({syntheticOnly:true,status:"captured",captured_at:capturedAt.toISOString(),subscription_id:sourceProviderId,method:"synthetic_source"}),now,scenario.sourceAmountMinor,`pay_source_mock_${orgId.slice(0,8)}`]);
+    VALUES($1,$2,$3,$4,$9,$8,'INR','SUCCEEDED',$5,NULL,$6::jsonb,$7,$7)`,[sourcePaymentId,orgId,subId,`mock-source-${sourcePaymentId}`,capturedAt,
+      JSON.stringify({syntheticOnly:true,status:"captured",amount_refunded:0,method:"synthetic_source"}),now,scenario.sourceAmountMinor,`pay_sourceMock${orgId.slice(0,8)}`]);
 
   const express = (await import("express")).default; const router = (await import("../api/routes.mts")).default;
   const { mountRazorpayAdapterMockWebhook } = await import("../providers/razorpay/razorpay-adapter-mock-webhook.mts");
@@ -141,9 +148,14 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const availabilityPath = "/subscription/upgrade/availability";
   const availability = async () => {
     const response = await fetch(`http://127.0.0.1:${address.port}/api/v1/billing${availabilityPath}`, { headers: { Authorization: `Bearer ${token}` } });
-    const payload = await response.json() as { data?: { razorpayMockUpgradeAvailable?: boolean } };
+    const payload = await response.json() as { data?: { razorpayMockUpgradeAvailable?: boolean; upgradeExecutionClass?: string | null } };
     assert.equal(response.status, 200);
     assert.equal(typeof payload.data?.razorpayMockUpgradeAvailable, "boolean", "new availability field is present without removing the existing response");
+    if (payload.data?.razorpayMockUpgradeAvailable) {
+      assert.equal(payload.data.upgradeExecutionClass, "RAZORPAY_ADAPTER_MOCK", "buyer UI receives the execution class used for its immediate-upgrade provider");
+    } else {
+      assert.equal(payload.data?.upgradeExecutionClass, null, "unavailable execution paths are not presented as available to the buyer");
+    }
     return payload.data!.razorpayMockUpgradeAvailable!;
   };
   assert.equal(await availability(), true, "authorized Buyer in the verified isolated runtime sees the dedicated availability flag");
@@ -199,8 +211,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const classificationService = new TestModeClassificationService(pool, {
     createReplacementSubscription: async () => {
       replacementCreateDispatches++;
-      if (scenario.interval === "MONTH") throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "source time differs before POST", "PRE_DISPATCH_FAILURE");
-      return { replacementSubscriptionId: `sub_testclass_${orgId.replaceAll("-", "")}`, shortUrl: "http://127.0.0.1/test-checkout" };
+      throw new RazorpayReplacementUpgradeError("SOURCE_PERIOD_MISMATCH", "source time differs before POST", "PRE_DISPATCH_FAILURE");
     },
     createDifferentialOrder: async (input: { operationId: string; amountMinor: number; currency: string }) => {
       if (scenario.interval === "YEAR") throw new RazorpayReplacementUpgradeError("CHECKOUT_KEY_UNAVAILABLE", "invalid key before Order POST", "PRE_DISPATCH_FAILURE");
@@ -221,7 +232,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   if (["MONTH", "YEAR"].includes(scenario.interval)) {
     assert.equal(classifiedOperation.status, "RECONCILIATION_REQUIRED");
     const failedStep = await pool.query<any>(`SELECT status,response FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND step=$2`,
-      [classifiedOperation.operationId, scenario.interval === "MONTH" ? "REPLACEMENT_CREATE" : "DIFFERENTIAL_ORDER_CREATE"]);
+      [classifiedOperation.operationId, "REPLACEMENT_CREATE"]);
     assert.equal(failedStep.rows[0]?.status, "FAILED");
     assert.equal(failedStep.rows[0]?.response?.outcome, "PRE_DISPATCH_FAILURE");
     const recovered = await classificationService.reconcile({ organizationId: classOrgId, userId: classUserId }, classifiedOperation.operationId);
@@ -236,13 +247,15 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
     assert.equal(recoveredCredit.rows[0]?.auditCount, 1);
     const duplicateRecovery = await classificationService.reconcile({ organizationId: classOrgId, userId: classUserId }, classifiedOperation.operationId);
     assert.equal(duplicateRecovery.status, "FAILED");
-    assert.equal(replacementCreateDispatches, scenario.interval === "MONTH" ? 1 : 0, "duplicate recovery does not redispatch provider subscription creation");
+    assert.equal(replacementCreateDispatches, 1, "duplicate recovery does not redispatch provider subscription creation");
   }
-  assert.deepEqual(testModeDispatches, scenario.interval === "MONTH"
-    ? [`SUBSCRIPTION:upgrade-replacement:${classifiedOperation.operationId}`]
-    : [`ORDER:${classifiedOperation.operationId}:differential-order`]);
+  assert.deepEqual(testModeDispatches, [`SUBSCRIPTION:upgrade-replacement:${classifiedOperation.operationId}`],
+    "all billing intervals use one replacement-subscription checkout instead of a separate differential Order");
   const quote=await call("/subscription/upgrade/razorpay/mock/quote","POST",{destinationPlanCode:scenario.destinationPlanCode},`q-${orgId}`);
   assert.equal(quote.executionClass,"RAZORPAY_ADAPTER_MOCK");
+  assert.equal(quote.snapshot.taxTreatment,"TAX_INCLUSIVE_18_GST","the verified catalog defines the plan prices as GST-inclusive");
+  assert.equal(Number(quote.snapshot.payableMinor), Number(quote.snapshot.destinationRemainderMinor) - Number(quote.snapshot.sourceCreditMinor),
+    "the quote subtracts unused current-plan value from the destination remainder");
   const mockProviderUrl = process.env.BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL;
   process.env.BIDMI_RAZORPAY_ADAPTER_MOCK_BASE_URL = "http://192.0.2.1:12345/v1";
   assert.equal(await postStatus("/subscription/upgrade/razorpay/mock/execute", { quoteId: quote.id, quoteFingerprint: quote.quoteFingerprint }, `e-${quote.id}`), 404,
@@ -259,71 +272,48 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
     "direct execution independently rejects while availability requirements fail");
   process.env.BIDMI_RAZORPAY_ADAPTER_MOCK_ENABLED = "true";
   const begun=await call("/subscription/upgrade/razorpay/mock/execute","POST",{quoteId:quote.id,quoteFingerprint:quote.quoteFingerprint},`e-${quote.id}`);
-  let replacementId: string | null = null;
-  let authorizationPaymentId: string | null = null;
-  let orderId: string;
-  if (scenario.interval === "YEAR") {
-    assert.equal(begun.status,"AWAITING_PAYMENT",JSON.stringify(begun));
-    assert.equal(begun.replacementSubscriptionId,null);
-    assert.equal(counts.createSubscription,0);
-    assert.equal(counts.createOrder,1);
-    orderId = begun.orderId;
-  } else {
-    assert.equal(begun.status,"REPLACEMENT_CREATED",JSON.stringify(begun)); assert.equal(counts.createSubscription,1);
-    replacementId=begun.replacementSubscriptionId!; const replacement=subscriptions.get(replacementId!); replacement.status="authenticated";
-    assert.equal(begun.authorizationUrl,"https://checkout.razorpay.com/mock");
-    const authPaymentId=`pay_auth${randomUUID().replaceAll("-","")}`;
-    authorizationPaymentId = authPaymentId;
-    // A ₹5 authorization fully reversed by the provider is not captured
-    // subscription revenue and must never become a differential ledger row.
-    payments.set(authPaymentId,{id:authPaymentId,subscription_id:replacementId,status:"refunded",amount:500,currency:"INR",captured:false,
-      amount_refunded:500,refund_status:"full",method:"card"});
-    const authSignature=createHmac("sha256",secret).update(`${authPaymentId}|${replacementId}`).digest("hex");
-    const authPath=`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}/authorization/complete`;
-    assert.equal(await postStatus(authPath,{razorpay_payment_id:authPaymentId,razorpay_subscription_id:replacementId,razorpay_signature:"0".repeat(64)}),400,
-      "invalid mandate callback does not poison the valid authorization attempt");
-    const authorized=await call(authPath,"POST",{razorpay_payment_id:authPaymentId,razorpay_subscription_id:replacementId,razorpay_signature:authSignature});
-    assert.equal(authorized.status,"AWAITING_PAYMENT"); assert.ok(authorized.checkout?.order_id); assert.equal(counts.createOrder,1);
-    orderId = authorized.checkout.order_id;
-  }
+  assert.equal(begun.status,"REPLACEMENT_CREATED",JSON.stringify(begun));
+  assert.equal(counts.createSubscription,1,"monthly and annual upgrades both prepare one subscription checkout");
+  assert.equal(counts.createOrder,0,"the prorated charge is not split into a second Order checkout");
+  const replacementId=begun.replacementSubscriptionId!;
+  const replacement=subscriptions.get(replacementId);
+  replacement.status="authenticated";
+  assert.equal(replacement.plan_id,destinationRazorpayPlanId);
+  assert.equal(replacement.upfront_addons?.[0]?.item?.amount,Number(quote.snapshot.payableMinor),
+    "the quote's prorated amount is attached once to the subscription authorization Checkout");
   const paymentId=`pay_${randomUUID().replaceAll("-","")}`;
-  const paidOrder=orders.get(orderId); paidOrder.status="paid";
   const providerEventAt=Math.floor(Date.now()/1000);
-  const payment={id:paymentId,order_id:orderId,status:"captured",captured:true,amount:paidOrder.amount,currency:"INR",created_at:providerEventAt-10,
-    amount_refunded:0,refund_status:"none",method:"card"}; payments.set(paymentId,payment);
-  const signature=createHmac("sha256",secret).update(`${orderId}|${paymentId}`).digest("hex");
-  const paymentPath=`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}/checkout/complete`;
-  assert.equal(await postStatus(paymentPath,{razorpay_order_id:orderId,razorpay_payment_id:paymentId,razorpay_signature:"0".repeat(64)}),400,
-    "invalid differential callback is rejected before the payment verification intent is persisted");
-  assert.equal(await postStatus(paymentPath,{razorpay_order_id:orderId,razorpay_payment_id:paymentId,razorpay_signature:signature}),409,
-    "a provider Payment response without authoritative capture time waits for signed webhook evidence");
-  const webhookBody=Buffer.from(JSON.stringify({event:"payment.captured",created_at:providerEventAt,payload:{payment:{entity:payment}}}));
-  const webhookSignature=createHmac("sha256",webhookSecret).update(webhookBody).digest("hex");
-  const providerEventId=`evt_${randomUUID().replaceAll("-","")}`;
-  const invalidWebhook=await fetch(`http://127.0.0.1:${address.port}/api/v1/billing/webhooks/razorpay-upgrade-mock`,
-    {method:"POST",headers:{"Content-Type":"application/json","X-Razorpay-Signature":"0".repeat(64),"X-Razorpay-Event-Id":providerEventId},body:webhookBody});
-  assert.equal(invalidWebhook.status,401,"invalid raw-body webhook signatures are rejected");
-  const webhookResponse=await fetch(`http://127.0.0.1:${address.port}/api/v1/billing/webhooks/razorpay-upgrade-mock`,
-    {method:"POST",headers:{"Content-Type":"application/json","X-Razorpay-Signature":webhookSignature,"X-Razorpay-Event-Id":providerEventId},body:webhookBody});
-  assert.equal(webhookResponse.status,202,"signed webhook is durably accepted before the worker processes it");
+  const invoiceId=`inv_${randomUUID().replaceAll("-","")}`;
+  const payment={id:paymentId,subscription_id:replacementId,invoice_id:invoiceId,status:"captured",captured:true,
+    amount:Number(quote.snapshot.payableMinor),currency:"INR",created_at:providerEventAt-10,captured_at:providerEventAt,
+    amount_refunded:0,refund_status:"none",method:"card"};
+  payments.set(paymentId,payment);
+  const invoice={id:invoiceId,subscription_id:replacementId,status:"paid",payment_id:paymentId,amount:payment.amount,amount_paid:payment.amount,
+    currency:"INR",paid_at:providerEventAt,line_items:[{type:"addon",amount:payment.amount,quantity:1}]};
+  invoices.set(invoiceId,invoice);
+  const authorizationSignature=createHmac("sha256",secret).update(`${paymentId}|${replacementId}`).digest("hex");
+  const authPath=`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}/authorization/complete`;
+  assert.equal(await postStatus(authPath,{razorpay_payment_id:paymentId,razorpay_subscription_id:replacementId,razorpay_signature:"0".repeat(64)}),400,
+    "invalid subscription Checkout callbacks are rejected before any payment or entitlement is recorded");
   const { createRazorpayAdapterMockProvider } = await import("../providers/razorpay/razorpay-replacement-upgrade-runtime.mts");
   const { RazorpayAdapterMockUpgradeService } = await import("../services/razorpay-adapter-mock-upgrade.service.mts");
   const { createRazorpayAdapterMockUpgradeWorker } = await import("../services/razorpay-adapter-mock-upgrade.worker.mts");
   const service=new RazorpayAdapterMockUpgradeService(pool,createRazorpayAdapterMockProvider(),true);
   const reconcileCancellationByReadback = scenario.sourcePlanCode === "BASIC" && scenario.destinationPlanCode === "BUSINESS" && scenario.interval === "MONTH";
   if (reconcileCancellationByReadback) loseNextCancellationResponse.value = true;
-  const recovery=await createRazorpayAdapterMockUpgradeWorker(service,true).runOnce() as { webhooksProcessed: number };
-  const webhookDiagnostic=await pool.query(`SELECT e.status,e."lastErrorCode",o.status AS "opStatus",o."lastErrorCode" AS "opLastError" FROM billing_upgrade_razorpay_mock_webhook_events e JOIN billing_upgrade_synthetic_operations o ON o.id=$2 WHERE e."providerEventId"=$1`,[providerEventId,begun.operationId]);
-  assert.equal(recovery.webhooksProcessed,1,JSON.stringify({recovery,event:webhookDiagnostic.rows[0]}));
-  if (reconcileCancellationByReadback) assert.equal(loseNextCancellationResponse.value,false,"test provider applied the cancellation but dropped its response");
-  const duplicateWebhook=await fetch(`http://127.0.0.1:${address.port}/api/v1/billing/webhooks/razorpay-upgrade-mock`,
-    {method:"POST",headers:{"Content-Type":"application/json","X-Razorpay-Signature":webhookSignature,"X-Razorpay-Event-Id":providerEventId},body:webhookBody});
-  assert.equal(duplicateWebhook.status,200,"duplicate provider webhook event is acknowledged without replaying collection");
-  const expectedCancel = scenario.interval === "YEAR" ? 0 : 1;
+  const checkoutResult=await call(authPath,"POST",{razorpay_payment_id:paymentId,razorpay_subscription_id:replacementId,razorpay_signature:authorizationSignature});
+  assert.ok(["COMPLETED","CANCELLATION_PENDING"].includes(checkoutResult.status),JSON.stringify(checkoutResult));
+  assert.equal(counts.createOrder,0,"one Checkout covers the differential payment and recurring mandate");
+  if (reconcileCancellationByReadback) {
+    assert.equal(loseNextCancellationResponse.value,false,"the provider applied cycle-end cancellation before losing its response");
+    const recovery=await createRazorpayAdapterMockUpgradeWorker(service,true).runOnce() as { recovered: number };
+    assert.ok(recovery.recovered >= 1,JSON.stringify(recovery));
+  }
   const completed=await call(`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}`);
-  assert.equal(completed.status,"COMPLETED"); assert.equal(counts.createOrder,1); assert.equal(counts.cancel,expectedCancel);
-  if (scenario.interval === "MONTH") {
-    await pool.query(`UPDATE organization_subscriptions SET "providerStatus"='active',"providerSnapshotSubscriptionId"=$2,
+  assert.equal(completed.status,"COMPLETED"); assert.equal(counts.createOrder,0); assert.equal(counts.cancel,1);
+  assert.equal((await service.getLatestOperation({ organizationId:orgId, userId })).operationId,begun.operationId,
+    "the current single-Checkout operation can be resumed by the buyer flow");
+  await pool.query(`UPDATE organization_subscriptions SET "providerStatus"='active',"providerSnapshotSubscriptionId"=$2,
       "providerSnapshotVerifiedAt"=clock_timestamp(),"providerStartAt"=NULL WHERE id=$1`,[subId,sourceProviderId]);
     const refreshed = await service.reconcile({ organizationId:orgId,userId },begun.operationId);
     assert.equal(refreshed.providerSnapshot?.status,"authenticated","completed operation readback stores the actual future-start provider status");
@@ -334,11 +324,9 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
     assert.equal(correctedSnapshot.rows[0]?.providerSnapshotSubscriptionId,replacementId);
     assert.ok(correctedSnapshot.rows[0]?.providerSnapshotVerifiedAt instanceof Date);
     assert.ok(correctedSnapshot.rows[0]?.providerStartAt instanceof Date);
-  }
-  if (scenario.interval === "MONTH") {
-    const cancellationStep = await pool.query<{ status: string; response: Record<string, unknown> }>(
+  const cancellationStep = await pool.query<{ status: string; response: Record<string, unknown> }>(
       `SELECT status,response FROM billing_upgrade_synthetic_provider_steps WHERE "operationId"=$1 AND step='SOURCE_CANCELLATION'`, [begun.operationId]);
-    assert.equal(cancellationStep.rows[0]?.status,"CONFIRMED","completed monthly replacement upgrade cannot retain an ambiguous cancellation step");
+    assert.equal(cancellationStep.rows[0]?.status,"CONFIRMED","completed replacement upgrade cannot retain an ambiguous cancellation step");
     assert.equal(cancellationStep.rows[0]?.response?.confirmed === true || cancellationStep.rows[0]?.response?.providerReadbackVerified === true,true,
       "source cancellation confirmation includes provider response or readback evidence");
     if (reconcileCancellationByReadback) {
@@ -363,7 +351,6 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
       assert.equal(repairedStep.rows[0]?.status,"CONFIRMED");
       assert.equal(repairedStep.rows[0]?.response?.providerReadbackVerified,true);
     }
-  }
   const persisted=await pool.query<any>(`SELECT o.status,o."executionClass",o."replacementSubscriptionId",o."orderId",o."paymentId",o."invoiceId",
     org."billingEnforced" AS "billingEnforced",
     s."planPriceId",s."razorpaySubscriptionId",s."providerStatus",s."providerSnapshotSubscriptionId",s."providerSnapshotVerifiedAt",
@@ -382,17 +369,15 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
     JOIN organizations org ON org.id=o."organizationId" WHERE o.id=$1 AND o."organizationId"=$2`,[begun.operationId,orgId]);
   const row=persisted.rows[0]; assert.equal(row.status,"COMPLETED"); assert.equal(row.executionClass,"RAZORPAY_ADAPTER_MOCK");
   assert.equal(row.billingEnforced,true,"a completed paid upgrade enables backend subscription entitlement enforcement");
-  assert.equal(row.replacementSubscriptionId,replacementId); assert.equal(row.razorpaySubscriptionId,scenario.interval === "YEAR" ? sourceProviderId : replacementId); assert.equal(row.orderId,orderId); assert.equal(row.paymentId,paymentId);
+  assert.equal(row.replacementSubscriptionId,replacementId); assert.equal(row.razorpaySubscriptionId,replacementId); assert.equal(row.orderId,null); assert.equal(row.paymentId,paymentId);
   assert.equal(row.planPriceId,priceDestination); assert.equal(row.creditStatus,"CONSUMED"); assert.equal(row.paymentRows,1); assert.equal(row.providerPayments,1);
-  if (scenario.interval === "MONTH") {
-    assert.equal(row.status,"COMPLETED");
-    const providerSnapshot = await pool.query<any>(`SELECT status::text AS "accessStatus","providerStatus","providerSnapshotSubscriptionId","providerSnapshotVerifiedAt","providerStartAt"
-      FROM organization_subscriptions WHERE id=$1 AND "organizationId"=$2`,[subId,orgId]);
-    assert.equal(providerSnapshot.rows[0]?.accessStatus,"ACTIVE","paid customer access remains active independently of provider mandate status");
-    assert.equal(providerSnapshot.rows[0]?.providerStatus,"authenticated","a future-start replacement is not prematurely marked provider-active");
-    assert.equal(providerSnapshot.rows[0]?.providerSnapshotSubscriptionId,replacementId);
-    assert.ok(providerSnapshot.rows[0]?.providerSnapshotVerifiedAt instanceof Date,"finalization records a verified provider snapshot timestamp");
-  }
+  assert.equal(row.status,"COMPLETED");
+  const providerSnapshot = await pool.query<any>(`SELECT status::text AS "accessStatus","providerStatus","providerSnapshotSubscriptionId","providerSnapshotVerifiedAt","providerStartAt"
+    FROM organization_subscriptions WHERE id=$1 AND "organizationId"=$2`,[subId,orgId]);
+  assert.equal(providerSnapshot.rows[0]?.accessStatus,"ACTIVE","paid customer access remains active independently of provider mandate status");
+  assert.equal(providerSnapshot.rows[0]?.providerStatus,"authenticated","a future-start replacement is not prematurely marked provider-active");
+  assert.equal(providerSnapshot.rows[0]?.providerSnapshotSubscriptionId,replacementId);
+  assert.ok(providerSnapshot.rows[0]?.providerSnapshotVerifiedAt instanceof Date,"finalization records a verified provider snapshot timestamp");
   assert.equal(row.invoiceRows,1); assert.equal(row.historyRows,1); assert.equal(Number(row.version),5);
   const immutableUpgradePayment = await pool.query<{ purpose: string; executionClass: string; providerOrderId: string; providerSubscriptionId: string | null; planPriceId: string; amountMinor: number; snapshot: Record<string, any> }>(`
     SELECT c.purpose,c."executionClass",c."providerOrderId",c."providerSubscriptionId",c."planPriceId",p."amountMinor",c.snapshot
@@ -401,7 +386,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   assert.equal(immutableUpgradePayment.rowCount,1,"captured upgrade differential has one immutable billing context");
   assert.equal(immutableUpgradePayment.rows[0]!.purpose,"UPGRADE");
   assert.equal(immutableUpgradePayment.rows[0]!.executionClass,"RAZORPAY_ADAPTER_MOCK");
-  assert.equal(immutableUpgradePayment.rows[0]!.providerOrderId,orderId);
+  assert.equal(immutableUpgradePayment.rows[0]!.providerOrderId,null);
   assert.equal(immutableUpgradePayment.rows[0]!.planPriceId,priceDestination);
   assert.equal(immutableUpgradePayment.rows[0]!.snapshot.upgrade.sourcePlanPriceId,priceSource);
   assert.equal(immutableUpgradePayment.rows[0]!.snapshot.upgrade.destinationPlanPriceId,priceDestination);
@@ -412,14 +397,10 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   assert.equal(row.outboxInvoiceId,row.invoiceId,"operation and invoice outbox references must match");
   assert.equal(row.invoiceOutboxStatus,"COMPLETED");
   assert.equal(row.legalInvoiceRows,0,"synthetic/Test Mode upgrade must not create a legal tax invoice");
-  if (authorizationPaymentId) {
-    const authorizationLedger = await pool.query(`SELECT count(*)::int AS count FROM payment_transactions WHERE "organizationId"=$1 AND "razorpayPaymentId"=$2`, [orgId, authorizationPaymentId]);
-    assert.equal(authorizationLedger.rows[0]?.count,0,"fully reversed ₹5 authorization is excluded from captured revenue and payment ledger");
-    assert.equal(row.paymentRows,1,"only the captured differential payment is represented in the upgrade payment ledger");
-    assert.equal(row.providerPayments,1,"authorization reversal does not create a duplicate financial payment record");
-  }
+  assert.equal(row.paymentRows,1,"only the captured prorated add-on is represented in the upgrade payment ledger");
+  assert.equal(row.providerPayments,1,"the single prorated Checkout payment creates one payment record");
   assert.equal(new Date(row.currentPeriodStart).getTime(),periodStart.getTime()); assert.equal(new Date(row.currentPeriodEnd).getTime(),periodEnd.getTime());
-  if (scenario.interval === "MONTH") {
+  {
     const priorEnv = Object.fromEntries(["NODE_ENV","BILLING_MODE","BILLING_PROVIDER_MODE","RAZORPAY_KEY_ID","BILLING_COMMERCIAL_POLICY_JSON"].map((key) => [key,process.env[key]]));
     process.env.NODE_ENV = "test"; process.env.BILLING_MODE = "test"; process.env.BILLING_PROVIDER_MODE = "razorpay_test"; process.env.RAZORPAY_KEY_ID = "rzp_test_integration";
     try {
@@ -475,8 +456,8 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
       "requeue preserves the attempt counter and returns to the normal worker queue; it does not mark the event processed");
     await assert.rejects(durableWebhook.requeueHistoricalSourceCancellation({eventId:requeuedEvent.rows[0].id,actorUserId:userId,reason:"Repeat replay should be rejected"}),BillingWebhookReplayError);
   }
-  const replay=await call(paymentPath,"POST",{razorpay_order_id:orderId,razorpay_payment_id:paymentId,razorpay_signature:signature});
-  assert.equal(replay.status,"COMPLETED"); assert.equal(counts.createOrder,1); assert.equal(counts.cancel,expectedCancel);
+  const replay=await call(authPath,"POST",{razorpay_payment_id:paymentId,razorpay_subscription_id:replacementId,razorpay_signature:authorizationSignature});
+  assert.equal(replay.status,"COMPLETED"); assert.equal(counts.createOrder,0); assert.equal(counts.cancel,1);
   assert.equal((await call(`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}`)).status,"COMPLETED");
   const foreignOrgId=randomUUID(),foreignUserId=randomUUID();
   await pool.query(`INSERT INTO organizations(id,name,slug,"planId","updatedAt") VALUES($1,'Foreign Upgrade Tenant',$2,$3,$4)`,

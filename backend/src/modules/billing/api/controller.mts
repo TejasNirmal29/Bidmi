@@ -5,6 +5,7 @@ import { AppError } from "@/middlewares/error.middleware.mts";
 import { pool, prismaUnscoped } from "@/lib/prisma.mts";
 import HttpResponse from "@/utils/response.mts";
 import { readCommercialPolicy } from "../domain/commercial-policy-runtime.mts";
+import { classifyCustomerPlanChange, customerPlanChangeBlocker } from "../domain/customer-plan-change-policy.mts";
 import { PrismaBillingRepository } from "../repositories/billing.repository.mts";
 import { CoreCheckoutError, CoreCheckoutService } from "../services/core-checkout.service.mts";
 import { PostgresBillingProviderOperationStore } from "../providers/razorpay/provider-operation-store.mts";
@@ -26,7 +27,7 @@ import { PlanChangeRequestError, PlanChangeRequestService } from "../services/pl
 import { PlanChangeExecutionError, PlanChangeExecutionService, isPlanChangeExecutionEnabled } from "../services/plan-change-execution.service.mts";
 import type { PlanChangePreviewDtoType } from "./billing.dto.mts";
 import type { CoreCheckoutDtoType } from "./checkout.dto.mts";
-import type { BillingPaginationQueryType, CheckoutVerificationDtoType } from "./billing.dto.mts";
+import type { AbandonCheckoutDtoType, BillingPaginationQueryType, CheckoutVerificationDtoType } from "./billing.dto.mts";
 import type { TrialEnrollmentDtoType } from "./trial-enrollment.dto.mts";
 import { TrialEnrollmentError, TrialEnrollmentService } from "../services/trial-enrollment.service.mts";
 import { PostgresTrialEnrollmentRepository } from "../repositories/trial-enrollment.repository.mts";
@@ -35,10 +36,13 @@ import { PostgresBillingInvoiceIssuanceRepository } from "../repositories/billin
 import { PrivateInvoiceDocumentStore } from "../services/private-invoice-document-store.mts";
 import { sha256InvoiceDocument } from "../services/billing-invoice-issuance.service.mts";
 import { readBillingInvoiceRuntimeConfiguration } from "../services/billing-invoice-runtime.mts";
-import { isLocalTestAnnualCheckoutEnabled, isLocalTestEnterpriseCheckoutEnabled, isLocalTestSandbox } from "../domain/test-sandbox-policy.mts";
+import { isLocalTestAnnualCheckoutEnabled, isLocalTestSandbox } from "../domain/test-sandbox-policy.mts";
 import { getAutomaticUpgradeAvailability } from "../services/automatic-upgrade-preparation.mts";
 import { BuyerUpgradeDemonstrationService, BuyerUpgradePreparationError, isUpgradeDemonstrationApiEnabled } from "../services/buyer-upgrade-demonstration.service.mts";
-import { createRazorpayAdapterMockProvider, createRazorpayReplacementUpgradeCoordinator, isRazorpayAdapterMockExecutionConfigured, isRazorpayReplacementUpgradeEnabled } from "../providers/razorpay/razorpay-replacement-upgrade-runtime.mts";
+import { createBuyerRazorpayTestUpgradeProvider, createRazorpayAdapterMockProvider, createRazorpayReplacementUpgradeCoordinator, isRazorpayAdapterMockExecutionConfigured, isRazorpayReplacementUpgradeEnabled } from "../providers/razorpay/razorpay-replacement-upgrade-runtime.mts";
+import { isBuyerRazorpayTestUpgradeEnabled } from "../providers/razorpay/buyer-test-upgrade-policy.mts";
+import { RazorpayProviderError } from "../providers/razorpay/razorpay-provider.mts";
+import { verifyCheckoutSignature } from "../providers/razorpay/signatures.mts";
 import { PostgresUpgradeCreditReservationAdapter, PostgresUpgradeEntitlementActivationAdapter, PostgresUpgradeInvoiceAdapter } from "../repositories/upgrade-financial-execution.repository.mts";
 import { UpgradeReconciliationWorker } from "../services/upgrade-reconciliation.worker.mts";
 import { isSyntheticUpgradeExecutionConfigured, SyntheticUpgradeError, SyntheticUpgradeVerticalSliceService } from "../services/synthetic-upgrade-vertical-slice.service.mts";
@@ -60,6 +64,10 @@ function razorpayAdapterMockUpgradeService() {
       "RAZORPAY_TEST_MODE",
     );
   }
+  const buyerTestProvider = createBuyerRazorpayTestUpgradeProvider(process.env);
+  if (buyerTestProvider) {
+    return new RazorpayAdapterMockUpgradeService(pool, buyerTestProvider, true, undefined, "RAZORPAY_TEST_MODE");
+  }
   const enabled = isRazorpayAdapterMockExecutionConfigured(process.env);
   if (!enabled) throw new AppError("Razorpay adapter mock execution is disabled", 404);
   return new RazorpayAdapterMockUpgradeService(pool, createRazorpayAdapterMockProvider(process.env), true);
@@ -79,13 +87,17 @@ function manualCheckoutEnabled() {
 function cancellationService() {
   const env = process.env;
   const providerConfig = readRazorpayConfig(env);
-  const operations = providerConfig.enabled
-    ? new RazorpaySubscriptionOperationService(new PostgresBillingProviderOperationStore(pool), createConfiguredRazorpayProvider(providerConfig, env), providerConfig.mode)
+  const provider = providerConfig.enabled ? createConfiguredRazorpayProvider(providerConfig, env) : null;
+  const providerOperations = provider
+    ? new RazorpaySubscriptionOperationService(new PostgresBillingProviderOperationStore(pool), provider, providerConfig.mode)
+    : null;
+  const operations = provider && providerOperations
+    ? {
+        cancelSubscription: (input: Parameters<RazorpaySubscriptionOperationService["cancelSubscription"]>[0]) => providerOperations.cancelSubscription(input),
+        fetchSubscription: (subscriptionId: string) => provider.fetchSubscription(subscriptionId),
+      }
     : { cancelSubscription: async () => { throw new SubscriptionCancellationError(503, "Razorpay test provider is not configured"); } };
-  const approved = isRazorpayTestMode(env) && env.BILLING_RAZORPAY_TEST_CHECKOUT_ENABLED === "true" &&
-    env.BILLING_RAZORPAY_TEST_APPROVED === "true" && Boolean(env.BILLING_RAZORPAY_TEST_APPROVAL_REF?.trim()) &&
-    providerConfig.enabled && providerConfig.mode === "razorpay_test";
-  return new SubscriptionCancellationService(new PostgresSubscriptionCancellationRepository(pool), operations, configuredPolicy(), approved);
+  return new SubscriptionCancellationService(new PostgresSubscriptionCancellationRepository(pool), operations, configuredPolicy(), providerConfig.enabled);
 }
 
 function planChangeExecutionService() {
@@ -132,13 +144,22 @@ function checkoutService(localTestSandbox = false) {
     manualCheckoutEnabled(),
     readBillingInvoiceRuntimeConfiguration(env).enabled,
     localTestSandbox,
-    isLocalTestEnterpriseCheckoutEnabled(env),
     isLocalTestAnnualCheckoutEnabled(env),
     env.BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED === "true",
     env.BIDMI_RAZORPAY_EXTERNAL_TEST_EXPERIMENT_ENABLED === "true"
       ? new DurableExternalTestExposureGuard(pool, env)
       : undefined,
   );
+}
+
+function stripCustomerCatalogProviderIds<T extends { plans: Array<{ prices: Array<Record<string, unknown>> }> }>(catalog: T): T {
+  return {
+    ...catalog,
+    plans: catalog.plans.map((plan) => ({
+      ...plan,
+      prices: plan.prices.map(({ razorpayPlanId: _providerPlanId, ...price }) => price),
+    })),
+  };
 }
 
 export const billingController = {
@@ -152,7 +173,7 @@ export const billingController = {
     try {
       const result = await razorpayAdapterMockUpgradeService().createQuote(
         { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub },
-        { ...(req.body as { destinationPlanCode: "BUSINESS" }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
+        { ...(req.body as { destinationPlanCode: "BUSINESS" | "ENTERPRISE"; destinationInterval?: "MONTH" | "YEAR" }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
       );
       HttpResponse.created(res, result, "Razorpay adapter mock quote created");
     } catch (error) {
@@ -181,6 +202,19 @@ export const billingController = {
         { ...(req.body as { quoteId: string; quoteFingerprint: string }), idempotencyKey: req.get("Idempotency-Key") ?? "" },
       );
       HttpResponse.ok(res, result, "Razorpay adapter mock replacement operation started");
+    } catch (error) {
+      if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
+      throw error;
+    }
+  },
+  abandonRazorpayAdapterMockUpgrade: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const { operationId } = (req.parsedParams ?? req.params) as { operationId: string };
+    try {
+      const result = await razorpayAdapterMockUpgradeService().abandonUnauthorisedCheckout(
+        { organizationId: requireOrganizationId(actor.organizationId), userId: actor.sub }, operationId,
+      );
+      HttpResponse.ok(res, result, "Unauthorised upgrade checkout cancelled; the current subscription is unchanged");
     } catch (error) {
       if (error instanceof SyntheticUpgradeError) throw new AppError(error.message, error.statusCode);
       throw error;
@@ -324,19 +358,29 @@ export const billingController = {
     // invoice, quote, or entitlement service is invoked here.
     requireOrganizationId(actor.organizationId);
     let razorpayMockUpgradeAvailable = false;
-    // This is advisory UI availability only. Reuse the exact dedicated mock
-    // execution policy and the same live PostgreSQL identity assertion used by
-    // the execution service; never contact the provider from this GET route.
+    // This is read-only, tenant-scoped eligibility based on current subscription,
+    // catalog and captured-payment evidence. The provider is contacted only
+    // after the buyer explicitly requests an upgrade quote or authorizes it.
+    const executionClass = isBuyerRazorpayTestUpgradeEnabled(process.env) || evaluateExternalTestExperimentGates(process.env).enabled
+      ? "RAZORPAY_TEST_MODE" : "RAZORPAY_ADAPTER_MOCK";
     if (actor.actorType === "BUYER" && actor.buyerPermission === "PROCUREMENT_ADMIN" &&
-        (evaluateExternalTestExperimentGates(process.env).enabled || isRazorpayAdapterMockExecutionConfigured(process.env))) {
+        (isBuyerRazorpayTestUpgradeEnabled(process.env) || evaluateExternalTestExperimentGates(process.env).enabled || isRazorpayAdapterMockExecutionConfigured(process.env))) {
       try {
-        await new SyntheticUpgradeVerticalSliceService(pool, true).assertDisposableDatabase();
-        razorpayMockUpgradeAvailable = true;
+        const availability = await new SyntheticUpgradeVerticalSliceService(pool, true, executionClass).availability({
+          organizationId: requireOrganizationId(actor.organizationId),
+          userId: actor.sub,
+        });
+        razorpayMockUpgradeAvailable = availability.supported;
       } catch {
         razorpayMockUpgradeAvailable = false;
       }
     }
-    HttpResponse.ok(res, { ...getAutomaticUpgradeAvailability(), demonstrationPreparationAvailable: isUpgradeDemonstrationApiEnabled(), razorpayMockUpgradeAvailable }, "Automatic upgrade availability");
+    HttpResponse.ok(res, {
+      ...getAutomaticUpgradeAvailability(),
+      demonstrationPreparationAvailable: isUpgradeDemonstrationApiEnabled(),
+      razorpayMockUpgradeAvailable,
+      upgradeExecutionClass: razorpayMockUpgradeAvailable ? executionClass : null,
+    }, "Automatic upgrade availability");
   },
   executeRazorpayReplacementUpgrade: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
@@ -443,13 +487,13 @@ export const billingController = {
     const sandbox = isLocalTestSandbox(process.env);
     const result = await new CustomerBillingService(undefined, process.env, manualCheckoutEnabled(), readBillingInvoiceRuntimeConfiguration(process.env).enabled, sandbox).listPublicPlans();
     res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
-    HttpResponse.ok(res, result, "Public BID MI plan catalog");
+    HttpResponse.ok(res, stripCustomerCatalogProviderIds(result), "Public BID MI plan catalog");
   },
   listPlans: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
     const sandbox = isLocalTestSandbox(process.env);
     const result = await new CustomerBillingService(undefined, process.env, manualCheckoutEnabled(), readBillingInvoiceRuntimeConfiguration(process.env).enabled, sandbox).listPlans(requireOrganizationId(actor.organizationId));
-    HttpResponse.ok(res, result, "Available BID MI plans");
+    HttpResponse.ok(res, stripCustomerCatalogProviderIds(result), "Available BID MI plans");
   },
   getSubscription: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
@@ -583,6 +627,97 @@ export const billingController = {
     );
     HttpResponse.ok(res, result, "Organization-scoped billing invoice history");
   },
+  getProviderBillingHistory: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const idsResult = await pool.query<{ providerId: string }>(`
+      SELECT DISTINCT provider_id AS "providerId" FROM (
+        SELECT s."razorpaySubscriptionId" AS provider_id
+        FROM organization_subscriptions s WHERE s."organizationId"=$1
+        UNION ALL
+        SELECT bpo."providerObjectId" AS provider_id
+        FROM billing_provider_operations bpo WHERE bpo."organizationId"=$1 AND bpo.product='BIDMI_CORE'
+        UNION ALL
+        SELECT bpo."targetProviderObjectId" AS provider_id
+        FROM billing_provider_operations bpo WHERE bpo."organizationId"=$1 AND bpo.product='BIDMI_CORE'
+        UNION ALL
+        SELECT pt."providerPayload"->>'subscription_id' AS provider_id
+        FROM payment_transactions pt WHERE pt."organizationId"=$1
+        UNION ALL
+        SELECT op."replacementSubscriptionId" AS provider_id
+        FROM billing_upgrade_synthetic_operations op WHERE op."organizationId"=$1
+      ) ids
+      WHERE provider_id ~ '^sub_[A-Za-z0-9]+$'
+      ORDER BY provider_id
+    `, [organizationId]);
+    const subscriptionIds = idsResult.rows.map((row) => row.providerId);
+    const config = readRazorpayConfig(process.env);
+    if (!config.enabled) {
+      HttpResponse.ok(res, { available: false, partial: false, subscriptions: [], invoices: [] }, "Razorpay billing history is unavailable");
+      return;
+    }
+    const provider = createConfiguredRazorpayProvider(config, process.env);
+    const plansResult = await pool.query<{ planId: string; code: string; name: string; interval: string; amountMinor: number; currency: string; razorpayPlanId: string }>(`
+      SELECT p.id AS "planId",p.code,p.name,pp.interval::text AS interval,pp."amountMinor",pp.currency,pp."razorpayPlanId"
+      FROM plan_prices pp JOIN plans p ON p.id=pp."planId" WHERE pp."razorpayPlanId" IS NOT NULL
+    `);
+    const providerPlan = new Map(plansResult.rows.map((row) => [row.razorpayPlanId, row]));
+    const subscriptions: Array<Record<string, unknown>> = [];
+    const invoices: Array<Record<string, unknown>> = [];
+    let unavailableCount = 0;
+    let truncated = false;
+    // Bound concurrency so a large organization history does not overwhelm the provider API.
+    for (let index = 0; index < subscriptionIds.length; index += 4) {
+      const group = subscriptionIds.slice(index, index + 4);
+      const results = await Promise.all(group.map(async (providerId) => {
+        try {
+          const snapshot = await provider.fetchSubscription(providerId);
+          if (snapshot.subscriptionId !== providerId) throw new Error("Provider subscription identity mismatch");
+          const price = providerPlan.get(snapshot.planId ?? "");
+          const fetchedInvoices = [];
+          let skip = 0;
+          while (true) {
+            const batch = await provider.fetchSubscriptionInvoices(providerId, 100, skip);
+            fetchedInvoices.push(...batch);
+            if (batch.length < 100) break;
+            if (skip >= 10_000) { truncated = true; break; }
+            skip += 100;
+          }
+          return {
+            subscription: {
+              id: providerId, status: snapshot.status, planId: snapshot.planId ?? null,
+              planCode: price?.code ?? null, planName: price?.name ?? null, interval: price?.interval ?? null,
+              amountMinor: price?.amountMinor ?? null, currency: price?.currency ?? null,
+              currentPeriodStart: snapshot.currentPeriodStart?.toISOString() ?? null,
+              currentPeriodEnd: snapshot.currentPeriodEnd?.toISOString() ?? null,
+              startAt: snapshot.startAt?.toISOString() ?? null, endedAt: snapshot.endedAt?.toISOString() ?? null,
+              chargeAt: snapshot.chargeAt?.toISOString() ?? null, paidCount: snapshot.paidCount ?? null,
+              totalCount: snapshot.totalCount ?? null, cancelAtCycleEnd: snapshot.cancelAtCycleEnd === true,
+              hasScheduledChanges: snapshot.hasScheduledChanges === true,
+            },
+            invoices: fetchedInvoices.map((invoice) => ({
+              id: invoice.id, subscriptionId: invoice.subscriptionId, status: invoice.status,
+              paymentId: invoice.paymentId, amountMinor: invoice.amount, amountPaidMinor: invoice.amountPaid,
+              currency: invoice.currency, invoiceNumber: invoice.invoiceNumber ?? null,
+              url: invoice.shortUrl ?? null, billingStart: invoice.billingStart?.toISOString() ?? null,
+              billingEnd: invoice.billingEnd?.toISOString() ?? null, paidAt: invoice.paidAt?.toISOString() ?? null,
+              createdAt: invoice.createdAt?.toISOString() ?? null,
+            })),
+          };
+        } catch {
+          unavailableCount += 1;
+          return null;
+        }
+      }));
+      for (const result of results) if (result) {
+        subscriptions.push(result.subscription);
+        invoices.push(...result.invoices);
+      }
+    }
+    subscriptions.sort((a, b) => String(b.currentPeriodEnd ?? b.startAt ?? "").localeCompare(String(a.currentPeriodEnd ?? a.startAt ?? "")));
+    invoices.sort((a, b) => String(b.paidAt ?? b.createdAt ?? "").localeCompare(String(a.paidAt ?? a.createdAt ?? "")));
+    HttpResponse.ok(res, { available: true, partial: unavailableCount > 0 || truncated, unavailableSubscriptions: unavailableCount, truncated, subscriptions, invoices }, "Verified Razorpay subscription and invoice history");
+  },
   downloadInvoice: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
     const organizationId = requireOrganizationId(actor.organizationId);
@@ -624,6 +759,185 @@ export const billingController = {
       throw error;
     }
   },
+  abandonCheckout: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const { razorpaySubscriptionId } = req.body as AbandonCheckoutDtoType;
+    const idempotencyKey = req.get("Idempotency-Key")?.trim();
+    if (!idempotencyKey) throw new AppError("Idempotency-Key is required", 400);
+    const pending = await pool.query<{ id: string }>(
+      `SELECT id FROM organization_subscriptions
+       WHERE "organizationId"=$1 AND status='PENDING_AUTHORIZATION' AND "razorpaySubscriptionId"=$2
+       ORDER BY "createdAt" DESC LIMIT 1`,
+      [organizationId, razorpaySubscriptionId],
+    );
+    const target = pending.rows[0];
+    if (!target) throw new AppError("This checkout is no longer awaiting authorization. Refresh Billing to check its status.", 409);
+    try {
+      const result = await cancellationService().request({
+        organizationId,
+        subscriptionId: target.id,
+        idempotencyKey,
+        pendingCheckoutOnly: true,
+        reason: "Razorpay checkout dismissed before payment authorization",
+      });
+      HttpResponse.ok(res, result, "Unauthorised checkout cleared; existing access remains unchanged");
+    } catch (error) {
+      if (error instanceof SubscriptionCancellationError) throw new AppError(error.message, error.statusCode, { blockers: error.blockers });
+      throw error;
+    }
+  },
+  startSubscriptionRenewal: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const idempotencyKey = req.get("Idempotency-Key")?.trim();
+    if (!idempotencyKey) throw new AppError("Idempotency-Key is required", 400);
+    const current = (await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 }))?.subscription;
+    if (!current?.paidAccessActive || !current.providerSubscriptionId || !current.currentPeriodEnd || !current.cancelAtPeriodEnd) {
+      throw new AppError("Renewal authorization is available after auto-renewal has been cancelled on an active paid subscription", 409);
+    }
+    if (current.currentPeriodEnd.getTime() <= Date.now()) throw new AppError("The paid period has ended. Choose a plan below to reactivate access.", 409);
+    const config = readRazorpayConfig(process.env);
+    if (!config.enabled || !config.keyId || !config.keySecret) throw new AppError("Razorpay renewal checkout is not configured", 503);
+    const provider = createConfiguredRazorpayProvider(config, process.env);
+    const catalog = await pool.query<{ planPriceId: string; planCode: string; planName: string; interval: "MONTH" | "YEAR";
+      amountMinor: number; currency: string; razorpayPlanId: string }>(`
+      SELECT pp.id AS "planPriceId",p.code AS "planCode",p.name AS "planName",pp.interval::text AS interval,
+        pp."amountMinor",pp.currency,pp."razorpayPlanId"
+      FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
+      JOIN plans p ON p.id=pp."planId"
+      WHERE s.id=$1 AND s."organizationId"=$2 AND pp."isApproved"=true
+        AND pp."razorpayPlanId" IS NOT NULL AND pp."amountMinor" IS NOT NULL`, [current.id, organizationId]);
+    const target = catalog.rows[0];
+    if (!target || target.planCode !== current.planCode || target.interval !== current.interval || target.currency !== current.currency) {
+      throw new AppError("The current plan price is no longer linked to an approved Razorpay price. Contact support before renewing.", 409);
+    }
+    const source = await provider.fetchSubscription(current.providerSubscriptionId);
+    if (source.subscriptionId !== current.providerSubscriptionId || source.planId !== current.providerPlanId ||
+        source.status.toLowerCase() !== "active" || !source.currentPeriodEnd ||
+        Math.floor(source.currentPeriodEnd.getTime() / 1000) !== Math.floor(current.currentPeriodEnd.getTime() / 1000)) {
+      throw new AppError("Razorpay could not confirm the cancelled subscription and its renewal date. Sync Billing and retry.", 409);
+    }
+    if (source.hasScheduledChanges) {
+      throw new AppError("A different plan change is already scheduled with Razorpay. Cancel or complete it before renewing this plan.", 409);
+    }
+    const priorResult = await pool.query<{ id: string; status: string; replacementProviderSubscriptionId: string | null; effectiveAt: Date; providerOperationId: string | null }>(`
+      SELECT id,status,"replacementProviderSubscriptionId","effectiveAt","providerOperationId"
+      FROM billing_subscription_replacements
+      WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='RENEWAL'
+        AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
+      ORDER BY "createdAt" DESC LIMIT 1`, [organizationId, current.id]);
+    let renewal = priorResult.rows[0];
+    if (renewal && renewal.effectiveAt.getTime() !== current.currentPeriodEnd.getTime()) {
+      throw new AppError("A renewal is already pending for a different period end. Refresh Billing and contact support.", 409);
+    }
+    if (renewal?.status === "AUTHORIZED") {
+      HttpResponse.ok(res, { completed: true, status: "SCHEDULED", kind: "RENEWAL", effectiveAt: renewal.effectiveAt.toISOString(), planName: target.planName }, "Plan renewal is already authorized");
+      return;
+    }
+    if (renewal?.status === "RECONCILIATION_REQUIRED") {
+      throw new AppError("The previous renewal authorization needs provider reconciliation. No new checkout has been started; contact support before retrying.", 409);
+    }
+    if (!renewal) {
+      const id = randomUUID();
+      const inserted = await pool.query(`INSERT INTO billing_subscription_replacements
+        (id,"organizationId","sourceSubscriptionId","sourceProviderSubscriptionId","targetPlanPriceId","targetProviderPlanId","effectiveAt","idempotencyKey",kind,status)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'RENEWAL','CREATING')
+        ON CONFLICT ("organizationId") WHERE status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED') DO NOTHING
+        RETURNING id`, [id, organizationId, current.id, current.providerSubscriptionId, target.planPriceId,
+        target.razorpayPlanId, current.currentPeriodEnd, `renewal:${idempotencyKey}`]);
+      if (!inserted.rowCount) throw new AppError("A plan change or renewal is already pending. Refresh Billing and continue that authorization.", 409);
+      renewal = { id, status: "CREATING", replacementProviderSubscriptionId: null, effectiveAt: current.currentPeriodEnd, providerOperationId: null };
+    }
+    let replacement = renewal.replacementProviderSubscriptionId
+      ? await provider.fetchSubscription(renewal.replacementProviderSubscriptionId)
+      : null;
+    if (!replacement) {
+      const totalCount = configuredPolicy().subscriptionTerm.cycleCounts[target.interval];
+      if (typeof totalCount !== "number" || !Number.isSafeInteger(totalCount) || totalCount < 1) {
+        throw new AppError("The renewal billing term is not configured for this plan interval", 409);
+      }
+      const operation = await new RazorpaySubscriptionOperationService(
+        new PostgresBillingProviderOperationStore(pool), provider, config.mode,
+      ).createSubscription({ organizationId, razorpayPlanId: target.razorpayPlanId, totalCount,
+        idempotencyKey: `plan-renewal:${renewal.id}`, startAt: current.currentPeriodEnd });
+      replacement = await provider.fetchSubscription(operation.subscriptionId);
+      if (replacement.planId !== target.razorpayPlanId || !replacement.startAt ||
+          Math.floor(replacement.startAt.getTime() / 1000) !== Math.floor(current.currentPeriodEnd.getTime() / 1000)) {
+        await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"replacementProviderSubscriptionId"=$2,"providerOperationId"=$3,"updatedAt"=now() WHERE id=$1`, [renewal.id, operation.subscriptionId, operation.operationId]);
+        throw new AppError("Razorpay did not confirm the replacement renewal date. No change has been applied to your current plan; contact support before retrying.", 502);
+      }
+      await pool.query(`UPDATE billing_subscription_replacements SET status='AWAITING_AUTHORIZATION',"replacementProviderSubscriptionId"=$2,"providerOperationId"=$3,"updatedAt"=now() WHERE id=$1`, [renewal.id, operation.subscriptionId, operation.operationId]);
+    }
+    if (!replacement || (renewal.replacementProviderSubscriptionId != null && replacement.subscriptionId !== renewal.replacementProviderSubscriptionId) ||
+        replacement.planId !== target.razorpayPlanId || !replacement.startAt ||
+        Math.floor(replacement.startAt.getTime() / 1000) !== Math.floor(current.currentPeriodEnd.getTime() / 1000)) {
+      await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"updatedAt"=now() WHERE id=$1`, [renewal.id]);
+      throw new AppError("Razorpay could not confirm the expected future renewal mandate. No change has been applied to current access; contact support before retrying.", 502);
+    }
+    HttpResponse.ok(res, { status: "AWAITING_AUTHORIZATION", replacementRequired: true, kind: "RENEWAL",
+      subscriptionId: replacement.subscriptionId, keyId: config.keyId, planName: target.planName,
+      planCode: target.planCode, amountMinor: target.amountMinor, currency: target.currency, interval: target.interval,
+      effectiveAt: current.currentPeriodEnd.toISOString() }, "Authorize the replacement mandate to renew at period end");
+  },
+  cancelSubscriptionRenewal: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const idempotencyKey = req.get("Idempotency-Key")?.trim();
+    if (!idempotencyKey) throw new AppError("Idempotency-Key is required", 400);
+    const current = (await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 }))?.subscription;
+    if (!current?.id || !current.providerSubscriptionId || !current.currentPeriodEnd || !current.paidAccessActive || !current.cancelAtPeriodEnd) {
+      throw new AppError("There is no active cancelled subscription with a scheduled renewal", 409);
+    }
+    const rows = await pool.query<{
+      id: string; status: string; effectiveAt: Date; replacementProviderSubscriptionId: string | null; targetProviderPlanId: string;
+    }>(`SELECT id,status,"effectiveAt","replacementProviderSubscriptionId","targetProviderPlanId"
+        FROM billing_subscription_replacements
+        WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='RENEWAL'
+          AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED','CANCELED')
+        ORDER BY "createdAt" DESC LIMIT 1`, [organizationId, current.id]);
+    const renewal = rows.rows[0];
+    if (!renewal) throw new AppError("No scheduled renewal was found for this subscription", 404);
+    if (renewal.status === "CANCELED") {
+      HttpResponse.ok(res, { status: "CANCELED", alreadyCanceled: true, currentPeriodEnd: current.currentPeriodEnd }, "No scheduled renewal remains");
+      return;
+    }
+    if (renewal.effectiveAt.getTime() <= Date.now() || current.currentPeriodEnd.getTime() <= Date.now()) {
+      throw new AppError("The renewal date has arrived. Refresh Billing to manage the now-active subscription.", 409);
+    }
+    if (!renewal.replacementProviderSubscriptionId) {
+      throw new AppError("The renewal checkout is still being prepared. Refresh Billing and retry shortly.", 409);
+    }
+    const config = readRazorpayConfig(process.env);
+    if (!config.enabled) throw new AppError("Razorpay is unavailable", 503);
+    const provider = createConfiguredRazorpayProvider(config, process.env);
+    const snapshot = await provider.fetchSubscription(renewal.replacementProviderSubscriptionId);
+    if (snapshot.subscriptionId !== renewal.replacementProviderSubscriptionId || snapshot.planId !== renewal.targetProviderPlanId ||
+        !snapshot.startAt || Math.floor(snapshot.startAt.getTime() / 1000) !== Math.floor(renewal.effectiveAt.getTime() / 1000)) {
+      throw new AppError("Razorpay could not confirm the scheduled renewal mandate. Refresh Billing before retrying.", 409);
+    }
+    if (snapshot.currentPeriodStart && snapshot.currentPeriodStart.getTime() >= renewal.effectiveAt.getTime()) {
+      throw new AppError("The renewal has already started. Refresh Billing to manage the active subscription.", 409);
+    }
+    let canceledSnapshot = snapshot;
+    let operationId: string | null = null;
+    if (snapshot.status.toLowerCase() !== "cancelled") {
+      const result = await new RazorpaySubscriptionOperationService(
+        new PostgresBillingProviderOperationStore(pool), provider, config.mode,
+      ).cancelSubscription({ organizationId, subscriptionId: renewal.replacementProviderSubscriptionId,
+        atPeriodEnd: false, idempotencyKey: `renewal-cancel:${renewal.id}` });
+      operationId = result.operationId;
+      canceledSnapshot = result.snapshot;
+    }
+    if (canceledSnapshot.status.toLowerCase() !== "cancelled") {
+      throw new AppError("Razorpay did not confirm cancellation of the future renewal. Your current paid access remains unchanged.", 409);
+    }
+    await pool.query(`UPDATE billing_subscription_replacements SET status='CANCELED',"updatedAt"=now()
+      WHERE id=$1 AND "organizationId"=$2 AND kind='RENEWAL'
+        AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')`, [renewal.id, organizationId]);
+    HttpResponse.ok(res, { status: "CANCELED", operationId, effectiveAt: renewal.effectiveAt.toISOString(),
+      currentSubscriptionRemainsScheduledToEnd: true }, "Scheduled renewal cancelled; current paid access remains through period end");
+  },
   previewPlanChange: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
     const organizationId = requireOrganizationId(actor.organizationId);
@@ -656,23 +970,347 @@ export const billingController = {
       },
       priceAvailable: target.prices.some((price) => price.interval === input.interval),
       subscriptionStatus: context?.subscription?.status ?? null,
-      policy: configuredPolicy(),
     });
     HttpResponse.ok(res, result, "Read-only Core plan-change preview");
   },
   requestPlanChange: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
     try {
-      const result = await new PlanChangeRequestService().request({
-        organizationId: requireOrganizationId(actor.organizationId),
-        actorUserId: actor.sub,
-        ...(req.body as PlanChangePreviewDtoType),
-        idempotencyKey: req.get("Idempotency-Key") ?? "",
-        policy: configuredPolicy(),
+      const organizationId = requireOrganizationId(actor.organizationId);
+      const input = req.body as PlanChangePreviewDtoType & { timing?: "now" | "cycle_end" };
+      if (!req.get("Idempotency-Key")?.trim()) throw new AppError("Idempotency-Key is required", 400);
+      const configured = await new CustomerBillingService().listPlans(organizationId);
+      const subscription = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
+      const current = subscription?.subscription;
+      if (!current?.providerSubscriptionId || !current.paidAccessActive || !current.currentPeriodEnd) throw new AppError("An active paid Razorpay subscription is required", 409);
+      const pendingRenewal = await pool.query<{ id: string; replacementProviderSubscriptionId: string | null }>(
+        `SELECT id,"replacementProviderSubscriptionId" FROM billing_subscription_replacements
+         WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='RENEWAL'
+           AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
+         LIMIT 1`,
+        [organizationId, current.id],
+      );
+      if (pendingRenewal.rows[0]) {
+        const renewalRow = pendingRenewal.rows[0];
+        const renewalConfig = readRazorpayConfig(process.env);
+        if (renewalRow.replacementProviderSubscriptionId && renewalConfig.enabled) {
+          const renewalProvider = createConfiguredRazorpayProvider(renewalConfig, process.env);
+          const snap = await renewalProvider.fetchSubscription(renewalRow.replacementProviderSubscriptionId).catch(() => null);
+          if (snap && snap.status.toLowerCase() !== "cancelled") {
+            await new RazorpaySubscriptionOperationService(
+              new PostgresBillingProviderOperationStore(pool), renewalProvider, renewalConfig.mode,
+            ).cancelSubscription({
+              organizationId,
+              subscriptionId: renewalRow.replacementProviderSubscriptionId,
+              atPeriodEnd: false,
+              idempotencyKey: `renewal-superseded-by-plan-change:${renewalRow.id}:${Date.now()}`,
+            }).catch(() => undefined);
+          }
+        }
+        await pool.query(
+          `UPDATE billing_subscription_replacements SET status='CANCELED',"updatedAt"=now() WHERE id=$1 AND "organizationId"=$2`,
+          [renewalRow.id, organizationId],
+        );
+      }
+      const timing = input.timing ?? "cycle_end";
+      // Immediate upgrades must use the dedicated quote + one-checkout flow;
+      // PATCHing the recurring plan directly would bypass the prorated amount.
+      if (timing === "now") throw new AppError("Use the prorated checkout to upgrade now", 409);
+      const plan = configured.plans.find((item) => item.code === input.planCode);
+      // Resolve the provider-linked price directly. The buyer catalog may hide
+      // checkout actions while the subscription-change API still needs to see
+      // an already configured plan for a zero-charge renewal change.
+      const targetPriceRows = await pool.query<{ planPriceId: string; amountMinor: number; currency: string; razorpayPlanId: string }>(`
+        SELECT pp.id AS "planPriceId",pp."amountMinor",pp.currency,pp."razorpayPlanId"
+        FROM plan_prices pp JOIN plans p ON p.id=pp."planId"
+        WHERE p.code=$1 AND p."isActive"=true AND p."isInternal"=false AND p."publicationStatus"='PUBLIC'
+          AND pp.interval=$2::"BillingInterval" AND pp."isApproved"=true AND pp."amountMinor" IS NOT NULL
+          AND pp."razorpayPlanId" IS NOT NULL AND pp."effectiveFrom"<=clock_timestamp()
+          AND (pp."effectiveUntil" IS NULL OR pp."effectiveUntil">clock_timestamp())
+        ORDER BY pp.version DESC,pp."effectiveFrom" DESC LIMIT 1
+      `, [input.planCode, input.interval]);
+      const price = targetPriceRows.rows[0];
+      if (!plan || !price) throw new AppError("The selected plan and billing interval do not have an active Razorpay price", 409);
+      const changeDirection = classifyCustomerPlanChange({
+        currentPlanCode: current.planCode ?? "",
+        targetPlanCode: plan.code,
+        currentInterval: current.interval ?? null,
+        targetInterval: input.interval,
+        currentAmountMinor: current.amountMinor,
+        targetAmountMinor: price.amountMinor,
       });
-      HttpResponse.created(res, result, "Plan change request recorded for review; no provider or entitlement change was made");
+      const changeBlocker = customerPlanChangeBlocker(changeDirection);
+      if (changeBlocker) throw new AppError(changeBlocker, 409);
+      const providerConfig = readRazorpayConfig(process.env);
+      if (!providerConfig.enabled) throw new AppError("Razorpay is unavailable", 503);
+      const provider = createConfiguredRazorpayProvider(providerConfig);
+      const idempotencyKey = req.get("Idempotency-Key")!.trim();
+      const targetPriceId = price.planPriceId;
+      const sourcePlan = await pool.query<{ razorpayPlanId: string | null }>(`SELECT pp."razorpayPlanId" FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId" WHERE s.id=$1 AND s."organizationId"=$2`, [current.id, organizationId]);
+      const liveSource = await provider.fetchSubscription(current.providerSubscriptionId);
+      if (liveSource.subscriptionId !== current.providerSubscriptionId || liveSource.status.toLowerCase() !== "active" ||
+          !liveSource.currentPeriodEnd || (sourcePlan.rows[0]?.razorpayPlanId && liveSource.planId !== sourcePlan.rows[0].razorpayPlanId)) {
+        throw new AppError("Razorpay could not confirm the active source plan and its renewal date. Sync Billing and retry.", 409);
+      }
+      const effectiveAt = liveSource.currentPeriodEnd;
+      if (effectiveAt.getTime() <= Date.now()) throw new AppError("A future, provider-confirmed renewal date is required", 409);
+      // Razorpay rejects in-place plan updates for domestic-card mandates. Use
+      // a second subscription with start_at bound to the existing period end.
+      // The current subscription stays authoritative until the replacement is
+      // authorized and the renewal boundary is reached.
+      const priorRows = await pool.query<{
+        id: string; targetPlanPriceId: string; effectiveAt: Date; status: string;
+        replacementProviderSubscriptionId: string | null; idempotencyKey: string; kind: string;
+      }>(`SELECT id,"targetPlanPriceId","effectiveAt",status,"replacementProviderSubscriptionId","idempotencyKey",kind
+          FROM billing_subscription_replacements WHERE "organizationId"=$1
+            AND kind='PLAN_CHANGE'
+            AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
+          ORDER BY "createdAt" DESC LIMIT 1`, [organizationId]);
+      let replacement = priorRows.rows[0];
+      if (replacement && (replacement.targetPlanPriceId !== targetPriceId || replacement.effectiveAt.getTime() !== effectiveAt.getTime())) {
+        throw new AppError("Another plan change is awaiting authorization or renewal. Complete or cancel it before selecting a different plan.", 409);
+      }
+      if (!replacement) {
+        const id = randomUUID();
+        const inserted = await pool.query(`INSERT INTO billing_subscription_replacements
+          (id,"organizationId","sourceSubscriptionId","sourceProviderSubscriptionId","targetPlanPriceId","targetProviderPlanId","effectiveAt","idempotencyKey",status)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'CREATING')
+          ON CONFLICT ("organizationId") WHERE status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED') DO NOTHING
+          RETURNING id`, [id, organizationId, current.id, current.providerSubscriptionId, targetPriceId, price.razorpayPlanId, effectiveAt, idempotencyKey]);
+        if (!inserted.rowCount) throw new AppError("A plan change was started concurrently. Refresh Billing and continue the existing authorization.", 409);
+        replacement = { id, targetPlanPriceId: targetPriceId, effectiveAt, status: "CREATING", replacementProviderSubscriptionId: null, idempotencyKey, kind: "PLAN_CHANGE" };
+      }
+      if (replacement.status === "AUTHORIZED") {
+        HttpResponse.ok(res, { status: "SCHEDULED", replacementRequired: true,
+          effectiveAt: replacement.effectiveAt.toISOString(), planCode: input.planCode, interval: input.interval },
+        "Replacement subscription is already scheduled");
+        return;
+      }
+      let created = replacement.replacementProviderSubscriptionId
+        ? await provider.fetchSubscription(replacement.replacementProviderSubscriptionId)
+        : null;
+      let providerOperationId: string | null = null;
+      if (!created) {
+        const totalCount = input.interval === "YEAR" ? 1 : 12;
+        const op = await new RazorpaySubscriptionOperationService(
+          new PostgresBillingProviderOperationStore(pool), provider, providerConfig.mode,
+        ).createSubscription({ organizationId, razorpayPlanId: price.razorpayPlanId, totalCount,
+          idempotencyKey: `plan-replacement:${replacement.id}`, startAt: effectiveAt });
+        created = await provider.fetchSubscription(op.subscriptionId);
+        providerOperationId = op.operationId;
+        if (created.planId !== price.razorpayPlanId || !created.startAt || Math.floor(created.startAt.getTime() / 1000) !== Math.floor(effectiveAt.getTime() / 1000)) {
+          await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"replacementProviderSubscriptionId"=$2,"providerOperationId"=$3,"updatedAt"=now() WHERE id=$1`, [replacement.id, op.subscriptionId, op.operationId]);
+          throw new AppError("Razorpay created a replacement subscription but did not confirm its plan and renewal date. Contact support before retrying.", 502);
+        }
+        await pool.query(`UPDATE billing_subscription_replacements SET status='AWAITING_AUTHORIZATION',"replacementProviderSubscriptionId"=$2,"providerOperationId"=$3,"updatedAt"=now() WHERE id=$1`, [replacement.id, op.subscriptionId, op.operationId]);
+      }
+      HttpResponse.ok(res, { status: "AWAITING_AUTHORIZATION", replacementRequired: true,
+        subscriptionId: created.subscriptionId, keyId: providerConfig.keyId, planName: plan.name,
+        planCode: plan.code, amountMinor: price.amountMinor, currency: price.currency, interval: input.interval, kind: "PLAN_CHANGE",
+        effectiveAt: effectiveAt.toISOString(), operationId: providerOperationId },
+      "Authorize the replacement subscription to schedule the plan change");
     } catch (error) {
-      if (error instanceof PlanChangeRequestError) throw new AppError(error.message, error.statusCode);
+      if (error instanceof AppError) throw error;
+      if (error instanceof RazorpayProviderError) {
+        const reason = error.providerDescription || error.providerCode || "provider rejected the request";
+        throw new AppError(`Could not create the replacement subscription: ${reason}`, 502, { providerCode: error.providerCode ?? null });
+      }
+      throw error;
+    }
+  },
+  verifyReplacementPlanChange: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const data = req.body as CheckoutVerificationDtoType;
+    const providerConfig = readRazorpayConfig(process.env);
+    if (!providerConfig.enabled || !providerConfig.keySecret) throw new AppError("Razorpay verification is unavailable", 503);
+    if (!verifyCheckoutSignature({ paymentId: data.razorpay_payment_id, subscriptionId: data.razorpay_subscription_id,
+      signature: data.razorpay_signature, keySecret: providerConfig.keySecret })) throw new AppError("Razorpay checkout signature verification failed", 400);
+    const rows = await pool.query<{
+      id: string; status: string; sourceSubscriptionId: string; sourceProviderSubscriptionId: string;
+      targetProviderPlanId: string; effectiveAt: Date; replacementProviderSubscriptionId: string; kind: string;
+    }>(`SELECT id,status,"sourceSubscriptionId","sourceProviderSubscriptionId","targetProviderPlanId","effectiveAt","replacementProviderSubscriptionId",kind
+        FROM billing_subscription_replacements WHERE "organizationId"=$1 AND "replacementProviderSubscriptionId"=$2
+        AND status IN ('AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')`, [organizationId, data.razorpay_subscription_id]);
+    const replacement = rows.rows[0];
+    if (!replacement) throw new AppError("No pending plan replacement matches this Razorpay checkout", 404);
+    const providerConfigNow = readRazorpayConfig(process.env);
+    const provider = createConfiguredRazorpayProvider(providerConfigNow, process.env);
+    const snapshot = await provider.fetchSubscription(replacement.replacementProviderSubscriptionId);
+    if (snapshot.subscriptionId !== replacement.replacementProviderSubscriptionId || snapshot.planId !== replacement.targetProviderPlanId ||
+        !snapshot.startAt || Math.floor(snapshot.startAt.getTime() / 1000) !== Math.floor(replacement.effectiveAt.getTime() / 1000) ||
+        !["authenticated", "active"].includes(snapshot.status.toLowerCase())) {
+      throw new AppError("Razorpay has not confirmed authorization for the correct plan and renewal date", 409);
+    }
+    if (replacement.status !== "AUTHORIZED") {
+      const current = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
+      if (!current?.subscription || current.subscription.id !== replacement.sourceSubscriptionId ||
+          current.subscription.providerSubscriptionId !== replacement.sourceProviderSubscriptionId) {
+        throw new AppError("The source subscription changed before replacement authorization. Contact support.", 409);
+      }
+      if (replacement.kind === "RENEWAL") {
+        if (!current.subscription.cancelAtPeriodEnd || !current.subscription.paidAccessActive) {
+          throw new AppError("Renewal can only be authorized while the source subscription is scheduled to end", 409);
+        }
+      } else {
+        const cancel = await new RazorpaySubscriptionOperationService(
+          new PostgresBillingProviderOperationStore(pool), provider, providerConfigNow.mode,
+        ).cancelSubscription({ organizationId, subscriptionId: replacement.sourceProviderSubscriptionId,
+          atPeriodEnd: true, idempotencyKey: `replacement-cancel:${replacement.id}` });
+        if (cancel.snapshot.status.toLowerCase() !== "active" || !cancel.snapshot.currentPeriodEnd ||
+            Math.floor(cancel.snapshot.currentPeriodEnd.getTime() / 1000) !== Math.floor(replacement.effectiveAt.getTime() / 1000)) {
+          await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
+          throw new AppError("Razorpay authorized the new plan but did not confirm cancellation at the existing renewal date. Contact support before retrying.", 502);
+        }
+      }
+      await pool.query(`UPDATE billing_subscription_replacements SET status='AUTHORIZED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
+      if (replacement.kind !== "RENEWAL") {
+        await pool.query(`UPDATE organization_subscriptions SET "cancelAtPeriodEnd"=true,version=version+1,"updatedAt"=now()
+          WHERE id=$1 AND "organizationId"=$2 AND "razorpaySubscriptionId"=$3`, [replacement.sourceSubscriptionId, organizationId, replacement.sourceProviderSubscriptionId]);
+      }
+    }
+    HttpResponse.ok(res, { status: "SCHEDULED", effectiveAt: replacement.effectiveAt.toISOString(),
+      replacementSubscriptionId: replacement.replacementProviderSubscriptionId, sourceRemainsActive: true },
+    "Replacement subscription authorized and scheduled for renewal");
+  },
+  getScheduledPlanChange: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const subscription = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
+    const providerId = subscription?.subscription?.providerSubscriptionId;
+    if (!providerId || !subscription?.subscription?.paidAccessActive) {
+      HttpResponse.ok(res, { available: false, scheduledChanges: null }, "No active paid Razorpay subscription");
+      return;
+    }
+    const replacement = await pool.query<{ id: string; planCode: string; name: string; interval: string; amountMinor: number; currency: string; effectiveAt: Date; status: string; replacementProviderSubscriptionId: string | null; kind: string }>(`
+      SELECT r.id,p.code AS "planCode",p.name,pp.interval::text AS interval,pp."amountMinor",pp.currency,r."effectiveAt",r.status,r."replacementProviderSubscriptionId",r.kind
+      FROM billing_subscription_replacements r
+      JOIN plan_prices pp ON pp.id=r."targetPlanPriceId"
+      JOIN plans p ON p.id=pp."planId"
+      WHERE r."organizationId"=$1 AND r."sourceProviderSubscriptionId"=$2
+        AND r.status IN ('AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
+      ORDER BY r."createdAt" DESC LIMIT 1`, [organizationId, providerId]);
+    if (replacement.rows[0]) {
+      const row = replacement.rows[0];
+      HttpResponse.ok(res, { available: true, hasScheduledChanges: row.status === "AUTHORIZED",
+        replacementRequired: true, replacementKind: row.kind,
+        replacementAuthorizationPending: row.status === "AWAITING_AUTHORIZATION",
+        changeScheduledAt: row.effectiveAt, target: { code: row.planCode, name: row.name, interval: row.interval,
+          amountMinor: row.amountMinor, currency: row.currency, effectiveAt: row.effectiveAt },
+        replacementCheckout: row.status === "AWAITING_AUTHORIZATION" && row.replacementProviderSubscriptionId
+          ? { subscriptionId: row.replacementProviderSubscriptionId, keyId: process.env.RAZORPAY_KEY_ID, planName: row.name, kind: row.kind }
+          : null, scheduledChanges: null },
+      "Replacement subscription plan change status");
+      return;
+    }
+    const config = readRazorpayConfig(process.env);
+    if (!config.enabled) throw new AppError("Razorpay is unavailable", 503);
+    const provider = createConfiguredRazorpayProvider(config, process.env);
+    let snapshot: Awaited<ReturnType<typeof provider.fetchSubscription>>;
+    try {
+      snapshot = await provider.fetchSubscription(providerId);
+    } catch {
+      throw new AppError("Razorpay subscription status is temporarily unavailable. Refresh Billing and try again.", 502);
+    }
+    if (snapshot.subscriptionId !== providerId) throw new AppError("Razorpay returned a different subscription", 502);
+    const target = await pool.query<{ code: string; name: string; interval: string; amountMinor: number | null; effectiveAt: Date | null }>(`
+        SELECT p.code,p.name,pp.interval::text AS interval,pp."amountMinor",s."scheduledPlanEffectiveAt" AS "effectiveAt"
+        FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."scheduledPlanPriceId" JOIN plans p ON p.id=pp."planId"
+        WHERE s.id=$1 AND s."organizationId"=$2`, [subscription.subscription.id, organizationId]);
+    if (!snapshot.hasScheduledChanges) {
+      // Razorpay is authoritative. Remove a stale local target after a
+      // provider read confirms there is no scheduled plan update.
+      if (target.rowCount) await pool.query(`UPDATE organization_subscriptions SET "scheduledPlanPriceId"=NULL,"scheduledPlanEffectiveAt"=NULL,
+          version=version+1,"updatedAt"=now() WHERE id=$1 AND "organizationId"=$2 AND "razorpaySubscriptionId"=$3`,
+      [subscription.subscription.id, organizationId, providerId]);
+      HttpResponse.ok(res, { available: true, hasScheduledChanges: false, changeScheduledAt: null, target: null, scheduledChanges: null }, "No scheduled Razorpay plan change");
+      return;
+    }
+    if (!provider.fetchScheduledSubscriptionChanges) throw new AppError("Scheduled plan changes are unavailable", 503);
+    let scheduledChanges: Record<string, unknown>;
+    try {
+      scheduledChanges = await provider.fetchScheduledSubscriptionChanges(providerId);
+    } catch {
+      throw new AppError("Razorpay has a scheduled plan change, but its details could not be loaded. Refresh Billing and try again.", 502);
+    }
+    HttpResponse.ok(res, { available: true, hasScheduledChanges: snapshot.hasScheduledChanges === true,
+      changeScheduledAt: snapshot.changeScheduledAt ?? target.rows[0]?.effectiveAt ?? null,
+      target: target.rows[0] ?? null, scheduledChanges }, "Razorpay scheduled subscription changes");
+  },
+  cancelScheduledPlanChange: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const idempotencyKey = req.get("Idempotency-Key")?.trim();
+    if (!idempotencyKey) throw new AppError("Idempotency-Key is required", 400);
+    const subscription = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
+    const providerId = subscription?.subscription?.providerSubscriptionId;
+    if (!providerId || !subscription?.subscription?.paidAccessActive) throw new AppError("An active paid Razorpay subscription is required", 409);
+    const config = readRazorpayConfig(process.env);
+    if (!config.enabled) throw new AppError("Razorpay is unavailable", 503);
+    const provider = createConfiguredRazorpayProvider(config, process.env);
+    try {
+      const replacementRows = await pool.query<{
+        id: string; status: string; effectiveAt: Date; replacementProviderSubscriptionId: string | null; targetProviderPlanId: string;
+      }>(
+        `SELECT id,status,"effectiveAt","replacementProviderSubscriptionId","targetProviderPlanId"
+         FROM billing_subscription_replacements
+         WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='PLAN_CHANGE'
+           AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
+         ORDER BY "createdAt" DESC LIMIT 1`,
+        [organizationId, subscription.subscription.id],
+      );
+      const replacement = replacementRows.rows[0];
+      if (replacement) {
+        if (replacement.effectiveAt.getTime() <= Date.now() || (subscription.subscription.currentPeriodEnd && subscription.subscription.currentPeriodEnd.getTime() <= Date.now())) {
+          throw new AppError("The scheduled plan change date has arrived. Refresh Billing to manage the subscription.", 409);
+        }
+        let operationId: string | null = null;
+        if (replacement.replacementProviderSubscriptionId) {
+          const snapshot = await provider.fetchSubscription(replacement.replacementProviderSubscriptionId);
+          if (snapshot.currentPeriodStart && snapshot.currentPeriodStart.getTime() >= replacement.effectiveAt.getTime()) {
+            throw new AppError("The scheduled plan change has already started. Refresh Billing to manage the active subscription.", 409);
+          }
+          let canceledSnapshot = snapshot;
+          if (snapshot.status.toLowerCase() !== "cancelled") {
+            const cancelResult = await new RazorpaySubscriptionOperationService(
+              new PostgresBillingProviderOperationStore(pool), provider, config.mode,
+            ).cancelSubscription({
+              organizationId,
+              subscriptionId: replacement.replacementProviderSubscriptionId,
+              atPeriodEnd: false,
+              idempotencyKey: `plan-change-cancel:${replacement.id}`,
+            });
+            operationId = cancelResult.operationId;
+            canceledSnapshot = cancelResult.snapshot;
+          }
+          if (canceledSnapshot.status.toLowerCase() !== "cancelled") {
+            throw new AppError("Razorpay did not confirm cancellation of the scheduled plan change. Your current paid access remains unchanged.", 409);
+          }
+        }
+        await pool.query(
+          `UPDATE billing_subscription_replacements SET status='CANCELED',"updatedAt"=now()
+           WHERE id=$1 AND "organizationId"=$2 AND kind='PLAN_CHANGE'
+             AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')`,
+          [replacement.id, organizationId],
+        );
+        await pool.query(
+          `UPDATE organization_subscriptions SET "scheduledPlanPriceId"=NULL,"scheduledPlanEffectiveAt"=NULL,version=version+1,"updatedAt"=now()
+           WHERE "organizationId"=$1 AND "razorpaySubscriptionId"=$2`,
+          [organizationId, providerId],
+        );
+        HttpResponse.ok(res, { status: "CANCELED", operationId, replacementCanceled: true }, "Scheduled plan change cancelled; current plan remains through period end");
+        return;
+      }
+
+      const result = await new RazorpaySubscriptionOperationService(
+        new PostgresBillingProviderOperationStore(pool), provider, config.mode,
+      ).cancelScheduledSubscriptionChanges({ organizationId, subscriptionId: providerId, idempotencyKey });
+      await pool.query(`UPDATE organization_subscriptions SET "scheduledPlanPriceId"=NULL,"scheduledPlanEffectiveAt"=NULL,version=version+1,"updatedAt"=now()
+        WHERE "organizationId"=$1 AND "razorpaySubscriptionId"=$2`, [organizationId, providerId]);
+      HttpResponse.ok(res, { status: "CANCELED", operationId: result.operationId, replayed: result.replayed }, "Razorpay confirmed scheduled plan change cancellation");
+    } catch (error) {
+      if (error instanceof AppError) throw error;
+      if (error instanceof Error && error.name === "ProviderOperationReconciliationRequiredError") throw new AppError("Razorpay could not confirm cancellation of the scheduled plan change. Refresh billing before retrying.", 409);
       throw error;
     }
   },
@@ -761,12 +1399,8 @@ export const billingController = {
   enrollTrial: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
     try {
-      const policy = configuredPolicy();
       const service = new TrialEnrollmentService(
         new PostgresTrialEnrollmentRepository(pool),
-        policy,
-        process.env.BILLING_TRIAL_ENTITLEMENT_BRIDGE_ENABLED === "true",
-        process.env.BILLING_TRIAL_CATALOG_ENABLED === "true",
       );
       const result = await service.enroll({
         ...req.body as TrialEnrollmentDtoType,
@@ -774,7 +1408,7 @@ export const billingController = {
         actorUserId: actor.sub,
         idempotencyKey: req.get("Idempotency-Key") ?? "",
       });
-      HttpResponse.ok(res, result, "Approved trial enrollment recorded");
+      HttpResponse.ok(res, result, "Basic free trial activated");
     } catch (error) {
       if (error instanceof TrialEnrollmentError) throw new AppError(error.message, error.statusCode);
       throw error;

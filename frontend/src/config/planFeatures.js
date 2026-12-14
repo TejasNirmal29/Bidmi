@@ -87,12 +87,6 @@ export const PLAN_FEATURE_DEFS = [
     group: "Security",
     baseline: false,
   },
-  {
-    key: "featureWhiteLabel",
-    label: "White Label",
-    group: "Branding",
-    baseline: false,
-  },
 ];
 
 /** Flags retained for compatibility and Platform administration, but not advertised as buyer entitlements. */
@@ -100,26 +94,16 @@ export const CUSTOMER_PLAN_FEATURE_DEFS = PLAN_FEATURE_DEFS.filter(
   ({ key }) => key !== "featureEmailNotifications" && key !== "featureRbac",
 );
 
-const COMMON_PROCUREMENT_FEATURES = [
-  "featureVendorPortal",
-  "featureRfq",
-  "featureBidSubmission",
-  "featureNegotiations",
-  "featureBudget",
-  "featurePurchaseOrders",
-  "featureApprovalWorkflow",
-  "featureAdvancedAnalytics",
-  "featureReminders",
-  "featureAuditLogs",
-  "featureMfa",
-];
-
-/** Approved customer-facing allowances for the current subscription plans. */
+/**
+ * Customer-facing quotas follow the active website-aligned policy, while each
+ * feature remains tied to the same persisted Plan flag used by server-side
+ * entitlement checks. Missing flags fail closed instead of being advertised.
+ */
 export function getCustomerPlanPolicy(plan) {
   const code = String(plan?.code ?? "").toUpperCase();
   if (!["BASIC", "BUSINESS", "ENTERPRISE"].includes(code)) return null;
 
-  const enterpriseLimit = (key) => plan?.limits?.[key] ?? "Customized";
+  const enterpriseLimit = (key) => plan?.limits?.[key] ?? null;
   return {
     code,
     limits: {
@@ -131,8 +115,8 @@ export function getCustomerPlanPolicy(plan) {
     },
     procurement: { included: true, unlimited: true },
     features: {
-      ...Object.fromEntries(COMMON_PROCUREMENT_FEATURES.map((key) => [key, true])),
-      featureWhiteLabel: code === "ENTERPRISE" && plan?.features?.featureWhiteLabel === true,
+      ...Object.fromEntries(CUSTOMER_PLAN_FEATURE_DEFS.map(({ key }) => [key, plan?.features?.[key] === true])),
+      featureWhiteLabel: false,
     },
   };
 }
@@ -147,7 +131,13 @@ export function formatCustomerPlanLimit(plan, key) {
   const policy = getCustomerPlanPolicy(plan);
   const value = policy ? policy.limits[key] : plan?.limits?.[key];
   if (value === "Customized") return value;
-  if (value == null) return key === "monthlyBidLimit" || key === "maxVendors" ? "Unlimited" : "Customized";
+  if (value == null) {
+    const code = String(plan?.code ?? "").toUpperCase();
+    if (code === "ENTERPRISE" && ["maxSuperAdmins", "maxEmployees"].includes(key)) {
+      return "Custom limit required";
+    }
+    return policy ? "Unlimited" : "Not configured";
+  }
   return new Intl.NumberFormat("en-IN").format(value);
 }
 

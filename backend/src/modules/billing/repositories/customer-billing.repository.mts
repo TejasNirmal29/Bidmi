@@ -34,7 +34,7 @@ export interface BillingPlanRow {
     interval: "MONTH" | "YEAR";
     currency: string;
     amountMinor: number;
-    razorpayPlanId: string;
+    razorpayPlanId: string | null;
   }>;
 }
 
@@ -46,11 +46,11 @@ export class PrismaCustomerBillingRepository {
       currentPlanCode: string | null; features: Record<string, boolean>;
       trialCatalogAvailable: boolean;
       maxVendors: number | null; maxSuperAdmins: number | null; maxEmployees: number | null; monthlyBidLimit: number | null; storageMb: number | null;
-      prices: Array<{ planPriceId: string; interval: "MONTH" | "YEAR"; currency: string; amountMinor: number; razorpayPlanId: string }>;
+      prices: Array<{ planPriceId: string; interval: "MONTH" | "YEAR"; currency: string; amountMinor: number; razorpayPlanId: string | null }>;
       hasBillingCustomer: boolean;
     }>>`
       WITH organization_scope AS (
-        SELECT o."id",current_plan."code" AS "currentPlanCode"
+        SELECT o."id",o."assignedPlanPriceId",current_plan."code" AS "currentPlanCode"
         FROM "organizations" o
         INNER JOIN "plans" current_plan ON current_plan."id"=o."planId"
         WHERE ${organizationId}::text IS NOT NULL AND o."id"=${organizationId}
@@ -84,7 +84,7 @@ export class PrismaCustomerBillingRepository {
             SELECT DISTINCT ON (candidate."interval") candidate.*
             FROM "plan_prices" candidate
             WHERE candidate."planId"=p."id" AND candidate."isApproved"=true AND candidate."amountMinor" IS NOT NULL
-              AND candidate."razorpayPlanId" IS NOT NULL AND candidate."effectiveFrom" IS NOT NULL
+              AND candidate."effectiveFrom" IS NOT NULL
               AND candidate."effectiveFrom"<=CURRENT_TIMESTAMP
               AND (candidate."effectiveUntil" IS NULL OR candidate."effectiveUntil">CURRENT_TIMESTAMP)
             ORDER BY candidate."interval",candidate."version" DESC,candidate."effectiveFrom" DESC
@@ -134,16 +134,21 @@ export class PrismaCustomerBillingRepository {
   async getSubscription(organizationId: string, pagination: BillingPaginationQueryType) {
     const rows = await prisma.$queryRaw<Array<{
       currentPlanCode: string; currentPlanName: string; subscriptionId: string | null;
-      status: string | null; planCode: string | null; subscriptionPlanName: string | null; providerSubscriptionId: string | null; trialCatalogEntryId: string | null; interval: "MONTH" | "YEAR" | null; amountMinor: number | null; currency: string | null;
+      status: string | null; planCode: string | null; subscriptionPlanName: string | null; providerSubscriptionId: string | null; providerPlanId: string | null; trialCatalogEntryId: string | null; interval: "MONTH" | "YEAR" | null; amountMinor: number | null; currency: string | null;
       currentPeriodStart: Date | null; currentPeriodEnd: Date | null; trialEndsAt: Date | null; trialWelcomeAcknowledgedAt: Date | null;
       providerPaidCount: number | null; providerTotalCount: number | null; providerChargeAt: Date | null;
       providerStartAt: Date | null; providerEndedAt: Date | null; providerSnapshotSubscriptionId: string | null; providerSnapshotVerifiedAt: Date | null;
       cancelAtPeriodEnd: boolean | null; paymentStatus: string | null; providerStatus: string | null; checkoutOperationId: string | null;
       currentPlanAmountMinor: number | null; currentPlanInterval: "MONTH" | "YEAR" | null; currentPlanCurrency: string | null;
+      platformAccessUntil: Date | null; billingEnforced: boolean;
+      assignedPlanPriceId: string | null; assignedPriceInterval: "MONTH" | "YEAR" | null;
+      assignedPriceAmountMinor: number | null; assignedPriceCurrency: string | null;
+      assignedPriceRazorpayPlanId: string | null; assignedPriceAvailable: boolean;
     }>>`
       SELECT current_plan."code" AS "currentPlanCode",current_plan."name" AS "currentPlanName",
         s."id" AS "subscriptionId",s."status"::text AS status,s."razorpaySubscriptionId" AS "providerSubscriptionId",s."trialCatalogEntryId",COALESCE(paid_plan."code",trial_plan."code") AS "planCode",
         COALESCE(paid_plan."name",trial_plan."name") AS "subscriptionPlanName",
+        pp."razorpayPlanId" AS "providerPlanId",
         pp."interval"::text AS interval,
         CASE WHEN pp."isApproved" THEN pp."amountMinor" ELSE NULL END AS "amountMinor",
         CASE WHEN pp."isApproved" THEN pp."currency" ELSE NULL END AS currency,
@@ -157,6 +162,18 @@ export class PrismaCustomerBillingRepository {
         current_plan_price."amountMinor" AS "currentPlanAmountMinor",
         current_plan_price.interval AS "currentPlanInterval",
         current_plan_price.currency AS "currentPlanCurrency",
+      o."platformAccessUntil",o."billingEnforced",o."assignedPlanPriceId",
+      assigned_price."interval"::text AS "assignedPriceInterval",
+      assigned_price."amountMinor" AS "assignedPriceAmountMinor",
+      assigned_price."currency" AS "assignedPriceCurrency",
+      assigned_price."razorpayPlanId" AS "assignedPriceRazorpayPlanId",
+      COALESCE(assigned_price."planId"=o."planId" AND current_plan."isActive"=true
+        AND current_plan."isInternal"=false AND current_plan."publicationStatus"='PUBLIC'
+        AND assigned_price."isApproved"=true AND assigned_price."currency"='INR'
+        AND assigned_price."amountMinor">0 AND assigned_price."razorpayPlanId" IS NOT NULL
+        AND assigned_price."effectiveFrom"<=CURRENT_TIMESTAMP
+        AND (assigned_price."effectiveUntil" IS NULL OR assigned_price."effectiveUntil">CURRENT_TIMESTAMP),false)
+        AS "assignedPriceAvailable",
         (SELECT pt."status"::text FROM "payment_transactions" pt
           WHERE pt."organizationId"=o."id" AND pt."subscriptionId"=s."id"
           ORDER BY pt."createdAt" DESC LIMIT 1) AS "paymentStatus",
@@ -166,18 +183,25 @@ export class PrismaCustomerBillingRepository {
           ORDER BY bpo."createdAt" DESC LIMIT 1) AS "checkoutOperationId"
       FROM "organizations" o
       INNER JOIN "plans" current_plan ON current_plan."id"=o."planId"
+      LEFT JOIN "plan_prices" assigned_price ON assigned_price."id"=o."assignedPlanPriceId"
       LEFT JOIN LATERAL (
         SELECT cpp."amountMinor", cpp."interval"::text AS interval, cpp."currency"
         FROM "plan_prices" cpp
         WHERE cpp."planId"=o."planId" AND cpp."isApproved"=true
           AND cpp."effectiveFrom"<=CURRENT_TIMESTAMP
           AND (cpp."effectiveUntil" IS NULL OR cpp."effectiveUntil">CURRENT_TIMESTAMP)
-        ORDER BY CASE WHEN cpp."interval"='MONTH' THEN 0 ELSE 1 END, cpp."version" DESC, cpp."effectiveFrom" DESC LIMIT 1
+        ORDER BY CASE WHEN cpp."id"=o."assignedPlanPriceId" THEN 0 ELSE 1 END,
+          CASE WHEN cpp."interval"='MONTH' THEN 0 ELSE 1 END, cpp."version" DESC, cpp."effectiveFrom" DESC LIMIT 1
       ) current_plan_price ON true
       LEFT JOIN LATERAL (
         SELECT sub.* FROM "organization_subscriptions" sub
         WHERE sub."organizationId"=o."id"
-        ORDER BY CASE WHEN sub."status" IN ('TRIALING','PENDING_AUTHORIZATION','ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION') THEN 0 ELSE 1 END,
+         ORDER BY CASE
+           WHEN sub."status" IN ('ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION')
+             AND sub."currentPeriodStart"<=CURRENT_TIMESTAMP AND sub."currentPeriodEnd">CURRENT_TIMESTAMP THEN 0
+           WHEN sub."status"='TRIALING' AND sub."trialEndsAt">CURRENT_TIMESTAMP
+             AND sub."currentPeriodStart"<=CURRENT_TIMESTAMP THEN 1
+           WHEN sub."status"='PENDING_AUTHORIZATION' THEN 2 ELSE 3 END,
           sub."createdAt" DESC LIMIT 1
       ) s ON true
       LEFT JOIN "plan_prices" pp ON pp."id"=s."planPriceId"
@@ -209,15 +233,42 @@ export class PrismaCustomerBillingRepository {
         ORDER BY "updatedAt" DESC LIMIT 20
       `,
     ]) : [[], [], []];
+    const pendingCheckout = await prisma.$queryRaw<Array<{
+      id: string; providerSubscriptionId: string | null; planCode: string; planName: string;
+      interval: "MONTH" | "YEAR"; amountMinor: number; currency: string;
+    }>>`
+      SELECT s.id,s."razorpaySubscriptionId" AS "providerSubscriptionId",p.code AS "planCode",
+        p.name AS "planName",pp.interval,pp."amountMinor",pp.currency
+      FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId"
+      JOIN plans p ON p.id=pp."planId"
+      WHERE s."organizationId"=${organizationId} AND s.status='PENDING_AUTHORIZATION'
+      ORDER BY s."createdAt" DESC LIMIT 1
+    `;
     return {
+      pendingCheckout: pendingCheckout[0] ?? null,
       organizationPlan: {
         code: current.currentPlanCode,
         name: current.currentPlanName,
+        assignedPlanPrice: current.assignedPlanPriceId ? {
+          id: current.assignedPlanPriceId,
+          interval: current.assignedPriceInterval,
+          amountMinor: current.assignedPriceAmountMinor,
+          currency: current.assignedPriceCurrency,
+          razorpayPlanId: current.assignedPriceRazorpayPlanId,
+          available: current.assignedPriceAvailable,
+        } : null,
+        assignmentError: current.assignedPlanPriceId &&
+          (current.assignedPriceAmountMinor == null || current.assignedPriceAmountMinor < 0 ||
+            (current.assignedPriceAmountMinor > 0 && !current.assignedPriceAvailable))
+          ? "The platform-assigned plan price is unavailable. Ask the platform administrator to assign an active Razorpay-linked price."
+          : null,
         approvedPrice: current.currentPlanAmountMinor != null ? {
           amountMinor: current.currentPlanAmountMinor,
           interval: current.currentPlanInterval as "MONTH" | "YEAR",
           currency: current.currentPlanCurrency ?? "INR",
         } : null,
+        platformAccessUntil: current.platformAccessUntil,
+        billingEnforced: current.billingEnforced,
       },
       subscription: current.subscriptionId ? {
         id: current.subscriptionId,
@@ -226,6 +277,7 @@ export class PrismaCustomerBillingRepository {
         planCode: current.planCode,
         planName: current.subscriptionPlanName,
         providerSubscriptionId: current.providerSubscriptionId,
+        providerPlanId: current.providerPlanId,
         interval: current.interval,
         amountMinor: current.amountMinor,
         currency: current.currency,
@@ -365,6 +417,7 @@ export class PrismaCustomerBillingRepository {
         invoiceStatus: string | null;
         invoiceDocumentAvailable: boolean;
         invoiceReconciliationStatus: string | null;
+        invoiceReconciliationErrorCode: string | null;
         razorpayInvoiceId: string | null;
         razorpayInvoiceStatus: string | null;
         razorpayDocumentType: string | null;
@@ -386,6 +439,7 @@ export class PrismaCustomerBillingRepository {
         invoice.status::text AS "invoiceStatus",
         (invoice.id IS NOT NULL AND invoice.status::text IN ('ISSUED','PAID') AND invoice."documentStorageKey" IS NOT NULL AND invoice."documentSha256" IS NOT NULL) AS "invoiceDocumentAvailable",
         recon.status AS "invoiceReconciliationStatus",
+        recon."lastErrorCode" AS "invoiceReconciliationErrorCode",
         COALESCE(payment."providerPayload"->>'invoice_id', invoice."billingSnapshot"->'invoice'->>'providerInvoiceId') AS "razorpayInvoiceId",
         COALESCE(payment."providerPayload"->>'invoice_status', invoice."billingSnapshot"->'invoice'->>'providerInvoiceStatus') AS "razorpayInvoiceStatus",
         COALESCE(payment."providerPayload"->>'invoice_document_type', CASE WHEN COALESCE(payment."providerPayload"->>'invoice_short_url', invoice."billingSnapshot"->'invoice'->>'providerInvoiceUrl', invoice."billingSnapshot"->'invoice'->>'razorpayUrl') IS NOT NULL THEN 'PROVIDER_PAYMENT_RECEIPT' ELSE NULL END) AS "razorpayDocumentType",
@@ -438,6 +492,9 @@ export class PrismaCustomerBillingRepository {
         createdAt: Date;
         documentStorageKey: string | null;
         documentSha256: string | null;
+        issuanceErrorCode: string | null;
+        reconciliationStatus: string | null;
+        reconciliationErrorCode: string | null;
         razorpayInvoiceId: string | null;
         razorpayInvoiceStatus: string | null;
         razorpayDocumentType: string | null;
@@ -449,6 +506,7 @@ export class PrismaCustomerBillingRepository {
         SELECT invoice.id,invoice."paymentId",pt."razorpayPaymentId" AS "providerPaymentId",
           invoice."invoiceNumber",invoice.status::text AS status,invoice.currency,
           invoice."subtotalMinor",invoice."taxMinor",invoice."totalMinor",invoice."issuedAt",invoice."createdAt",invoice."documentStorageKey",invoice."documentSha256",
+          invoice."issuanceErrorCode",recon.status AS "reconciliationStatus",recon."lastErrorCode" AS "reconciliationErrorCode",
           COALESCE(pt."providerPayload"->>'invoice_id', invoice."billingSnapshot"->'invoice'->>'providerInvoiceId') AS "razorpayInvoiceId",
           COALESCE(pt."providerPayload"->>'invoice_status', invoice."billingSnapshot"->'invoice'->>'providerInvoiceStatus') AS "razorpayInvoiceStatus",
           COALESCE(pt."providerPayload"->>'invoice_document_type', CASE WHEN COALESCE(pt."providerPayload"->>'invoice_short_url', invoice."billingSnapshot"->'invoice'->>'providerInvoiceUrl', invoice."billingSnapshot"->'invoice'->>'razorpayUrl') IS NOT NULL THEN 'PROVIDER_PAYMENT_RECEIPT' ELSE NULL END) AS "razorpayDocumentType",
@@ -456,6 +514,7 @@ export class PrismaCustomerBillingRepository {
           p.name AS "planName",p.code AS "planCode",pp.interval::text AS interval
         FROM billing_invoices invoice
         LEFT JOIN payment_transactions pt ON pt.id = invoice."paymentId"
+        LEFT JOIN billing_invoice_reconciliation_jobs recon ON recon."paymentId"=invoice."paymentId"
         LEFT JOIN organization_subscriptions s ON s.id = invoice."subscriptionId"
         LEFT JOIN plan_prices pp ON pp.id = s."planPriceId"
         LEFT JOIN plans p ON p.id = pp."planId"

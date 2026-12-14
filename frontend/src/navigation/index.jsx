@@ -5,6 +5,7 @@ import routes from "./routes";
 import NoMatch from "@views/NoMatch";
 import { getHomePathForRole, getLoginPathForRole } from "@utils/auth/roles";
 import BuyerTrialWelcomeGate from "@components/BuyerTrialWelcomeGate";
+import { isBillingOnlyBuyerPath } from "./billingOnlyBuyerPath.mjs";
 
 function Navigation() {
   const { accessToken, user } = useSelector((state) => state.auth);
@@ -68,7 +69,7 @@ const ProtectedRoute = ({ children, token, userRole, user, requiredRole, loginPa
     requiredRole === "BUYER" &&
     user?.billingEnforced &&
     !user?.hasBillingAccess &&
-    location?.pathname !== "/buyer/billing"
+    !isBillingOnlyBuyerPath(location?.pathname)
   ) {
     return <Navigate to="/buyer/billing" replace />;
   }

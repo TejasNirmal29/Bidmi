@@ -1569,70 +1569,30 @@ test("Scenario T: Worker blocked beyond lease loses ownership; second worker rec
 });
 
 // =============================================================================
-// SCENARIO U: Scheduled downgrade recovery from PROVIDER_UPDATE_PENDING
+// SCENARIO U: Active paid subscriptions cannot schedule a customer downgrade
 // =============================================================================
-test("Scenario U: Interrupted scheduled downgrade in PROVIDER_UPDATE_PENDING recovers without duplicate provider calls", { skip: !pool }, async () => {
+test("Scenario U: active paid downgrade is rejected before a plan-change request is persisted", { skip: !pool }, async () => {
   const c = await getCtx();
   const org = await c.setupOrg("scen-u");
 
-  // Upgrade org to Business first
-  await pool!.query(
-    `UPDATE organization_subscriptions SET "planPriceId" = $1 WHERE id = $2`,
-    [c.actualBusinessPrice, org.subId]
-  );
+  // Model an active Business subscription with a future paid-through date.
+  await pool!.query(`UPDATE organization_subscriptions SET "planPriceId"=$1 WHERE id=$2`, [c.actualBusinessPrice, org.subId]);
+  await pool!.query(`UPDATE organizations SET "planId"=$1 WHERE id=$2`, [c.businessPlan, org.orgId]);
 
-  // Create scheduled downgrade request to Basic
   const reqService = new PlanChangeRequestService();
-  const req = await reqService.request({
+  await assert.rejects(reqService.request({
     organizationId: org.orgId,
     actorUserId: `buyer-${c.suffix}`,
     planCode: c.basicCode,
     interval: "MONTH",
     idempotencyKey: `downgrade-req-scen-u-${c.suffix}`,
     policy: c.policy,
-  });
+  }), /Active paid subscriptions are upgrade-only/);
 
-  const execService = new PlanChangeExecutionService({} as any, c.keySecret);
-  await execService.startReview(req.id, `admin-${c.suffix}`);
-  await execService.decide({
-    requestId: req.id,
-    actorUserId: `admin-${c.suffix}`,
-    decision: "APPROVED",
-    reason: "Downgrade approved",
-    policy: c.policy,
-  });
-
-  let downgradeMutations = 0;
-  const mockProvider = {
-    fetchSubscription: async (subId: string) => ({
-      subscriptionId: subId,
-      planId: c.basicRazorpayId, // Provider ALREADY updated to basic (interrupted before local finalization)
-      status: "active" as const,
-      currentPeriodStart: new Date(),
-      currentPeriodEnd: new Date(Date.now() + 30 * 86_400_000),
-    }),
-    updateSubscription: async () => {
-      downgradeMutations++;
-      throw new Error("Should not be called because provider is already on destination plan");
-    },
-  };
-
-  // Seed request into PROVIDER_UPDATE_PENDING (interrupted after provider update)
-  await pool!.query(
-    `UPDATE subscription_plan_change_requests SET status = 'PROVIDER_UPDATE_PENDING', "updatedAt" = NOW() - interval '40 seconds' WHERE id = $1`,
-    [req.id]
-  );
-
-  const exec = new PlanChangeExecutionService(mockProvider as any, c.keySecret);
-  const result = await exec.executeScheduledDowngrades();
-  assert.equal(result.executed, 1);
-  assert.equal(downgradeMutations, 0, "No duplicate provider mutations during downgrade recovery");
-
-  const reqPost = await pool!.query<{ status: string }>('SELECT status FROM subscription_plan_change_requests WHERE id = $1', [req.id]);
-  assert.equal(reqPost.rows[0]?.status, "COMPLETED");
-
-  const subPost = await pool!.query<{ planPriceId: string }>('SELECT "planPriceId" FROM organization_subscriptions WHERE id = $1', [org.subId]);
-  assert.equal(subPost.rows[0]?.planPriceId, c.actualBasicPrice);
+  const requests = await pool!.query(`SELECT id FROM subscription_plan_change_requests WHERE "organizationId"=$1`, [org.orgId]);
+  assert.equal(requests.rowCount, 0);
+  const subPost = await pool!.query<{ planPriceId: string }>('SELECT "planPriceId" FROM organization_subscriptions WHERE id=$1', [org.subId]);
+  assert.equal(subPost.rows[0]?.planPriceId, c.actualBusinessPrice);
 });
 
 // =============================================================================

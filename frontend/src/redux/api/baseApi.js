@@ -69,6 +69,7 @@ export const baseApi = createApi({
     "BillingPlans",
     "BillingSubscription",
     "BillingPayments",
+    "BillingInvoices",
     "EnterpriseInquiries",
   ],
   endpoints: () => ({}),

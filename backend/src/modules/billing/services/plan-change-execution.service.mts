@@ -39,12 +39,6 @@ export type PlanChangeLifecycleStatus =
   | "EXPIRED"
   | "SCHEDULED";
 
-const PLAN_TIER_RANK: Record<string, number> = {
-  BASIC: 1,
-  BUSINESS: 2,
-  ENTERPRISE: 3,
-};
-
 export function isPlanChangeExecutionEnabled(env = process.env): boolean {
   return env.NODE_ENV === "test" || env.BILLING_PLAN_CHANGE_EXECUTION_ENABLED === "true";
 }

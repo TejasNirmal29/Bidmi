@@ -64,6 +64,11 @@ export const platformApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: ["PlatformBillingPrices", "PlatformBilling"],
     }),
+    configurePlatformPlanPrice: builder.mutation({
+      query: (body) => ({ url: "/platform/billing/prices/catalog", method: "POST", body }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["PlatformBillingPrices", "PlatformBilling", { type: "PlatformPlans", id: "LIST" }],
+    }),
     submitPlatformBillingPriceDraft: builder.mutation({
       query: ({ priceId, ...body }) => ({ url: `/platform/billing/prices/drafts/${encodeURIComponent(priceId)}/submit`, method: "POST", body }),
       transformResponse: unwrapResponse,
@@ -235,10 +240,11 @@ export const platformApi = baseApi.injectEndpoints({
     }),
 
     updateOrganization: builder.mutation({
-      query: ({ id, ...body }) => ({
+      query: ({ id, idempotencyKey, ...body }) => ({
         url: `/platform/organizations/${id}`,
         method: "PATCH",
         body,
+        ...(idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : {}),
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_r, _e, { id }) => [
@@ -275,10 +281,11 @@ export const platformApi = baseApi.injectEndpoints({
     }),
 
     assignPlan: builder.mutation({
-      query: ({ id, planCode }) => ({
+      query: ({ id, planCode, planPriceId, platformAccessUntil, reason, forcePlanOverride, idempotencyKey }) => ({
         url: `/platform/organizations/${id}/assign-plan`,
         method: "POST",
-        body: { planCode },
+        body: { planCode, planPriceId, platformAccessUntil, reason, forcePlanOverride },
+        ...(idempotencyKey ? { headers: { "Idempotency-Key": idempotencyKey } } : {}),
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: (_r, _e, { id }) => [
@@ -536,6 +543,7 @@ export const {
   useEnablePlatformBillingTestCheckoutMutation,
   useDisablePlatformBillingTestCheckoutMutation,
   useGetPlatformBillingPricesQuery,
+  useConfigurePlatformPlanPriceMutation,
   useSavePlatformBillingPriceDraftMutation,
   useSubmitPlatformBillingPriceDraftMutation,
   useDecidePlatformBillingPriceDraftMutation,

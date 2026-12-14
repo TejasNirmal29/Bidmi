@@ -140,6 +140,7 @@ function toBuyerAuthUser(user: BuyerRecord) {
     jobTitle: user.jobTitle,
     phone: user.phone,
     mfaEnabled: user.mfaEnabled,
+    isFirstLogin: user.lastLoginAt == null,
   };
 }
 

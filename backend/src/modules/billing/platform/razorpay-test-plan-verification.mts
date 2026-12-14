@@ -35,9 +35,6 @@ export function validateReadOnlyPlanPolicy(policy: CommercialPolicy): void {
       policy.subscriptionTerm.cycleCounts.MONTH !== 12 || policy.subscriptionTerm.cycleCounts.YEAR !== 1) {
     throw new Error("The owner-approved finite subscription cycle policy is missing or inconsistent");
   }
-  if (policy.enterpriseSelfService.enabled !== false) {
-    throw new Error("Enterprise self-service must remain disabled during the initial Test Mode verification");
-  }
   for (const expected of RAZORPAY_PLAN_CANDIDATES) {
     const matches = policy.prices.filter((price) => price.planCode === expected.planCode && price.interval === expected.interval);
     const price = matches[0];

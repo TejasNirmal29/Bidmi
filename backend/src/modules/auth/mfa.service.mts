@@ -543,6 +543,7 @@ class MfaService {
           buyerPermission: state.buyerPermission,
           isSystemAdmin: state.buyerPermission === "PROCUREMENT_ADMIN",
           organizationId: state.organizationId,
+          isFirstLogin: state.lastLoginAt == null,
         },
       };
     }

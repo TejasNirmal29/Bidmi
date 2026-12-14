@@ -1,4 +1,4 @@
-import type { CommercialPolicy } from "../domain/commercial-policy.mts";
+import { BASIC_FREE_TRIAL_CATALOG } from "../domain/basic-free-trial.mts";
 
 export class TrialEnrollmentError extends Error {
   constructor(readonly statusCode: number, message: string) { super(message); this.name = "TrialEnrollmentError"; }
@@ -19,7 +19,7 @@ export interface TrialEnrollmentRepository {
 }
 
 export class TrialEnrollmentService {
-  constructor(private readonly repository: TrialEnrollmentRepository, private readonly policy: CommercialPolicy, private readonly bridgeEnabled: boolean, private readonly catalogEnabled = false) {}
+  constructor(private readonly repository: TrialEnrollmentRepository) {}
 
   async enroll(input: TrialEnrollmentInput) {
     if (!/^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(input.planCode)) throw new TrialEnrollmentError(400, "Plan code is invalid");
@@ -27,25 +27,19 @@ export class TrialEnrollmentService {
     if (input.actorType === "PLATFORM" && (!input.recoveryReason || input.recoveryReason.trim().length < 10)) {
       throw new TrialEnrollmentError(400, "Platform trial recovery requires a recorded reason");
     }
-    const trial = this.policy.trial;
-    if (!trial.approved || !trial.decisionRef || trial.enabled !== true || !trial.durationDays || !trial.perOrganizationLimit ||
-      trial.paymentMethodRequired !== false || trial.postExpiryBehavior !== "SUSPEND") {
-      throw new TrialEnrollmentError(503, "Trial enrollment is unavailable until trial terms are fully approved");
-    }
-    if (!this.bridgeEnabled || !this.policy.entitlementActivation.approved || !this.policy.entitlementActivation.decisionRef || this.policy.entitlementActivation.enabled !== true) {
-      throw new TrialEnrollmentError(503, "Trial enrollment is unavailable until entitlement activation is approved");
-    }
-    const catalog = this.policy.trialCatalog;
-    if (!this.catalogEnabled || !catalog.approved || !catalog.decisionRef || catalog.enabled !== true || catalog.planCode !== "BASIC" ||
-      catalog.decoupledFromPaidPricing !== true || !catalog.decouplingDecisionRef || !catalog.code || !catalog.version || input.planCode !== "BASIC") {
-      throw new TrialEnrollmentError(503, "Trial enrollment is unavailable until the approved BASIC trial catalog is enabled");
+    if (input.planCode !== BASIC_FREE_TRIAL_CATALOG.planCode || input.interval !== "MONTH") {
+      throw new TrialEnrollmentError(400, "The free signup trial is available only on the Basic plan");
     }
     try {
       return await this.repository.enrollTrial({ ...input, catalog: {
-        code: catalog.code, version: catalog.version, policyVersion: trial.policyVersion!,
-        trialDecisionRef: trial.decisionRef!, entitlementDecisionRef: this.policy.entitlementActivation.decisionRef!,
-        catalogDecisionRef: catalog.decisionRef, decouplingDecisionRef: catalog.decouplingDecisionRef,
-        durationDays: trial.durationDays, perOrganizationLimit: trial.perOrganizationLimit,
+        code: BASIC_FREE_TRIAL_CATALOG.code, version: BASIC_FREE_TRIAL_CATALOG.version,
+        policyVersion: BASIC_FREE_TRIAL_CATALOG.policyVersion,
+        trialDecisionRef: BASIC_FREE_TRIAL_CATALOG.trialDecisionRef,
+        entitlementDecisionRef: BASIC_FREE_TRIAL_CATALOG.entitlementDecisionRef,
+        catalogDecisionRef: BASIC_FREE_TRIAL_CATALOG.catalogDecisionRef,
+        decouplingDecisionRef: BASIC_FREE_TRIAL_CATALOG.decouplingDecisionRef,
+        durationDays: BASIC_FREE_TRIAL_CATALOG.durationDays,
+        perOrganizationLimit: BASIC_FREE_TRIAL_CATALOG.perOrganizationLimit,
       } });
     } catch (error) {
       if (error instanceof TrialEnrollmentError) throw error;

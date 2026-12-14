@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import asyncHandler from "@/lib/asyncHandler.mts";
+import { AppError } from "@/middlewares/error.middleware.mts";
 import HttpResponse from "@/utils/response.mts";
 import type { AuthRequest } from "@/middlewares/authMiddleware.mts";
 import { iravyaProcurementService } from "@/modules/iravya-procurement/service.mts";
@@ -20,6 +21,92 @@ import type {
   SoftDeleteOrganizationDtoType,
 } from "./dto.mts";
 import type { ConfigureSubscriptionDtoType } from "@/modules/iravya-procurement/validation.mts";
+import { pool } from "@/lib/prisma.mts";
+import { readCommercialPolicy } from "@/modules/billing/domain/commercial-policy-runtime.mts";
+import { PENDING_COMMERCIAL_POLICY } from "@/modules/billing/domain/commercial-policy.mts";
+import { readRazorpayConfig } from "@/modules/billing/providers/razorpay/config.mts";
+import { createConfiguredRazorpayProvider } from "@/modules/billing/providers/razorpay/local-fake-provider-runtime.mts";
+import { PostgresBillingProviderOperationStore } from "@/modules/billing/providers/razorpay/provider-operation-store.mts";
+import { RazorpaySubscriptionOperationService } from "@/modules/billing/providers/razorpay/provider-operation-service.mts";
+import { PostgresSubscriptionCancellationRepository } from "@/modules/billing/repositories/subscription-cancellation.repository.mts";
+import { SubscriptionCancellationError, SubscriptionCancellationService } from "@/modules/billing/services/subscription-cancellation.service.mts";
+
+function createPlatformCancellationService() {
+  const env = process.env;
+  const providerConfig = readRazorpayConfig(env);
+  let policy = PENDING_COMMERCIAL_POLICY;
+  try { policy = readCommercialPolicy(env); } catch { /* Keep cancellations disabled by policy until configuration is valid. */ }
+  const operations = providerConfig.enabled
+    ? new RazorpaySubscriptionOperationService(
+      new PostgresBillingProviderOperationStore(pool),
+      createConfiguredRazorpayProvider(providerConfig, env),
+      providerConfig.mode,
+    )
+    : { cancelSubscription: async () => { throw new SubscriptionCancellationError(503, "Razorpay is unavailable"); } };
+  return new SubscriptionCancellationService(
+    new PostgresSubscriptionCancellationRepository(pool),
+    operations,
+    policy,
+    providerConfig.enabled,
+  );
+}
+
+async function preparePlatformPlanAssignment(
+  req: Request,
+  organizationId: string,
+  input: { planCode?: string; planPriceId?: string | null; platformAccessUntil?: string | null; planAssignmentReason?: string; forcePlanOverride?: boolean },
+) {
+  if (input.planCode === undefined && input.planPriceId === undefined && input.platformAccessUntil === undefined) return;
+  const preflight = await platformService.preflightOrganizationPlanAssignment(organizationId, input);
+  if (!preflight.changed || !preflight.hasActiveSubscription) return;
+  if (!input.forcePlanOverride) return;
+  const idempotencyKey = req.get("Idempotency-Key") ?? "";
+  try {
+    await createPlatformCancellationService().request({
+      organizationId,
+      idempotencyKey,
+      atPeriodEnd: false,
+      source: "PLATFORM_ADMIN_OVERRIDE",
+      reason: input.planAssignmentReason,
+    });
+    const pendingReplacements = await pool.query<{ id: string; replacementProviderSubscriptionId: string | null }>(
+      `SELECT id, "replacementProviderSubscriptionId"
+       FROM billing_subscription_replacements
+       WHERE "organizationId" = $1
+         AND status IN ('CREATING', 'AWAITING_AUTHORIZATION', 'AUTHORIZED', 'RECONCILIATION_REQUIRED')`,
+      [organizationId],
+    );
+    if (pendingReplacements.rows.length > 0) {
+      const config = readRazorpayConfig(process.env);
+      const provider = config.enabled ? createConfiguredRazorpayProvider(config, process.env) : null;
+      for (const rep of pendingReplacements.rows) {
+        if (rep.replacementProviderSubscriptionId && provider) {
+          const snap = await provider.fetchSubscription(rep.replacementProviderSubscriptionId).catch(() => null);
+          if (snap && snap.status.toLowerCase() !== "cancelled") {
+            await new RazorpaySubscriptionOperationService(
+              new PostgresBillingProviderOperationStore(pool), provider, config.mode,
+            ).cancelSubscription({
+              organizationId,
+              subscriptionId: rep.replacementProviderSubscriptionId,
+              atPeriodEnd: false,
+              idempotencyKey: `platform-override-replacement-cancel:${rep.id}:${idempotencyKey}`,
+            }).catch(() => undefined);
+          }
+        }
+        await pool.query(
+          `UPDATE billing_subscription_replacements SET status = 'CANCELED', "updatedAt" = now()
+           WHERE id = $1 AND "organizationId" = $2`,
+          [rep.id, organizationId],
+        );
+      }
+    }
+  } catch (error) {
+    if (error instanceof SubscriptionCancellationError) {
+      throw new AppError(error.message, error.statusCode, { blockers: error.blockers });
+    }
+    throw error;
+  }
+}
 
 class PlatformController {
   listProcurementCatalogs = asyncHandler(async (req: Request, res: Response) => {
@@ -171,9 +258,12 @@ class PlatformController {
   });
 
   updateOrganization = asyncHandler(async (req: Request, res: Response) => {
+    const dto = req.body as UpdateOrganizationDtoType;
+    const id = req.params.id as string;
+    await preparePlatformPlanAssignment(req, id, dto);
     const org = await platformService.updateOrganization(
-      req.params.id as string,
-      req.body as UpdateOrganizationDtoType,
+      id,
+      dto,
       (req as AuthRequest).user,
       req.ip,
     );
@@ -218,10 +308,22 @@ class PlatformController {
   });
 
   assignPlan = asyncHandler(async (req: Request, res: Response) => {
-    const planCode = (req.body as AssignPlanDtoType).planCode;
-    const org = await platformService.assignPlan(
-      req.params.id as string,
+    const { planCode, planPriceId, platformAccessUntil, reason, forcePlanOverride } = req.body as AssignPlanDtoType;
+    const id = req.params.id as string;
+    await preparePlatformPlanAssignment(req, id, {
       planCode,
+      planPriceId,
+      platformAccessUntil,
+      planAssignmentReason: reason,
+      forcePlanOverride,
+    });
+    const org = await platformService.assignPlan(
+      id,
+      planCode,
+      planPriceId,
+      platformAccessUntil,
+      reason,
+      forcePlanOverride,
       (req as AuthRequest).user,
       req.ip,
     );

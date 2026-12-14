@@ -9,6 +9,7 @@ import {
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
+import { buildOrganizationPlanOptions, decodePlanPriceSelection, isOfflinePlanPrice } from "../plan-price-options";
 
 const { Text } = Typography;
 const PRIMARY = "#701a40";
@@ -28,25 +29,28 @@ export default function CreateOrganization() {
   const navigate = useNavigate();
   const notify = useNotifier();
   const [form] = Form.useForm();
+  const selectedPlanSelection = Form.useWatch("planSelection", form);
 
   const { data: plansRes, isLoading: plansLoading, isError: plansError } = useListPlansQuery();
   const [createOrganization, { isLoading }] = useCreateOrganizationMutation();
 
-  const plans = (
-    (Array.isArray(plansRes) ? plansRes : plansRes?.data) ?? []
-  ).filter((p) => p.isActive !== false);
-  const planOptions = plans.map((p) => ({
-    label: `${p.name} (${p.code})`,
-    value: p.code,
-  }));
+  const plans = (Array.isArray(plansRes) ? plansRes : plansRes?.data) ?? [];
+  const planOptions = buildOrganizationPlanOptions(plans);
+  const selectedPlanOption = planOptions.find((option) => option.value === selectedPlanSelection);
+  const needsManualAccessDate = Boolean(selectedPlanOption && isOfflinePlanPrice(selectedPlanOption.price));
+  const hasApprovedProviderPrice = Boolean(selectedPlanOption?.price?.razorpayPlanId && selectedPlanOption.price.isApproved);
 
   const onFinish = async (values) => {
     try {
       const slug = normalizeSlugInput(values.slug);
+      const { planCode, planPriceId } = decodePlanPriceSelection(values.planSelection);
       await createOrganization({
         name: values.name.trim(),
         slug,
-        planCode: values.planCode,
+        planCode,
+        planPriceId,
+        platformAccessUntil: needsManualAccessDate ? values.platformAccessUntil || null : null,
+        planAssignmentReason: values.planAssignmentReason.trim(),
         adminName: values.adminName.trim(),
         adminEmail: values.adminEmail.toLowerCase().trim(),
         adminPhone: values.adminPhone.trim(),
@@ -74,6 +78,7 @@ export default function CreateOrganization() {
         backPath={Constants.Paths.PLATFORM_COMPANIES}
       >
         {plansError && <Alert type="error" showIcon message="Plans could not be loaded" description="Try again before creating an organization." style={{ marginBottom: 16 }} />}
+        {!plansLoading && !plansError && planOptions.length === 0 && <Alert type="warning" showIcon message="No published plans are available" description="Publish a plan first, then create an organization with its monthly, yearly, or Offline / Custom price." style={{ marginBottom: 16 }} />}
         <Card style={{ borderRadius: 12 }}>
           <Form
             form={form}
@@ -140,8 +145,8 @@ export default function CreateOrganization() {
               </Col>
               <Col xs={24} md={12}>
                 <Form.Item
-                  name="planCode"
-                  label="Plan"
+                  name="planSelection"
+                  label="Plan and billing price"
                   rules={[{ required: true, message: "Select a plan" }]}
                 >
                   <Select
@@ -150,6 +155,54 @@ export default function CreateOrganization() {
                     loading={plansLoading}
                     disabled={plansError || plansLoading || planOptions.length === 0}
                   />
+                </Form.Item>
+              </Col>
+              <Col xs={24}>
+                {selectedPlanOption ? (
+                  needsManualAccessDate ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                      message={selectedPlanOption.price?.amountMinor === 0 ? "Offline / custom access" : "Platform-managed access"}
+                      description="This assignment does not start a Razorpay subscription. Choose an access end date, or leave it blank for the one-year default. When access expires, the organization must select and activate a paid plan or contact your team."
+                    />
+                  ) : hasApprovedProviderPrice ? (
+                    <Alert
+                      type="info"
+                      showIcon
+                       message="Razorpay subscription required"
+                       description="Billing is enforced immediately. The organization admin can sign in, access Billing and Help, and authorize this assigned plan with Razorpay. Paid features unlock after verification."
+                    />
+                  ) : (
+                    <Alert
+                      type="warning"
+                      showIcon
+                      message="Razorpay checkout is not ready"
+                      description="This paid price is not approved and linked to a verified Razorpay plan. The organization will remain billing-locked until the price is ready or you assign an offline access period."
+                    />
+                  )
+                ) : (
+                   <Text type="secondary">A ₹0 or unlinked price is platform-managed. An approved Razorpay-linked paid price requires the organization admin to authorize its subscription from Billing.</Text>
+                )}
+              </Col>
+              {needsManualAccessDate ? (
+                <Col xs={24} md={12}>
+                  <Form.Item
+                    name="platformAccessUntil"
+                    label="Platform access ends on"
+                    extra="Optional. If left blank, offline access is granted for one year."
+                  >
+                    <Input type="date" />
+                  </Form.Item>
+                </Col>
+              ) : null}
+              <Col xs={24}>
+                <Form.Item
+                  name="planAssignmentReason"
+                  label="Plan assignment reason"
+                  rules={[{ required: true }, { min: 10, max: 500, whitespace: true, message: "Enter at least 10 characters for the audit record" }]}
+                >
+                  <Input.TextArea rows={2} maxLength={500} placeholder="Reason for assigning this plan and price (recorded in the audit log)." />
                 </Form.Item>
               </Col>
             </Row>

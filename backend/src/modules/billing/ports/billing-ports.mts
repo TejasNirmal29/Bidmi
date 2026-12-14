@@ -36,10 +36,13 @@ export interface RazorpaySubscriptionProvider {
     razorpayPlanId: string;
     totalCount: number;
     idempotencyKey: string;
-  }): Promise<{ subscriptionId: string; status: string }>;
+    startAt?: Date;
+  }): Promise<{ subscriptionId: string; status: string; planId?: string; startAt?: Date | null; shortUrl?: string | null }>;
   fetchSubscription(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot>;
   cancelSubscription(subscriptionId: string, atPeriodEnd: boolean): Promise<RazorpaySubscriptionSnapshot>;
   updateSubscription?(subscriptionId: string, input: { planId: string; scheduleChangeAt?: "now" | "cycle_end" }): Promise<RazorpaySubscriptionSnapshot>;
+  cancelScheduledSubscriptionChanges?(subscriptionId: string): Promise<RazorpaySubscriptionSnapshot>;
+  fetchScheduledSubscriptionChanges?(subscriptionId: string): Promise<Record<string, unknown>>;
 }
 
 export interface RazorpaySubscriptionSnapshot {

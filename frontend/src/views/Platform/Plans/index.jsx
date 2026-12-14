@@ -44,10 +44,7 @@ import {
   useListPlansQuery,
   useCreatePlanMutation,
   useUpdatePlanMutation,
-  useGetPlatformBillingPricesQuery,
-  useSavePlatformBillingPriceDraftMutation,
-  useSubmitPlatformBillingPriceDraftMutation,
-  useDecidePlatformBillingPriceDraftMutation,
+  useConfigurePlatformPlanPriceMutation,
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
@@ -73,7 +70,8 @@ function formatPrice(price) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: price.currency || "INR",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(price.amountMinor / 100);
 }
 
@@ -93,7 +91,15 @@ const emptyForm = {
     PLAN_FEATURE_DEFS.map((def) => [def.key, Boolean(def.baseline)]),
   ),
   procurement: PROCUREMENT_DEFAULT,
+  billingPrices: {
+    MONTH: { amountRupees: null, connectToRazorpay: true, razorpayPlanId: "" },
+    YEAR: { amountRupees: null, connectToRazorpay: true, razorpayPlanId: "" },
+  },
 };
+
+function activePriceForInterval(prices = [], interval) {
+  return prices.find((price) => price.interval === interval && price.isApproved && price.effectiveFrom && !price.effectiveUntil) ?? null;
+}
 
 function LimitCell({ value, unlimitedLabel = "Unlimited" }) {
   if (value == null) {
@@ -189,8 +195,8 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
         <Button size="small" icon={<DiffOutlined />} onClick={() => onCompare(plan)}>
           Compare Versions / Audit
         </Button>
-        <Button size="small" icon={<DollarOutlined />} onClick={() => onManagePricing(plan)}>
-          Manage Price Approvals
+          <Button size="small" icon={<DollarOutlined />} onClick={() => { onClose(); onManagePricing(plan); }}>
+          Manage prices
         </Button>
       </Flex>
 
@@ -233,8 +239,8 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
                   </Text>
                 </Space>
                 <Space size={6}>
-                  <Tag color={price.isApproved ? "green" : "gold"}>
-                    {price.isApproved ? "Approved" : "Draft (Pending Approval)"}
+                  <Tag color={price.isApproved && price.effectiveFrom && !price.effectiveUntil ? "green" : price.effectiveUntil ? "default" : "gold"}>
+                    {price.isApproved && price.effectiveFrom && !price.effectiveUntil ? "Active" : price.effectiveUntil ? "Previous version" : "Not active"}
                   </Tag>
                   <Tag color={price.razorpayPlanId ? "blue" : "default"}>
                     {price.razorpayPlanId ? `Linked: ${price.razorpayPlanId}` : "Unlinked"}
@@ -249,7 +255,7 @@ function PlanViewDrawer({ plan, open, onClose, onEdit, onDuplicate, onCompare, o
           type="info"
           showIcon
           message="No price versions configured"
-          description="Create draft pricing and submit for commercial review to activate catalog subscriptions."
+          description="Set monthly and annual prices directly. Connect a verified Razorpay plan or keep the price offline for manual billing."
         />
       )}
 
@@ -295,12 +301,9 @@ export default function PlatformPlans() {
   const navigate = useNavigate();
   const notify = useNotifier();
   const { data, isLoading, isFetching, isError } = useListPlansQuery();
-  const billingCatalog = useGetPlatformBillingPricesQuery();
   const [createPlan, { isLoading: creating }] = useCreatePlanMutation();
   const [updatePlan, { isLoading: saving }] = useUpdatePlanMutation();
-  const [savePriceDraft, saveDraftState] = useSavePlatformBillingPriceDraftMutation();
-  const [submitPriceDraft, submitDraftState] = useSubmitPlatformBillingPriceDraftMutation();
-  const [decidePriceDraft, decideDraftState] = useDecidePlatformBillingPriceDraftMutation();
+  const [configurePlanPrice, { isLoading: savingPrice }] = useConfigurePlatformPlanPriceMutation();
 
   const [mode, setMode] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -311,10 +314,6 @@ export default function PlatformPlans() {
   // Search and status filtering
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
-
-  // Inline pricing modals
-  const [priceDraftModal, setPriceDraftModal] = useState(null); // { planCode, interval, amountRupees }
-  const [pricingActionError, setPricingActionError] = useState("");
 
   const [form] = Form.useForm();
 
@@ -342,6 +341,8 @@ export default function PlatformPlans() {
     (plan) => {
       setMode("edit");
       setEditing(plan);
+      const monthly = activePriceForInterval(plan.prices, "MONTH");
+      const yearly = activePriceForInterval(plan.prices, "YEAR");
       form.setFieldsValue({
         code: plan.code,
         name: plan.name,
@@ -367,11 +368,22 @@ export default function PlatformPlans() {
         featureAuditLogs: plan.featureAuditLogs === true,
         featureRbac: plan.featureRbac === true,
         featureMfa: plan.featureMfa === true,
-        featureWhiteLabel: plan.featureWhiteLabel === true,
         procurement: {
           ...PROCUREMENT_DEFAULT,
           ...plan.procurement,
           offerTiers: plan.procurementOfferTiers ?? plan.procurement?.offerTiers ?? [],
+        },
+        billingPrices: {
+          MONTH: {
+            amountRupees: monthly?.amountMinor == null ? null : monthly.amountMinor / 100,
+            connectToRazorpay: Boolean(monthly?.razorpayPlanId),
+            razorpayPlanId: monthly?.razorpayPlanId ?? "",
+          },
+          YEAR: {
+            amountRupees: yearly?.amountMinor == null ? null : yearly.amountMinor / 100,
+            connectToRazorpay: Boolean(yearly?.razorpayPlanId),
+            razorpayPlanId: yearly?.razorpayPlanId ?? "",
+          },
         },
       });
     },
@@ -385,9 +397,10 @@ export default function PlatformPlans() {
   };
 
   const onSave = async () => {
+    let planSaved = false;
     try {
       const values = await form.validateFields();
-      const { code: _code, ...rest } = values;
+      const { code: _code, billingPrices, ...rest } = values;
       const payload = {
         ...rest,
         description: values.description?.trim() || null,
@@ -404,20 +417,40 @@ export default function PlatformPlans() {
         },
       };
       if (mode === "create") {
-        await createPlan({
+        const createdPlan = await createPlan({
           ...payload,
           code: String(values.code).trim().toUpperCase(),
         }).unwrap();
-        notify("success", { message: "Plan created" });
+        planSaved = true;
+        setMode("edit");
+        setEditing(createdPlan);
       } else {
         await updatePlan({ code: editing.code, ...payload }).unwrap();
-        notify("success", { message: "Plan updated" });
+        planSaved = true;
       }
+      const planCode = mode === "create" ? String(values.code).trim().toUpperCase() : editing.code;
+      for (const interval of ["MONTH", "YEAR"]) {
+        const configured = billingPrices?.[interval] ?? {};
+        const amountRupees = configured.amountRupees;
+        const amountMinor = amountRupees === null || amountRupees === undefined || amountRupees === ""
+          ? null
+          : Math.round(Number(amountRupees) * 100);
+        const connectToRazorpay = amountMinor !== null && amountMinor > 0 && Boolean(configured.connectToRazorpay);
+        const razorpayPlanId = connectToRazorpay ? String(configured.razorpayPlanId ?? "").trim() || null : null;
+        const active = activePriceForInterval(editing?.prices, interval);
+        const activeAmount = active?.amountMinor ?? null;
+        const activeConnected = Boolean(active?.razorpayPlanId);
+        const same = mode !== "create" && amountMinor === activeAmount && connectToRazorpay === activeConnected &&
+          (!connectToRazorpay || !razorpayPlanId || razorpayPlanId === active?.razorpayPlanId);
+        if (same || (mode === "create" && amountMinor === null)) continue;
+        await configurePlanPrice({ planCode, interval, amountMinor, connectToRazorpay, razorpayPlanId }).unwrap();
+      }
+      notify("success", { message: mode === "create" ? "Plan created" : "Plan updated", description: "Billing prices were saved as active catalog versions." });
       closeModal();
     } catch (err) {
       if (err?.errorFields) return;
       notify("error", {
-        message: mode === "create" ? "Create failed" : "Update failed",
+        message: planSaved ? "Plan saved, but price configuration failed" : mode === "create" ? "Create failed" : "Update failed",
         description: Helpers.errorHandler(err),
       });
     }
@@ -429,7 +462,6 @@ export default function PlatformPlans() {
       await updatePlan({
         code: plan.code,
         publicationStatus: newStatus,
-        isActive: newStatus === "PUBLIC",
       }).unwrap();
       notify("success", {
         message: `Plan ${newStatus === "PUBLIC" ? "Published" : newStatus === "HIDDEN" ? "Hidden" : "Archived"}`,
@@ -440,23 +472,6 @@ export default function PlatformPlans() {
         message: "Status update failed",
         description: Helpers.errorHandler(err),
       });
-    }
-  };
-
-  // Pricing actions
-  const handleSavePriceDraft = async () => {
-    if (!priceDraftModal || !priceDraftModal.amountRupees || priceDraftModal.amountRupees <= 0) return;
-    setPricingActionError("");
-    try {
-      await savePriceDraft({
-        planCode: priceDraftModal.planCode,
-        interval: priceDraftModal.interval,
-        amountMinor: Math.round(priceDraftModal.amountRupees * 100),
-      }).unwrap();
-      notify("success", { message: "Draft price saved", description: "Submit draft for commercial approval in Billing Dashboard." });
-      setPriceDraftModal(null);
-    } catch (err) {
-      setPricingActionError(Helpers.errorHandler(err) || "Failed to save draft price.");
     }
   };
 
@@ -523,23 +538,19 @@ export default function PlatformPlans() {
         key: "pricing",
         width: 220,
         render: (_, row) => {
-          const approved = row.prices?.filter((p) => p.isApproved) ?? [];
-          const drafts = row.prices?.filter((p) => !p.isApproved) ?? [];
+          const current = row.prices?.filter((p) => p.isApproved && p.effectiveFrom && !p.effectiveUntil) ?? [];
           return (
             <Flex vertical gap={4}>
-              {approved.length > 0 ? (
+              {current.length > 0 ? (
                 <Space size={4} wrap>
-                  <Tag color="green">
-                    {approved.length} Approved ({approved.map((p) => formatPrice(p)).join(", ")})
-                  </Tag>
+                  {current.map((price) => (
+                    <Tag key={price.id} color={price.razorpayPlanId ? "green" : "gold"}>
+                      {price.interval === "MONTH" ? "Monthly" : "Yearly"}: {formatPrice(price)} · {price.razorpayPlanId ? "Razorpay" : "No checkout"}
+                    </Tag>
+                  ))}
                 </Space>
               ) : (
-                <Tag color="default">No approved price</Tag>
-              )}
-              {drafts.length > 0 && (
-                <Tag color="gold">
-                  {drafts.length} Pending Review ({drafts.map((p) => `v${p.version}: ${formatPrice(p)}`).join(", ")})
-                </Tag>
+                <Tag color="default">No active price</Tag>
               )}
             </Flex>
           );
@@ -593,22 +604,10 @@ export default function PlatformPlans() {
             },
             { type: "divider" },
             {
-              key: "add_monthly_draft",
-              label: "Add Monthly Price Draft",
+              key: "manage_prices",
+              label: "Manage billing prices",
               icon: <DollarOutlined />,
-              onClick: () => {
-                setPricingActionError("");
-                setPriceDraftModal({ planCode: row.code, interval: "MONTH", amountRupees: null });
-              },
-            },
-            {
-              key: "add_annual_draft",
-              label: "Add Annual Price Draft",
-              icon: <DollarOutlined />,
-              onClick: () => {
-                setPricingActionError("");
-                setPriceDraftModal({ planCode: row.code, interval: "YEAR", amountRupees: null });
-              },
+              onClick: () => openEdit(row),
             },
             { type: "divider" },
             ...(currentPub !== "PUBLIC"
@@ -674,7 +673,7 @@ export default function PlatformPlans() {
     <AppLayout>
       <PageShell
         title="Plans"
-        subtitle="Manage database plans, audience assignment, quota limits, commercial price versions, and approval workflows"
+        subtitle="Create and edit buyer plans, features, limits, and monthly or yearly INR pricing. Razorpay linkage is optional."
         backPath={Constants.Paths.PLATFORM_HOME}
         extra={(
           <Space wrap>
@@ -755,7 +754,7 @@ export default function PlatformPlans() {
         onEdit={openEdit}
         onDuplicate={(plan) => setDuplicatingPlan(plan)}
         onCompare={(plan) => setComparingPlan(plan)}
-        onManagePricing={() => navigate("/platform/billing")}
+        onManagePricing={openEdit}
       />
 
       {/* Plan Duplicate Modal */}
@@ -773,46 +772,13 @@ export default function PlatformPlans() {
         allPlans={rawPlans}
       />
 
-      {/* Inline Price Draft Modal */}
-      <Modal
-        title={`Add Price Draft: ${priceDraftModal?.planCode} (${priceDraftModal?.interval === "MONTH" ? "Monthly" : "Annual"})`}
-        open={Boolean(priceDraftModal)}
-        onCancel={() => setPriceDraftModal(null)}
-        onOk={handleSavePriceDraft}
-        confirmLoading={saveDraftState.isLoading}
-        okText="Save Price Draft"
-        destroyOnClose
-      >
-        {priceDraftModal && (
-          <Space direction="vertical" style={{ width: "100%" }} size={12}>
-            <Alert
-              type="info"
-              showIcon
-              message="Draft price creation"
-              description="Draft prices are stored in database unapproved. Commercial chargeability and catalog publication remain inactive until maker-checker approval."
-            />
-            {pricingActionError && <Alert type="error" message={pricingActionError} showIcon />}
-            <Text strong>Amount in INR (Rupees):</Text>
-            <InputNumber
-              style={{ width: "100%" }}
-              min={1}
-              precision={2}
-              addonBefore="₹"
-              placeholder="e.g. 4999.00"
-              value={priceDraftModal.amountRupees}
-              onChange={(val) => setPriceDraftModal((prev) => ({ ...prev, amountRupees: val }))}
-            />
-          </Space>
-        )}
-      </Modal>
-
       {/* Plan Create / Edit Modal */}
       <Modal
         title={mode === "create" ? "Create plan" : `Edit ${editing?.name ?? ""}`}
         open={Boolean(mode)}
         onCancel={closeModal}
         onOk={onSave}
-        confirmLoading={creating || saving}
+        confirmLoading={creating || saving || savingPrice}
         destroyOnClose
         width={720}
         okButtonProps={{ style: { background: PRIMARY } }}
@@ -872,6 +838,70 @@ export default function PlatformPlans() {
                 <InputNumber min={0} max={2147483647} precision={0} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
+          </Row>
+
+          <Divider orientation="left">Billing prices</Divider>
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 16 }}
+            message="Set a price for each billing interval"
+            description="Leave a price blank to remove that interval from the active catalog. ₹0 creates a free, local plan and cannot use Razorpay. Positive Razorpay prices are verified against the provider before they become active."
+          />
+          <Row gutter={16}>
+            {[
+              ["MONTH", "Monthly"],
+              ["YEAR", "Yearly"],
+            ].map(([interval, label]) => (
+              <Col xs={24} md={12} key={interval}>
+                <Card size="small" title={label} style={{ marginBottom: 12 }}>
+                  <Form.Item
+                    name={["billingPrices", interval, "amountRupees"]}
+                    label="Organization price (INR)"
+                    extra="Enter 0 for a free plan; leave blank to disable this interval."
+                  >
+                    <InputNumber min={0} precision={2} addonBefore="₹" style={{ width: "100%" }} placeholder="Not configured" />
+                  </Form.Item>
+                  <Form.Item noStyle shouldUpdate={(previous, current) =>
+                    previous.billingPrices?.[interval]?.amountRupees !== current.billingPrices?.[interval]?.amountRupees
+                  }>
+                    {({ getFieldValue }) => {
+                      const amount = getFieldValue(["billingPrices", interval, "amountRupees"]);
+                      const freeOrMissing = amount == null || amount === "" || Number(amount) === 0;
+                      return (
+                        <>
+                          <Form.Item
+                            name={["billingPrices", interval, "connectToRazorpay"]}
+                            label="Connect to Razorpay"
+                            valuePropName="checked"
+                            extra={freeOrMissing ? "Razorpay connection requires a positive price." : "Turn off for a local price without provider checkout."}
+                          >
+                            <Switch disabled={freeOrMissing} />
+                          </Form.Item>
+                          <Form.Item noStyle shouldUpdate={(previous, current) =>
+                            previous.billingPrices?.[interval]?.connectToRazorpay !== current.billingPrices?.[interval]?.connectToRazorpay ||
+                            previous.billingPrices?.[interval]?.amountRupees !== current.billingPrices?.[interval]?.amountRupees
+                          }>
+                            {({ getFieldValue: getCurrentFieldValue }) => {
+                              const connected = Boolean(getCurrentFieldValue(["billingPrices", interval, "connectToRazorpay"])) && !freeOrMissing;
+                              return connected ? (
+                                <Form.Item
+                                  name={["billingPrices", interval, "razorpayPlanId"]}
+                                  label="Razorpay Plan ID (optional)"
+                                  extra="Enter an existing ID to verify it, or leave blank and BidMI will create a matching Test Mode plan."
+                                >
+                                  <Input placeholder="plan_…" />
+                                </Form.Item>
+                              ) : null;
+                            }}
+                          </Form.Item>
+                        </>
+                      );
+                    }}
+                  </Form.Item>
+                </Card>
+              </Col>
+            ))}
           </Row>
 
           <Divider orientation="left">Limits</Divider>

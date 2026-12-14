@@ -1,10 +1,10 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { Alert, Button, Card, Col, Empty, Flex, Form, Grid, Input, Modal, Row, Segmented, Skeleton, Space, Tag, Typography, message } from "antd";
+import { Alert, Button, Card, Col, Empty, Flex, Grid, Row, Segmented, Skeleton, Space, Tag, Typography } from "antd";
 import { CheckCircleFilled } from "@ant-design/icons";
 import { CUSTOMER_PLAN_FEATURE_DEFS, formatCustomerPlanLimit, getCustomerPlanPolicy, isCustomerPlanFeatureIncluded } from "@config/planFeatures";
-import { useCreateEnterpriseInquiryMutation, useGetBillingPlansQuery, useGetPublicBillingCatalogQuery } from "@redux/api/billingApi";
+import { useGetBillingPlansQuery, useGetPublicBillingCatalogQuery } from "@redux/api/billingApi";
 
 const { Title, Text, Paragraph } = Typography;
 const { useBreakpoint } = Grid;
@@ -29,10 +29,6 @@ export default function PublicPricing() {
   const [searchParams] = useSearchParams();
   const screens = useBreakpoint();
   const auth = useSelector((state) => state.auth);
-  const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [inquiryForm] = Form.useForm();
-  const [createInquiry, inquiryState] = useCreateEnterpriseInquiryMutation();
-  const inquiryKeyRef = useRef(null);
   const catalogQuery = useGetPublicBillingCatalogQuery();
   const isBuyer = Boolean(auth.accessToken && auth.user?.role?.toUpperCase() === "BUYER");
   const buyerCatalogQuery = useGetBillingPlansQuery(undefined, { skip: !isBuyer });
@@ -67,19 +63,6 @@ export default function PublicPricing() {
     // organizations to /buyer/billing, where approved prices can be checked
     // and checkout is still guarded by the server-side billing policy.
     navigate("/auth/buyer-register");
-  }
-
-  async function submitEnterpriseInquiry(values) {
-    inquiryKeyRef.current ??= globalThis.crypto.randomUUID();
-    try {
-      await createInquiry({ ...values, idempotencyKey: inquiryKeyRef.current }).unwrap();
-      message.success("Your Enterprise enquiry was received.");
-      setInquiryOpen(false);
-      inquiryForm.resetFields();
-      inquiryKeyRef.current = null;
-    } catch {
-      message.error("We could not submit your enquiry. Please retry.");
-    }
   }
 
   return (
@@ -121,14 +104,14 @@ export default function PublicPricing() {
                           <Flex gap={4}>{plan.isDefault ? <Tag color="purple">Default</Tag> : null}{selectedPlanCode === plan.code ? <Tag color="blue">Selected</Tag> : null}{currentPlanCode === plan.code && (!currentPlanInterval || currentPlanInterval === interval) ? <Tag color="purple">Current plan</Tag> : null}</Flex>
                         </Flex>
                         <Paragraph type="secondary" style={{ minHeight: 44, margin: 0 }}>
-                          {configured ? plan.description || "Plan details are managed by BID MI." : "Plan features and enforced limits are pending approval."}
+                          {configured ? plan.description || "Plan details are managed by BID MI." : "Plan details are currently unavailable."}
                         </Paragraph>
                         <div>
                           <Text strong>Iravya Procurement</Text>
                           <div><Tag color="green">Included · Unlimited</Tag></div>
                         </div>
                         <div>
-                          <Title level={3} style={{ margin: 0, color: "#701a40" }}>{formattedPrice ?? (plan.contactSales ? "Custom pricing" : "Pricing pending approval")}</Title>
+                          <Title level={3} style={{ margin: 0, color: "#701a40" }}>{formattedPrice ?? "Pricing unavailable"}</Title>
                           {formattedPrice ? <Text type="secondary">per {interval === "MONTH" ? "month" : "year"}</Text> : null}
                         </div>
                         {configured ? (
@@ -145,13 +128,9 @@ export default function PublicPricing() {
                             </div>
                           </>
                         ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Plan features and limits have not been approved for publication." />}
-                        {plan.contactSales ? (
-                          <Button block onClick={() => setInquiryOpen(true)}>Contact sales</Button>
-                        ) : (
-                          <Button type="primary" block disabled={!configured || (isBuyer && !price)} onClick={() => selectPlan(plan)}>
-                            {!configured ? "Plan unavailable" : isBuyer ? (price ? "Select plan" : "Pricing pending approval") : "Create buyer profile to view plans"}
-                          </Button>
-                        )}
+                        <Button type="primary" block disabled={!configured || !price} onClick={() => selectPlan(plan)}>
+                          {!configured ? "Plan unavailable" : price ? (isBuyer ? "Select plan" : "Create buyer profile to view plans") : "Pricing unavailable"}
+                        </Button>
                       </Space>
                     </Card>
                   </Col>
@@ -161,17 +140,6 @@ export default function PublicPricing() {
           </Space>
         )}
       </div>
-      <Modal title="Contact Enterprise sales" open={inquiryOpen} onCancel={() => { setInquiryOpen(false); inquiryKeyRef.current = null; inquiryForm.resetFields(); }} footer={null} destroyOnClose>
-        <Paragraph type="secondary">Share your business requirements. This enquiry does not create a subscription or activate access.</Paragraph>
-        <Form form={inquiryForm} layout="vertical" onFinish={submitEnterpriseInquiry}>
-          <Form.Item name="organization" label="Organization" rules={[{ required: true }, { min: 2, max: 160 }]}><Input maxLength={160} autoComplete="organization" /></Form.Item>
-          <Form.Item name="contactName" label="Contact name" rules={[{ required: true }, { min: 2, max: 120 }]}><Input maxLength={120} autoComplete="name" /></Form.Item>
-          <Form.Item name="email" label="Work email" rules={[{ required: true }, { type: "email" }, { max: 254 }]}><Input maxLength={254} autoComplete="email" /></Form.Item>
-          <Form.Item name="phone" label="Phone (optional)" rules={[{ max: 40 }]}><Input maxLength={40} autoComplete="tel" /></Form.Item>
-          <Form.Item name="message" label="What does your team need?" rules={[{ required: true }, { min: 10, max: 2000 }]}><Input.TextArea rows={4} maxLength={2000} showCount /></Form.Item>
-          <Flex justify="end" gap={8}><Button onClick={() => setInquiryOpen(false)}>Cancel</Button><Button type="primary" htmlType="submit" loading={inquiryState.isLoading}>Send enquiry</Button></Flex>
-        </Form>
-      </Modal>
     </main>
   );
 }

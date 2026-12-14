@@ -20,6 +20,7 @@ export default function useBuyerAuth() {
     isLoading,
     isFetching,
     isUninitialized,
+    refetch: refreshProfile,
   } = useGetMeQuery(undefined, { skip: skipQuery });
 
   const effectiveUser = profile
@@ -51,6 +52,7 @@ export default function useBuyerAuth() {
     user: effectiveUser,
     skipQuery,
     profileLoading,
+    refreshProfile,
     canCreateRfq:
       isBuyer && hasPermission && canCreateRfq(permissionUser),
     canExport: isBuyer && hasPermission && canExport(permissionUser),

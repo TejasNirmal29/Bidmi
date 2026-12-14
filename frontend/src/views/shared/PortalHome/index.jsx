@@ -54,11 +54,6 @@ export default function PortalHome({ role }) {
         }}
         helpPath={role === "buyer" ? BUYER_ROUTES.help : VENDOR_ROUTES.help}
       >
-        {role === "buyer" && trialSubscription?.trialActive ? (
-          <Alert type="success" showIcon style={{ marginBottom: 16 }}
-            message={`Your BASIC trial is active${Number.isInteger(trialSubscription.trialDaysRemaining) ? ` — ${trialSubscription.trialDaysRemaining} days remaining` : ""}.`}
-            description={<span>Your trial expires {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(trialSubscription.trialEndsAt))}. It will not automatically convert to paid. <Button type="link" onClick={() => navigate(BUYER_ROUTES.billing)}>View plans and billing</Button></span>} />
-        ) : null}
         {role === "buyer" && trialSubscription?.paidAccessStatus === "TRIAL_EXPIRED" ? (
           <Alert type="warning" showIcon style={{ marginBottom: 16 }} message="Your free trial has ended" description="Your organization data is retained. Review available plans or contact your administrator to discuss access." />
         ) : null}

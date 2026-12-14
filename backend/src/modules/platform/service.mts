@@ -22,10 +22,18 @@ import type {
   PlatformAuditQueryDtoType,
   ListOrganizationsQueryDtoType,
   SoftDeleteOrganizationDtoType,
+  PlanPricingInputType,
 } from "./dto.mts";
 import { mergeActiveOrgWhere } from "@/lib/orgGuard.mts";
+import { assertDirectPlanAssignment, resolvePlatformAccessUntil } from "./plan-assignment-policy.mts";
+import { readRazorpayConfig } from "@/modules/billing/providers/razorpay/config.mts";
+import { RazorpayHttpProvider } from "@/modules/billing/providers/razorpay/razorpay-provider.mts";
+import { PlatformPlanPricingService } from "@/modules/billing/platform/plan-pricing.service.mts";
 
 const BYTES_PER_MB = 1024n * 1024n;
+function sameInstant(left: Date | null | undefined, right: Date | null | undefined) {
+  return (left?.getTime() ?? null) === (right?.getTime() ?? null);
+}
 
 const PROCUREMENT_PLAN_DEFAULTS: Record<string, {
   tier: "UNIVERSAL";
@@ -56,13 +64,23 @@ async function listPlansWithBillingAndProcurement() {
     `,
     prisma.planPrice.findMany({
       where: { planId: { in: ids } },
-      select: { id: true, planId: true, version: true, interval: true, currency: true, amountMinor: true, isApproved: true, razorpayPlanId: true, effectiveFrom: true, effectiveUntil: true },
+      select: { id: true, planId: true, version: true, interval: true, currency: true, amountMinor: true, listAmountMinor: true, isApproved: true, razorpayPlanId: true, requestedRazorpayPlanId: true, effectiveFrom: true, effectiveUntil: true },
       orderBy: [{ planId: "asc" }, { interval: "asc" }, { version: "desc" }],
     }),
   ]);
   const entitlementByPlan = new Map(entitlements.map((item) => [item.planId, item]));
   const pricesByPlan = new Map<string, typeof prices>();
-  for (const price of prices) pricesByPlan.set(price.planId, [...(pricesByPlan.get(price.planId) ?? []), price]);
+  const seenIntervals = new Set<string>();
+  for (const price of prices) {
+    const key = `${price.planId}:${price.interval}`;
+    const versions = pricesByPlan.get(price.planId) ?? [];
+    if (price.isApproved && price.effectiveFrom && (!price.effectiveUntil || price.effectiveUntil > new Date()) && !seenIntervals.has(key)) {
+      seenIntervals.add(key);
+      pricesByPlan.set(price.planId, [...versions, price]);
+    } else if (!seenIntervals.has(key)) {
+      pricesByPlan.set(price.planId, [...versions, price]);
+    }
+  }
   return plans.map((plan) => {
     const commonFeatures = {
       featureVendorPortal: true,
@@ -90,7 +108,7 @@ async function listPlansWithBillingAndProcurement() {
         monthlyBidLimit: plan.code === "BASIC" ? 250 : plan.code === "BUSINESS" ? 500 : null,
         storageMb: null,
         ...commonFeatures,
-        featureWhiteLabel: plan.code === "ENTERPRISE" && plan.featureWhiteLabel,
+        featureWhiteLabel: false,
       } : {}),
       subscribersCount: plan._count.organizations,
       targetAudience: "Buyer",
@@ -152,6 +170,52 @@ async function savePlanProcurementSettings(
       "allowVendorNameVisibility"=EXCLUDED."allowVendorNameVisibility", "offerTiers"=EXCLUDED."offerTiers", "updatedAt"=now()
   `;
   return values;
+}
+
+async function resolveRazorpayPlanId(
+  pricing: PlanPricingInputType | undefined,
+  plan: { code: string; name: string },
+): Promise<string | null> {
+  if (!pricing || !pricing.connectToRazorpay || pricing.amountMinor === 0) return null;
+  let config;
+  try {
+    config = readRazorpayConfig();
+  } catch {
+    throw new AppError("Razorpay configuration is invalid. Check the server billing mode and credentials.", 503);
+  }
+  if (!config.enabled) throw new AppError("Razorpay is not enabled. Configure the server billing mode and Razorpay credentials first.", 503);
+
+  const provider = new RazorpayHttpProvider(config);
+  const expectedPeriod = pricing.interval === "YEAR" ? "yearly" : "monthly";
+  const expectedAmount = pricing.amountMinor;
+  try {
+    if (pricing.razorpayPlanId) {
+      const existing = await provider.fetchPlan(pricing.razorpayPlanId);
+      const item = existing.item && typeof existing.item === "object" ? existing.item as Record<string, unknown> : {};
+      if (existing.id !== pricing.razorpayPlanId || item.amount !== expectedAmount || item.currency !== "INR" ||
+          existing.period !== expectedPeriod || existing.interval !== 1) {
+        throw new AppError("That Razorpay Plan ID must match this plan's amount, INR currency, and billing interval.", 400);
+      }
+      return pricing.razorpayPlanId;
+    }
+    const version = await prisma.planPrice.findFirst({
+      where: { plan: { code: plan.code }, interval: pricing.interval },
+      orderBy: { version: "desc" },
+      select: { version: true },
+    });
+    const created = await provider.createPlan({
+      name: plan.name.trim().slice(0, 100),
+      amountMinor: expectedAmount,
+      currency: "INR",
+      period: expectedPeriod,
+      interval: 1,
+      idempotencyKey: `bidmi-plan-${plan.code}-${pricing.interval}-${(version?.version ?? 0) + 1}-${randomUUID()}`,
+    });
+    return created.id;
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError("Razorpay could not verify or create the plan. Check the Razorpay account and credentials, then try again.", 502);
+  }
 }
 
 const OPERATOR_SELECT = {
@@ -228,14 +292,26 @@ function mapPlatformAuditRow(row: PlatformAuditRow) {
 }
 
 class PlatformService {
+  private readonly planPricing = new PlatformPlanPricingService();
+
   async listPlans() {
-    return listPlansWithBillingAndProcurement();
+    const plans = await listPlansWithBillingAndProcurement();
+    const catalog = await this.planPricing.list();
+    const catalogByCode = new Map(catalog.plans.map((entry) => [entry.code, entry]));
+    return plans.map((plan) => {
+      const planPrices = catalogByCode.get(plan.code)?.proposals.flatMap((proposal) => proposal.versions) ?? [];
+      return { ...plan, prices: planPrices.length ? planPrices : [] };
+    });
   }
 
   async createPlan(dto: CreatePlanDtoType, actor: JWTPayload, ip?: string) {
     const code = dto.code.toUpperCase();
     const exists = await prisma.plan.findUnique({ where: { code } });
     if (exists) throw new AppError("Plan code already exists", 409);
+    if (dto.isDefault && dto.publicationStatus !== "PUBLIC") {
+      throw new AppError("A default plan must be published", 400);
+    }
+    const razorpayPlanId = null;
 
     const plan = await prisma.$transaction(async (tx) => {
       if (dto.isDefault && dto.publicationStatus !== "PUBLIC") {
@@ -265,7 +341,7 @@ class PlatformService {
         featureAuditLogs: dto.featureAuditLogs ?? true,
         featureRbac: dto.featureRbac ?? true,
         featureMfa: dto.featureMfa ?? true,
-        featureWhiteLabel: dto.featureWhiteLabel ?? false,
+        featureWhiteLabel: false,
         publicationStatus: dto.publicationStatus,
         isDefault: dto.isDefault,
         trialDurationDays: dto.trialDurationDays ?? null,
@@ -288,7 +364,11 @@ class PlatformService {
       ipAddress: ip,
     });
 
-    return plan;
+    if (dto.pricing) await this.planPricing.configureCatalogPrice({
+      planCode: code, interval: dto.pricing.interval, amountMinor: dto.pricing.amountMinor,
+      connectToRazorpay: dto.pricing.connectToRazorpay, razorpayPlanId: dto.pricing.razorpayPlanId,
+    }, { userId: actor.sub, ipAddress: ip });
+    return this.listPlans().then((all) => all.find((item) => item.code === code) ?? plan);
   }
 
   async updatePlan(
@@ -304,13 +384,18 @@ class PlatformService {
     if (!existing) throw new AppError("Plan not found", 404);
     if (existing.isInternal) throw new AppError("Internal system plans cannot be changed", 403);
 
-    const { procurement: procurementSettings, ...planChanges } = dto;
+    const { procurement: procurementSettings, pricing, ...planChanges } = dto;
+    const razorpayPlanId = null;
     const plan = await prisma.$transaction(async (tx) => {
-      const publicationStatus = planChanges.publicationStatus ?? existing.publicationStatus;
-      const isDefault = planChanges.isDefault ?? existing.isDefault;
+      const lockedPlan = await tx.$queryRaw<Array<{ id: string }>>`SELECT id FROM plans WHERE id=${existing.id} FOR UPDATE`;
+      if (!lockedPlan.length) throw new AppError("Plan not found", 404);
+      const current = await tx.plan.findUnique({ where: { id: existing.id } });
+      if (!current) throw new AppError("Plan not found", 404);
+      const publicationStatus = planChanges.publicationStatus ?? current.publicationStatus;
+      const isDefault = planChanges.isDefault ?? current.isDefault;
       if (isDefault && publicationStatus !== "PUBLIC") throw new AppError("A default plan must be published", 400);
       const updated = await tx.plan.update({
-        where: { code: existing.code },
+        where: { code: current.code },
         data: { ...planChanges, publicationStatus, isDefault, isActive: publicationStatus === "PUBLIC" },
       });
       const procurement = await savePlanProcurementSettings(tx, updated.id, normalizedCode, procurementSettings);
@@ -328,7 +413,11 @@ class PlatformService {
       ipAddress: ip,
     });
 
-    return plan;
+    if (pricing) await this.planPricing.configureCatalogPrice({
+      planCode: normalizedCode, interval: pricing.interval, amountMinor: pricing.amountMinor,
+      connectToRazorpay: pricing.connectToRazorpay, razorpayPlanId: pricing.razorpayPlanId,
+    }, { userId: actor.sub, ipAddress: ip });
+    return this.listPlans().then((all) => all.find((item) => item.code === normalizedCode) ?? plan);
   }
 
   async duplicatePlan(
@@ -390,7 +479,7 @@ class PlatformService {
           featureAuditLogs: source.featureAuditLogs,
           featureRbac: source.featureRbac,
           featureMfa: source.featureMfa,
-          featureWhiteLabel: source.featureWhiteLabel,
+          featureWhiteLabel: false,
           publicationStatus: "DRAFT",
           isDefault: false,
           trialDurationDays: source.trialDurationDays,
@@ -519,6 +608,7 @@ class PlatformService {
         where,
         include: {
           plan: true,
+          assignedPlanPrice: true,
           _count: {
             select: {
               vendors: true,
@@ -574,10 +664,13 @@ class PlatformService {
       status: o.status,
       deletedAt: o.deletedAt,
       deletionReason: o.deletionReason,
+      billingEnforced: o.billingEnforced,
+      platformAccessUntil: o.platformAccessUntil,
       storageUsedBytes: o.storageUsedBytes.toString(),
       createdAt: o.createdAt,
       updatedAt: o.updatedAt,
       plan: o.plan,
+      assignedPlanPrice: o.assignedPlanPrice,
       usage: {
         vendors: o._count.vendors,
         employees: employeesByOrg.get(o.id) ?? 0,
@@ -601,6 +694,7 @@ class PlatformService {
       where: { id, isIravyaVendorTenant: false },
       include: {
         plan: true,
+        assignedPlanPrice: true,
         users: {
           where: {
             role: UserRole.BUYER,
@@ -628,7 +722,7 @@ class PlatformService {
     });
     if (!org) throw new AppError("Organization not found", 404);
 
-    const [employees, superAdmins] = await Promise.all([
+    const [employees, superAdmins, currentBilling] = await Promise.all([
       prisma.user.count({
         where: {
           organizationId: id,
@@ -645,11 +739,71 @@ class PlatformService {
           buyerPermission: BuyerPermission.PROCUREMENT_ADMIN,
         },
       }),
+      prisma.$queryRaw<Array<{
+        status: string;
+        planCode: string | null;
+        planName: string | null;
+        interval: string | null;
+        amountMinor: number | null;
+        currency: string | null;
+        currentPeriodEnd: Date | null;
+        trialEndsAt: Date | null;
+        providerSubscriptionPresent: boolean;
+      }>>`
+        SELECT s."status"::text AS status,COALESCE(paid_plan.code,trial_plan.code) AS "planCode",
+          COALESCE(paid_plan.name,trial_plan.name) AS "planName",pp.interval::text AS interval,
+          CASE WHEN pp."isApproved" THEN pp."amountMinor" ELSE NULL END AS "amountMinor",
+          CASE WHEN pp."isApproved" THEN pp.currency ELSE NULL END AS currency,
+          s."currentPeriodEnd",s."trialEndsAt",(s."razorpaySubscriptionId" IS NOT NULL) AS "providerSubscriptionPresent"
+        FROM organization_subscriptions s
+        LEFT JOIN plan_prices pp ON pp.id=s."planPriceId"
+        LEFT JOIN plans paid_plan ON paid_plan.id=pp."planId"
+        LEFT JOIN trial_catalog_entries tc ON tc.id=s."trialCatalogEntryId"
+        LEFT JOIN plans trial_plan ON trial_plan.id=tc."planId"
+        WHERE s."organizationId"=${id} AND (
+          s.status IN ('PENDING_AUTHORIZATION','ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION') OR
+          (s.status='TRIALING' AND s."trialEndsAt">CURRENT_TIMESTAMP)
+        )
+        ORDER BY CASE
+          WHEN s.status IN ('ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION') THEN 0
+          WHEN s.status='TRIALING' THEN 1 ELSE 2 END,
+          s."createdAt" DESC
+        LIMIT 1
+      `,
     ]);
+
+    const subscription = currentBilling[0] ?? null;
+    const platformAccessActive = Boolean(org.platformAccessUntil && org.platformAccessUntil > new Date());
+    const billingState = subscription
+      ? {
+          type: subscription.planCode === org.plan.code ? "SUBSCRIPTION" : "PLAN_MISMATCH",
+          status: subscription.status,
+          planCode: subscription.planCode,
+          planName: subscription.planName,
+          interval: subscription.interval,
+          amountMinor: subscription.amountMinor,
+          currency: subscription.currency,
+          currentPeriodEnd: subscription.currentPeriodEnd,
+          trialEndsAt: subscription.trialEndsAt,
+          providerSubscriptionPresent: subscription.providerSubscriptionPresent,
+          planMatchesOrganization: subscription.planCode === org.plan.code,
+        }
+      : {
+          type: platformAccessActive ? "PLATFORM_ACCESS" : org.platformAccessUntil ? "PLATFORM_ACCESS_EXPIRED" : "NO_ACTIVE_SUBSCRIPTION",
+          status: platformAccessActive ? "PLATFORM_ACCESS" : org.platformAccessUntil ? "PLATFORM_ACCESS_EXPIRED" : "NO_ACTIVE_SUBSCRIPTION",
+          planCode: org.plan.code,
+          planName: org.plan.name,
+          providerSubscriptionPresent: false,
+          planMatchesOrganization: true,
+          assignedPlanPrice: org.assignedPlanPrice,
+          platformAccessUntil: org.platformAccessUntil,
+          billingEnforced: org.billingEnforced,
+        };
 
     return {
       ...org,
       storageUsedBytes: org.storageUsedBytes.toString(),
+      billingState,
       usage: {
         vendors: org._count.vendors,
         employees,
@@ -669,7 +823,7 @@ class PlatformService {
     ip?: string,
   ) {
     const plan = await prisma.plan.findUnique({ where: { code: dto.planCode } });
-    if (!plan || !plan.isActive || plan.isInternal) throw new AppError("Plan not found", 404);
+    if (!plan || !plan.isActive || plan.isInternal || plan.publicationStatus !== "PUBLIC") throw new AppError("Plan not found", 404);
 
     const slugTaken = await prisma.organization.findUnique({
       where: { slug: dto.slug },
@@ -686,12 +840,30 @@ class PlatformService {
     const passwordHash = await PasswordService.hash(dto.adminPassword);
 
     const org = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM plans WHERE id=${plan.id} FOR UPDATE`;
+      const assignablePlan = await tx.plan.findUnique({ where: { id: plan.id } });
+      if (!assignablePlan || !assignablePlan.isActive || assignablePlan.isInternal || assignablePlan.publicationStatus !== "PUBLIC") {
+        throw new AppError("Select a published, active organization plan", 400);
+      }
+      const assignedPrice = dto.planPriceId
+        ? await tx.planPrice.findUnique({ where: { id: dto.planPriceId } })
+        : null;
+      if (dto.planPriceId && (!assignedPrice || assignedPrice.planId !== assignablePlan.id)) {
+        throw new AppError("The selected interval price does not belong to this plan", 400);
+      }
+      const platformAccessUntil = resolvePlatformAccessUntil({
+        price: assignedPrice,
+        requestedDate: dto.platformAccessUntil,
+      });
       const created = await tx.organization.create({
         data: {
           name: dto.name,
           slug: dto.slug,
           status: dto.status ?? OrganizationStatus.ACTIVE,
           planId: plan.id,
+          assignedPlanPriceId: assignedPrice?.id ?? null,
+          billingEnforced: true,
+          platformAccessUntil,
           companyName: dto.name,
         },
       });
@@ -709,37 +881,130 @@ class PlatformService {
         },
       });
 
+      const effectiveAt = new Date();
+      await tx.auditLog.create({
+        data: {
+          action: AUDIT.ORG_CREATED,
+          entityType: "Organization",
+          entityId: created.id,
+          performedByUserId: actor.sub,
+          organizationId: created.id,
+          description: `Organization created: ${created.name}`,
+          changePayload: {
+            name: created.name,
+            slug: created.slug,
+            adminEmail: dto.adminEmail,
+          },
+          ipAddress: ip ?? null,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          action: AUDIT.PLAN_ASSIGNED,
+          entityType: "Organization",
+          entityId: created.id,
+          performedByUserId: actor.sub,
+          organizationId: created.id,
+          description: `Plan assigned at organization creation: ${dto.planCode}`,
+          changePayload: {
+            from: null,
+            to: dto.planCode,
+            planPriceId: assignedPrice?.id ?? null,
+            interval: assignedPrice?.interval ?? null,
+            amountMinor: assignedPrice?.amountMinor ?? null,
+            razorpayPlanId: assignedPrice?.razorpayPlanId ?? null,
+            billingEnforced: true,
+            platformAccessUntil: platformAccessUntil?.toISOString() ?? null,
+            assignmentType: "PLATFORM_ADMIN",
+            reason: dto.planAssignmentReason,
+            effectiveAt: effectiveAt.toISOString(),
+          },
+          ipAddress: ip ?? null,
+        },
+      });
+
       return created;
     });
 
-    void AuditService.log({
-      action: AUDIT.ORG_CREATED,
-      entityType: "Organization",
-      entityId: org.id,
-      performedByUserId: actor.sub,
-      organizationId: org.id,
-      description: `Organization created: ${org.name}`,
-      changePayload: {
-        name: org.name,
-        slug: org.slug,
-        planCode: dto.planCode,
-        adminEmail: dto.adminEmail,
-      },
-      ipAddress: ip,
-    });
-
-    void AuditService.log({
-      action: AUDIT.PLAN_ASSIGNED,
-      entityType: "Organization",
-      entityId: org.id,
-      performedByUserId: actor.sub,
-      organizationId: org.id,
-      description: `Plan assigned: ${dto.planCode}`,
-      changePayload: { planCode: dto.planCode },
-      ipAddress: ip,
-    });
-
     return this.getOrganization(org.id);
+  }
+
+  async preflightOrganizationPlanAssignment(
+    id: string,
+    dto: Pick<UpdateOrganizationDtoType, "planCode" | "planPriceId" | "platformAccessUntil" | "planAssignmentReason" | "forcePlanOverride">,
+  ) {
+    const current = await prisma.organization.findUnique({
+      where: { id },
+      include: { plan: true, assignedPlanPrice: true },
+    });
+    if (!current) throw new AppError("Organization not found", 404);
+    if (current.deletedAt) throw new AppError("Organization is soft-deleted; restore it before updating", 400);
+    const targetCode = dto.planCode ?? current.plan.code;
+    const target = await prisma.plan.findUnique({ where: { code: targetCode } });
+    if (!target || !target.isActive || target.isInternal || target.publicationStatus !== "PUBLIC") {
+      throw new AppError("Select a published, active organization plan", 400);
+    }
+    const targetPriceId = dto.planPriceId === undefined
+      ? (targetCode === current.plan.code ? current.assignedPlanPriceId : null)
+      : dto.planPriceId;
+    const price = targetPriceId
+      ? await prisma.planPrice.findUnique({ where: { id: targetPriceId } })
+      : null;
+    if (targetPriceId && (!price || price.planId !== target.id)) {
+      throw new AppError("The selected interval price does not belong to this plan", 400);
+    }
+    const planOrPriceChanged = targetCode !== current.plan.code || targetPriceId !== current.assignedPlanPriceId;
+    const requestedAccessUntil = dto.platformAccessUntil === undefined
+      ? current.platformAccessUntil
+      : resolvePlatformAccessUntil({ price, requestedDate: dto.platformAccessUntil });
+    const accessDateChanged = !sameInstant(current.platformAccessUntil, requestedAccessUntil);
+    const changed = planOrPriceChanged || accessDateChanged || !current.billingEnforced;
+    if (!changed) return { changed: false, hasActiveSubscription: false, hasActiveManualAccess: false };
+
+    const now = new Date();
+    const [activeSubscription, pendingProviderOperation] = await Promise.all([
+      prisma.organizationSubscription.findFirst({
+        where: {
+          organizationId: id,
+          OR: [
+            { status: "PENDING_AUTHORIZATION" },
+            {
+              status: { in: ["ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"] },
+              OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
+            },
+            { status: "TRIALING", trialEndsAt: { gt: now } },
+          ],
+        },
+        select: { id: true },
+      }),
+      prisma.billingProviderOperation.findFirst({
+        where: {
+          organizationId: id,
+          product: "BIDMI_CORE",
+          state: { in: ["PENDING", "SUBMITTED", "AMBIGUOUS", "RECONCILIATION_REQUIRED"] },
+        },
+        select: { id: true },
+      }),
+    ]);
+    if (pendingProviderOperation) {
+      throw new AppError("A billing provider operation is unresolved. Reconcile it before changing the organization plan.", 409);
+    }
+    const hasActiveManualAccess = Boolean(current.billingEnforced && current.platformAccessUntil && current.platformAccessUntil > now);
+    const shortensManualAccess = hasActiveManualAccess && accessDateChanged &&
+      (!requestedAccessUntil || requestedAccessUntil <= current.platformAccessUntil!);
+    const replacingActiveEntitlement = planOrPriceChanged || accessDateChanged;
+    if (replacingActiveEntitlement && activeSubscription && !dto.forcePlanOverride) {
+      throw new AppError("This organization has an active subscription. Select administrative plan override to cancel it before changing the assigned plan.", 409);
+    }
+    if ((planOrPriceChanged || shortensManualAccess) && hasActiveManualAccess && !dto.forcePlanOverride) {
+      throw new AppError(`This organization has platform-granted access through ${current.platformAccessUntil!.toISOString().slice(0, 10)}. Use administrative override to end or replace that grant.`, 409);
+    }
+    if (!dto.planAssignmentReason?.trim()) throw new AppError("A reason is required when assigning an organization plan", 400);
+    return {
+      changed: true,
+      hasActiveSubscription: Boolean(activeSubscription && replacingActiveEntitlement),
+      hasActiveManualAccess,
+    };
   }
 
   async updateOrganization(
@@ -750,7 +1015,7 @@ class PlatformService {
   ) {
     const existing = await prisma.organization.findUnique({
       where: { id },
-      include: { plan: true },
+      include: { plan: true, assignedPlanPrice: true },
     });
     if (!existing) throw new AppError("Organization not found", 404);
     if (existing.deletedAt) {
@@ -760,19 +1025,102 @@ class PlatformService {
       );
     }
 
-    let planId = existing.planId;
-    if (dto.planCode) {
-      const plan = await prisma.plan.findUnique({
-        where: { code: dto.planCode },
-      });
-      if (!plan || !plan.isActive || plan.isInternal) throw new AppError("Plan not found", 404);
-      planId = plan.id;
-    }
-
     const wasSuspended = existing.status === OrganizationStatus.SUSPENDED;
     const willSuspend = dto.status === OrganizationStatus.SUSPENDED;
 
     const updated = await prisma.$transaction(async (tx) => {
+      let planId = existing.planId;
+      let assignedPlanPriceId = existing.assignedPlanPriceId;
+      let platformAccessUntil = existing.platformAccessUntil;
+      let billingEnforced = existing.billingEnforced;
+      let planAssignment: { from: string; to: string; fromPriceId: string | null; toPriceId: string | null; interval: string | null; amountMinor: number | null; fromPlatformAccessUntil: string | null; platformAccessUntil: string | null; fromBillingEnforced: boolean; billingEnforced: boolean } | null = null;
+      const assignmentRequested = dto.planCode !== undefined || dto.planPriceId !== undefined || dto.platformAccessUntil !== undefined;
+      if (assignmentRequested) {
+        await tx.$queryRaw`SELECT id FROM organizations WHERE id=${id} FOR UPDATE`;
+        const current = await tx.organization.findUnique({ where: { id }, include: { plan: true, assignedPlanPrice: true } });
+        if (!current) throw new AppError("Organization not found", 404);
+        if (current.deletedAt) throw new AppError("Organization is soft-deleted; restore it before updating", 400);
+        const targetCode = dto.planCode ?? current.plan.code;
+        const targetPriceId = dto.planPriceId === undefined
+          ? (targetCode === current.plan.code ? current.assignedPlanPriceId : null)
+          : dto.planPriceId;
+        const initialTarget = await tx.plan.findUnique({ where: { code: targetCode } });
+        if (!initialTarget) throw new AppError("Select a published, active organization plan", 400);
+        await tx.$queryRaw`SELECT id FROM plans WHERE id=${initialTarget.id} FOR UPDATE`;
+        const target = await tx.plan.findUnique({ where: { id: initialTarget.id } });
+        if (!target || !target.isActive || target.isInternal || target.publicationStatus !== "PUBLIC") {
+          throw new AppError("Select a published, active organization plan", 400);
+        }
+        const assignedPrice = targetPriceId
+          ? await tx.planPrice.findUnique({ where: { id: targetPriceId } })
+          : null;
+        if (targetPriceId && (!assignedPrice || assignedPrice.planId !== target.id)) {
+          throw new AppError("The selected interval price does not belong to this plan", 400);
+        }
+        const planOrPriceChanged = targetCode !== current.plan.code || targetPriceId !== current.assignedPlanPriceId;
+        const nextPlatformAccessUntil = dto.platformAccessUntil !== undefined
+          ? resolvePlatformAccessUntil({ price: assignedPrice, requestedDate: dto.platformAccessUntil })
+          : planOrPriceChanged
+            ? resolvePlatformAccessUntil({ price: assignedPrice })
+            : current.platformAccessUntil ?? resolvePlatformAccessUntil({ price: assignedPrice });
+        const accessDateChanged = !sameInstant(current.platformAccessUntil, nextPlatformAccessUntil);
+        const billingEnforcementChanged = !current.billingEnforced;
+        const assignmentChanged = planOrPriceChanged || accessDateChanged || billingEnforcementChanged;
+        if (assignmentChanged) {
+          const now = new Date();
+          const activeSubscription = await tx.organizationSubscription.findFirst({
+            where: {
+              organizationId: id,
+              OR: [
+                { status: "PENDING_AUTHORIZATION" },
+                {
+                  status: { in: ["ACTIVE", "PAST_DUE", "SCHEDULED_CANCELLATION"] },
+                  OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: now } }],
+                },
+                { status: "TRIALING", trialEndsAt: { gt: now } },
+              ],
+            },
+            select: { id: true },
+          });
+          const pendingProviderOperation = await tx.billingProviderOperation.findFirst({
+            where: {
+              organizationId: id,
+              product: "BIDMI_CORE",
+              state: { in: ["PENDING", "SUBMITTED", "AMBIGUOUS", "RECONCILIATION_REQUIRED"] },
+            },
+            select: { id: true },
+          });
+          if (planOrPriceChanged || accessDateChanged) {
+            assertDirectPlanAssignment(target, {
+              activeSubscription: Boolean(activeSubscription),
+              pendingProviderOperation: Boolean(pendingProviderOperation),
+            });
+            const hasActiveManualAccess = Boolean(current.billingEnforced && current.platformAccessUntil && current.platformAccessUntil > new Date());
+            const shortensManualAccess = hasActiveManualAccess && accessDateChanged &&
+              (!nextPlatformAccessUntil || nextPlatformAccessUntil <= current.platformAccessUntil!);
+            if ((planOrPriceChanged || shortensManualAccess) && hasActiveManualAccess && !dto.forcePlanOverride) {
+              throw new AppError("This organization has an active platform access grant. Use administrative override to end or replace it.", 409);
+            }
+          }
+          if (!dto.planAssignmentReason?.trim()) throw new AppError("A reason is required when assigning an organization plan", 400);
+          planId = target.id;
+          assignedPlanPriceId = assignedPrice?.id ?? null;
+          platformAccessUntil = nextPlatformAccessUntil;
+          billingEnforced = true;
+          planAssignment = {
+            from: current.plan.code,
+            to: target.code,
+            fromPriceId: current.assignedPlanPriceId,
+            toPriceId: assignedPrice?.id ?? null,
+            interval: assignedPrice?.interval ?? null,
+            amountMinor: assignedPrice?.amountMinor ?? null,
+            fromPlatformAccessUntil: current.platformAccessUntil?.toISOString() ?? null,
+            platformAccessUntil: nextPlatformAccessUntil?.toISOString() ?? null,
+            fromBillingEnforced: current.billingEnforced,
+            billingEnforced: true,
+          };
+        }
+      }
       const namePatch =
         dto.name !== undefined
           ? {
@@ -788,7 +1136,7 @@ class PlatformService {
         data: {
           ...namePatch,
           ...(dto.status !== undefined && { status: dto.status }),
-          ...(dto.planCode !== undefined && { planId }),
+          ...(assignmentRequested && { planId, assignedPlanPriceId, platformAccessUntil, billingEnforced }),
         },
       });
 
@@ -799,6 +1147,27 @@ class PlatformService {
         });
         await tx.userSession.deleteMany({
           where: { user: { organizationId: id } },
+        });
+      }
+
+      if (planAssignment) {
+        const effectiveAt = new Date();
+        await tx.auditLog.create({
+          data: {
+            action: AUDIT.PLAN_ASSIGNED,
+            entityType: "Organization",
+            entityId: id,
+            performedByUserId: actor.sub,
+            organizationId: id,
+            description: `Plan/access assignment updated: ${planAssignment.from} → ${planAssignment.to}`,
+            changePayload: {
+              ...planAssignment,
+              assignmentType: dto.forcePlanOverride ? "PLATFORM_ADMIN_OVERRIDE" : "PLATFORM_ADMIN",
+              reason: dto.planAssignmentReason,
+              effectiveAt: effectiveAt.toISOString(),
+            },
+            ipAddress: ip ?? null,
+          },
         });
       }
 
@@ -842,19 +1211,6 @@ class PlatformService {
         organizationId: id,
         description: `Organization updated: ${updated.name}`,
         changePayload: dto as Record<string, unknown>,
-        ipAddress: ip,
-      });
-    }
-
-    if (dto.planCode && dto.planCode !== existing.plan.code) {
-      void AuditService.log({
-        action: AUDIT.PLAN_ASSIGNED,
-        entityType: "Organization",
-        entityId: id,
-        performedByUserId: actor.sub,
-        organizationId: id,
-        description: `Plan reassigned: ${existing.plan.code} → ${dto.planCode}`,
-        changePayload: { from: existing.plan.code, to: dto.planCode },
         ipAddress: ip,
       });
     }
@@ -1003,10 +1359,14 @@ class PlatformService {
   async assignPlan(
     id: string,
     planCode: string,
+    planPriceId: string | null | undefined,
+    platformAccessUntil: string | null | undefined,
+    planAssignmentReason: string,
+    forcePlanOverride: boolean | undefined,
     actor: JWTPayload,
     ip?: string,
   ) {
-    return this.updateOrganization(id, { planCode }, actor, ip);
+    return this.updateOrganization(id, { planCode, planPriceId, platformAccessUntil, planAssignmentReason, forcePlanOverride }, actor, ip);
   }
 
   async listOperators() {

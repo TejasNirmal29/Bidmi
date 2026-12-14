@@ -18,7 +18,7 @@ test("default commercial policy is non-chargeable and lists approval blockers", 
   assert.deepEqual(PENDING_COMMERCIAL_POLICY.prices, []);
   const blockers = commercialPolicyBlockers(PENDING_COMMERCIAL_POLICY);
   assert.ok(blockers.includes("checkout is disabled"));
-  assert.ok(blockers.includes("no approved plan prices are configured"));
+  assert.equal(blockers.some((blocker) => blocker.includes("plan price")), false);
   assert.throws(() => assertCommercialPolicyReady(PENDING_COMMERCIAL_POLICY), /Billing checkout is blocked/);
 });
 
@@ -135,14 +135,14 @@ test("cancellation can defer retention duration to a separate policy without inv
   assert.deepEqual(cancellationPolicyBlockers({ ...APPROVED_TEST_COMMERCIAL_POLICY, cancellation: { ...cancellation, retentionMode: null } }), ["cancellation retention policy is incomplete"]);
 });
 
-test("subscription term is required and validated per monthly and annual interval", () => {
+test("subscription term is required and validated when a selected interval is checked at checkout", () => {
   const { subscriptionTerm: _term, ...missingTerm } = APPROVED_TEST_COMMERCIAL_POLICY;
   assert.throws(() => readCommercialPolicy({ BILLING_COMMERCIAL_POLICY_JSON: JSON.stringify(missingTerm) } as NodeJS.ProcessEnv));
   const missingMonth = {
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     subscriptionTerm: { ...APPROVED_TEST_COMMERCIAL_POLICY.subscriptionTerm, cycleCounts: { MONTH: null, YEAR: 1 } },
   };
-  assert.ok(commercialPolicyBlockers(missingMonth).includes("approved recurring cycle count is missing for a priced interval"));
+  assert.equal(commercialPolicyBlockers(missingMonth).includes("approved recurring cycle count is missing for a priced interval"), false);
   assert.throws(() => CommercialPolicySchema.parse({
     ...APPROVED_TEST_COMMERCIAL_POLICY,
     subscriptionTerm: { ...APPROVED_TEST_COMMERCIAL_POLICY.subscriptionTerm, cycleCounts: { MONTH: 12, YEAR: 101 } },

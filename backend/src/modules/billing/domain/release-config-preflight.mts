@@ -76,7 +76,6 @@ export function evaluateReleaseConfigPreflight(
   checks.invoiceApproval = approvalStatus(policy.invoice.approved, policy.invoice.decisionRef);
   checks.planChangeApproval = approvalStatus(policy.planChanges.approved, policy.planChanges.decisionRef);
   checks.entitlementActivationApproval = approvalStatus(policy.entitlementActivation.approved, policy.entitlementActivation.decisionRef);
-  checks.enterpriseSelfServiceApproval = approvalStatus(policy.enterpriseSelfService.approved, policy.enterpriseSelfService.decisionRef);
   const policyReady = policyValid && mappingStatus === "VALID"
     && commercialPolicyBlockers(policy).length === 0 && planChangePolicyBlockers(policy).length === 0
     && entitlementActivationPolicyBlockers(policy).length === 0;

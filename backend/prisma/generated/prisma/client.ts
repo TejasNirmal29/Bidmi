@@ -327,8 +327,9 @@ export type BudgetTransaction = Prisma.BudgetTransactionModel
 export type BillingCustomer = Prisma.BillingCustomerModel
 /**
  * Model PlanPrice
- * Immutable price versions. A price is non-chargeable until amountMinor is
- * populated and isApproved is explicitly approved by the commercial owner.
+ * Immutable price versions. A Razorpay-connected version is immediately usable
+ * for checkout after its provider amount and interval are verified. Unlinked
+ * prices remain assignable as offline contracts and cannot start checkout.
  */
 export type PlanPrice = Prisma.PlanPriceModel
 /**
@@ -336,6 +337,14 @@ export type PlanPrice = Prisma.PlanPriceModel
  * 
  */
 export type OrganizationSubscription = Prisma.OrganizationSubscriptionModel
+/**
+ * Model BillingSubscriptionReplacement
+ * A future-start Razorpay mandate that replaces the current paid subscription
+ * only after buyer authorization and the current provider-confirmed period end.
+ * The source subscription remains the organization's sole current subscription
+ * while this record is awaiting authorization or waiting for renewal.
+ */
+export type BillingSubscriptionReplacement = Prisma.BillingSubscriptionReplacementModel
 /**
  * Model TrialCatalogEntry
  * Versioned, non-chargeable trial policy catalog. Deliberately has no price,

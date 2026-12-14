@@ -48,12 +48,12 @@ export const billingApi = baseApi.injectEndpoints({
     verifyBillingCheckout: builder.mutation({
       query: (data) => ({ url: "/billing/checkout/verify", method: "POST", data }),
       transformResponse: unwrapResponse,
-      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingInvoices", "BillingPlans", "OrgPlan"],
+      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingInvoices", "BillingPlans", "OrgPlan", "User"],
     }),
     reconcileBillingSubscription: builder.mutation({
       query: ({ providerSubscriptionId, razorpayPaymentId }) => ({ url: "/billing/subscription/reconcile", method: "POST", data: { providerSubscriptionId, razorpayPaymentId } }),
       transformResponse: unwrapResponse,
-      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingInvoices", "BillingPlans", "OrgPlan"],
+      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingInvoices", "BillingPlans", "OrgPlan", "User"],
     }),
     createBillingCheckout: builder.mutation({
       query: ({ planCode, interval, idempotencyKey }) => ({
@@ -89,6 +89,11 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       providesTags: ["BillingInvoices"],
     }),
+    getRazorpayBillingHistory: builder.query({
+      query: () => ({ url: "/billing/subscription/provider-history", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: ["BillingSubscription", "BillingInvoices", "BillingPayments"],
+    }),
     getBillingUsage: builder.query({
       query: () => ({ url: "/billing/usage", method: "GET" }),
       transformResponse: unwrapResponse,
@@ -117,7 +122,7 @@ export const billingApi = baseApi.injectEndpoints({
       query: ({ quoteId, quoteFingerprint, idempotencyKey }) => ({ url: "/billing/subscription/upgrade/synthetic/execute", method: "POST",
         data: { quoteId, quoteFingerprint }, headers: { "Idempotency-Key": idempotencyKey } }),
       transformResponse: unwrapResponse,
-      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingPlans", "OrgPlan"],
+      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingPlans", "OrgPlan", "User"],
     }),
     getSyntheticUpgradeOperation: builder.query({
       query: (operationId) => ({ url: `/billing/subscription/upgrade/synthetic/operations/${encodeURIComponent(operationId)}`, method: "GET" }),
@@ -165,7 +170,17 @@ export const billingApi = baseApi.injectEndpoints({
         headers: { "Idempotency-Key": idempotencyKey },
       }),
       transformResponse: unwrapResponse,
-      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingPlans"],
+      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingPlans", "OrgPlan", "User"],
+    }),
+    abandonBillingCheckout: builder.mutation({
+      query: ({ razorpaySubscriptionId, idempotencyKey }) => ({
+        url: "/billing/subscription/checkout/abandon",
+        method: "POST",
+        data: { razorpaySubscriptionId },
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription", "BillingPlans", "OrgPlan", "User"],
     }),
     previewBillingPlanChange: builder.mutation({
       query: ({ planCode, interval }) => ({ url: "/billing/subscription/change/preview", method: "POST", data: { planCode, interval } }),
@@ -177,14 +192,48 @@ export const billingApi = baseApi.injectEndpoints({
       providesTags: ["BillingSubscription"],
     }),
     requestBillingPlanChange: builder.mutation({
-      query: ({ planCode, interval, idempotencyKey }) => ({
+      query: ({ planCode, interval, timing, idempotencyKey }) => ({
         url: "/billing/subscription/change",
         method: "POST",
-        data: { planCode, interval },
+        data: { planCode, interval, timing },
         headers: { "Idempotency-Key": idempotencyKey },
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: ["BillingSubscription"],
+    }),
+    verifyBillingPlanChangeReplacement: builder.mutation({
+      query: ({ razorpay_payment_id, razorpay_subscription_id, razorpay_signature }) => ({
+        url: "/billing/subscription/change/replacement/verify", method: "POST",
+        data: { razorpay_payment_id, razorpay_subscription_id, razorpay_signature },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription", "BillingPlans", "OrgPlan", "User"],
+    }),
+    startBillingSubscriptionRenewal: builder.mutation({
+      query: ({ idempotencyKey }) => ({
+        url: "/billing/subscription/renewal", method: "POST", data: {},
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription"],
+    }),
+    cancelBillingSubscriptionRenewal: builder.mutation({
+      query: ({ idempotencyKey }) => ({
+        url: "/billing/subscription/renewal/cancel", method: "POST", data: {},
+        headers: { "Idempotency-Key": idempotencyKey },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription"],
+    }),
+    getScheduledBillingPlanChange: builder.query({
+      query: () => ({ url: "/billing/subscription/change/scheduled", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: ["BillingSubscription"],
+    }),
+    cancelScheduledBillingPlanChange: builder.mutation({
+      query: ({ idempotencyKey }) => ({ url: "/billing/subscription/change/scheduled/cancel", method: "POST", data: {}, headers: { "Idempotency-Key": idempotencyKey } }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription", "BillingPlans"],
     }),
     withdrawBillingPlanChange: builder.mutation({
       query: (requestId) => ({ url: `/billing/subscription/change/pending/${encodeURIComponent(requestId)}/withdraw`, method: "POST", data: {} }),
@@ -217,10 +266,10 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
     }),
     createRazorpayMockUpgradeQuote: builder.mutation({
-      query: ({ destinationPlanCode, idempotencyKey }) => ({
+      query: ({ destinationPlanCode, destinationInterval, idempotencyKey }) => ({
         url: "/billing/subscription/upgrade/razorpay/mock/quote",
         method: "POST",
-        data: { destinationPlanCode },
+        data: { destinationPlanCode, destinationInterval },
         headers: { "Idempotency-Key": idempotencyKey },
       }),
       transformResponse: unwrapResponse,
@@ -243,6 +292,15 @@ export const billingApi = baseApi.injectEndpoints({
       }),
       transformResponse: unwrapResponse,
       invalidatesTags: ["BillingSubscription"],
+    }),
+    abandonRazorpayMockUpgradeCheckout: builder.mutation({
+      query: (operationId) => ({
+        url: `/billing/subscription/upgrade/razorpay/mock/operations/${encodeURIComponent(operationId)}/abandon`,
+        method: "POST",
+        data: {},
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingPlans", "OrgPlan", "User"],
     }),
     completeRazorpayMockAuthorization: builder.mutation({
       query: ({ operationId, razorpay_payment_id, razorpay_subscription_id, razorpay_signature }) => ({
@@ -275,6 +333,7 @@ export const billingApi = baseApi.injectEndpoints({
         method: "GET",
       }),
       transformResponse: unwrapResponse,
+      providesTags: ["BillingSubscription"],
     }),
     reconcileRazorpayMockUpgradeOperation: builder.mutation({
       query: (operationId) => ({
@@ -303,6 +362,7 @@ export const {
   useStartBillingTrialMutation,
   useGetBillingPaymentsQuery,
   useGetBillingInvoicesQuery,
+  useGetRazorpayBillingHistoryQuery,
   useGetBillingUsageQuery,
   useGetBillingUpgradeAvailabilityQuery,
   useGetSyntheticUpgradeAvailabilityQuery,
@@ -317,9 +377,15 @@ export const {
   useGetLatestBuyerUpgradeDemoOperationQuery,
   useGetBillingCancellationPreviewQuery,
   useRequestBillingCancellationMutation,
+  useAbandonBillingCheckoutMutation,
   usePreviewBillingPlanChangeMutation,
   useGetPendingBillingPlanChangeQuery,
   useRequestBillingPlanChangeMutation,
+  useVerifyBillingPlanChangeReplacementMutation,
+  useStartBillingSubscriptionRenewalMutation,
+  useCancelBillingSubscriptionRenewalMutation,
+  useGetScheduledBillingPlanChangeQuery,
+  useCancelScheduledBillingPlanChangeMutation,
   useWithdrawBillingPlanChangeMutation,
   useAuthorizeBillingPlanChangeMutation,
   useConfirmBillingPlanChangeMutation,
@@ -328,6 +394,7 @@ export const {
   useCreateRazorpayMockUpgradeQuoteMutation,
   useRecordRazorpayMockUpgradeConsentMutation,
   useExecuteRazorpayMockUpgradeMutation,
+  useAbandonRazorpayMockUpgradeCheckoutMutation,
   useCompleteRazorpayMockAuthorizationMutation,
   useCompleteRazorpayMockCheckoutMutation,
   useGetRazorpayMockUpgradeOperationQuery,

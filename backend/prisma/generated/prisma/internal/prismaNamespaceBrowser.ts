@@ -109,6 +109,7 @@ export const ModelName = {
   BillingCustomer: 'BillingCustomer',
   PlanPrice: 'PlanPrice',
   OrganizationSubscription: 'OrganizationSubscription',
+  BillingSubscriptionReplacement: 'BillingSubscriptionReplacement',
   TrialCatalogEntry: 'TrialCatalogEntry',
   SubscriptionPlanChangeRequest: 'SubscriptionPlanChangeRequest',
   BillingUpgradeQuote: 'BillingUpgradeQuote',
@@ -230,7 +231,9 @@ export const OrganizationScalarFieldEnum = {
   status: 'status',
   isIravyaVendorTenant: 'isIravyaVendorTenant',
   billingEnforced: 'billingEnforced',
+  platformAccessUntil: 'platformAccessUntil',
   planId: 'planId',
+  assignedPlanPriceId: 'assignedPlanPriceId',
   storageUsedBytes: 'storageUsedBytes',
   entitlementPolicyVersion: 'entitlementPolicyVersion',
   customMaxEmployees: 'customMaxEmployees',
@@ -1273,8 +1276,10 @@ export const PlanPriceScalarFieldEnum = {
   interval: 'interval',
   currency: 'currency',
   amountMinor: 'amountMinor',
+  listAmountMinor: 'listAmountMinor',
   isApproved: 'isApproved',
   razorpayPlanId: 'razorpayPlanId',
+  requestedRazorpayPlanId: 'requestedRazorpayPlanId',
   taxPolicy: 'taxPolicy',
   effectiveFrom: 'effectiveFrom',
   effectiveUntil: 'effectiveUntil',
@@ -1297,6 +1302,8 @@ export const OrganizationSubscriptionScalarFieldEnum = {
   providerStatus: 'providerStatus',
   providerStatusEventAt: 'providerStatusEventAt',
   currentPeriodStart: 'currentPeriodStart',
+  scheduledPlanPriceId: 'scheduledPlanPriceId',
+  scheduledPlanEffectiveAt: 'scheduledPlanEffectiveAt',
   currentPeriodEnd: 'currentPeriodEnd',
   providerPaidCount: 'providerPaidCount',
   providerTotalCount: 'providerTotalCount',
@@ -1315,6 +1322,26 @@ export const OrganizationSubscriptionScalarFieldEnum = {
 } as const
 
 export type OrganizationSubscriptionScalarFieldEnum = (typeof OrganizationSubscriptionScalarFieldEnum)[keyof typeof OrganizationSubscriptionScalarFieldEnum]
+
+
+export const BillingSubscriptionReplacementScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  sourceSubscriptionId: 'sourceSubscriptionId',
+  sourceProviderSubscriptionId: 'sourceProviderSubscriptionId',
+  targetPlanPriceId: 'targetPlanPriceId',
+  targetProviderPlanId: 'targetProviderPlanId',
+  replacementProviderSubscriptionId: 'replacementProviderSubscriptionId',
+  effectiveAt: 'effectiveAt',
+  idempotencyKey: 'idempotencyKey',
+  kind: 'kind',
+  status: 'status',
+  providerOperationId: 'providerOperationId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BillingSubscriptionReplacementScalarFieldEnum = (typeof BillingSubscriptionReplacementScalarFieldEnum)[keyof typeof BillingSubscriptionReplacementScalarFieldEnum]
 
 
 export const TrialCatalogEntryScalarFieldEnum = {

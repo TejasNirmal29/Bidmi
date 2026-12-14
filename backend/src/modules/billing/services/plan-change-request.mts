@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
 import type { CommercialPolicy } from "../domain/commercial-policy.mts";
+import { classifyCustomerPlanChange, customerPlanChangeBlocker } from "../domain/customer-plan-change-policy.mts";
 import {
   PlanChangeExecutionError,
   PlanChangeExecutionService,
@@ -28,10 +29,6 @@ export class PlanChangeRequestService {
     if (!input.idempotencyKey.trim() || input.idempotencyKey.length > 200) {
       throw new PlanChangeRequestError(400, "A valid Idempotency-Key header is required");
     }
-    const approved = input.policy.prices.find((price) => price.approved && price.approvalRef &&
-      price.planCode === input.planCode && price.interval === input.interval);
-    if (!approved) throw new PlanChangeRequestError(409, "The requested destination price is not commercially approved");
-
     try {
       return await prisma.$transaction(async (tx) => {
         const organization = await tx.$queryRaw<Array<{ id: string }>>`
@@ -54,16 +51,19 @@ export class PlanChangeRequestService {
           return { ...request, replayed: true };
         }
 
-        const current = await tx.$queryRaw<Array<{ subscriptionId: string; status: string; cancelAtPeriodEnd: boolean; fromPriceId: string; currentPlanCode: string; currentInterval: "MONTH" | "YEAR" }>>`
+        const current = await tx.$queryRaw<Array<{ subscriptionId: string; status: string; cancelAtPeriodEnd: boolean; currentPeriodEnd: Date; fromPriceId: string; currentPlanCode: string; currentInterval: "MONTH" | "YEAR"; currentAmountMinor: number | null }>>`
           SELECT subscription.id AS "subscriptionId",subscription.status::text AS status,subscription."cancelAtPeriodEnd",
-            current_price.id AS "fromPriceId",current_plan.code AS "currentPlanCode",current_price.interval::text AS "currentInterval"
+            subscription."currentPeriodEnd",
+            current_price.id AS "fromPriceId",current_plan.code AS "currentPlanCode",current_price.interval::text AS "currentInterval",
+            current_price."amountMinor" AS "currentAmountMinor"
           FROM organization_subscriptions subscription
           JOIN plan_prices current_price ON current_price.id=subscription."planPriceId"
           JOIN plans current_plan ON current_plan.id=current_price."planId"
           WHERE subscription."organizationId"=${input.organizationId} AND subscription.status='ACTIVE'
+            AND subscription."currentPeriodEnd" IS NOT NULL AND subscription."currentPeriodEnd">CURRENT_TIMESTAMP
           ORDER BY subscription."createdAt" DESC LIMIT 1 FOR UPDATE OF subscription
         `;
-        if (!current.length) throw new PlanChangeRequestError(409, "An active subscription is required to request a plan change");
+        if (!current.length) throw new PlanChangeRequestError(409, "A current paid subscription is required for a plan change. If your plan has ended, choose a plan from Billing to start a new subscription.");
         const subscription = current[0]!;
         if (subscription.cancelAtPeriodEnd) throw new PlanChangeRequestError(409, "A plan change cannot be requested while cancellation is scheduled");
         if (subscription.currentPlanCode === input.planCode && subscription.currentInterval === input.interval) {
@@ -81,9 +81,19 @@ export class PlanChangeRequestService {
           ORDER BY price.version DESC,price."effectiveFrom" DESC LIMIT 1
         `;
         const price = destination[0];
-        if (!price || price.currency !== approved.currency || price.amountMinor !== approved.amountMinor || price.razorpayPlanId !== approved.razorpayPlanId) {
-          throw new PlanChangeRequestError(409, "The approved destination price does not match the current billing catalog");
+        if (!price) {
+          throw new PlanChangeRequestError(409, "The requested plan and interval do not have a current Razorpay-connected price");
         }
+        const changeDirection = classifyCustomerPlanChange({
+          currentPlanCode: subscription.currentPlanCode,
+          targetPlanCode: input.planCode,
+          currentInterval: subscription.currentInterval,
+          targetInterval: input.interval,
+          currentAmountMinor: subscription.currentAmountMinor,
+          targetAmountMinor: price.amountMinor,
+        });
+        const changeBlocker = customerPlanChangeBlocker(changeDirection);
+        if (changeBlocker) throw new PlanChangeRequestError(409, changeBlocker);
 
         const pending = await tx.$queryRaw<Array<{ id: string }>>`
           SELECT id FROM subscription_plan_change_requests

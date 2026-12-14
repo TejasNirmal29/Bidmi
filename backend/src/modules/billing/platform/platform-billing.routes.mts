@@ -5,7 +5,7 @@ import { requirePlatformBillingAdministrator } from "./platform-billing.authoriz
 import { platformBillingController } from "./platform-billing.controller.mts";
 import { planPricingController } from "./plan-pricing.controller.mts";
 import { PlatformBillingListQuery, PlatformBillingInvoiceParams, PlatformBillingOperationParams, PlatformBillingReconciliationDto, PlatformBillingSubscriptionParams, PlanChangeDecisionDto, PlanChangeRequestParams, RazorpayTestControlDto, InvoiceReconciliationJobParams, InvoiceReconciliationRetryDto, PlatformBillingWebhookParams, PlatformBillingWebhookReplayDto, PlatformTrialRecoveryDto, PlatformTrialRecoveryParams } from "./platform-billing.dto.mts";
-import { LinkPlanPriceProviderDto, PlanPriceIdParams, ReviewPlanPriceDto, SavePlanPriceDraftDto, SubmitPlanPriceApprovalDto, SyncRazorpayPlanDto } from "./plan-pricing.dto.mts";
+import { ConfigurePlanPriceDto, LinkPlanPriceProviderDto, PlanPriceIdParams, ReviewPlanPriceDto, SavePlanPriceDraftDto, SubmitPlanPriceApprovalDto, SyncRazorpayPlanDto } from "./plan-pricing.dto.mts";
 
 const router = Router();
 router.use(requirePlatformBillingAdministrator);
@@ -34,6 +34,7 @@ router.post("/invoice-reconciliation/:jobId/retry", validate(InvoiceReconciliati
 router.get("/reconciliation-runs", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.reconciliationRuns));
 router.get("/audit", validate(PlatformBillingListQuery, "query"), asyncHandler(platformBillingController.audit));
 router.get("/prices", asyncHandler(planPricingController.list));
+router.post("/prices/catalog", validate(ConfigurePlanPriceDto), asyncHandler(planPricingController.configureCatalogPrice));
 router.post("/prices/drafts", validate(SavePlanPriceDraftDto), asyncHandler(planPricingController.createDraft));
 router.post("/prices/drafts/:priceId/submit", validate(PlanPriceIdParams, "params"), validate(SubmitPlanPriceApprovalDto), asyncHandler(planPricingController.submit));
 router.post("/prices/drafts/:priceId/decision", validate(PlanPriceIdParams, "params"), validate(ReviewPlanPriceDto), asyncHandler(planPricingController.review));

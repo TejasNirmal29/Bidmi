@@ -1,4 +1,5 @@
 import {
+  Alert,
   Card,
   Col,
   Descriptions,
@@ -170,6 +171,12 @@ export default function PlanUsageCard() {
   const customerPolicy = getCustomerPlanPolicy(plan);
   const limits = customerPolicy?.limits ?? plan?.limits ?? plan;
   const features = customerPolicy?.features ?? plan?.features ?? {};
+  const exceededLimits = [
+    ["vendors", usage?.vendors, limits.maxVendors],
+    ["published RFQs this month", usage?.monthlyBids, limits.monthlyBidLimit],
+    ["super admins", usage?.superAdmins ?? usage?.admins, limits.maxSuperAdmins],
+    ["employees", usage?.employees, limits.maxEmployees],
+  ].filter(([, used, limit]) => limit != null && Number(used ?? 0) > Number(limit)).map(([label]) => label);
 
   const featureGroups = CUSTOMER_PLAN_FEATURE_DEFS.reduce((acc, def) => {
     const group = def.group || "Other";
@@ -248,6 +255,15 @@ export default function PlanUsageCard() {
         title="Usage"
         style={{ borderRadius: 14 }}
       >
+        {exceededLimits.length > 0 ? (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 12 }}
+            message="Your organization is above one or more plan limits"
+            description={`Existing records are preserved. You may need to reduce ${exceededLimits.join(", ")} before creating more.`}
+          />
+        ) : null}
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} xl={6}>
             <QuotaCard

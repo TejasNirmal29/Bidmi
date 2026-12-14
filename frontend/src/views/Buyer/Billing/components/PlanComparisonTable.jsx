@@ -217,13 +217,6 @@ export function PlanComparisonTable({ plans = [] }) {
       business: getFeature(businessPlan, "featureMfa"),
       enterprise: getFeature(enterprisePlan, "featureMfa"),
     },
-    {
-      key: "white-label",
-      feature: "White Label branding",
-      basic: getFeature(basicPlan, "featureWhiteLabel"),
-      business: getFeature(businessPlan, "featureWhiteLabel"),
-      enterprise: getFeature(enterprisePlan, "featureWhiteLabel"),
-    },
   ];
 
   return (

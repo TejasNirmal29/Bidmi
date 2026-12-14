@@ -56,10 +56,6 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
     interval: "MONTH" | "YEAR";
     policy: CommercialPolicy;
   }): Promise<CoreCheckoutTarget | null> {
-    const approvedPrice = input.policy.prices.find((price) =>
-      price.approved && price.approvalRef && price.planCode === input.planCode && price.interval === input.interval,
-    );
-    if (!approvedPrice) return null;
     // Razorpay assigns the customer_id after subscription authorization. The local
     // billing row is reserved here so the authorized webhook can map that ID later.
     await prisma.$executeRaw`
@@ -68,22 +64,65 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
       WHERE o."id"=${input.organizationId} AND o."status"='ACTIVE' AND o."deletedAt" IS NULL
       ON CONFLICT ("organizationId") DO NOTHING
     `;
+    const assigned = await prisma.$queryRaw<Array<{
+      planPriceId: string | null;
+      platformAccessUntil: Date | null;
+      planCode: string | null;
+      interval: "MONTH" | "YEAR" | null;
+      isFulfilled: boolean;
+    }>>`
+      SELECT o."assignedPlanPriceId" AS "planPriceId",o."platformAccessUntil",
+        assigned_plan.code AS "planCode",assigned_price.interval::text AS "interval",
+        EXISTS (
+          SELECT 1 FROM organization_subscriptions s
+          WHERE s."organizationId"=o.id AND s."planPriceId"=o."assignedPlanPriceId"
+            AND (s."trialEndsAt" IS NOT NULL OR EXISTS (
+              SELECT 1 FROM payment_transactions payment
+              WHERE payment."subscriptionId"=s.id AND payment."organizationId"=o.id
+                AND payment.status IN ('SUCCEEDED','REFUNDED')
+            ))
+        ) AS "isFulfilled"
+      FROM organizations o
+      LEFT JOIN plan_prices assigned_price ON assigned_price.id=o."assignedPlanPriceId"
+      LEFT JOIN plans assigned_plan ON assigned_plan.id=assigned_price."planId"
+      WHERE o.id=${input.organizationId} AND o.status='ACTIVE' AND o."deletedAt" IS NULL
+      LIMIT 1
+    `;
+    const pendingAssignment = assigned[0]?.planPriceId && !assigned[0].platformAccessUntil && !assigned[0].isFulfilled
+      ? assigned[0]
+      : null;
+    if (pendingAssignment && (!pendingAssignment.planCode || !pendingAssignment.interval)) {
+      throw new CoreCheckoutRepositoryConflictError("The assigned organization price is unavailable. Ask the platform administrator to assign a current Razorpay-linked price.");
+    }
+    if (pendingAssignment && (pendingAssignment.planCode !== input.planCode || pendingAssignment.interval !== input.interval)) {
+      throw new CoreCheckoutRepositoryConflictError(
+        `This organization is assigned ${pendingAssignment.planCode} ${pendingAssignment.interval}. Authorize that plan in Billing before selecting another plan.`,
+      );
+    }
     const rows = await prisma.$queryRaw<Array<CoreCheckoutTarget>>`
-      SELECT pp."id" AS "planPriceId",pp."razorpayPlanId",bc."id" AS "billingCustomerId"
+      SELECT pp."id" AS "planPriceId",pp."razorpayPlanId",bc."id" AS "billingCustomerId",
+        p."code" AS "planCode",pp."interval"::text AS "interval",pp."amountMinor",pp."currency"
       FROM "organizations" o
-      INNER JOIN "plans" p ON p."code"=${input.planCode} AND p."isActive"=true AND p."isInternal"=false
+       INNER JOIN "plans" p ON p."code"=${input.planCode} AND p."isActive"=true AND p."isInternal"=false AND p."publicationStatus"='PUBLIC'
       INNER JOIN "plan_prices" pp ON pp."planId"=p."id"
         AND pp."interval"=${input.interval}::"BillingInterval"
         AND pp."isApproved"=true
-        AND pp."currency"=${approvedPrice.currency}
-        AND pp."amountMinor"=${approvedPrice.amountMinor}
-        AND pp."razorpayPlanId"=${approvedPrice.razorpayPlanId}
+        AND pp."currency"='INR'
+        AND pp."amountMinor">0
+        AND pp."razorpayPlanId" IS NOT NULL
         AND pp."effectiveFrom"<=CURRENT_TIMESTAMP
         AND (pp."effectiveUntil" IS NULL OR pp."effectiveUntil">CURRENT_TIMESTAMP)
       INNER JOIN "billing_customers" bc ON bc."organizationId"=o."id"
       WHERE o."id"=${input.organizationId} AND o."status"='ACTIVE' AND o."deletedAt" IS NULL
+         AND (${pendingAssignment?.planPriceId ?? null}::text IS NULL OR pp."id"=${pendingAssignment?.planPriceId ?? null})
+       ORDER BY pp."version" DESC,pp."effectiveFrom" DESC,pp."id"
       LIMIT 1
     `;
+    if (pendingAssignment && !rows[0]) {
+      throw new CoreCheckoutRepositoryConflictError(
+        `The assigned ${pendingAssignment.planCode} ${pendingAssignment.interval} price is no longer approved, effective, or linked to Razorpay. Ask the platform administrator to update the assignment.`,
+      );
+    }
     return rows[0] ?? null;
   }
 
@@ -124,10 +163,12 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
       // Prisma's adapter cannot deserialize PostgreSQL's void return type.
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${input.organizationId}), hashtext('bidmi_core_subscription'))::text AS locked`;
 
-      const organization = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "organizations"
+      const organization = await tx.$queryRaw<Array<{
+        id: string; assignedPlanPriceId: string | null; platformAccessUntil: Date | null;
+      }>>`
+        SELECT "id","assignedPlanPriceId","platformAccessUntil" FROM "organizations"
         WHERE "id"=${input.organizationId} AND "status"='ACTIVE' AND "deletedAt" IS NULL
-        FOR KEY SHARE
+        FOR UPDATE
       `;
       if (!organization[0]) throw new Error("Active organization not found for billing checkout");
 
@@ -142,6 +183,23 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
           throw new BillingIdempotencyConflictError();
         }
         return { id: prior[0].id, status: prior[0].status, version: prior[0].version, replayed: true };
+      }
+      if (organization[0].assignedPlanPriceId && !organization[0].platformAccessUntil) {
+        const fulfilled = await tx.$queryRaw<Array<{ fulfilled: boolean }>>`
+          SELECT EXISTS (
+            SELECT 1 FROM organization_subscriptions s
+            WHERE s."organizationId"=${input.organizationId}
+              AND s."planPriceId"=${organization[0].assignedPlanPriceId}
+              AND (s."trialEndsAt" IS NOT NULL OR EXISTS (
+                SELECT 1 FROM payment_transactions payment
+                WHERE payment."subscriptionId"=s.id AND payment."organizationId"=${input.organizationId}
+                  AND payment.status IN ('SUCCEEDED','REFUNDED')
+              ))
+          ) AS fulfilled
+        `;
+        if (!fulfilled[0]?.fulfilled && input.planPriceId !== organization[0].assignedPlanPriceId) {
+          throw new CoreCheckoutRepositoryConflictError("Checkout must use the exact platform-assigned plan and billing interval");
+        }
       }
       assertCheckoutCommercialPolicyReady(input.commercialPolicy, input.localTestSandbox === true);
 
@@ -163,7 +221,7 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
         SELECT pp."id", p."code" AS "planCode", pp."interval"::text AS "interval",
           pp."currency", pp."amountMinor", pp."razorpayPlanId"
         FROM "plan_prices" pp
-        INNER JOIN "plans" p ON p."id" = pp."planId" AND p."isActive"=true AND p."isInternal"=false
+        INNER JOIN "plans" p ON p."id" = pp."planId" AND p."isActive"=true AND p."isInternal"=false AND p."publicationStatus"='PUBLIC'
         WHERE pp."id" = ${input.planPriceId}
           AND pp."isApproved" = true
           AND pp."amountMinor" IS NOT NULL
@@ -179,13 +237,132 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
         item.amountMinor === price.amountMinor && item.razorpayPlanId === price.razorpayPlanId,
       );
       if (!price || !approvedPolicyPrice) {
-        throw new Error("Plan price is not approved, current, and present in the approved commercial policy");
+        throw new CoreCheckoutRepositoryConflictError("The selected plan price is no longer published, approved, effective, or linked to Razorpay. Refresh Billing or ask the platform administrator to update the assignment.");
+      }
+
+      const capacityRows = await tx.$queryRaw<Array<{
+        planCode: string;
+        maxEmployees: number | null;
+        maxSuperAdmins: number | null;
+        employees: number;
+        superAdmins: number;
+      }>>`
+        SELECT p.code AS "planCode",
+          CASE
+            WHEN p.code='BASIC' THEN 2
+            WHEN p.code='BUSINESS' THEN 5
+            WHEN o."customEmployeesUnlimited" THEN NULL
+            ELSE COALESCE(o."customMaxEmployees",p."maxEmployees",0)
+          END AS "maxEmployees",
+          CASE
+            WHEN p.code='BASIC' THEN 1
+            WHEN p.code='BUSINESS' THEN 2
+            WHEN o."customSuperAdminsUnlimited" THEN NULL
+            ELSE COALESCE(o."customMaxSuperAdmins",p."maxSuperAdmins",0)
+          END AS "maxSuperAdmins",
+          (SELECT COUNT(*)::int FROM "users" u WHERE u."organizationId"=o.id AND u.role='BUYER'
+            AND u."isActive"=true AND u."buyerPermission" IS DISTINCT FROM 'PROCUREMENT_ADMIN') AS employees,
+          (SELECT COUNT(*)::int FROM "users" u WHERE u."organizationId"=o.id AND u.role='BUYER'
+            AND u."isActive"=true AND u."buyerPermission"='PROCUREMENT_ADMIN') AS "superAdmins"
+        FROM "plan_prices" pp
+        JOIN "plans" p ON p.id=pp."planId"
+        JOIN "organizations" o ON o.id=${input.organizationId}
+        WHERE pp.id=${input.planPriceId}
+        LIMIT 1
+      `;
+      const capacity = capacityRows[0];
+      if (!capacity) throw new CoreCheckoutRepositoryConflictError("Could not validate the selected plan's account limits");
+      const capacityBlockers: string[] = [];
+      if (capacity.maxEmployees != null && capacity.employees > capacity.maxEmployees) {
+        capacityBlockers.push(`${capacity.employees} active employees; ${capacity.planCode} allows ${capacity.maxEmployees}`);
+      }
+      if (capacity.maxSuperAdmins != null && capacity.superAdmins > capacity.maxSuperAdmins) {
+        capacityBlockers.push(`${capacity.superAdmins} active organization admins; ${capacity.planCode} allows ${capacity.maxSuperAdmins}`);
+      }
+      const endedAccess = await tx.$queryRaw<Array<{ ended: boolean }>>`
+        SELECT EXISTS (
+          SELECT 1 FROM organization_subscriptions previous
+          WHERE previous."organizationId"=${input.organizationId}
+            AND (previous.status IN ('EXPIRED','CANCELED')
+              OR (previous.status IN ('ACTIVE','PAST_DUE','SCHEDULED_CANCELLATION')
+                AND previous."currentPeriodEnd" IS NOT NULL
+                AND previous."currentPeriodEnd"<=CURRENT_TIMESTAMP)
+              OR (previous.status='TRIALING' AND previous."trialEndsAt"<=CURRENT_TIMESTAMP))
+        ) AS ended
+      `;
+      // A returning customer may buy a lower tier after the previous paid
+      // period or trial has ended. Existing records remain; the new plan's
+      // write limits apply as soon as verified paid access is activated.
+      if (capacityBlockers.length && !endedAccess[0]?.ended) {
+        throw new CoreCheckoutRepositoryConflictError(`Plan checkout is blocked by active account limits: ${capacityBlockers.join("; ")}. Deactivate or change excess accounts, then retry checkout.`);
+      }
+
+      // A buyer may choose a new plan immediately after a paid period or
+      // period-end cancellation expires. Persist that expiry before checking
+      // for a current subscription so stale rows do not block replacement
+      // checkout indefinitely if Razorpay's terminal webhook is delayed.
+      const endedCancellations = await tx.$queryRaw<Array<{
+        id: string;
+        status: string;
+        version: number;
+        currentPeriodEnd: Date;
+      }>>`
+        SELECT "id", "status"::text AS status, "version", "currentPeriodEnd"
+        FROM "organization_subscriptions"
+        WHERE "organizationId" = ${input.organizationId}
+          AND "status" IN ('ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
+          AND "currentPeriodEnd" IS NOT NULL
+          AND "currentPeriodEnd" <= CURRENT_TIMESTAMP
+        FOR UPDATE
+      `;
+      for (const ended of endedCancellations) {
+        const expired = await tx.$queryRaw<Array<{ id: string }>>`
+          UPDATE "organization_subscriptions"
+          SET "status" = 'EXPIRED', "version" = "version" + 1, "updatedAt" = CURRENT_TIMESTAMP
+          WHERE "id" = ${ended.id} AND "organizationId" = ${input.organizationId}
+            AND "status" = ${ended.status}::"BillingSubscriptionStatus" AND "version" = ${ended.version}
+          RETURNING "id"
+        `;
+        if (!expired[0]) continue;
+
+        const expiryKey = `period-end-cancellation-expiry:${ended.id}:${ended.version}`;
+        await tx.$executeRaw`
+          INSERT INTO "subscription_history"
+            ("id", "subscriptionId", "idempotencyKey", "fromStatus", "toStatus", "source", "reason", "metadata", "occurredAt")
+          VALUES (${randomUUID()}, ${ended.id}, ${expiryKey}, ${ended.status}::"BillingSubscriptionStatus", 'EXPIRED', 'SYSTEM_EXPIRY',
+            'Confirmed paid period ended',
+            ${JSON.stringify({ effectiveAt: ended.currentPeriodEnd.toISOString() })}::jsonb, CURRENT_TIMESTAMP)
+        `;
+        await tx.$executeRaw`
+          INSERT INTO "billing_audit_logs"
+            ("id", "organizationId", "actorUserId", "action", "entityType", "entityId", "details", "occurredAt")
+          VALUES (${randomUUID()}, ${input.organizationId}, NULL, 'CORE_SUBSCRIPTION_EXPIRED',
+            'OrganizationSubscription', ${ended.id},
+            ${JSON.stringify({ fromStatus: ended.status, toStatus: "EXPIRED", effectiveAt: ended.currentPeriodEnd.toISOString() })}::jsonb,
+            CURRENT_TIMESTAMP)
+        `;
+        const recipients = await tx.$queryRaw<Array<{ recipient: string | null }>>`
+          SELECT COALESCE(NULLIF(o."billingEmail", ''), bc."contactEmail",
+            (SELECT u.email FROM "users" u WHERE u."organizationId" = o.id AND u."isActive" = true AND u.role = 'BUYER' ORDER BY u."createdAt" LIMIT 1)) AS recipient
+          FROM "organizations" o LEFT JOIN "billing_customers" bc ON bc."organizationId" = o.id
+          WHERE o.id = ${input.organizationId} AND o."deletedAt" IS NULL
+        `;
+        const recipient = recipients[0]?.recipient;
+        if (recipient && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+          await enqueueEmail(tx, {
+            organizationId: input.organizationId,
+            recipient,
+            template: "SUBSCRIPTION_EXPIRED",
+            payload: {},
+            idempotencyKey: `billing-transition:${expiryKey}:SUBSCRIPTION_EXPIRED`,
+          });
+        }
       }
 
       const current = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "organization_subscriptions"
         WHERE "organizationId" = ${input.organizationId}
-          AND "status" IN ('TRIALING', 'PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
+          AND "status" IN ('PENDING_AUTHORIZATION', 'ACTIVE', 'PAST_DUE', 'SCHEDULED_CANCELLATION')
         LIMIT 1 FOR UPDATE
       `;
       if (current[0]) throw new ActiveSubscriptionExistsError();

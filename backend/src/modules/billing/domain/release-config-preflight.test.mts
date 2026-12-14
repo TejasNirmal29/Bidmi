@@ -93,7 +93,7 @@ test("complete synthetic isolated configuration reports statuses only and never 
   const result = evaluateReleaseConfigPreflight(env, evidence);
   assert.equal(result.ready, false);
   assert.equal(result.checks.sixPlanMappings, "VALID");
-  assert.equal(result.checks.enterpriseSelfServiceApproval, "VALID");
+  assert.equal("enterpriseSelfServiceApproval" in result.checks, false);
   assert.equal(result.checks.subscriptionTaxCollection, "MISSING");
   assert.equal(JSON.stringify(result).includes(secret), false);
   const duplicatePlanId = evaluateReleaseConfigPreflight({
