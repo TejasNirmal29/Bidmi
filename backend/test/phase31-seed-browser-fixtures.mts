@@ -124,17 +124,23 @@ await prisma.planProcurementEntitlement.create({
 fixture.phase31AutoTrial = { code: trialCatalog.code, version: trialCatalog.version, decisionRef: approvalRef, decouplingDecisionRef: approvalRef };
 let reconciledTrialCatalog: typeof trialCatalog | null = null;
 if (process.env.BIDMI_PHASE31_SEED_RECONCILED_BILLING === "true") {
-  // The full Phase 31 runner uses localBillingPolicy(), whose approved
-  // catalog references intentionally differ from testOnlyPolicy(). Seed an
-  // isolated row for that policy so registration can exercise trial creation.
-  reconciledTrialCatalog = await prisma.trialCatalogEntry.create({ data: {
-    code: "BASIC_TRIAL_30D", version: 1, planId: publicBasicPlan.id, durationDays: 30,
-    perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND",
-    policyVersion: "v1", trialDecisionRef: "local-e2e-synthetic-trial",
-    entitlementDecisionRef: "local-e2e-synthetic-entitlement", catalogDecisionRef: "local-e2e-synthetic-trial-catalog",
-    decouplingDecisionRef: "local-e2e-synthetic-trial-decoupling",
-    effectiveFrom: new Date(Date.now() - 60_000), enabled: true,
-  } });
+  // Use BID MI's immutable Basic trial catalog row. A local-only row with
+  // different terms is rejected by the same entitlement validator used by
+  // the application, which made browser fixtures appear expired/unentitled.
+  reconciledTrialCatalog = await prisma.trialCatalogEntry.findFirst({
+    where: {
+      code: "BIDMI_BASIC_30D_NO_CARD", version: 1, planId: publicBasicPlan.id,
+      durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false,
+      postExpiryBehavior: "SUSPEND", policyVersion: "BIDMI_BASIC_30D_NO_CARD_V1",
+      trialDecisionRef: "BIDMI_PRODUCT_TRIAL_TERMS_V1",
+      entitlementDecisionRef: "BIDMI_PRODUCT_BASIC_ENTITLEMENTS_V1",
+      catalogDecisionRef: "BIDMI_PRODUCT_TRIAL_CATALOG_V1",
+      decouplingDecisionRef: "BIDMI_PRODUCT_NO_CARD_TRIAL_V1", enabled: true,
+      effectiveFrom: { lte: new Date() },
+      OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }],
+    },
+  });
+  if (!reconciledTrialCatalog) throw new Error("The immutable Basic 30-day trial catalog row is required for Phase 31 billing fixtures");
 }
 const organization = await prisma.organization.create({
   data: {

@@ -104,9 +104,9 @@ test("Basic free-trial administrator can configure PO self-approval without chan
   const page = await context.newPage();
   try {
     await login(page, { organization: fixtures.phase31TrialBilling.organization, account: fixtures.phase31TrialBilling.account });
-    const welcomeHeading = page.getByRole("heading", { name: "Welcome to BID MI!" });
+    const welcomeHeading = page.getByRole("heading", { name: /Welcome to BID MI! Your 30-day Basic free trial is active/ });
     await expect(welcomeHeading).toBeVisible();
-    await page.getByRole("button", { name: "Get Started" }).click();
+    await page.getByRole("button", { name: "Continue with Free Basic Trial" }).click();
     await expect(welcomeHeading).toBeHidden();
     await page.goto("/buyer/settings?tab=organization");
     const toggle = page.getByRole("switch", { name: "Allow administrator self-approval" });

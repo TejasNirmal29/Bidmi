@@ -148,8 +148,8 @@ export default function PublicPricing() {
                             </div>
                           </>
                         ) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Plan features and limits have not been approved for publication." />}
-                        <Button type="primary" block disabled={!configured || !price} onClick={() => selectPlan(plan)}>
-                          {!configured ? "Plan unavailable" : price ? (isBuyer ? "Select plan" : "Create buyer profile to view plans") : "Pricing unavailable"}
+                        <Button type="primary" block disabled={!configured || (isBuyer && !price)} onClick={() => selectPlan(plan)}>
+                          {!configured ? "Plan unavailable" : isBuyer ? (price ? "Select plan" : "Pricing unavailable") : "Create buyer profile to view plans"}
                         </Button>
                       </Space>
                     </Card>

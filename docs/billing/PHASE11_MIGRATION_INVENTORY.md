@@ -119,7 +119,7 @@ The checkout at the time of this addendum contains 115 migration directories. Th
 
 ## Current checkout safety addendum
 
-The current checkout contains 142 migration directories. The later migrations below were reviewed while updating the migration safety audit:
+The current checkout contains 147 migration directories. The later migrations below were reviewed while updating the migration safety audit:
 
 - `20261211120000_remove_white_label_plan_feature`: Sets the retired `featureWhiteLabel` flag to false only where needed. The legacy column remains in place for compatibility.
 - `20261211150000_platform_org_access_grants`: Adds platform-managed organization access-grant fields and indexes; existing subscription and payment history is retained.
@@ -128,5 +128,9 @@ The current checkout contains 142 migration directories. The later migrations be
 - `20261212170000_replacement_subscription_plan_changes`: Adds state and indexes for coordinating replacement Razorpay subscriptions; it does not rewrite existing payments.
 - `20261213100000_subscription_renewal_replacements`: Adds renewal replacement subscription records and constraints; it preserves current subscriptions and payment history.
 - `20261213120000_builtin_basic_free_trial`: Seeds the versioned no-card Basic trial catalog. It restores only recent verified self-service organizations left on `ONBOARDING_PENDING` with the explicit blocked-trial audit marker and no subscription, payment, or legacy Iravya subscription. The restored term starts when the migration is applied; it does not alter existing paid or administrator-provisioned organizations.
+- `20261214120000_recurring_terms_and_gst_exclusive_pricing`: Retires the prior six approved price mappings and inserts a new set of monthly/yearly plan-price versions. Existing subscriptions, payments, and history are not rewritten. The `UPDATE` changes only effective-end timestamps on the specifically listed prior price records; inspect the migration’s hard-coded price values and Razorpay Plan IDs before applying to any environment.
+- `20261214123000_fix_v2_utc_effective_timestamps`: Corrects effective-from/effective-until timestamps for the six v2 price mappings using UTC expressions. It changes price-version timestamps only; it does not alter subscriptions, payment records, or plan entitlements.
+- `20261214130000_gst_inclusive_razorpay_checkout_amounts`: Retires the six v2 price mappings and adds v3 monthly/yearly mappings whose provider amounts include the configured GST component. Existing subscription and payment history is preserved; the migration changes only effective dates on those price versions and inserts new catalog rows.
+- `20261214140000_update_plan_pricing_999_2499_4999`: Retires v3 mappings and inserts v4 monthly/yearly mappings at the amounts and Razorpay Plan IDs recorded in the SQL. Existing subscriptions and payment history are preserved. Verify these hard-coded plan amounts, annual discount, tax policy, and provider IDs against the intended commercial catalog before applying to a non-disposable environment.
 
 These notes record reviewed intent and scope; they do not establish production deployment approval or replace a production backup and migration rehearsal.

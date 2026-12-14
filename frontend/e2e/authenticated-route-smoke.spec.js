@@ -115,11 +115,11 @@ async function openBatch(page, routes, label) {
     const text = (await page.locator("#root").innerText()).trim();
     expect(text.length, `${label} rendered meaningful route content at ${route}`).toBeGreaterThan(4);
     if (["/buyer/home", "/vendor/home", "/platform/home"].includes(route)) {
-      const search = page.getByRole("textbox", { name: "Search modules" });
+      const search = page.getByRole("combobox", { name: /Search modules/ });
       await expect(search).toBeVisible();
       await expect(page.locator(".home-page-shell .ant-card").first()).toBeVisible();
       await search.fill("phase32-no-such-module");
-      await expect(page.getByText("No matching modules or pages found")).toBeVisible();
+      await expect(page.getByText(/No matching screens or subcategories found/)).toBeVisible();
       await search.fill("");
       await expect(page.locator(".home-page-shell .ant-card").first()).toBeVisible();
     } else {
@@ -156,7 +156,9 @@ test("Platform Admin Procurement remains available and only sourcing surfaces ar
   await page.goto("/platform/home");
   await expect(page.getByText("Vendor Sourcing", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Vendor Sourcing Portal", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Search modules" })).toBeVisible();
+  const dashboardSearch = page.getByRole("combobox", { name: /Search modules/ });
+  await expect(dashboardSearch).toBeVisible();
+  await dashboardSearch.fill("");
   await expect(page.getByText("Iravya Procurement", { exact: true })).toBeVisible();
   await page.getByText("Iravya Procurement", { exact: true }).click();
   await expect(page).toHaveURL(/\/platform\/iravya-procurement$/);
@@ -184,7 +186,9 @@ test("Platform Admin Procurement remains available and only sourcing surfaces ar
 test("Iravya Vendor has no sourcing workflow or assignment API", async ({ page, browser }) => {
   await login(page, "vendor", fixtures.iravyaVendor, fixtures.iravyaVendorOrganization?.slug ?? fixtures.organization.slug);
   await page.goto("/vendor/home");
-  await expect(page.getByRole("textbox", { name: "Search modules" })).toBeVisible();
+  const dashboardSearch = page.getByRole("combobox", { name: /Search modules/ });
+  await expect(dashboardSearch).toBeVisible();
+  await dashboardSearch.fill("");
   // The profile tile is intentionally hidden from the home grid; the route
   // itself remains directly accessible to the authenticated Vendor.
   await expect(page.getByText("Company Profile", { exact: true })).toHaveCount(0);

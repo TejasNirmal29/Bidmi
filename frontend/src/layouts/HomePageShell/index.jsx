@@ -184,7 +184,7 @@ export function HomePageShell({ items, helpPath, onItemClick, children }) {
           className="home-module-search"
           role="combobox"
           aria-autocomplete="list"
-          aria-label="Search dashboard screens and subcategories"
+          aria-label="Search modules, screens, and subcategories"
           aria-expanded={searchOpen && Boolean(search.trim())}
           aria-controls="home-navigation-results"
           aria-activedescendant={searchOpen && navigationResults.length ? `home-navigation-result-${activeResult}` : undefined}
