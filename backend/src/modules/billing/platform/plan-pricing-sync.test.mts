@@ -27,8 +27,8 @@ const syntheticPolicy = {
       planCode: "BASIC",
       interval: "MONTH",
       currency: "INR",
-      amountMinor: 117_882,
-      razorpayPlanId: "plan_UBsx14TXLdiEdB",
+      amountMinor: 2_949_882,
+      razorpayPlanId: "plan_UBrGlh4ZKG7pX5",
       approved: true,
       approvalRef: "docs/billing/BIDMI_RAZORPAY_TEST_MODE_COMMERCIAL_APPROVAL_2026-11-06.md",
     },
@@ -94,7 +94,7 @@ test("syncWithRazorpay succeeds when mock provider matches plan details exactly"
         planCode: "BASIC",
         planName: "Basic",
         interval: "MONTH",
-        amountMinor: 117_882,
+        amountMinor: 2_949_882,
         currency: "INR",
         isApproved: true,
         razorpayPlanId: null,
@@ -121,7 +121,7 @@ test("syncWithRazorpay succeeds when mock provider matches plan details exactly"
         interval: 1,
         item: {
           id: "item_1",
-          amount: 117_882,
+          amount: 2_949_882,
           currency: "INR",
         },
       };
@@ -142,7 +142,7 @@ test("syncWithRazorpay succeeds when mock provider matches plan details exactly"
   );
 
   assert.equal(result.status, "SYNCED");
-  assert.equal(result.razorpayPlanId, "plan_UBsx14TXLdiEdB");
+  assert.equal(result.razorpayPlanId, "plan_UBrGlh4ZKG7pX5");
 });
 
 test("syncWithRazorpay rejects remote provider amount mismatch", async () => {
@@ -154,7 +154,7 @@ test("syncWithRazorpay rejects remote provider amount mismatch", async () => {
         planCode: "BASIC",
         planName: "Basic",
         interval: "MONTH",
-        amountMinor: 117_882,
+        amountMinor: 2_949_882,
         currency: "INR",
         isApproved: true,
         razorpayPlanId: null,

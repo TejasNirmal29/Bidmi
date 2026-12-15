@@ -1,6 +1,7 @@
 import { useMemo, useState, useCallback } from "react";
 import {
   Alert,
+  Badge,
   Button,
   Card,
   Checkbox,
@@ -8,8 +9,10 @@ import {
   Form,
   Input,
   Modal,
+  Segmented,
   Select,
   Space,
+  Tabs,
   Tag,
   Typography,
 } from "antd";
@@ -33,6 +36,9 @@ import {
   useSuspendOrganizationMutation,
   useActivateOrganizationMutation,
   useUpdateOrganizationMutation,
+  useListPlatformAnnualPlanRequestsQuery,
+  useFulfillPlatformAnnualPlanRequestMutation,
+  useCancelPlatformAnnualPlanRequestMutation,
 } from "@redux/api/platformApi";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
@@ -60,6 +66,12 @@ export default function Organizations() {
   const [editForm] = Form.useForm();
   const selectedPlanSelection = Form.useWatch("planSelection", editForm);
   const [editingOrg, setEditingOrg] = useState(null);
+  const [fulfillingRequest, setFulfillingRequest] = useState(null);
+  const [fulfillForm] = Form.useForm();
+  const [cancellingRequest, setCancellingRequest] = useState(null);
+  const [cancelForm] = Form.useForm();
+  const [annualStatusFilter, setAnnualStatusFilter] = useState("ALL");
+  const [activeTab, setActiveTab] = useState("companies");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
@@ -70,12 +82,198 @@ export default function Organizations() {
     ...(search && { search }),
   });
   const { data: plansRes, isError: plansError } = useListPlansQuery();
+  const {
+    data: annualRequests = [],
+    isLoading: annualRequestsLoading,
+    isError: annualRequestsError,
+  } = useListPlatformAnnualPlanRequestsQuery();
 
   const [suspendOrg, { isLoading: suspending }] =
     useSuspendOrganizationMutation();
   const [activateOrg, { isLoading: activating }] =
     useActivateOrganizationMutation();
   const [updateOrg, { isLoading: updating }] = useUpdateOrganizationMutation();
+  const [fulfillAnnualRequest, { isLoading: fulfilling }] =
+    useFulfillPlatformAnnualPlanRequestMutation();
+  const [cancelAnnualRequest, { isLoading: cancelling }] =
+    useCancelPlatformAnnualPlanRequestMutation();
+
+  const pendingAnnualRequestsCount = useMemo(
+    () => annualRequests.filter((req) => req.status === "PENDING").length,
+    [annualRequests],
+  );
+
+  const filteredAnnualRequests = useMemo(
+    () =>
+      annualStatusFilter === "ALL"
+        ? annualRequests
+        : annualRequests.filter((req) => req.status === annualStatusFilter),
+    [annualRequests, annualStatusFilter],
+  );
+
+  const openCancelModal = (request) => {
+    setCancellingRequest(request);
+    cancelForm.setFieldsValue({ reason: "" });
+  };
+
+  const handleCancelSubmit = async () => {
+    if (!cancellingRequest) return;
+    try {
+      const values = await cancelForm.validateFields();
+      await cancelAnnualRequest({
+        id: cancellingRequest.id,
+        reason: values.reason.trim(),
+      }).unwrap();
+      notify("success", {
+        message: "Annual plan request cancelled",
+        description: `Request for ${cancellingRequest.organization?.name || "organization"} marked as cancelled.`,
+      });
+      setCancellingRequest(null);
+      cancelForm.resetFields();
+    } catch (err) {
+      if (err?.errorFields) return;
+      notify("error", {
+        message: "Could not cancel request",
+        description: err?.data?.message || err?.message || "Please check details and try again.",
+      });
+    }
+  };
+
+  const defaultOneYearDate = () => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() + 1);
+    return d.toISOString().slice(0, 10);
+  };
+
+  const openFulfillModal = (request) => {
+    setFulfillingRequest(request);
+    fulfillForm.setFieldsValue({
+      platformAccessUntil: defaultOneYearDate(),
+      reason: "",
+      forcePlanOverride: true,
+    });
+  };
+
+  const handleFulfillSubmit = async () => {
+    if (!fulfillingRequest) return;
+    try {
+      const values = await fulfillForm.validateFields();
+      await fulfillAnnualRequest({
+        id: fulfillingRequest.id,
+        reason: values.reason.trim(),
+        platformAccessUntil: values.platformAccessUntil || null,
+        forcePlanOverride: Boolean(values.forcePlanOverride),
+      }).unwrap();
+      notify("success", {
+        message: "Annual plan request fulfilled",
+        description: `${fulfillingRequest.organization?.name || "Organization"} assigned to ${fulfillingRequest.planCode} (Annual).`,
+      });
+      setFulfillingRequest(null);
+      fulfillForm.resetFields();
+    } catch (err) {
+      if (err?.errorFields) return;
+      notify("error", {
+        message: "Could not fulfill request",
+        description: err?.data?.message || err?.message || "Please check details and try again.",
+      });
+    }
+  };
+
+  const annualRequestColumns = useMemo(
+    () => [
+      {
+        title: "Organization",
+        key: "organization",
+        render: (_, row) => (
+          <div>
+            <Button
+              type="link"
+              style={{ padding: 0, height: "auto", fontWeight: 600 }}
+              onClick={() => row.organization?.id && navigate(`${Constants.Paths.PLATFORM_ORG_DETAIL}/${row.organization.id}`)}
+            >
+              {row.organization?.name || "—"}
+            </Button>
+            {row.organization?.slug ? (
+              <div><Text type="secondary" style={{ fontSize: 12 }}>{row.organization.slug}</Text></div>
+            ) : null}
+          </div>
+        ),
+      },
+      {
+        title: "Requested By",
+        key: "requestedBy",
+        render: (_, row) => (
+          <div>
+            <div>{row.requestedBy?.name || "—"}</div>
+            <Text type="secondary" style={{ fontSize: 12 }}>{row.requestedBy?.email || ""}</Text>
+          </div>
+        ),
+      },
+      {
+        title: "Plan & Amount",
+        key: "plan",
+        render: (_, row) => (
+          <div>
+            <Tag color="purple">{row.planCode} · Annual</Tag>
+            <div style={{ fontSize: 12, marginTop: 2 }}>
+              {Helpers.formatCurrency ? Helpers.formatCurrency(row.amountMinor / 100) : `₹${(row.amountMinor / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`} (incl. GST)
+            </div>
+          </div>
+        ),
+      },
+      {
+        title: "Note",
+        dataIndex: "note",
+        key: "note",
+        render: (val) => val || <Text type="secondary">—</Text>,
+      },
+      {
+        title: "Status",
+        dataIndex: "status",
+        key: "status",
+        render: (status) => {
+          const color = status === "PENDING" ? "gold" : status === "FULFILLED" ? "green" : "default";
+          return <Tag color={color}>{status}</Tag>;
+        },
+      },
+      {
+        title: "Requested",
+        dataIndex: "createdAt",
+        key: "createdAt",
+        render: (val) => (val ? new Date(val).toLocaleDateString("en-IN") : "—"),
+      },
+      {
+        title: "Action",
+        key: "action",
+        render: (_, row) =>
+          row.status === "PENDING" ? (
+            <Space size={8}>
+              <Button
+                type="primary"
+                size="small"
+                style={{ background: PRIMARY }}
+                onClick={() => openFulfillModal(row)}
+              >
+                Mark Fulfilled & Assign Plan
+              </Button>
+              <Button
+                danger
+                size="small"
+                onClick={() => openCancelModal(row)}
+              >
+                Cancel / Reject
+              </Button>
+            </Space>
+          ) : (
+            <Text type="secondary" style={{ fontSize: 12 }}>
+              {row.fulfillmentReason || (row.status === "CANCELLED" ? "Cancelled" : "Fulfilled")}
+            </Text>
+          ),
+      },
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [navigate],
+  );
 
   const handleDebouncedSearch = useCallback((value) => {
     setSearch(value);
@@ -347,55 +545,209 @@ export default function Organizations() {
           </Button>
         }
       >
-        {(orgsError || plansError) && (
+        {(orgsError || plansError || annualRequestsError) && (
           <Alert
             type="error"
             showIcon
-            message={orgsError ? "Organizations could not be loaded" : "Subscription plans could not be loaded"}
+            message={
+              orgsError
+                ? "Organizations could not be loaded"
+                : annualRequestsError
+                  ? "Annual plan requests could not be loaded"
+                  : "Subscription plans could not be loaded"
+            }
             description="Check your connection and try again. No organization changes were made."
             style={{ marginBottom: 16 }}
           />
         )}
-        <Card style={{ marginBottom: 16, borderRadius: 12 }}>
-          <DebouncedSearch
-            placeholder="Search organization or slug"
-            style={{ maxWidth: 360 }}
-            onDebouncedChange={handleDebouncedSearch}
-          />
-        </Card>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={[
+            {
+              key: "companies",
+              label: "Companies",
+              children: (
+                <>
+                  <Card style={{ marginBottom: 16, borderRadius: 12 }}>
+                    <DebouncedSearch
+                      placeholder="Search organization or slug"
+                      style={{ maxWidth: 360 }}
+                      onDebouncedChange={handleDebouncedSearch}
+                    />
+                  </Card>
 
-        <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
-          <DataTable
-            rowKey="id"
-            columns={columns}
-            dataSource={organizations}
-            loading={
-              isLoading ||
-              (isFetching && !isLoading) ||
-              activating ||
-              suspending ||
-              updating
-            }
-            pagination={{
-              current: page,
-              pageSize,
-              total: orgRes?.total ?? organizations.length,
-              pageSizeOptions: [10, 20, 50, 100],
-              showSizeChanger: true,
-            }}
-            onChange={(nextPage, nextPageSize) => {
-              setPage(nextPage);
-              setPageSize(nextPageSize);
-            }}
-            scroll={{ x: 800 }}
-            onRow={(row) => ({
-              onClick: () =>
-                navigate(`${Constants.Paths.PLATFORM_ORG_DETAIL}/${row.id}`),
-              style: { cursor: "pointer" },
-            })}
-          />
-        </Card>
+                  <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
+                    <DataTable
+                      rowKey="id"
+                      columns={columns}
+                      dataSource={organizations}
+                      loading={
+                        isLoading ||
+                        (isFetching && !isLoading) ||
+                        activating ||
+                        suspending ||
+                        updating
+                      }
+                      pagination={{
+                        current: page,
+                        pageSize,
+                        total: orgRes?.total ?? organizations.length,
+                        pageSizeOptions: [10, 20, 50, 100],
+                        showSizeChanger: true,
+                      }}
+                      onChange={(nextPage, nextPageSize) => {
+                        setPage(nextPage);
+                        setPageSize(nextPageSize);
+                      }}
+                      scroll={{ x: 800 }}
+                      onRow={(row) => ({
+                        onClick: () =>
+                          navigate(`${Constants.Paths.PLATFORM_ORG_DETAIL}/${row.id}`),
+                        style: { cursor: "pointer" },
+                      })}
+                    />
+                  </Card>
+                </>
+              ),
+            },
+            {
+              key: "annual-requests",
+              label: (
+                <Space size={6}>
+                  <span>Annual Plan Requests</span>
+                  {pendingAnnualRequestsCount > 0 ? (
+                    <Badge count={pendingAnnualRequestsCount} />
+                  ) : null}
+                </Space>
+              ),
+              children: (
+                <>
+                  <Card style={{ marginBottom: 16, borderRadius: 12 }}>
+                    <Space wrap align="center" style={{ justifyContent: "space-between", width: "100%" }}>
+                      <Text strong>Filter by status</Text>
+                      <Segmented
+                        value={annualStatusFilter}
+                        onChange={setAnnualStatusFilter}
+                        options={[
+                          { label: `All (${annualRequests.length})`, value: "ALL" },
+                          { label: `Pending (${pendingAnnualRequestsCount})`, value: "PENDING" },
+                          { label: "Fulfilled", value: "FULFILLED" },
+                          { label: "Cancelled", value: "CANCELLED" },
+                        ]}
+                      />
+                    </Space>
+                  </Card>
+                  <Card styles={{ body: { padding: 0 } }} style={{ borderRadius: 12 }}>
+                    <DataTable
+                      rowKey="id"
+                      columns={annualRequestColumns}
+                      dataSource={filteredAnnualRequests}
+                      loading={annualRequestsLoading || fulfilling || cancelling}
+                      pagination={{ pageSize: 20 }}
+                      scroll={{ x: 900 }}
+                    />
+                  </Card>
+                </>
+              ),
+            },
+          ]}
+        />
       </PageShell>
+
+      <Modal
+        title={fulfillingRequest ? `Fulfill Annual Request — ${fulfillingRequest.organization?.name}` : "Fulfill Annual Request"}
+        open={Boolean(fulfillingRequest)}
+        onCancel={() => {
+          setFulfillingRequest(null);
+          fulfillForm.resetFields();
+        }}
+        onOk={handleFulfillSubmit}
+        confirmLoading={fulfilling}
+        destroyOnClose
+        okText="Mark Fulfilled & Assign Plan"
+        width={520}
+        okButtonProps={{ style: { background: PRIMARY } }}
+      >
+        {fulfillingRequest ? (
+          <Form form={fulfillForm} layout="vertical">
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={`Assign ${fulfillingRequest.planCode} (Annual)`}
+              description="This assigns the 1-year offline plan to the organization, records the audit trail, and marks the request FULFILLED."
+            />
+            <Form.Item
+              name="platformAccessUntil"
+              label="Platform access ends on"
+              rules={[{ required: true, message: "Select the 1-year access end date" }]}
+            >
+              <Input type="date" />
+            </Form.Item>
+            <Form.Item
+              name="reason"
+              label="Invoice / fulfillment reference (audit log)"
+              rules={[
+                { required: true, whitespace: true, message: "Reason / invoice reference is required" },
+                { min: 10, message: "Enter at least 10 characters for the audit record" },
+              ]}
+            >
+              <Input.TextArea
+                rows={2}
+                maxLength={500}
+                placeholder="e.g. Offline NEFT payment received, GST Invoice #INV-2026-001"
+              />
+            </Form.Item>
+            <Form.Item name="forcePlanOverride" valuePropName="checked" style={{ marginBottom: 0 }}>
+              <Checkbox>
+                Allow administrative override (cancel any existing provider subscription or platform access first)
+              </Checkbox>
+            </Form.Item>
+          </Form>
+        ) : null}
+      </Modal>
+
+      <Modal
+        title={cancellingRequest ? `Cancel / Reject Request — ${cancellingRequest.organization?.name}` : "Cancel / Reject Request"}
+        open={Boolean(cancellingRequest)}
+        onCancel={() => {
+          setCancellingRequest(null);
+          cancelForm.resetFields();
+        }}
+        onOk={handleCancelSubmit}
+        confirmLoading={cancelling}
+        destroyOnClose
+        okText="Confirm Cancel / Reject"
+        okButtonProps={{ danger: true }}
+        width={480}
+      >
+        {cancellingRequest ? (
+          <Form form={cancelForm} layout="vertical">
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginBottom: 16 }}
+              message={`Cancel ${cancellingRequest.planCode} (Annual) request`}
+              description="The request will be marked CANCELLED and recorded in the audit log. No plan changes will be made."
+            />
+            <Form.Item
+              name="reason"
+              label="Cancellation / rejection reason (audit log)"
+              rules={[
+                { required: true, whitespace: true, message: "Reason is required" },
+                { min: 10, message: "Enter at least 10 characters for the audit record" },
+              ]}
+            >
+              <Input.TextArea
+                rows={3}
+                maxLength={500}
+                placeholder="e.g. Customer requested monthly billing instead / duplicate inquiry"
+              />
+            </Form.Item>
+          </Form>
+        ) : null}
+      </Modal>
 
       <Modal
         title={editingOrg ? `Edit subscription — ${editingOrg.name}` : "Edit"}

@@ -354,6 +354,8 @@ export type UserWhereInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingListRelationFilter
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleListRelationFilter
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleListRelationFilter
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestListRelationFilter
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -399,6 +401,8 @@ export type UserOrderByWithRelationInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingOrderByRelationAggregateInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleOrderByRelationAggregateInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleOrderByRelationAggregateInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestOrderByRelationAggregateInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -448,6 +452,8 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingListRelationFilter
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleListRelationFilter
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleListRelationFilter
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestListRelationFilter
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestListRelationFilter
 }, "id" | "organizationId_email">
 
 export type UserOrderByWithAggregationInput = {
@@ -546,6 +552,8 @@ export type UserCreateInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -590,6 +598,8 @@ export type UserUncheckedCreateInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUpdateInput = {
@@ -634,6 +644,8 @@ export type UserUpdateInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -678,6 +690,8 @@ export type UserUncheckedUpdateInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -1190,6 +1204,36 @@ export type UserUpdateOneRequiredWithoutNotificationsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNotificationsInput, Prisma.UserUpdateWithoutNotificationsInput>, Prisma.UserUncheckedUpdateWithoutNotificationsInput>
 }
 
+export type UserCreateNestedOneWithoutAnnualPlanRequestsSubmittedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsSubmittedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAnnualPlanRequestsSubmittedInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserCreateNestedOneWithoutAnnualPlanRequestsFulfilledInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsFulfilledInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAnnualPlanRequestsFulfilledInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAnnualPlanRequestsSubmittedNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsSubmittedInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAnnualPlanRequestsSubmittedInput
+  upsert?: Prisma.UserUpsertWithoutAnnualPlanRequestsSubmittedInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUpdateWithoutAnnualPlanRequestsSubmittedInput>, Prisma.UserUncheckedUpdateWithoutAnnualPlanRequestsSubmittedInput>
+}
+
+export type UserUpdateOneWithoutAnnualPlanRequestsFulfilledNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsFulfilledInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAnnualPlanRequestsFulfilledInput
+  upsert?: Prisma.UserUpsertWithoutAnnualPlanRequestsFulfilledInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUpdateWithoutAnnualPlanRequestsFulfilledInput>, Prisma.UserUncheckedUpdateWithoutAnnualPlanRequestsFulfilledInput>
+}
+
 export type UserCreateNestedOneWithoutDepartmentBudgetsCreatedInput = {
   create?: Prisma.XOR<Prisma.UserCreateWithoutDepartmentBudgetsCreatedInput, Prisma.UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput>
   connectOrCreate?: Prisma.UserCreateOrConnectWithoutDepartmentBudgetsCreatedInput
@@ -1263,6 +1307,8 @@ export type UserCreateWithoutOrganizationInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutOrganizationInput = {
@@ -1306,6 +1352,8 @@ export type UserUncheckedCreateWithoutOrganizationInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutOrganizationInput = {
@@ -1401,6 +1449,8 @@ export type UserCreateWithoutIravyaRequestsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutIravyaRequestsCreatedInput = {
@@ -1444,6 +1494,8 @@ export type UserUncheckedCreateWithoutIravyaRequestsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutIravyaRequestsCreatedInput = {
@@ -1492,6 +1544,8 @@ export type UserCreateWithoutIravyaRequestsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutIravyaRequestsApprovedInput = {
@@ -1535,6 +1589,8 @@ export type UserUncheckedCreateWithoutIravyaRequestsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutIravyaRequestsApprovedInput = {
@@ -1594,6 +1650,8 @@ export type UserUpdateWithoutIravyaRequestsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIravyaRequestsCreatedInput = {
@@ -1637,6 +1695,8 @@ export type UserUncheckedUpdateWithoutIravyaRequestsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUpsertWithoutIravyaRequestsApprovedInput = {
@@ -1691,6 +1751,8 @@ export type UserUpdateWithoutIravyaRequestsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIravyaRequestsApprovedInput = {
@@ -1734,6 +1796,8 @@ export type UserUncheckedUpdateWithoutIravyaRequestsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutIravyaTaxRulesCreatedInput = {
@@ -1777,6 +1841,8 @@ export type UserCreateWithoutIravyaTaxRulesCreatedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutIravyaTaxRulesCreatedInput = {
@@ -1820,6 +1886,8 @@ export type UserUncheckedCreateWithoutIravyaTaxRulesCreatedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutIravyaTaxRulesCreatedInput = {
@@ -1868,6 +1936,8 @@ export type UserCreateWithoutIravyaTaxRulesApprovedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutIravyaTaxRulesApprovedInput = {
@@ -1911,6 +1981,8 @@ export type UserUncheckedCreateWithoutIravyaTaxRulesApprovedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutIravyaTaxRulesApprovedInput = {
@@ -1970,6 +2042,8 @@ export type UserUpdateWithoutIravyaTaxRulesCreatedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIravyaTaxRulesCreatedInput = {
@@ -2013,6 +2087,8 @@ export type UserUncheckedUpdateWithoutIravyaTaxRulesCreatedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUpsertWithoutIravyaTaxRulesApprovedInput = {
@@ -2067,6 +2143,8 @@ export type UserUpdateWithoutIravyaTaxRulesApprovedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIravyaTaxRulesApprovedInput = {
@@ -2110,6 +2188,8 @@ export type UserUncheckedUpdateWithoutIravyaTaxRulesApprovedInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutIravyaVendorInvitationsInput = {
@@ -2153,6 +2233,8 @@ export type UserCreateWithoutIravyaVendorInvitationsInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutIravyaVendorInvitationsInput = {
@@ -2196,6 +2278,8 @@ export type UserUncheckedCreateWithoutIravyaVendorInvitationsInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutIravyaVendorInvitationsInput = {
@@ -2255,6 +2339,8 @@ export type UserUpdateWithoutIravyaVendorInvitationsInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutIravyaVendorInvitationsInput = {
@@ -2298,6 +2384,8 @@ export type UserUncheckedUpdateWithoutIravyaVendorInvitationsInput = {
   iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutSessionsInput = {
@@ -2341,6 +2429,8 @@ export type UserCreateWithoutSessionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutSessionsInput = {
@@ -2384,6 +2474,8 @@ export type UserUncheckedCreateWithoutSessionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutSessionsInput = {
@@ -2443,6 +2535,8 @@ export type UserUpdateWithoutSessionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -2486,6 +2580,8 @@ export type UserUncheckedUpdateWithoutSessionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutVendorMembershipInput = {
@@ -2529,6 +2625,8 @@ export type UserCreateWithoutVendorMembershipInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutVendorMembershipInput = {
@@ -2572,6 +2670,8 @@ export type UserUncheckedCreateWithoutVendorMembershipInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutVendorMembershipInput = {
@@ -2631,6 +2731,8 @@ export type UserUpdateWithoutVendorMembershipInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVendorMembershipInput = {
@@ -2674,6 +2776,8 @@ export type UserUncheckedUpdateWithoutVendorMembershipInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutRfqsCreatedInput = {
@@ -2717,6 +2821,8 @@ export type UserCreateWithoutRfqsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutRfqsCreatedInput = {
@@ -2760,6 +2866,8 @@ export type UserUncheckedCreateWithoutRfqsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutRfqsCreatedInput = {
@@ -2808,6 +2916,8 @@ export type UserCreateWithoutRankingsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutRankingsApprovedInput = {
@@ -2851,6 +2961,8 @@ export type UserUncheckedCreateWithoutRankingsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutRankingsApprovedInput = {
@@ -2910,6 +3022,8 @@ export type UserUpdateWithoutRfqsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
@@ -2953,6 +3067,8 @@ export type UserUncheckedUpdateWithoutRfqsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUpsertWithoutRankingsApprovedInput = {
@@ -3007,6 +3123,8 @@ export type UserUpdateWithoutRankingsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
@@ -3050,6 +3168,8 @@ export type UserUncheckedUpdateWithoutRankingsApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutRfqAttachmentsUploadedInput = {
@@ -3093,6 +3213,8 @@ export type UserCreateWithoutRfqAttachmentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutRfqAttachmentsUploadedInput = {
@@ -3136,6 +3258,8 @@ export type UserUncheckedCreateWithoutRfqAttachmentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutRfqAttachmentsUploadedInput = {
@@ -3195,6 +3319,8 @@ export type UserUpdateWithoutRfqAttachmentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput = {
@@ -3238,6 +3364,8 @@ export type UserUncheckedUpdateWithoutRfqAttachmentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutQuotationDocumentsUploadedInput = {
@@ -3281,6 +3409,8 @@ export type UserCreateWithoutQuotationDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutQuotationDocumentsUploadedInput = {
@@ -3324,6 +3454,8 @@ export type UserUncheckedCreateWithoutQuotationDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutQuotationDocumentsUploadedInput = {
@@ -3383,6 +3515,8 @@ export type UserUpdateWithoutQuotationDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput = {
@@ -3426,6 +3560,8 @@ export type UserUncheckedUpdateWithoutQuotationDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutNegotiationMessagesInput = {
@@ -3469,6 +3605,8 @@ export type UserCreateWithoutNegotiationMessagesInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
@@ -3512,6 +3650,8 @@ export type UserUncheckedCreateWithoutNegotiationMessagesInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutNegotiationMessagesInput = {
@@ -3571,6 +3711,8 @@ export type UserUpdateWithoutNegotiationMessagesInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
@@ -3614,6 +3756,8 @@ export type UserUncheckedUpdateWithoutNegotiationMessagesInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutPriceRevisionsRequestedInput = {
@@ -3657,6 +3801,8 @@ export type UserCreateWithoutPriceRevisionsRequestedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutPriceRevisionsRequestedInput = {
@@ -3700,6 +3846,8 @@ export type UserUncheckedCreateWithoutPriceRevisionsRequestedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutPriceRevisionsRequestedInput = {
@@ -3759,6 +3907,8 @@ export type UserUpdateWithoutPriceRevisionsRequestedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPriceRevisionsRequestedInput = {
@@ -3802,6 +3952,8 @@ export type UserUncheckedUpdateWithoutPriceRevisionsRequestedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutEvaluatedRankingsInput = {
@@ -3845,6 +3997,8 @@ export type UserCreateWithoutEvaluatedRankingsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
@@ -3888,6 +4042,8 @@ export type UserUncheckedCreateWithoutEvaluatedRankingsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutEvaluatedRankingsInput = {
@@ -3947,6 +4103,8 @@ export type UserUpdateWithoutEvaluatedRankingsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
@@ -3990,6 +4148,8 @@ export type UserUncheckedUpdateWithoutEvaluatedRankingsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutPurchaseOrdersSubmittedInput = {
@@ -4033,6 +4193,8 @@ export type UserCreateWithoutPurchaseOrdersSubmittedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput = {
@@ -4076,6 +4238,8 @@ export type UserUncheckedCreateWithoutPurchaseOrdersSubmittedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutPurchaseOrdersSubmittedInput = {
@@ -4124,6 +4288,8 @@ export type UserCreateWithoutPurchaseOrdersApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutPurchaseOrdersApprovedInput = {
@@ -4167,6 +4333,8 @@ export type UserUncheckedCreateWithoutPurchaseOrdersApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutPurchaseOrdersApprovedInput = {
@@ -4226,6 +4394,8 @@ export type UserUpdateWithoutPurchaseOrdersSubmittedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput = {
@@ -4269,6 +4439,8 @@ export type UserUncheckedUpdateWithoutPurchaseOrdersSubmittedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUpsertWithoutPurchaseOrdersApprovedInput = {
@@ -4323,6 +4495,8 @@ export type UserUpdateWithoutPurchaseOrdersApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput = {
@@ -4366,6 +4540,8 @@ export type UserUncheckedUpdateWithoutPurchaseOrdersApprovedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -4409,6 +4585,8 @@ export type UserCreateWithoutPurchaseOrderDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -4452,6 +4630,8 @@ export type UserUncheckedCreateWithoutPurchaseOrderDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -4511,6 +4691,8 @@ export type UserUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
@@ -4554,6 +4736,8 @@ export type UserUncheckedUpdateWithoutPurchaseOrderDocumentsUploadedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutAuditActionsInput = {
@@ -4597,6 +4781,8 @@ export type UserCreateWithoutAuditActionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutAuditActionsInput = {
@@ -4640,6 +4826,8 @@ export type UserUncheckedCreateWithoutAuditActionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutAuditActionsInput = {
@@ -4699,6 +4887,8 @@ export type UserUpdateWithoutAuditActionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuditActionsInput = {
@@ -4742,6 +4932,8 @@ export type UserUncheckedUpdateWithoutAuditActionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutNotificationsInput = {
@@ -4785,6 +4977,8 @@ export type UserCreateWithoutNotificationsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutNotificationsInput = {
@@ -4828,6 +5022,8 @@ export type UserUncheckedCreateWithoutNotificationsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutNotificationsInput = {
@@ -4887,6 +5083,8 @@ export type UserUpdateWithoutNotificationsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNotificationsInput = {
@@ -4930,6 +5128,400 @@ export type UserUncheckedUpdateWithoutNotificationsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
+}
+
+export type UserCreateWithoutAnnualPlanRequestsSubmittedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
+}
+
+export type UserUncheckedCreateWithoutAnnualPlanRequestsSubmittedInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
+}
+
+export type UserCreateOrConnectWithoutAnnualPlanRequestsSubmittedInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsSubmittedInput>
+}
+
+export type UserCreateWithoutAnnualPlanRequestsFulfilledInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organization?: Prisma.OrganizationCreateNestedOneWithoutUsersInput
+  rfqsCreated?: Prisma.RfqCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestCreateNestedManyWithoutApproverInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserUncheckedCreateWithoutAnnualPlanRequestsFulfilledInput = {
+  id?: string
+  email: string
+  name: string
+  passwordHash: string
+  role: $Enums.UserRole
+  buyerPermission?: $Enums.BuyerPermission
+  avatarUrl?: string | null
+  jobTitle?: string | null
+  phone?: string | null
+  isActive?: boolean
+  lastLoginAt?: Date | string | null
+  tokenVersion?: number
+  mfaEnabled?: boolean
+  mfaSecretEnc?: string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Date | string | null
+  passwordResetJtiHash?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  organizationId?: string | null
+  rfqsCreated?: Prisma.RfqUncheckedCreateNestedManyWithoutCreatedByInput
+  rankingsApproved?: Prisma.RfqUncheckedCreateNestedManyWithoutRankingsApprovedByInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedCreateNestedManyWithoutEvaluatedByInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutSubmittedByInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutApprovedByInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedCreateNestedManyWithoutAuthorUserInput
+  auditActions?: Prisma.AuditLogUncheckedCreateNestedManyWithoutPerformedByInput
+  vendorMembership?: Prisma.VendorMemberUncheckedCreateNestedOneWithoutUserInput
+  sessions?: Prisma.UserSessionUncheckedCreateNestedManyWithoutUserInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutUserInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutPerformedByInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedCreateNestedManyWithoutUploadedByInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedCreateNestedManyWithoutUploadedByInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutCreatedByInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedCreateNestedManyWithoutRequestedByInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutRequesterInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutApproverInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+}
+
+export type UserCreateOrConnectWithoutAnnualPlanRequestsFulfilledInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsFulfilledInput>
+}
+
+export type UserUpsertWithoutAnnualPlanRequestsSubmittedInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUncheckedUpdateWithoutAnnualPlanRequestsSubmittedInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsSubmittedInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAnnualPlanRequestsSubmittedInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAnnualPlanRequestsSubmittedInput, Prisma.UserUncheckedUpdateWithoutAnnualPlanRequestsSubmittedInput>
+}
+
+export type UserUpdateWithoutAnnualPlanRequestsSubmittedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAnnualPlanRequestsSubmittedInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
+}
+
+export type UserUpsertWithoutAnnualPlanRequestsFulfilledInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUncheckedUpdateWithoutAnnualPlanRequestsFulfilledInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUncheckedCreateWithoutAnnualPlanRequestsFulfilledInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAnnualPlanRequestsFulfilledInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAnnualPlanRequestsFulfilledInput, Prisma.UserUncheckedUpdateWithoutAnnualPlanRequestsFulfilledInput>
+}
+
+export type UserUpdateWithoutAnnualPlanRequestsFulfilledInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organization?: Prisma.OrganizationUpdateOneWithoutUsersNestedInput
+  rfqsCreated?: Prisma.RfqUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUpdateManyWithoutApproverNestedInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAnnualPlanRequestsFulfilledInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  buyerPermission?: Prisma.EnumBuyerPermissionFieldUpdateOperationsInput | $Enums.BuyerPermission
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  jobTitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  tokenVersion?: Prisma.IntFieldUpdateOperationsInput | number
+  mfaEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  mfaSecretEnc?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  mfaBackupCodesHash?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  mfaVerifiedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  passwordResetJtiHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  organizationId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rfqsCreated?: Prisma.RfqUncheckedUpdateManyWithoutCreatedByNestedInput
+  rankingsApproved?: Prisma.RfqUncheckedUpdateManyWithoutRankingsApprovedByNestedInput
+  evaluatedRankings?: Prisma.BidRankingUncheckedUpdateManyWithoutEvaluatedByNestedInput
+  purchaseOrdersSubmitted?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutSubmittedByNestedInput
+  purchaseOrdersApproved?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutApprovedByNestedInput
+  negotiationMessages?: Prisma.NegotiationMessageUncheckedUpdateManyWithoutAuthorUserNestedInput
+  auditActions?: Prisma.AuditLogUncheckedUpdateManyWithoutPerformedByNestedInput
+  vendorMembership?: Prisma.VendorMemberUncheckedUpdateOneWithoutUserNestedInput
+  sessions?: Prisma.UserSessionUncheckedUpdateManyWithoutUserNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutUserNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutPerformedByNestedInput
+  rfqAttachmentsUploaded?: Prisma.RfqAttachmentUncheckedUpdateManyWithoutUploadedByNestedInput
+  quotationDocumentsUploaded?: Prisma.QuotationDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  purchaseOrderDocumentsUploaded?: Prisma.PurchaseOrderDocumentUncheckedUpdateManyWithoutUploadedByNestedInput
+  departmentBudgetsCreated?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutCreatedByNestedInput
+  priceRevisionsRequested?: Prisma.PriceRevisionUncheckedUpdateManyWithoutRequestedByNestedInput
+  iravyaRequestsCreated?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutRequesterNestedInput
+  iravyaRequestsApproved?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutApproverNestedInput
+  iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
+  iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
+  iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
 }
 
 export type UserCreateWithoutDepartmentBudgetsCreatedInput = {
@@ -4973,6 +5565,8 @@ export type UserCreateWithoutDepartmentBudgetsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput = {
@@ -5016,6 +5610,8 @@ export type UserUncheckedCreateWithoutDepartmentBudgetsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutDepartmentBudgetsCreatedInput = {
@@ -5075,6 +5671,8 @@ export type UserUpdateWithoutDepartmentBudgetsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput = {
@@ -5118,6 +5716,8 @@ export type UserUncheckedUpdateWithoutDepartmentBudgetsCreatedInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateWithoutBudgetTransactionsInput = {
@@ -5161,6 +5761,8 @@ export type UserCreateWithoutBudgetTransactionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserUncheckedCreateWithoutBudgetTransactionsInput = {
@@ -5204,6 +5806,8 @@ export type UserUncheckedCreateWithoutBudgetTransactionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedCreateNestedManyWithoutInvitedByInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutCreatedByInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedCreateNestedManyWithoutApprovedByInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutRequestedByInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutFulfilledByInput
 }
 
 export type UserCreateOrConnectWithoutBudgetTransactionsInput = {
@@ -5263,6 +5867,8 @@ export type UserUpdateWithoutBudgetTransactionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBudgetTransactionsInput = {
@@ -5306,6 +5912,8 @@ export type UserUncheckedUpdateWithoutBudgetTransactionsInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserCreateManyOrganizationInput = {
@@ -5371,6 +5979,8 @@ export type UserUpdateWithoutOrganizationInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateWithoutOrganizationInput = {
@@ -5414,6 +6024,8 @@ export type UserUncheckedUpdateWithoutOrganizationInput = {
   iravyaVendorInvitations?: Prisma.IravyaVendorSourcingUncheckedUpdateManyWithoutInvitedByNestedInput
   iravyaTaxRulesCreated?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutCreatedByNestedInput
   iravyaTaxRulesApproved?: Prisma.IravyaProcurementTaxRuleUncheckedUpdateManyWithoutApprovedByNestedInput
+  annualPlanRequestsSubmitted?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutRequestedByNestedInput
+  annualPlanRequestsFulfilled?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutFulfilledByNestedInput
 }
 
 export type UserUncheckedUpdateManyWithoutOrganizationInput = {
@@ -5464,6 +6076,8 @@ export type UserCountOutputType = {
   iravyaVendorInvitations: number
   iravyaTaxRulesCreated: number
   iravyaTaxRulesApproved: number
+  annualPlanRequestsSubmitted: number
+  annualPlanRequestsFulfilled: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5487,6 +6101,8 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   iravyaVendorInvitations?: boolean | UserCountOutputTypeCountIravyaVendorInvitationsArgs
   iravyaTaxRulesCreated?: boolean | UserCountOutputTypeCountIravyaTaxRulesCreatedArgs
   iravyaTaxRulesApproved?: boolean | UserCountOutputTypeCountIravyaTaxRulesApprovedArgs
+  annualPlanRequestsSubmitted?: boolean | UserCountOutputTypeCountAnnualPlanRequestsSubmittedArgs
+  annualPlanRequestsFulfilled?: boolean | UserCountOutputTypeCountAnnualPlanRequestsFulfilledArgs
 }
 
 /**
@@ -5639,6 +6255,20 @@ export type UserCountOutputTypeCountIravyaTaxRulesApprovedArgs<ExtArgs extends r
   where?: Prisma.IravyaProcurementTaxRuleWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAnnualPlanRequestsSubmittedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AnnualPlanRequestWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAnnualPlanRequestsFulfilledArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AnnualPlanRequestWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -5683,6 +6313,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   iravyaVendorInvitations?: boolean | Prisma.User$iravyaVendorInvitationsArgs<ExtArgs>
   iravyaTaxRulesCreated?: boolean | Prisma.User$iravyaTaxRulesCreatedArgs<ExtArgs>
   iravyaTaxRulesApproved?: boolean | Prisma.User$iravyaTaxRulesApprovedArgs<ExtArgs>
+  annualPlanRequestsSubmitted?: boolean | Prisma.User$annualPlanRequestsSubmittedArgs<ExtArgs>
+  annualPlanRequestsFulfilled?: boolean | Prisma.User$annualPlanRequestsFulfilledArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -5781,6 +6413,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   iravyaVendorInvitations?: boolean | Prisma.User$iravyaVendorInvitationsArgs<ExtArgs>
   iravyaTaxRulesCreated?: boolean | Prisma.User$iravyaTaxRulesCreatedArgs<ExtArgs>
   iravyaTaxRulesApproved?: boolean | Prisma.User$iravyaTaxRulesApprovedArgs<ExtArgs>
+  annualPlanRequestsSubmitted?: boolean | Prisma.User$annualPlanRequestsSubmittedArgs<ExtArgs>
+  annualPlanRequestsFulfilled?: boolean | Prisma.User$annualPlanRequestsFulfilledArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -5815,6 +6449,8 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     iravyaVendorInvitations: Prisma.$IravyaVendorSourcingPayload<ExtArgs>[]
     iravyaTaxRulesCreated: Prisma.$IravyaProcurementTaxRulePayload<ExtArgs>[]
     iravyaTaxRulesApproved: Prisma.$IravyaProcurementTaxRulePayload<ExtArgs>[]
+    annualPlanRequestsSubmitted: Prisma.$AnnualPlanRequestPayload<ExtArgs>[]
+    annualPlanRequestsFulfilled: Prisma.$AnnualPlanRequestPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -6262,6 +6898,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   iravyaVendorInvitations<T extends Prisma.User$iravyaVendorInvitationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$iravyaVendorInvitationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaVendorSourcingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   iravyaTaxRulesCreated<T extends Prisma.User$iravyaTaxRulesCreatedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$iravyaTaxRulesCreatedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaProcurementTaxRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   iravyaTaxRulesApproved<T extends Prisma.User$iravyaTaxRulesApprovedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$iravyaTaxRulesApprovedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$IravyaProcurementTaxRulePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  annualPlanRequestsSubmitted<T extends Prisma.User$annualPlanRequestsSubmittedArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$annualPlanRequestsSubmittedArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AnnualPlanRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  annualPlanRequestsFulfilled<T extends Prisma.User$annualPlanRequestsFulfilledArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$annualPlanRequestsFulfilledArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AnnualPlanRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7227,6 +7865,54 @@ export type User$iravyaTaxRulesApprovedArgs<ExtArgs extends runtime.Types.Extens
   take?: number
   skip?: number
   distinct?: Prisma.IravyaProcurementTaxRuleScalarFieldEnum | Prisma.IravyaProcurementTaxRuleScalarFieldEnum[]
+}
+
+/**
+ * User.annualPlanRequestsSubmitted
+ */
+export type User$annualPlanRequestsSubmittedArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AnnualPlanRequest
+   */
+  select?: Prisma.AnnualPlanRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AnnualPlanRequest
+   */
+  omit?: Prisma.AnnualPlanRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AnnualPlanRequestInclude<ExtArgs> | null
+  where?: Prisma.AnnualPlanRequestWhereInput
+  orderBy?: Prisma.AnnualPlanRequestOrderByWithRelationInput | Prisma.AnnualPlanRequestOrderByWithRelationInput[]
+  cursor?: Prisma.AnnualPlanRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AnnualPlanRequestScalarFieldEnum | Prisma.AnnualPlanRequestScalarFieldEnum[]
+}
+
+/**
+ * User.annualPlanRequestsFulfilled
+ */
+export type User$annualPlanRequestsFulfilledArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AnnualPlanRequest
+   */
+  select?: Prisma.AnnualPlanRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AnnualPlanRequest
+   */
+  omit?: Prisma.AnnualPlanRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AnnualPlanRequestInclude<ExtArgs> | null
+  where?: Prisma.AnnualPlanRequestWhereInput
+  orderBy?: Prisma.AnnualPlanRequestOrderByWithRelationInput | Prisma.AnnualPlanRequestOrderByWithRelationInput[]
+  cursor?: Prisma.AnnualPlanRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AnnualPlanRequestScalarFieldEnum | Prisma.AnnualPlanRequestScalarFieldEnum[]
 }
 
 /**

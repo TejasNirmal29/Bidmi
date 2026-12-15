@@ -296,6 +296,11 @@ export type Notification = Prisma.NotificationModel
  */
 export type EmailOutbox = Prisma.EmailOutboxModel
 /**
+ * Model AnnualPlanRequest
+ * Buyer request for an annual plan whose checkout exceeds Razorpay's per-transaction cap.
+ */
+export type AnnualPlanRequest = Prisma.AnnualPlanRequestModel
+/**
  * Model EnterpriseInquiry
  * Pre-contract Enterprise sales inquiry. This record never grants tenant access.
  */

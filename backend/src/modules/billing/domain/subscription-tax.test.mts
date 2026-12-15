@@ -50,12 +50,12 @@ test("tax calculation fails closed when approval or applicability is absent", ()
 test("six operator-supplied provider plans remain unique GST-inclusive candidates", () => {
   assert.deepEqual(RAZORPAY_PLAN_CANDIDATES.map(({ key, razorpayPlanId, baseAmountMinor, proposedTaxMinor, grossAmountMinor }) =>
     [key, razorpayPlanId, baseAmountMinor, proposedTaxMinor, grossAmountMinor]), [
-    ["BASIC_MONTH", "plan_UBsx14TXLdiEdB", 99_900, 17_982, 117_882],
-    ["BASIC_YEAR", "plan_UBsx1PPXN830Ht", 1_138_860, 204_995, 1_343_855],
-    ["BUSINESS_MONTH", "plan_UBsx1hDQwJCLHh", 249_900, 44_982, 294_882],
-    ["BUSINESS_YEAR", "plan_UBsx21wFPLFeBr", 2_848_860, 512_795, 3_361_655],
-    ["ENTERPRISE_MONTH", "plan_UBsx2QyuJCTFt5", 499_900, 89_982, 589_882],
-    ["ENTERPRISE_YEAR", "plan_UBsx2m2RpYKPv3", 5_698_860, 1_025_795, 6_724_655],
+    ["BASIC_MONTH", "plan_UBrGlh4ZKG7pX5", 2_499_900, 449_982, 2_949_882],
+    ["BASIC_YEAR", "plan_UBrGm1b9Xuk8Iw", 28_498_860, 5_129_795, 33_628_655],
+    ["BUSINESS_MONTH", "plan_UBrGmKMWXgAgdY", 4_999_900, 899_982, 5_899_882],
+    ["BUSINESS_YEAR", "plan_UBrGmcWTkILaOv", 56_998_860, 10_259_795, 67_258_655],
+    ["ENTERPRISE_MONTH", "plan_UBrGmt3It1tDeM", 9_999_900, 1_799_982, 11_799_882],
+    ["ENTERPRISE_YEAR", "plan_UBrGnAdgbQBMPv", 113_998_860, 20_519_795, 134_518_655],
   ]);
   assert.equal(RAZORPAY_PLAN_CANDIDATES.length, 6);
   assert.equal(new Set(RAZORPAY_PLAN_CANDIDATES.map((candidate) => candidate.razorpayPlanId)).size, 6);

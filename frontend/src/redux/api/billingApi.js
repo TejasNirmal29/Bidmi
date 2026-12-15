@@ -344,6 +344,20 @@ export const billingApi = baseApi.injectEndpoints({
       transformResponse: unwrapResponse,
       invalidatesTags: ["BillingSubscription", "BillingPayments", "BillingInvoices", "OrgPlan"],
     }),
+    getAnnualPlanRequests: builder.query({
+      query: () => ({ url: "/billing/annual-requests", method: "GET" }),
+      transformResponse: unwrapResponse,
+      providesTags: ["BillingSubscription"],
+    }),
+    createAnnualPlanRequest: builder.mutation({
+      query: (data) => ({
+        url: "/billing/annual-requests",
+        method: "POST",
+        data,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["BillingSubscription"],
+    }),
   }),
 });
 
@@ -400,4 +414,6 @@ export const {
   useGetRazorpayMockUpgradeOperationQuery,
   useGetLatestRazorpayMockUpgradeOperationQuery,
   useReconcileRazorpayMockUpgradeOperationMutation,
+  useGetAnnualPlanRequestsQuery,
+  useCreateAnnualPlanRequestMutation,
 } = billingApi;

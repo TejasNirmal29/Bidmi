@@ -28,6 +28,7 @@ import { readRazorpayConfig } from "@/modules/billing/providers/razorpay/config.
 import { createConfiguredRazorpayProvider } from "@/modules/billing/providers/razorpay/local-fake-provider-runtime.mts";
 import { PostgresBillingProviderOperationStore } from "@/modules/billing/providers/razorpay/provider-operation-store.mts";
 import { RazorpaySubscriptionOperationService } from "@/modules/billing/providers/razorpay/provider-operation-service.mts";
+import { AnnualPlanRequestError, AnnualPlanRequestService } from "@/modules/billing/services/annual-plan-request.service.mts";
 import { PostgresSubscriptionCancellationRepository } from "@/modules/billing/repositories/subscription-cancellation.repository.mts";
 import { SubscriptionCancellationError, SubscriptionCancellationService } from "@/modules/billing/services/subscription-cancellation.service.mts";
 
@@ -328,6 +329,91 @@ class PlatformController {
       req.ip,
     );
     HttpResponse.ok(res, org, "Plan assigned");
+  });
+
+  listAnnualPlanRequests = asyncHandler(async (req: Request, res: Response) => {
+    const rawStatus = typeof req.query.status === "string" ? req.query.status.toUpperCase() : undefined;
+    const status = rawStatus === "PENDING" || rawStatus === "FULFILLED" || rawStatus === "CANCELLED"
+      ? rawStatus
+      : undefined;
+    const service = new AnnualPlanRequestService();
+    const requests = await service.listPlatformRequests(status);
+    HttpResponse.ok(res, requests, "Annual plan requests retrieved");
+  });
+
+  fulfillAnnualPlanRequest = asyncHandler(async (req: Request, res: Response) => {
+    const id = req.params.id as string;
+    const { reason, platformAccessUntil, forcePlanOverride } = req.body as {
+      reason: string;
+      platformAccessUntil?: string | null;
+      forcePlanOverride?: boolean;
+    };
+    const service = new AnnualPlanRequestService({
+      assignOrgPlan: async (
+        organizationId,
+        planCode,
+        planPriceId,
+        accessUntil,
+        assignmentReason,
+        override,
+        actor,
+        ip,
+      ) => {
+        await preparePlatformPlanAssignment(req, organizationId, {
+          planCode,
+          planPriceId,
+          platformAccessUntil: accessUntil,
+          planAssignmentReason: assignmentReason,
+          forcePlanOverride: override,
+        });
+        return platformService.assignPlan(
+          organizationId,
+          planCode,
+          planPriceId,
+          accessUntil,
+          assignmentReason,
+          override,
+          actor,
+          ip,
+        );
+      },
+    });
+    try {
+      const updated = await service.fulfillRequest({
+        requestId: id,
+        actor: (req as AuthRequest).user,
+        reason,
+        platformAccessUntil: platformAccessUntil ?? null,
+        forcePlanOverride,
+        ipAddress: req.ip,
+      });
+      HttpResponse.ok(res, updated, "Annual plan request fulfilled and plan assigned");
+    } catch (error) {
+      if (error instanceof AnnualPlanRequestError) {
+        throw new AppError(error.message, error.statusCode);
+      }
+      throw error;
+    }
+  });
+
+  cancelAnnualPlanRequest = asyncHandler(async (req: Request, res: Response) => {
+    const id = req.params.id as string;
+    const { reason } = req.body as { reason: string };
+    const service = new AnnualPlanRequestService();
+    try {
+      const updated = await service.cancelRequest({
+        requestId: id,
+        actor: (req as AuthRequest).user,
+        reason,
+        ipAddress: req.ip,
+      });
+      HttpResponse.ok(res, updated, "Annual plan request cancelled");
+    } catch (error) {
+      if (error instanceof AnnualPlanRequestError) {
+        throw new AppError(error.message, error.statusCode);
+      }
+      throw error;
+    }
   });
 
   listOperators = asyncHandler(async (_req: Request, res: Response) => {

@@ -420,6 +420,48 @@ class MailService {
     });
   }
 
+  static async sendAnnualPlanRequestNotification(opts: {
+    to: string;
+    requestId: string;
+    organizationName: string;
+    requesterName: string;
+    requesterEmail: string;
+    planCode: "BUSINESS" | "ENTERPRISE";
+    interval: "YEAR";
+    amountLabel: string;
+    note: string | null;
+    platformUrl: string;
+    submittedAt: string;
+  }): Promise<void> {
+    validateEmailTemplate("ANNUAL_PLAN_REQUEST", opts);
+    assertTrustedEmailUrl(opts.platformUrl);
+    const { html, text } = renderEmail({
+      preheader: `${opts.organizationName} requested ${opts.planCode} Annual (${opts.amountLabel}).`,
+      eyebrow: "Bidmi Annual Plan Request",
+      title: `Annual ${opts.planCode} plan request`,
+      greeting: "Sales & Platform Admin team",
+      introHtml: `<p style="margin:0;"><strong>${escapeEmailHtml(opts.organizationName)}</strong> has requested an annual invoice / offline activation for the <strong>${escapeEmailHtml(opts.planCode)} Annual</strong> plan.</p>`,
+      details: [
+        { label: "Request ID", value: opts.requestId },
+        { label: "Organization", value: opts.organizationName },
+        { label: "Requested by", value: `${opts.requesterName} (${opts.requesterEmail})` },
+        { label: "Plan", value: `${opts.planCode} / Annual` },
+        { label: "Total (incl. GST)", value: opts.amountLabel },
+        ...(opts.note ? [{ label: "Note", value: opts.note }] : []),
+        { label: "Submitted", value: opts.submittedAt },
+      ],
+      cta: { label: "Review in Platform Admin", url: opts.platformUrl },
+      footerNote: "Open Platform Admin → Companies → Annual Plan Requests to fulfill and assign the 1-year plan.",
+    });
+    await sendMailSafe(MailService.transporter, {
+      from: mailFromHeader(),
+      to: opts.to,
+      subject: emailTemplateSubject("ANNUAL_PLAN_REQUEST", opts),
+      html,
+      text,
+    });
+  }
+
   static async sendVendorInviteEmail(
     opts: VendorInviteMailOptions,
   ): Promise<void> {

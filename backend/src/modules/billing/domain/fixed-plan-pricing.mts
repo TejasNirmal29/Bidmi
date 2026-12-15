@@ -33,8 +33,8 @@ export const FIXED_PLAN_PRICE_PROPOSALS: readonly FixedPlanProposal[] = [
     label: "Basic",
     summary: "Starter plan",
     prices: [
-      { interval: "MONTH", amountMinor: 99_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
-      { interval: "YEAR", amountMinor: 1_138_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "MONTH", amountMinor: 2_499_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "YEAR", amountMinor: 28_498_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
     ],
   },
   {
@@ -42,8 +42,8 @@ export const FIXED_PLAN_PRICE_PROPOSALS: readonly FixedPlanProposal[] = [
     label: "Business",
     summary: "For growing organizations",
     prices: [
-      { interval: "MONTH", amountMinor: 249_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
-      { interval: "YEAR", amountMinor: 2_848_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "MONTH", amountMinor: 4_999_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "YEAR", amountMinor: 56_998_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
     ],
   },
   {
@@ -51,8 +51,8 @@ export const FIXED_PLAN_PRICE_PROPOSALS: readonly FixedPlanProposal[] = [
     label: "Enterprise",
     summary: "Enterprise organization plan",
     prices: [
-      { interval: "MONTH", amountMinor: 499_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
-      { interval: "YEAR", amountMinor: 5_698_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "MONTH", amountMinor: 9_999_900, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
+      { interval: "YEAR", amountMinor: 113_998_860, currency: "INR", displayMode: "FIXED_DRAFT", gstTreatment: "EXCLUDED", proposedGstRateBasisPoints: 1_800 },
     ],
   },
 ];

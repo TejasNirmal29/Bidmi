@@ -628,6 +628,7 @@ export type OrganizationWhereInput = {
   auditLogs?: Prisma.AuditLogListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   emailOutbox?: Prisma.EmailOutboxListRelationFilter
+  annualPlanRequests?: Prisma.AnnualPlanRequestListRelationFilter
   entityCounters?: Prisma.EntityCounterListRelationFilter
   departmentBudgets?: Prisma.DepartmentBudgetListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
@@ -717,6 +718,7 @@ export type OrganizationOrderByWithRelationInput = {
   auditLogs?: Prisma.AuditLogOrderByRelationAggregateInput
   notifications?: Prisma.NotificationOrderByRelationAggregateInput
   emailOutbox?: Prisma.EmailOutboxOrderByRelationAggregateInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestOrderByRelationAggregateInput
   entityCounters?: Prisma.EntityCounterOrderByRelationAggregateInput
   departmentBudgets?: Prisma.DepartmentBudgetOrderByRelationAggregateInput
   budgetTransactions?: Prisma.BudgetTransactionOrderByRelationAggregateInput
@@ -809,6 +811,7 @@ export type OrganizationWhereUniqueInput = Prisma.AtLeast<{
   auditLogs?: Prisma.AuditLogListRelationFilter
   notifications?: Prisma.NotificationListRelationFilter
   emailOutbox?: Prisma.EmailOutboxListRelationFilter
+  annualPlanRequests?: Prisma.AnnualPlanRequestListRelationFilter
   entityCounters?: Prisma.EntityCounterListRelationFilter
   departmentBudgets?: Prisma.DepartmentBudgetListRelationFilter
   budgetTransactions?: Prisma.BudgetTransactionListRelationFilter
@@ -1016,6 +1019,7 @@ export type OrganizationCreateInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -1103,6 +1107,7 @@ export type OrganizationUncheckedCreateInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -1190,6 +1195,7 @@ export type OrganizationUpdateInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -1277,6 +1283,7 @@ export type OrganizationUncheckedUpdateInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -1944,6 +1951,20 @@ export type OrganizationUpdateOneWithoutEmailOutboxNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutEmailOutboxInput, Prisma.OrganizationUpdateWithoutEmailOutboxInput>, Prisma.OrganizationUncheckedUpdateWithoutEmailOutboxInput>
 }
 
+export type OrganizationCreateNestedOneWithoutAnnualPlanRequestsInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutAnnualPlanRequestsInput, Prisma.OrganizationUncheckedCreateWithoutAnnualPlanRequestsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutAnnualPlanRequestsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+}
+
+export type OrganizationUpdateOneRequiredWithoutAnnualPlanRequestsNestedInput = {
+  create?: Prisma.XOR<Prisma.OrganizationCreateWithoutAnnualPlanRequestsInput, Prisma.OrganizationUncheckedCreateWithoutAnnualPlanRequestsInput>
+  connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutAnnualPlanRequestsInput
+  upsert?: Prisma.OrganizationUpsertWithoutAnnualPlanRequestsInput
+  connect?: Prisma.OrganizationWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OrganizationUpdateToOneWithWhereWithoutAnnualPlanRequestsInput, Prisma.OrganizationUpdateWithoutAnnualPlanRequestsInput>, Prisma.OrganizationUncheckedUpdateWithoutAnnualPlanRequestsInput>
+}
+
 export type OrganizationCreateNestedOneWithoutEntityCountersInput = {
   create?: Prisma.XOR<Prisma.OrganizationCreateWithoutEntityCountersInput, Prisma.OrganizationUncheckedCreateWithoutEntityCountersInput>
   connectOrCreate?: Prisma.OrganizationCreateOrConnectWithoutEntityCountersInput
@@ -2301,6 +2322,7 @@ export type OrganizationCreateWithoutPlanInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -2387,6 +2409,7 @@ export type OrganizationUncheckedCreateWithoutPlanInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -2558,6 +2581,7 @@ export type OrganizationCreateWithoutBidUsageEventsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -2644,6 +2668,7 @@ export type OrganizationUncheckedCreateWithoutBidUsageEventsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -2746,6 +2771,7 @@ export type OrganizationUpdateWithoutBidUsageEventsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -2832,6 +2858,7 @@ export type OrganizationUncheckedUpdateWithoutBidUsageEventsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -2919,6 +2946,7 @@ export type OrganizationCreateWithoutIravyaSubscriptionInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -3005,6 +3033,7 @@ export type OrganizationUncheckedCreateWithoutIravyaSubscriptionInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3107,6 +3136,7 @@ export type OrganizationUpdateWithoutIravyaSubscriptionInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -3193,6 +3223,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaSubscriptionInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3279,6 +3310,7 @@ export type OrganizationCreateWithoutIravyaSyncOutboxInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -3365,6 +3397,7 @@ export type OrganizationUncheckedCreateWithoutIravyaSyncOutboxInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3467,6 +3500,7 @@ export type OrganizationUpdateWithoutIravyaSyncOutboxInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -3553,6 +3587,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaSyncOutboxInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3639,6 +3674,7 @@ export type OrganizationCreateWithoutIravyaRequestsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -3725,6 +3761,7 @@ export type OrganizationUncheckedCreateWithoutIravyaRequestsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -3827,6 +3864,7 @@ export type OrganizationUpdateWithoutIravyaRequestsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -3913,6 +3951,7 @@ export type OrganizationUncheckedUpdateWithoutIravyaRequestsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -3998,6 +4037,7 @@ export type OrganizationCreateWithoutUsersInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -4084,6 +4124,7 @@ export type OrganizationUncheckedCreateWithoutUsersInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4186,6 +4227,7 @@ export type OrganizationUpdateWithoutUsersInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -4272,6 +4314,7 @@ export type OrganizationUncheckedUpdateWithoutUsersInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4358,6 +4401,7 @@ export type OrganizationCreateWithoutVendorsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -4444,6 +4488,7 @@ export type OrganizationUncheckedCreateWithoutVendorsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4546,6 +4591,7 @@ export type OrganizationUpdateWithoutVendorsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -4632,6 +4678,7 @@ export type OrganizationUncheckedUpdateWithoutVendorsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -4718,6 +4765,7 @@ export type OrganizationCreateWithoutRfqsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -4804,6 +4852,7 @@ export type OrganizationUncheckedCreateWithoutRfqsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -4906,6 +4955,7 @@ export type OrganizationUpdateWithoutRfqsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -4992,6 +5042,7 @@ export type OrganizationUncheckedUpdateWithoutRfqsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5078,6 +5129,7 @@ export type OrganizationCreateWithoutQuotationsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -5164,6 +5216,7 @@ export type OrganizationUncheckedCreateWithoutQuotationsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5266,6 +5319,7 @@ export type OrganizationUpdateWithoutQuotationsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -5352,6 +5406,7 @@ export type OrganizationUncheckedUpdateWithoutQuotationsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5438,6 +5493,7 @@ export type OrganizationCreateWithoutNegotiationsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -5524,6 +5580,7 @@ export type OrganizationUncheckedCreateWithoutNegotiationsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5626,6 +5683,7 @@ export type OrganizationUpdateWithoutNegotiationsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -5712,6 +5770,7 @@ export type OrganizationUncheckedUpdateWithoutNegotiationsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -5798,6 +5857,7 @@ export type OrganizationCreateWithoutPurchaseOrdersInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -5884,6 +5944,7 @@ export type OrganizationUncheckedCreateWithoutPurchaseOrdersInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -5986,6 +6047,7 @@ export type OrganizationUpdateWithoutPurchaseOrdersInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -6072,6 +6134,7 @@ export type OrganizationUncheckedUpdateWithoutPurchaseOrdersInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6158,6 +6221,7 @@ export type OrganizationCreateWithoutAuditLogsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -6244,6 +6308,7 @@ export type OrganizationUncheckedCreateWithoutAuditLogsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -6346,6 +6411,7 @@ export type OrganizationUpdateWithoutAuditLogsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -6432,6 +6498,7 @@ export type OrganizationUncheckedUpdateWithoutAuditLogsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6518,6 +6585,7 @@ export type OrganizationCreateWithoutNotificationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -6604,6 +6672,7 @@ export type OrganizationUncheckedCreateWithoutNotificationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -6706,6 +6775,7 @@ export type OrganizationUpdateWithoutNotificationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -6792,6 +6862,7 @@ export type OrganizationUncheckedUpdateWithoutNotificationsInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -6878,6 +6949,7 @@ export type OrganizationCreateWithoutEmailOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -6964,6 +7036,7 @@ export type OrganizationUncheckedCreateWithoutEmailOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -7066,6 +7139,7 @@ export type OrganizationUpdateWithoutEmailOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -7152,6 +7226,371 @@ export type OrganizationUncheckedUpdateWithoutEmailOutboxInput = {
   purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationCreateWithoutAnnualPlanRequestsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  storageUsedBytes?: bigint | number
+  entitlementPolicyVersion?: string
+  customMaxEmployees?: number | null
+  customEmployeesUnlimited?: boolean
+  customMaxSuperAdmins?: number | null
+  customSuperAdminsUnlimited?: boolean
+  customStorageMb?: number | null
+  customStorageUnlimited?: boolean
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  plan: Prisma.PlanCreateNestedOneWithoutOrganizationsInput
+  assignedPlanPrice?: Prisma.PlanPriceCreateNestedOneWithoutAssignedOrganizationsInput
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventCreateNestedManyWithoutOrganizationInput
+  users?: Prisma.UserCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationUncheckedCreateWithoutAnnualPlanRequestsInput = {
+  id?: string
+  name: string
+  slug: string
+  status?: $Enums.OrganizationStatus
+  isIravyaVendorTenant?: boolean
+  billingEnforced?: boolean
+  platformAccessUntil?: Date | string | null
+  planId: string
+  assignedPlanPriceId?: string | null
+  storageUsedBytes?: bigint | number
+  entitlementPolicyVersion?: string
+  customMaxEmployees?: number | null
+  customEmployeesUnlimited?: boolean
+  customMaxSuperAdmins?: number | null
+  customSuperAdminsUnlimited?: boolean
+  customStorageMb?: number | null
+  customStorageUnlimited?: boolean
+  companyName?: string
+  companyType?: string | null
+  companyWebsite?: string | null
+  companyAddress?: string | null
+  companyCity?: string | null
+  companyState?: string | null
+  companyPincode?: string | null
+  companyPhone?: string | null
+  companyGstNumber?: string | null
+  companyContactName?: string | null
+  billingEmail?: string | null
+  companyLogoUrl?: string | null
+  poLetterheadUrl?: string | null
+  poFooterImageUrl?: string | null
+  poRequireApproval?: boolean
+  poApprovalThreshold?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: boolean
+  poDefaultTerms?: string | null
+  defaultCurrency?: string
+  defaultGstPercent?: runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: string
+  poCodePrefix?: string
+  vendorCodePrefix?: string
+  quotationCodePrefix?: string
+  submissionReminderLeadHours?: number
+  allowVendorSelfRegistration?: boolean
+  defaultNegotiationMaxRounds?: number
+  requireMfaBuyers?: boolean
+  requireMfaVendors?: boolean
+  rfqCategories?: Prisma.OrganizationCreaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationCreatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  deletedAt?: Date | string | null
+  deletionReason?: string | null
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventUncheckedCreateNestedManyWithoutOrganizationInput
+  users?: Prisma.UserUncheckedCreateNestedManyWithoutOrganizationInput
+  vendors?: Prisma.VendorUncheckedCreateNestedManyWithoutOrganizationInput
+  rfqs?: Prisma.RfqUncheckedCreateNestedManyWithoutOrganizationInput
+  quotations?: Prisma.QuotationUncheckedCreateNestedManyWithoutOrganizationInput
+  negotiations?: Prisma.NegotiationUncheckedCreateNestedManyWithoutOrganizationInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedCreateNestedManyWithoutOrganizationInput
+  auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
+  departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
+  budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  billingCustomer?: Prisma.BillingCustomerUncheckedCreateNestedOneWithoutOrganizationInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUncheckedCreateNestedManyWithoutOrganizationInput
+  paymentTransactions?: Prisma.PaymentTransactionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoices?: Prisma.BillingInvoiceUncheckedCreateNestedManyWithoutOrganizationInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUncheckedCreateNestedManyWithoutOrganizationInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUncheckedCreateNestedManyWithoutOrganizationInput
+  billingAuditLogs?: Prisma.BillingAuditLogUncheckedCreateNestedManyWithoutOrganizationInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUncheckedCreateNestedManyWithoutOrganizationInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUncheckedCreateNestedManyWithoutOrganizationInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUncheckedCreateNestedManyWithoutOrganizationInput
+}
+
+export type OrganizationCreateOrConnectWithoutAnnualPlanRequestsInput = {
+  where: Prisma.OrganizationWhereUniqueInput
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutAnnualPlanRequestsInput, Prisma.OrganizationUncheckedCreateWithoutAnnualPlanRequestsInput>
+}
+
+export type OrganizationUpsertWithoutAnnualPlanRequestsInput = {
+  update: Prisma.XOR<Prisma.OrganizationUpdateWithoutAnnualPlanRequestsInput, Prisma.OrganizationUncheckedUpdateWithoutAnnualPlanRequestsInput>
+  create: Prisma.XOR<Prisma.OrganizationCreateWithoutAnnualPlanRequestsInput, Prisma.OrganizationUncheckedCreateWithoutAnnualPlanRequestsInput>
+  where?: Prisma.OrganizationWhereInput
+}
+
+export type OrganizationUpdateToOneWithWhereWithoutAnnualPlanRequestsInput = {
+  where?: Prisma.OrganizationWhereInput
+  data: Prisma.XOR<Prisma.OrganizationUpdateWithoutAnnualPlanRequestsInput, Prisma.OrganizationUncheckedUpdateWithoutAnnualPlanRequestsInput>
+}
+
+export type OrganizationUpdateWithoutAnnualPlanRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customEmployeesUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customMaxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customSuperAdminsUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customStorageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customStorageUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  plan?: Prisma.PlanUpdateOneRequiredWithoutOrganizationsNestedInput
+  assignedPlanPrice?: Prisma.PlanPriceUpdateOneWithoutAssignedOrganizationsNestedInput
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventUpdateManyWithoutOrganizationNestedInput
+  users?: Prisma.UserUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
+  departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
+  budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
+  iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
+  iravyaRequests?: Prisma.IravyaServiceRequestUpdateManyWithoutOrganizationNestedInput
+  iravyaSyncOutbox?: Prisma.IravyaProcurementSyncOutboxUpdateManyWithoutOrganizationNestedInput
+  billingCustomer?: Prisma.BillingCustomerUpdateOneWithoutOrganizationNestedInput
+  billingSubscriptions?: Prisma.OrganizationSubscriptionUpdateManyWithoutOrganizationNestedInput
+  paymentTransactions?: Prisma.PaymentTransactionUpdateManyWithoutOrganizationNestedInput
+  billingInvoices?: Prisma.BillingInvoiceUpdateManyWithoutOrganizationNestedInput
+  billingInvoiceReconciliationJobs?: Prisma.BillingInvoiceReconciliationJobUpdateManyWithoutOrganizationNestedInput
+  billingTaxJurisdictionPolicies?: Prisma.BillingTaxJurisdictionPolicyUpdateManyWithoutOrganizationNestedInput
+  billingAuditLogs?: Prisma.BillingAuditLogUpdateManyWithoutOrganizationNestedInput
+  billingProviderOperations?: Prisma.BillingProviderOperationUpdateManyWithoutOrganizationNestedInput
+  planChangeRequests?: Prisma.SubscriptionPlanChangeRequestUpdateManyWithoutOrganizationNestedInput
+  planChangePaymentOperations?: Prisma.PlanChangePaymentOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeQuotes?: Prisma.BillingUpgradeQuoteUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAttributions?: Prisma.BillingUpgradeSourceAttributionUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeCreditReservations?: Prisma.BillingUpgradeCreditReservationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeExecutionOperations?: Prisma.BillingUpgradeExecutionOperationUpdateManyWithoutOrganizationNestedInput
+  billingUpgradeAuditEvents?: Prisma.BillingUpgradeAuditEventUpdateManyWithoutOrganizationNestedInput
+}
+
+export type OrganizationUncheckedUpdateWithoutAnnualPlanRequestsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  slug?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumOrganizationStatusFieldUpdateOperationsInput | $Enums.OrganizationStatus
+  isIravyaVendorTenant?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  billingEnforced?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  platformAccessUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  planId?: Prisma.StringFieldUpdateOperationsInput | string
+  assignedPlanPriceId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  storageUsedBytes?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  entitlementPolicyVersion?: Prisma.StringFieldUpdateOperationsInput | string
+  customMaxEmployees?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customEmployeesUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customMaxSuperAdmins?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customSuperAdminsUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  customStorageMb?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  customStorageUnlimited?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  companyName?: Prisma.StringFieldUpdateOperationsInput | string
+  companyType?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyWebsite?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyCity?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyState?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPincode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyPhone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyGstNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyContactName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  billingEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  companyLogoUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poLetterheadUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poFooterImageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  poRequireApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poApprovalThreshold?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  allowAdminSelfApproval?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  poDefaultTerms?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  defaultCurrency?: Prisma.StringFieldUpdateOperationsInput | string
+  defaultGstPercent?: Prisma.DecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string
+  rfqCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  poCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  vendorCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  quotationCodePrefix?: Prisma.StringFieldUpdateOperationsInput | string
+  submissionReminderLeadHours?: Prisma.IntFieldUpdateOperationsInput | number
+  allowVendorSelfRegistration?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  defaultNegotiationMaxRounds?: Prisma.IntFieldUpdateOperationsInput | number
+  requireMfaBuyers?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  requireMfaVendors?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  rfqCategories?: Prisma.OrganizationUpdaterfqCategoriesInput | string[]
+  departments?: Prisma.OrganizationUpdatedepartmentsInput | string[]
+  departmentCategories?: Prisma.JsonNullValueInput | runtime.InputJsonValue
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  deletedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  deletionReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bidUsageEvents?: Prisma.OrganizationBidUsageEventUncheckedUpdateManyWithoutOrganizationNestedInput
+  users?: Prisma.UserUncheckedUpdateManyWithoutOrganizationNestedInput
+  vendors?: Prisma.VendorUncheckedUpdateManyWithoutOrganizationNestedInput
+  rfqs?: Prisma.RfqUncheckedUpdateManyWithoutOrganizationNestedInput
+  quotations?: Prisma.QuotationUncheckedUpdateManyWithoutOrganizationNestedInput
+  negotiations?: Prisma.NegotiationUncheckedUpdateManyWithoutOrganizationNestedInput
+  purchaseOrders?: Prisma.PurchaseOrderUncheckedUpdateManyWithoutOrganizationNestedInput
+  auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
+  notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
+  emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -7239,6 +7678,7 @@ export type OrganizationCreateWithoutEntityCountersInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
@@ -7325,6 +7765,7 @@ export type OrganizationUncheckedCreateWithoutEntityCountersInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
@@ -7427,6 +7868,7 @@ export type OrganizationUpdateWithoutEntityCountersInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
@@ -7513,6 +7955,7 @@ export type OrganizationUncheckedUpdateWithoutEntityCountersInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -7599,6 +8042,7 @@ export type OrganizationCreateWithoutDepartmentBudgetsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
@@ -7685,6 +8129,7 @@ export type OrganizationUncheckedCreateWithoutDepartmentBudgetsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
@@ -7787,6 +8232,7 @@ export type OrganizationUpdateWithoutDepartmentBudgetsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
@@ -7873,6 +8319,7 @@ export type OrganizationUncheckedUpdateWithoutDepartmentBudgetsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -7959,6 +8406,7 @@ export type OrganizationCreateWithoutBudgetTransactionsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionCreateNestedOneWithoutOrganizationInput
@@ -8045,6 +8493,7 @@ export type OrganizationUncheckedCreateWithoutBudgetTransactionsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedCreateNestedOneWithoutOrganizationInput
@@ -8147,6 +8596,7 @@ export type OrganizationUpdateWithoutBudgetTransactionsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUpdateOneWithoutOrganizationNestedInput
@@ -8233,6 +8683,7 @@ export type OrganizationUncheckedUpdateWithoutBudgetTransactionsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   iravyaSubscription?: Prisma.IravyaProcurementSubscriptionUncheckedUpdateOneWithoutOrganizationNestedInput
@@ -8319,6 +8770,7 @@ export type OrganizationCreateWithoutBillingCustomerInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -8405,6 +8857,7 @@ export type OrganizationUncheckedCreateWithoutBillingCustomerInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -8507,6 +8960,7 @@ export type OrganizationUpdateWithoutBillingCustomerInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -8593,6 +9047,7 @@ export type OrganizationUncheckedUpdateWithoutBillingCustomerInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -8678,6 +9133,7 @@ export type OrganizationCreateWithoutAssignedPlanPriceInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -8764,6 +9220,7 @@ export type OrganizationUncheckedCreateWithoutAssignedPlanPriceInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -8877,6 +9334,7 @@ export type OrganizationCreateWithoutBillingSubscriptionsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -8963,6 +9421,7 @@ export type OrganizationUncheckedCreateWithoutBillingSubscriptionsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -9065,6 +9524,7 @@ export type OrganizationUpdateWithoutBillingSubscriptionsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -9151,6 +9611,7 @@ export type OrganizationUncheckedUpdateWithoutBillingSubscriptionsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -9237,6 +9698,7 @@ export type OrganizationCreateWithoutPlanChangeRequestsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -9323,6 +9785,7 @@ export type OrganizationUncheckedCreateWithoutPlanChangeRequestsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -9425,6 +9888,7 @@ export type OrganizationUpdateWithoutPlanChangeRequestsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -9511,6 +9975,7 @@ export type OrganizationUncheckedUpdateWithoutPlanChangeRequestsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -9597,6 +10062,7 @@ export type OrganizationCreateWithoutBillingUpgradeQuotesInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -9683,6 +10149,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeQuotesInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -9785,6 +10252,7 @@ export type OrganizationUpdateWithoutBillingUpgradeQuotesInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -9871,6 +10339,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeQuotesInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -9957,6 +10426,7 @@ export type OrganizationCreateWithoutBillingUpgradeAttributionsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -10043,6 +10513,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeAttributionsInput = 
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -10145,6 +10616,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAttributionsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -10231,6 +10703,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeAttributionsInput = 
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -10317,6 +10790,7 @@ export type OrganizationCreateWithoutBillingUpgradeCreditReservationsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -10403,6 +10877,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeCreditReservationsIn
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -10505,6 +10980,7 @@ export type OrganizationUpdateWithoutBillingUpgradeCreditReservationsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -10591,6 +11067,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeCreditReservationsIn
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -10677,6 +11154,7 @@ export type OrganizationCreateWithoutBillingUpgradeAuditEventsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -10763,6 +11241,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeAuditEventsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -10865,6 +11344,7 @@ export type OrganizationUpdateWithoutBillingUpgradeAuditEventsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -10951,6 +11431,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeAuditEventsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -11037,6 +11518,7 @@ export type OrganizationCreateWithoutBillingUpgradeExecutionOperationsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -11123,6 +11605,7 @@ export type OrganizationUncheckedCreateWithoutBillingUpgradeExecutionOperationsI
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -11225,6 +11708,7 @@ export type OrganizationUpdateWithoutBillingUpgradeExecutionOperationsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -11311,6 +11795,7 @@ export type OrganizationUncheckedUpdateWithoutBillingUpgradeExecutionOperationsI
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -11397,6 +11882,7 @@ export type OrganizationCreateWithoutPlanChangePaymentOperationsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -11483,6 +11969,7 @@ export type OrganizationUncheckedCreateWithoutPlanChangePaymentOperationsInput =
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -11585,6 +12072,7 @@ export type OrganizationUpdateWithoutPlanChangePaymentOperationsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -11671,6 +12159,7 @@ export type OrganizationUncheckedUpdateWithoutPlanChangePaymentOperationsInput =
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -11757,6 +12246,7 @@ export type OrganizationCreateWithoutPaymentTransactionsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -11843,6 +12333,7 @@ export type OrganizationUncheckedCreateWithoutPaymentTransactionsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -11945,6 +12436,7 @@ export type OrganizationUpdateWithoutPaymentTransactionsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -12031,6 +12523,7 @@ export type OrganizationUncheckedUpdateWithoutPaymentTransactionsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -12117,6 +12610,7 @@ export type OrganizationCreateWithoutBillingInvoicesInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -12203,6 +12697,7 @@ export type OrganizationUncheckedCreateWithoutBillingInvoicesInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -12305,6 +12800,7 @@ export type OrganizationUpdateWithoutBillingInvoicesInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -12391,6 +12887,7 @@ export type OrganizationUncheckedUpdateWithoutBillingInvoicesInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -12477,6 +12974,7 @@ export type OrganizationCreateWithoutBillingInvoiceReconciliationJobsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -12563,6 +13061,7 @@ export type OrganizationUncheckedCreateWithoutBillingInvoiceReconciliationJobsIn
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -12665,6 +13164,7 @@ export type OrganizationUpdateWithoutBillingInvoiceReconciliationJobsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -12751,6 +13251,7 @@ export type OrganizationUncheckedUpdateWithoutBillingInvoiceReconciliationJobsIn
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -12837,6 +13338,7 @@ export type OrganizationCreateWithoutBillingTaxJurisdictionPoliciesInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -12923,6 +13425,7 @@ export type OrganizationUncheckedCreateWithoutBillingTaxJurisdictionPoliciesInpu
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -13025,6 +13528,7 @@ export type OrganizationUpdateWithoutBillingTaxJurisdictionPoliciesInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -13111,6 +13615,7 @@ export type OrganizationUncheckedUpdateWithoutBillingTaxJurisdictionPoliciesInpu
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -13197,6 +13702,7 @@ export type OrganizationCreateWithoutBillingProviderOperationsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -13283,6 +13789,7 @@ export type OrganizationUncheckedCreateWithoutBillingProviderOperationsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -13385,6 +13892,7 @@ export type OrganizationUpdateWithoutBillingProviderOperationsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -13471,6 +13979,7 @@ export type OrganizationUncheckedUpdateWithoutBillingProviderOperationsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -13557,6 +14066,7 @@ export type OrganizationCreateWithoutBillingAuditLogsInput = {
   auditLogs?: Prisma.AuditLogCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionCreateNestedManyWithoutOrganizationInput
@@ -13643,6 +14153,7 @@ export type OrganizationUncheckedCreateWithoutBillingAuditLogsInput = {
   auditLogs?: Prisma.AuditLogUncheckedCreateNestedManyWithoutOrganizationInput
   notifications?: Prisma.NotificationUncheckedCreateNestedManyWithoutOrganizationInput
   emailOutbox?: Prisma.EmailOutboxUncheckedCreateNestedManyWithoutOrganizationInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedCreateNestedManyWithoutOrganizationInput
   entityCounters?: Prisma.EntityCounterUncheckedCreateNestedManyWithoutOrganizationInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedCreateNestedManyWithoutOrganizationInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedCreateNestedManyWithoutOrganizationInput
@@ -13745,6 +14256,7 @@ export type OrganizationUpdateWithoutBillingAuditLogsInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -13831,6 +14343,7 @@ export type OrganizationUncheckedUpdateWithoutBillingAuditLogsInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -13971,6 +14484,7 @@ export type OrganizationUpdateWithoutPlanInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -14057,6 +14571,7 @@ export type OrganizationUncheckedUpdateWithoutPlanInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -14253,6 +14768,7 @@ export type OrganizationUpdateWithoutAssignedPlanPriceInput = {
   auditLogs?: Prisma.AuditLogUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUpdateManyWithoutOrganizationNestedInput
@@ -14339,6 +14855,7 @@ export type OrganizationUncheckedUpdateWithoutAssignedPlanPriceInput = {
   auditLogs?: Prisma.AuditLogUncheckedUpdateManyWithoutOrganizationNestedInput
   notifications?: Prisma.NotificationUncheckedUpdateManyWithoutOrganizationNestedInput
   emailOutbox?: Prisma.EmailOutboxUncheckedUpdateManyWithoutOrganizationNestedInput
+  annualPlanRequests?: Prisma.AnnualPlanRequestUncheckedUpdateManyWithoutOrganizationNestedInput
   entityCounters?: Prisma.EntityCounterUncheckedUpdateManyWithoutOrganizationNestedInput
   departmentBudgets?: Prisma.DepartmentBudgetUncheckedUpdateManyWithoutOrganizationNestedInput
   budgetTransactions?: Prisma.BudgetTransactionUncheckedUpdateManyWithoutOrganizationNestedInput
@@ -14433,6 +14950,7 @@ export type OrganizationCountOutputType = {
   auditLogs: number
   notifications: number
   emailOutbox: number
+  annualPlanRequests: number
   entityCounters: number
   departmentBudgets: number
   budgetTransactions: number
@@ -14465,6 +14983,7 @@ export type OrganizationCountOutputTypeSelect<ExtArgs extends runtime.Types.Exte
   auditLogs?: boolean | OrganizationCountOutputTypeCountAuditLogsArgs
   notifications?: boolean | OrganizationCountOutputTypeCountNotificationsArgs
   emailOutbox?: boolean | OrganizationCountOutputTypeCountEmailOutboxArgs
+  annualPlanRequests?: boolean | OrganizationCountOutputTypeCountAnnualPlanRequestsArgs
   entityCounters?: boolean | OrganizationCountOutputTypeCountEntityCountersArgs
   departmentBudgets?: boolean | OrganizationCountOutputTypeCountDepartmentBudgetsArgs
   budgetTransactions?: boolean | OrganizationCountOutputTypeCountBudgetTransactionsArgs
@@ -14564,6 +15083,13 @@ export type OrganizationCountOutputTypeCountNotificationsArgs<ExtArgs extends ru
  */
 export type OrganizationCountOutputTypeCountEmailOutboxArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.EmailOutboxWhereInput
+}
+
+/**
+ * OrganizationCountOutputType without action
+ */
+export type OrganizationCountOutputTypeCountAnnualPlanRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AnnualPlanRequestWhereInput
 }
 
 /**
@@ -14766,6 +15292,7 @@ export type OrganizationSelect<ExtArgs extends runtime.Types.Extensions.Internal
   auditLogs?: boolean | Prisma.Organization$auditLogsArgs<ExtArgs>
   notifications?: boolean | Prisma.Organization$notificationsArgs<ExtArgs>
   emailOutbox?: boolean | Prisma.Organization$emailOutboxArgs<ExtArgs>
+  annualPlanRequests?: boolean | Prisma.Organization$annualPlanRequestsArgs<ExtArgs>
   entityCounters?: boolean | Prisma.Organization$entityCountersArgs<ExtArgs>
   departmentBudgets?: boolean | Prisma.Organization$departmentBudgetsArgs<ExtArgs>
   budgetTransactions?: boolean | Prisma.Organization$budgetTransactionsArgs<ExtArgs>
@@ -14976,6 +15503,7 @@ export type OrganizationInclude<ExtArgs extends runtime.Types.Extensions.Interna
   auditLogs?: boolean | Prisma.Organization$auditLogsArgs<ExtArgs>
   notifications?: boolean | Prisma.Organization$notificationsArgs<ExtArgs>
   emailOutbox?: boolean | Prisma.Organization$emailOutboxArgs<ExtArgs>
+  annualPlanRequests?: boolean | Prisma.Organization$annualPlanRequestsArgs<ExtArgs>
   entityCounters?: boolean | Prisma.Organization$entityCountersArgs<ExtArgs>
   departmentBudgets?: boolean | Prisma.Organization$departmentBudgetsArgs<ExtArgs>
   budgetTransactions?: boolean | Prisma.Organization$budgetTransactionsArgs<ExtArgs>
@@ -15023,6 +15551,7 @@ export type $OrganizationPayload<ExtArgs extends runtime.Types.Extensions.Intern
     auditLogs: Prisma.$AuditLogPayload<ExtArgs>[]
     notifications: Prisma.$NotificationPayload<ExtArgs>[]
     emailOutbox: Prisma.$EmailOutboxPayload<ExtArgs>[]
+    annualPlanRequests: Prisma.$AnnualPlanRequestPayload<ExtArgs>[]
     entityCounters: Prisma.$EntityCounterPayload<ExtArgs>[]
     departmentBudgets: Prisma.$DepartmentBudgetPayload<ExtArgs>[]
     budgetTransactions: Prisma.$BudgetTransactionPayload<ExtArgs>[]
@@ -15511,6 +16040,7 @@ export interface Prisma__OrganizationClient<T, Null = never, ExtArgs extends run
   auditLogs<T extends Prisma.Organization$auditLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$auditLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AuditLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   notifications<T extends Prisma.Organization$notificationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$notificationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NotificationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   emailOutbox<T extends Prisma.Organization$emailOutboxArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$emailOutboxArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EmailOutboxPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  annualPlanRequests<T extends Prisma.Organization$annualPlanRequestsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$annualPlanRequestsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AnnualPlanRequestPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   entityCounters<T extends Prisma.Organization$entityCountersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$entityCountersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$EntityCounterPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   departmentBudgets<T extends Prisma.Organization$departmentBudgetsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$departmentBudgetsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DepartmentBudgetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   budgetTransactions<T extends Prisma.Organization$budgetTransactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Organization$budgetTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BudgetTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -16271,6 +16801,30 @@ export type Organization$emailOutboxArgs<ExtArgs extends runtime.Types.Extension
   take?: number
   skip?: number
   distinct?: Prisma.EmailOutboxScalarFieldEnum | Prisma.EmailOutboxScalarFieldEnum[]
+}
+
+/**
+ * Organization.annualPlanRequests
+ */
+export type Organization$annualPlanRequestsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AnnualPlanRequest
+   */
+  select?: Prisma.AnnualPlanRequestSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AnnualPlanRequest
+   */
+  omit?: Prisma.AnnualPlanRequestOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AnnualPlanRequestInclude<ExtArgs> | null
+  where?: Prisma.AnnualPlanRequestWhereInput
+  orderBy?: Prisma.AnnualPlanRequestOrderByWithRelationInput | Prisma.AnnualPlanRequestOrderByWithRelationInput[]
+  cursor?: Prisma.AnnualPlanRequestWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AnnualPlanRequestScalarFieldEnum | Prisma.AnnualPlanRequestScalarFieldEnum[]
 }
 
 /**

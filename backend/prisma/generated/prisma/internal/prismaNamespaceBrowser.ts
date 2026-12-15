@@ -101,6 +101,7 @@ export const ModelName = {
   RfqActivityEvent: 'RfqActivityEvent',
   Notification: 'Notification',
   EmailOutbox: 'EmailOutbox',
+  AnnualPlanRequest: 'AnnualPlanRequest',
   EnterpriseInquiry: 'EnterpriseInquiry',
   EntityCounter: 'EntityCounter',
   DepartmentBudget: 'DepartmentBudget',
@@ -1183,6 +1184,25 @@ export const EmailOutboxScalarFieldEnum = {
 } as const
 
 export type EmailOutboxScalarFieldEnum = (typeof EmailOutboxScalarFieldEnum)[keyof typeof EmailOutboxScalarFieldEnum]
+
+
+export const AnnualPlanRequestScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  requestedByUserId: 'requestedByUserId',
+  planCode: 'planCode',
+  interval: 'interval',
+  amountMinor: 'amountMinor',
+  note: 'note',
+  status: 'status',
+  fulfilledByUserId: 'fulfilledByUserId',
+  fulfilledAt: 'fulfilledAt',
+  fulfillmentReason: 'fulfillmentReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AnnualPlanRequestScalarFieldEnum = (typeof AnnualPlanRequestScalarFieldEnum)[keyof typeof AnnualPlanRequestScalarFieldEnum]
 
 
 export const EnterpriseInquiryScalarFieldEnum = {

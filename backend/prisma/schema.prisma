@@ -500,6 +500,7 @@ model Organization {
   auditLogs                 AuditLog[]
   notifications             Notification[]
   emailOutbox               EmailOutbox[]
+  annualPlanRequests        AnnualPlanRequest[]
   entityCounters            EntityCounter[]
   departmentBudgets         DepartmentBudget[]
   budgetTransactions        BudgetTransaction[]
@@ -876,6 +877,8 @@ model User {
   iravyaVendorInvitations        IravyaVendorSourcing[]
   iravyaTaxRulesCreated          IravyaProcurementTaxRule[] @relation("IravyaTaxRuleCreatedBy")
   iravyaTaxRulesApproved         IravyaProcurementTaxRule[] @relation("IravyaTaxRuleApprovedBy")
+  annualPlanRequestsSubmitted    AnnualPlanRequest[]        @relation("AnnualPlanRequestRequester")
+  annualPlanRequestsFulfilled    AnnualPlanRequest[]        @relation("AnnualPlanRequestFulfiller")
 
   @@unique([organizationId, email])
   @@index([role])
@@ -1820,6 +1823,36 @@ model EmailOutbox {
   @@index([status, availableAt, createdAt])
   @@index([organizationId, createdAt])
   @@map("email_outbox")
+}
+
+enum AnnualPlanRequestStatus {
+  PENDING
+  FULFILLED
+  CANCELLED
+}
+
+/// Buyer request for an annual plan whose checkout exceeds Razorpay's per-transaction cap.
+model AnnualPlanRequest {
+  id                String                  @id @default(uuid(7))
+  organizationId    String
+  organization      Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requestedByUserId String
+  requestedBy       User                    @relation("AnnualPlanRequestRequester", fields: [requestedByUserId], references: [id], onDelete: Restrict)
+  planCode          String
+  interval          BillingInterval         @default(YEAR)
+  amountMinor       Int
+  note              String?                 @db.Text
+  status            AnnualPlanRequestStatus @default(PENDING)
+  fulfilledByUserId String?
+  fulfilledBy       User?                   @relation("AnnualPlanRequestFulfiller", fields: [fulfilledByUserId], references: [id], onDelete: SetNull)
+  fulfilledAt       DateTime?               @db.Timestamptz(3)
+  fulfillmentReason String?                 @db.Text
+  createdAt         DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime                @updatedAt @db.Timestamptz(3)
+
+  @@index([organizationId, status, createdAt])
+  @@index([status, createdAt])
+  @@map("annual_plan_requests")
 }
 
 /// Pre-contract Enterprise sales inquiry. This record never grants tenant access.

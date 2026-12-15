@@ -25,6 +25,7 @@ export interface OutboxMailSender {
     trialEndsAt?: string;
   }): Promise<void>;
   sendEnterpriseInquiryNotification(input: EmailTemplatePayload<"ENTERPRISE_INQUIRY_RECEIVED">): Promise<void>;
+  sendAnnualPlanRequestNotification?(input: EmailTemplatePayload<"ANNUAL_PLAN_REQUEST">): Promise<void>;
   sendVendorInviteEmail(input: EmailTemplatePayload<"VENDOR_INVITE">): Promise<void>;
   sendPurchaseOrderIssuedEmail(input: {
     to: string;
@@ -83,6 +84,15 @@ export function createEmailOutboxTransport(sender: OutboxMailSender): EmailTrans
         const parsed = validateOutboxPayload("ENTERPRISE_INQUIRY_RECEIVED", to, payload);
         assertTrustedEmailUrl(parsed.inquiryUrl);
         await sender.sendEnterpriseInquiryNotification(parsed);
+        return;
+      }
+      case "ANNUAL_PLAN_REQUEST": {
+        const parsed = validateOutboxPayload("ANNUAL_PLAN_REQUEST", to, payload);
+        assertTrustedEmailUrl(parsed.platformUrl);
+        if (!sender.sendAnnualPlanRequestNotification) {
+          throw new TypeError("Annual plan request mail sender is not configured");
+        }
+        await sender.sendAnnualPlanRequestNotification(parsed);
         return;
       }
       case "VENDOR_INVITE": {

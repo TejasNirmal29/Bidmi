@@ -67,6 +67,9 @@ export const AUDIT = {
   MFA_POLICY_UPDATED: "User.MfaPolicyUpdated",
   PLATFORM_OPERATOR_CREATED: "User.PlatformOperatorCreated",
   FIRST_PLATFORM_SUPER_ADMIN_BOOTSTRAPPED: "Security.FirstPlatformSuperAdminBootstrapped",
+  ANNUAL_PLAN_REQUESTED: "Billing.AnnualPlanRequested",
+  ANNUAL_PLAN_REQUEST_FULFILLED: "Billing.AnnualPlanRequestFulfilled",
+  ANNUAL_PLAN_REQUEST_CANCELLED: "Billing.AnnualPlanRequestCancelled",
 
   // ── RFQ ───────────────────────────────────────────────────────────────────
   RFQ_CREATED: "Rfq.Created",

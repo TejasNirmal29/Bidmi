@@ -5,6 +5,7 @@ import { validate } from "@/lib/validator.mts";
 import { billingController } from "./controller.mts";
 import { CoreCheckoutDto } from "./checkout.dto.mts";
 import { TrialEnrollmentDto } from "./trial-enrollment.dto.mts";
+import { CreateAnnualPlanRequestDto } from "../services/annual-plan-request.service.mts";
 import { AbandonCheckoutDto, BillingCheckoutOperationParams, BillingInvoiceParams, BillingPaginationQuery, CheckoutVerificationDto, EmptyBillingActionDto, PlanChangePreviewDto, PlanChangeRequestDto, PlanChangeRequestParams, ReconcileSubscriptionDto, UpgradeOperationParams, BuyerUpgradeDemoQuoteDto, BuyerUpgradeDemoConsentDto, SyntheticUpgradeQuoteDto, SyntheticUpgradeConsentDto, SyntheticUpgradeExecuteDto, RazorpayAdapterMockUpgradeQuoteDto, RazorpayAdapterMockUpgradeConsentDto, RazorpayAdapterMockUpgradeExecuteDto, RazorpayAdapterMockAuthorizationDto, RazorpayAdapterMockPaymentDto } from "./billing.dto.mts";
 
 const router = Router();
@@ -57,6 +58,8 @@ router.post("/subscription/change/scheduled/cancel", requirePermission("PROCUREM
 router.post("/checkout", requirePermission("PROCUREMENT_ADMIN"), validate(CoreCheckoutDto), asyncHandler(billingController.createCoreCheckout));
 router.post("/trial", requirePermission("PROCUREMENT_ADMIN"), validate(TrialEnrollmentDto), asyncHandler(billingController.enrollTrial));
 router.post("/trial/welcome-ack", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.acknowledgeTrialWelcome));
+router.get("/annual-requests", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.listAnnualPlanRequests));
+router.post("/annual-requests", requirePermission("PROCUREMENT_ADMIN"), validate(CreateAnnualPlanRequestDto), asyncHandler(billingController.createAnnualPlanRequest));
 router.post("/simulator/capture", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.simulateCapture));
 router.post("/simulator/fail", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.simulateFail));
 router.post("/simulator/approve-plan-change", requirePermission("PROCUREMENT_ADMIN"), asyncHandler(billingController.simulateApprovePlanChange));
