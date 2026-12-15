@@ -162,7 +162,8 @@ test("verified paid plan applies its configured features and quotas without rewr
         primaryEmail: `basic-vendor-${vendorSuffix}@example.invalid`,
       } });
     }
-    await assert.doesNotReject(() => assertCanAddVendor(fixture.id));
+    await assert.rejects(() => assertCanAddVendor(fixture.id),
+      (error: unknown) => error instanceof AppError && error.statusCode === 403 && error.message.includes("25 vendors"));
 
     const stored = await prisma.organization.findUniqueOrThrow({ where: { id: fixture.id }, select: { plan: { select: { code: true } } } });
     assert.equal(stored.plan.code, fixture.baseCode);
@@ -222,7 +223,7 @@ test("concurrent vendor creation and storage reservations are uncapped while adm
     effectivePurchaseOrders: true,
     maxEmployees: 10,
     maxAdmins: 1,
-    maxVendors: 1,
+    maxVendors: undefined,
     storageMb: 1,
   });
   await prisma.organization.update({

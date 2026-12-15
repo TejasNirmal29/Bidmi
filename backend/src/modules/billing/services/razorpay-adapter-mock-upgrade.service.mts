@@ -1066,7 +1066,7 @@ export class RazorpayAdapterMockUpgradeService {
        o."idempotencyKey",o."replacementSubscriptionId",o."orderId",o."paymentId",o."reservationId",o."invoiceId",o."fencingGeneration"::text
        FROM billing_upgrade_synthetic_operations o
        JOIN billing_upgrade_synthetic_quotes q ON q.id=o."quoteId" AND q."organizationId"=o."organizationId"
-       WHERE o."organizationId"=$1 AND o."executionClass"=$2 AND o.status NOT IN ('FAILED','COMPLETED')
+       WHERE o."organizationId"=$1 AND o."executionClass"=$2 AND o.status <> 'FAILED'
          AND q.snapshot->>'collectionStrategy'='ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL'
        ORDER BY o."createdAt" DESC LIMIT 1`,
       [actor.organizationId, this.executionClass],

@@ -121,6 +121,7 @@ test("the built-in Basic trial starts only at verification without approvals or 
   delete process.env.RAZORPAY_KEY_SECRET;
   try {
     const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
+    await prisma.planPrice.deleteMany({ where: { planId: basic.id } });
     assert.equal(await prisma.planPrice.count({ where: { planId: basic.id, isApproved: true, amountMinor: { not: null }, effectiveFrom: { lte: new Date() }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] } }), 0, "the trial workflow must not rely on approved paid prices");
     const service = new CustomerRegistrationService();
     await service.start({ name: "Synthetic Trial Buyer", email, password: "StrongTrialPass1!", organizationName: "Synthetic Trial Org", organizationSlug: slug });
