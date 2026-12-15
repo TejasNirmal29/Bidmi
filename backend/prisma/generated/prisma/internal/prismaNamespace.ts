@@ -447,6 +447,7 @@ export const ModelName = {
   RfqActivityEvent: 'RfqActivityEvent',
   Notification: 'Notification',
   EmailOutbox: 'EmailOutbox',
+  AnnualPlanRequest: 'AnnualPlanRequest',
   EnterpriseInquiry: 'EnterpriseInquiry',
   EntityCounter: 'EntityCounter',
   DepartmentBudget: 'DepartmentBudget',
@@ -500,7 +501,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "plan" | "planProcurementEntitlement" | "organizationBidUsageEvent" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaProcurementWebhookEvent" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceItemOffer" | "iravyaProcurementTaxRule" | "iravyaVendorSourcing" | "iravyaVendorQuoteRevision" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "customerRegistration" | "userSession" | "vendor" | "iravyaIndustryCatalog" | "iravyaProcurementCategory" | "iravyaProcurementItem" | "iravyaVendorCategory" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "emailOutbox" | "enterpriseInquiry" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "billingCustomer" | "planPrice" | "organizationSubscription" | "billingSubscriptionReplacement" | "trialCatalogEntry" | "subscriptionPlanChangeRequest" | "billingUpgradeQuote" | "billingUpgradeSourceAttribution" | "billingUpgradeCreditReservation" | "billingUpgradeAuditEvent" | "billingUpgradeExecutionOperation" | "billingUpgradeProviderStep" | "planChangePaymentOperation" | "subscriptionHistory" | "paymentTransaction" | "billingPaymentContext" | "billingInvoice" | "billingInvoiceReconciliationJob" | "billingInvoiceNumberSeries" | "billingTaxJurisdictionPolicy" | "webhookEvent" | "billingProviderOperation" | "billingAuditLog" | "reconciliationRun" | "billingUpgradeSyntheticQuote" | "billingUpgradeSyntheticConsent" | "billingUpgradeSyntheticOperation" | "billingUpgradeSyntheticCreditReservation" | "billingUpgradeSyntheticProviderStep" | "billingUpgradeSyntheticPayment" | "billingUpgradeSyntheticInvoiceOutbox" | "billingUpgradeSyntheticInvoiceLedger" | "billingUpgradeRazorpayMockWebhookEvent"
+    modelProps: "plan" | "planProcurementEntitlement" | "organizationBidUsageEvent" | "organization" | "iravyaProcurementSubscription" | "iravyaProcurementSyncOutbox" | "iravyaProcurementWebhookEvent" | "iravyaServiceRequest" | "iravyaServiceRequestItem" | "iravyaServiceItemOffer" | "iravyaProcurementTaxRule" | "iravyaVendorSourcing" | "iravyaVendorQuoteRevision" | "iravyaServiceRequestAttachment" | "iravyaServiceOffer" | "iravyaServiceMessage" | "iravyaServiceOfferAttachment" | "user" | "customerRegistration" | "userSession" | "vendor" | "iravyaIndustryCatalog" | "iravyaProcurementCategory" | "iravyaProcurementItem" | "iravyaVendorCategory" | "vendorMember" | "vendorDocument" | "vendorAddress" | "vendorContact" | "rfq" | "rfqLineItem" | "rfqAttachment" | "rfqVendor" | "rfqDocumentRequirement" | "quotation" | "quotationLine" | "quotationSnapshot" | "quotationDocument" | "negotiation" | "negotiationMessage" | "priceRevision" | "bidRanking" | "biddingTimer" | "purchaseOrder" | "purchaseOrderLine" | "purchaseOrderDocument" | "auditLog" | "rfqActivityEvent" | "notification" | "emailOutbox" | "annualPlanRequest" | "enterpriseInquiry" | "entityCounter" | "departmentBudget" | "departmentBudgetLine" | "budgetTransaction" | "billingCustomer" | "planPrice" | "organizationSubscription" | "billingSubscriptionReplacement" | "trialCatalogEntry" | "subscriptionPlanChangeRequest" | "billingUpgradeQuote" | "billingUpgradeSourceAttribution" | "billingUpgradeCreditReservation" | "billingUpgradeAuditEvent" | "billingUpgradeExecutionOperation" | "billingUpgradeProviderStep" | "planChangePaymentOperation" | "subscriptionHistory" | "paymentTransaction" | "billingPaymentContext" | "billingInvoice" | "billingInvoiceReconciliationJob" | "billingInvoiceNumberSeries" | "billingTaxJurisdictionPolicy" | "webhookEvent" | "billingProviderOperation" | "billingAuditLog" | "reconciliationRun" | "billingUpgradeSyntheticQuote" | "billingUpgradeSyntheticConsent" | "billingUpgradeSyntheticOperation" | "billingUpgradeSyntheticCreditReservation" | "billingUpgradeSyntheticProviderStep" | "billingUpgradeSyntheticPayment" | "billingUpgradeSyntheticInvoiceOutbox" | "billingUpgradeSyntheticInvoiceLedger" | "billingUpgradeRazorpayMockWebhookEvent"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -4201,6 +4202,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.EmailOutboxCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.EmailOutboxCountAggregateOutputType> | number
+        }
+      }
+    }
+    AnnualPlanRequest: {
+      payload: Prisma.$AnnualPlanRequestPayload<ExtArgs>
+      fields: Prisma.AnnualPlanRequestFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AnnualPlanRequestFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AnnualPlanRequestFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>
+        }
+        findFirst: {
+          args: Prisma.AnnualPlanRequestFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AnnualPlanRequestFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>
+        }
+        findMany: {
+          args: Prisma.AnnualPlanRequestFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>[]
+        }
+        create: {
+          args: Prisma.AnnualPlanRequestCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>
+        }
+        createMany: {
+          args: Prisma.AnnualPlanRequestCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AnnualPlanRequestCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>[]
+        }
+        delete: {
+          args: Prisma.AnnualPlanRequestDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>
+        }
+        update: {
+          args: Prisma.AnnualPlanRequestUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>
+        }
+        deleteMany: {
+          args: Prisma.AnnualPlanRequestDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AnnualPlanRequestUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AnnualPlanRequestUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>[]
+        }
+        upsert: {
+          args: Prisma.AnnualPlanRequestUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AnnualPlanRequestPayload>
+        }
+        aggregate: {
+          args: Prisma.AnnualPlanRequestAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAnnualPlanRequest>
+        }
+        groupBy: {
+          args: Prisma.AnnualPlanRequestGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AnnualPlanRequestGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AnnualPlanRequestCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AnnualPlanRequestCountAggregateOutputType> | number
         }
       }
     }
@@ -8083,6 +8158,25 @@ export const EmailOutboxScalarFieldEnum = {
 export type EmailOutboxScalarFieldEnum = (typeof EmailOutboxScalarFieldEnum)[keyof typeof EmailOutboxScalarFieldEnum]
 
 
+export const AnnualPlanRequestScalarFieldEnum = {
+  id: 'id',
+  organizationId: 'organizationId',
+  requestedByUserId: 'requestedByUserId',
+  planCode: 'planCode',
+  interval: 'interval',
+  amountMinor: 'amountMinor',
+  note: 'note',
+  status: 'status',
+  fulfilledByUserId: 'fulfilledByUserId',
+  fulfilledAt: 'fulfilledAt',
+  fulfillmentReason: 'fulfillmentReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AnnualPlanRequestScalarFieldEnum = (typeof AnnualPlanRequestScalarFieldEnum)[keyof typeof AnnualPlanRequestScalarFieldEnum]
+
+
 export const EnterpriseInquiryScalarFieldEnum = {
   id: 'id',
   idempotencyKey: 'idempotencyKey',
@@ -9416,6 +9510,34 @@ export type ListEnumEmailOutboxStatusFieldRefInput<$PrismaModel> = FieldRefInput
 
 
 /**
+ * Reference to a field of type 'BillingInterval'
+ */
+export type EnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval'>
+    
+
+
+/**
+ * Reference to a field of type 'BillingInterval[]'
+ */
+export type ListEnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnualPlanRequestStatus'
+ */
+export type EnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnualPlanRequestStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AnnualPlanRequestStatus[]'
+ */
+export type ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AnnualPlanRequestStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'EnterpriseInquiryStatus'
  */
 export type EnumEnterpriseInquiryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EnterpriseInquiryStatus'>
@@ -9454,20 +9576,6 @@ export type EnumBudgetTransactionTypeFieldRefInput<$PrismaModel> = FieldRefInput
  * Reference to a field of type 'BudgetTransactionType[]'
  */
 export type ListEnumBudgetTransactionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BudgetTransactionType[]'>
-    
-
-
-/**
- * Reference to a field of type 'BillingInterval'
- */
-export type EnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval'>
-    
-
-
-/**
- * Reference to a field of type 'BillingInterval[]'
- */
-export type ListEnumBillingIntervalFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BillingInterval[]'>
     
 
 
@@ -9811,6 +9919,7 @@ export type GlobalOmitConfig = {
   rfqActivityEvent?: Prisma.RfqActivityEventOmit
   notification?: Prisma.NotificationOmit
   emailOutbox?: Prisma.EmailOutboxOmit
+  annualPlanRequest?: Prisma.AnnualPlanRequestOmit
   enterpriseInquiry?: Prisma.EnterpriseInquiryOmit
   entityCounter?: Prisma.EntityCounterOmit
   departmentBudget?: Prisma.DepartmentBudgetOmit

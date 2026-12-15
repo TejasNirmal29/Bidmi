@@ -152,6 +152,7 @@ export class CustomerBillingService {
           candidate.currency === price.currency && candidate.amountMinor === price.amountMinor &&
           candidate.razorpayPlanId === price.razorpayPlanId) && ["BASIC", "BUSINESS", "ENTERPRISE"].includes(plan.code) &&
           (price.interval === "MONTH" || (annualTestCheckout && price.interval === "YEAR")));
+        const exceedsRazorpayLimit = price.amountMinor > 50_000_000;
         const providerPriceAvailable = price.amountMinor > 0 && Boolean(price.razorpayPlanId);
         const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
           ? PROPOSED_GST_18_BASIS_POINTS : null;
@@ -160,7 +161,10 @@ export class CustomerBillingService {
           currency: price.currency,
           amountMinor: price.amountMinor,
           razorpayPlanId: price.razorpayPlanId,
-          checkoutAvailable: checkoutAvailable && providerPriceAvailable && sandboxPriceEligible,
+          checkoutAvailable: checkoutAvailable && providerPriceAvailable && sandboxPriceEligible && !exceedsRazorpayLimit,
+          checkoutUnavailableReason: exceedsRazorpayLimit
+            ? "Exceeds ₹5,00,000 Razorpay per-transaction limit. Contact sales for annual invoice billing."
+            : null,
           taxRateBasisPoints,
           taxInclusive: taxRateBasisPoints != null,
         }];
@@ -227,13 +231,17 @@ export class CustomerBillingService {
           candidate.currency === price.currency && candidate.amountMinor === price.amountMinor &&
           candidate.razorpayPlanId === price.razorpayPlanId) && ["BASIC", "BUSINESS", "ENTERPRISE"].includes(plan.code) &&
           (price.interval === "MONTH" || (isLocalTestAnnualCheckoutEnabled(this.env) && price.interval === "YEAR")));
+        const exceedsRazorpayLimit = price.amountMinor > 50_000_000;
         const providerPriceAvailable = price.amountMinor > 0 && Boolean(price.razorpayPlanId);
         const taxRateBasisPoints = policy.tax.approved && policy.tax.pricingMode === "INCLUSIVE" && policy.tax.decisionRef
           ? PROPOSED_GST_18_BASIS_POINTS : null;
         return [{ interval: price.interval, currency: price.currency, amountMinor: price.amountMinor,
           taxRateBasisPoints,
           taxInclusive: taxRateBasisPoints != null,
-          checkoutEligible: providerReady && providerPriceAvailable && sandboxPriceEligible }];
+          checkoutEligible: providerReady && providerPriceAvailable && sandboxPriceEligible && !exceedsRazorpayLimit,
+          checkoutUnavailableReason: exceedsRazorpayLimit
+            ? "Exceeds ₹5,00,000 Razorpay per-transaction limit. Contact sales for annual invoice billing."
+            : null }];
       });
       return {
         code: plan.code,

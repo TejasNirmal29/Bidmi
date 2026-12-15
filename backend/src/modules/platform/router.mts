@@ -28,6 +28,7 @@ import { IdParamDto as ProcurementIdParamDto, OfferAttachmentParamDto, VendorQuo
 import { iravyaProcurementController } from "@/modules/iravya-procurement/controller.mts";
 import { CreateVendorDto, PlatformCreateVendorDto, PlatformIravyaVendorIdDto, PlatformIravyaVendorListQueryDto, PlatformIravyaVendorStatusDto } from "@/modules/vendor/dto.mts";
 import { vendorDirectoryController } from "@/modules/vendor/controller.mts";
+import { AnnualPlanRequestIdParams, CancelAnnualPlanRequestDto, FulfillAnnualPlanRequestDto } from "@/modules/billing/services/annual-plan-request.service.mts";
 
 const router = Router();
 const procurementOfferUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024, files: 1 } }).single("file");
@@ -174,6 +175,20 @@ router.get(
   "/audit/:id",
   validate(IdParamDto, "params"),
   platformController.getAuditLog,
+);
+
+router.get("/annual-plan-requests", platformController.listAnnualPlanRequests);
+router.post(
+  "/annual-plan-requests/:id/fulfill",
+  validate(AnnualPlanRequestIdParams, "params"),
+  validate(FulfillAnnualPlanRequestDto),
+  platformController.fulfillAnnualPlanRequest,
+);
+router.post(
+  "/annual-plan-requests/:id/cancel",
+  validate(AnnualPlanRequestIdParams, "params"),
+  validate(CancelAnnualPlanRequestDto),
+  platformController.cancelAnnualPlanRequest,
 );
 
 export default router;

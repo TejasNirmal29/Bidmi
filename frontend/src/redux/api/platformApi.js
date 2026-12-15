@@ -482,6 +482,43 @@ export const platformApi = baseApi.injectEndpoints({
       }),
       transformResponse: unwrapResponse,
     }),
+
+    listPlatformAnnualPlanRequests: builder.query({
+      query: (params) => ({
+        url: "/platform/annual-plan-requests",
+        method: "GET",
+        params,
+      }),
+      transformResponse: unwrapResponse,
+      providesTags: ["PlatformOrgs"],
+    }),
+
+    fulfillPlatformAnnualPlanRequest: builder.mutation({
+      query: ({ id, idempotencyKey, ...data }) => ({
+        url: `/platform/annual-plan-requests/${encodeURIComponent(id)}/fulfill`,
+        method: "POST",
+        data,
+        headers: {
+          "Idempotency-Key":
+            idempotencyKey ||
+            (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+              ? crypto.randomUUID()
+              : `fulfill-${id}-${Date.now()}`),
+        },
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["PlatformOrgs", "PlatformBilling"],
+    }),
+
+    cancelPlatformAnnualPlanRequest: builder.mutation({
+      query: ({ id, ...data }) => ({
+        url: `/platform/annual-plan-requests/${encodeURIComponent(id)}/cancel`,
+        method: "POST",
+        data,
+      }),
+      transformResponse: unwrapResponse,
+      invalidatesTags: ["PlatformOrgs", "PlatformBilling"],
+    }),
   }),
 });
 
@@ -532,6 +569,9 @@ export const {
   useTogglePlatformOperatorMutation,
   useListPlatformAuditQuery,
   useGetPlatformAuditQuery,
+  useListPlatformAnnualPlanRequestsQuery,
+  useFulfillPlatformAnnualPlanRequestMutation,
+  useCancelPlatformAnnualPlanRequestMutation,
   useGetPlatformBillingSummaryQuery,
   useGetPlatformBillingReadinessQuery,
   useListPlatformBillingTrialsQuery,

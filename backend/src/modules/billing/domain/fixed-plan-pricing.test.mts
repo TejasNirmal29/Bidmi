@@ -17,9 +17,9 @@ test("fixed paid catalog has exactly Basic, Business, and Enterprise proposals",
 test("fixed plan prices are INR GST-exclusive minor units with 5% annual discount and exact paise precision", () => {
   const amounts = Object.fromEntries(FIXED_PLAN_PRICE_PROPOSALS.map((plan) => [plan.code, plan.prices.map((price) => price.amountMinor)]));
   assert.deepEqual(amounts, {
-    BASIC: [99_900, 1_138_860],
-    BUSINESS: [249_900, 2_848_860],
-    ENTERPRISE: [499_900, 5_698_860],
+    BASIC: [2_499_900, 28_498_860],
+    BUSINESS: [4_999_900, 56_998_860],
+    ENTERPRISE: [9_999_900, 113_998_860],
   });
   for (const plan of FIXED_PLAN_PRICE_PROPOSALS) {
     const monthly = plan.prices.find((p) => p.interval === "MONTH")!.amountMinor;

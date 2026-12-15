@@ -11,6 +11,7 @@ import {
   Empty,
   Flex,
   Grid,
+  Input,
   Modal,
   Pagination,
   Radio,
@@ -70,6 +71,8 @@ import {
   useGetRazorpayBillingHistoryQuery,
   useSimulateCaptureMutation,
   useSimulateFailMutation,
+  useGetAnnualPlanRequestsQuery,
+  useCreateAnnualPlanRequestMutation,
 } from "@redux/api/billingApi";
 import { PlanComparisonTable } from "./components/PlanComparisonTable";
 import { PlanChangeModal } from "./components/PlanChangeModal";
@@ -270,8 +273,11 @@ function PlanCard({
   trialBusy,
   busy,
   selected,
+  annualRequestPending,
+  onRequestAnnualInvoice,
 }) {
   const price = plan.prices?.find((item) => item?.interval === interval);
+  const exceedsOnlineCheckoutLimit = Boolean(price && !price.checkoutAvailable && price.amountMinor > 50_000_000);
   const checkoutAllowed = Boolean(price?.checkoutAvailable && checkoutAvailable && canManageBilling && (!hasCurrentSubscription || !hasPaidSubscription || isTrialing) && !plan.currentPaid);
   const isCurrentPlanInterval = plan.code === currentPlanCode && interval === currentInterval;
   const targetTierRank = CUSTOMER_PLAN_TIER_RANK[plan.code] ?? 0;
@@ -280,7 +286,7 @@ function PlanCard({
   const isIntervalDowngrade = plan.code === currentPlanCode && currentInterval === "YEAR" && interval === "MONTH";
   const activePlanChangeBlocked = hasPaidSubscription && hasCurrentSubscription && !isTrialing && (isTierDowngrade || isIntervalDowngrade);
   const isScheduledTargetPlan = Boolean(scheduledPlanChangeActive && scheduledPlanTarget?.code === plan.code && scheduledPlanTarget?.interval === interval);
-  const buyerPlanChangeAllowed = canManageBilling && hasPaidSubscription && hasCurrentSubscription && !isTrialing && !scheduledPlanChangeActive && !isCurrentPlanInterval && !activePlanChangeBlocked;
+  const buyerPlanChangeAllowed = canManageBilling && hasPaidSubscription && hasCurrentSubscription && !isTrialing && !scheduledPlanChangeActive && !isCurrentPlanInterval && !activePlanChangeBlocked && !exceedsOnlineCheckoutLimit;
   const effectiveGstBasisPoints = price?.taxRateBasisPoints ?? null;
 
   return (
@@ -481,7 +487,31 @@ function PlanCard({
                 </Text>
               </>
             ) : null}
-            {!checkoutAllowed && !plan.currentPaid && !hasCurrentSubscription ? (
+            {!checkoutAllowed && !plan.currentPaid && exceedsOnlineCheckoutLimit ? (
+              annualRequestPending ? (
+                <>
+                  <Button block disabled>Request submitted</Button>
+                  <Text type="secondary" style={{ fontSize: 12, textAlign: "center", display: "block" }}>
+                    Your annual invoice request is pending. Our billing team will reach out and activate your plan.
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="primary"
+                    block
+                    disabled={!canManageBilling}
+                    onClick={() => onRequestAnnualInvoice?.(plan, price)}
+                  >
+                    Request Annual Invoice
+                  </Button>
+                  <Text type="secondary" style={{ fontSize: 12, textAlign: "center", display: "block" }}>
+                    Exceeds Razorpay's ₹5,00,000 limit. Submit an annual invoice request to our billing team.
+                  </Text>
+                </>
+              )
+            ) : null}
+            {!checkoutAllowed && !plan.currentPaid && !hasCurrentSubscription && !exceedsOnlineCheckoutLimit ? (
               <Button block disabled>Checkout unavailable</Button>
             ) : null}
           </Space>
@@ -598,6 +628,13 @@ function BillingPortalInner() {
     skip: !cancelModalOpen,
   });
   const [cancelScheduledPlanChange, cancellingScheduledPlanChange] = useCancelScheduledBillingPlanChangeMutation();
+  const annualRequestsQuery = useGetAnnualPlanRequestsQuery(undefined, { skip: !canManageBilling });
+  const [createAnnualPlanRequest, { isLoading: annualRequestSubmitting }] = useCreateAnnualPlanRequestMutation();
+  const [annualRequestModal, setAnnualRequestModal] = useState({ open: false, plan: null, price: null, note: "" });
+  const pendingAnnualPlanCodes = useMemo(
+    () => new Set((annualRequestsQuery.data ?? []).filter((r) => r.status === "PENDING").map((r) => r.planCode)),
+    [annualRequestsQuery.data],
+  );
 
   const subscription = subscriptionQuery.data?.subscription ?? null;
   const scheduledPlanChangeQuery = useGetScheduledBillingPlanChangeQuery(undefined, { skip: !subscription?.paidAccessActive, pollingInterval: 30_000 });
@@ -642,7 +679,7 @@ function BillingPortalInner() {
     ? assignedPlanPrice.interval : interval;
 
   const plans = plansQuery.data?.plans ?? [];
-  const currentPlanCode = subscription?.planCode ?? organizationPlan?.code ?? "BASIC";
+  const currentPlanCode = (activeSubscriptionExists ? subscription?.planCode : null) ?? organizationPlan?.code ?? "BASIC";
   const currentPlanIsEntitled = Boolean(subscription?.entitlementActive);
   const currentPlanIsPaid = paidPeriodActive;
   const activeBasicTrial = subscription?.status === "TRIALING" && subscription?.trialActive === true;
@@ -653,7 +690,7 @@ function BillingPortalInner() {
     subscription?.planCode === "BASIC" && Boolean(subscription?.trialCatalogEntryId);
   const billingAccessLocked = Boolean(user?.billingEnforced && !user?.hasBillingAccess);
   const basicTrialHistory = activeBasicTrial || expiredBasicTrial;
-  const currentPlanInterval = subscription?.interval ?? assignedPlanPrice?.interval ?? organizationPlan?.approvedPrice?.interval ?? null;
+  const currentPlanInterval = (activeSubscriptionExists ? subscription?.interval : null) ?? assignedPlanPrice?.interval ?? organizationPlan?.approvedPrice?.interval ?? null;
   const paidPlanCode = currentPlanIsPaid ? currentPlanCode : null;
   const providerCycleProgressAvailable = Number.isSafeInteger(subscription?.providerPaidCount) &&
     Number.isSafeInteger(subscription?.providerTotalCount) &&
@@ -1830,12 +1867,16 @@ function BillingPortalInner() {
               <Col xs={24} sm={12} lg={6}>
                 <Card size="small" style={{ borderRadius: 10, background: "#fafafa", height: "100%", border: "1px solid #f0f0f0" }}>
                   <Statistic
-                    title={<Text type="secondary" style={{ fontSize: 12 }}>{subGst ? "Total Price (incl. GST)" : "Plan Price (excl. GST)"}</Text>}
-                    value={subscription?.amountMinor != null ? formatMoney(subscription.amountMinor, subscription.currency) : "—"}
+                    title={<Text type="secondary" style={{ fontSize: 12 }}>{platformManagedPlan ? "Billing Mode" : subGst ? "Total Price (incl. GST)" : "Plan Price (excl. GST)"}</Text>}
+                    value={platformManagedPlan ? "Offline / Invoice" : (subscription?.amountMinor != null ? formatMoney(subscription.amountMinor, subscription.currency) : "—")}
                     valueStyle={{ fontSize: 18, fontWeight: 700 }}
                   />
                   <Text type="secondary" style={{ fontSize: 11, marginTop: 6, display: "block" }}>
-                    {subGst ? `Taxable ${formatMoney(subGst.base, subscription?.currency)} + GST ${formatMoney(subGst.tax, subscription?.currency)}` : (subTaxRate ? "—" : "+ applicable GST (not configured)")}
+                    {platformManagedPlan
+                      ? "Platform-managed access"
+                      : subGst
+                        ? `Taxable ${formatMoney(subGst.base, subscription?.currency)} + GST ${formatMoney(subGst.tax, subscription?.currency)}`
+                        : (subTaxRate ? "—" : "+ applicable GST (not configured)")}
                   </Text>
                 </Card>
               </Col>
@@ -1844,25 +1885,29 @@ function BillingPortalInner() {
                   <Statistic
                     title={<Text type="secondary" style={{ fontSize: 12 }}>Billing Term &amp; Renewal</Text>}
                     value={
-                      isFiniteLegacyTerm && providerCycleProgressAvailable
-                        ? `${subscription.providerPaidCount} of ${subscription.providerTotalCount} cycles`
-                        : subscription?.interval === "YEAR"
-                          ? "Yearly recurring"
-                          : subscription?.interval === "MONTH"
-                            ? "Monthly recurring"
-                            : "—"
+                      platformManagedPlan
+                        ? "Platform-provisioned"
+                        : isFiniteLegacyTerm && providerCycleProgressAvailable
+                          ? `${subscription.providerPaidCount} of ${subscription.providerTotalCount} cycles`
+                          : subscription?.interval === "YEAR"
+                            ? "Yearly recurring"
+                            : subscription?.interval === "MONTH"
+                              ? "Monthly recurring"
+                              : "—"
                     }
                     valueStyle={{ fontSize: 18, fontWeight: 700 }}
                     prefix={<ClockCircleOutlined style={{ fontSize: 16 }} />}
                   />
                   <Text type="secondary" style={{ fontSize: 11, marginTop: 6, display: "block" }}>
-                    {isFiniteLegacyTerm
-                      ? (subscription?.interval === "YEAR" ? "Legacy annual finite term" : "Legacy monthly finite term")
-                      : subscription?.interval === "YEAR"
-                        ? "Renews yearly until cancelled"
-                        : subscription?.interval === "MONTH"
-                          ? "Renews monthly until cancelled"
-                          : "Base tier term"}
+                    {platformManagedPlan
+                      ? (platformAccessActive ? `Access through ${formatDate(platformAccessUntil)}` : `Ended on ${formatDate(platformAccessUntil)}`)
+                      : isFiniteLegacyTerm
+                        ? (subscription?.interval === "YEAR" ? "Legacy annual finite term" : "Legacy monthly finite term")
+                        : subscription?.interval === "YEAR"
+                          ? "Renews yearly until cancelled"
+                          : subscription?.interval === "MONTH"
+                            ? "Renews monthly until cancelled"
+                            : "Base tier term"}
                   </Text>
                 </Card>
               </Col>
@@ -1870,18 +1915,36 @@ function BillingPortalInner() {
                 <Card size="small" style={{ borderRadius: 10, background: "#fafafa", height: "100%", border: "1px solid #f0f0f0" }}>
                   <Statistic
                     title={<Text type="secondary" style={{ fontSize: 12 }}>Entitlement Status</Text>}
-                    value={subscription?.paidAccessActive ? "Paid Access Active" : effectiveSubscriptionExpired || billingAccessLocked ? "Access Expired" : pending ? "Awaiting Payment" : "Base Plan"}
+                    value={
+                      platformManagedPlan
+                        ? (platformAccessActive ? "Active" : "Access Expired")
+                        : subscription?.paidAccessActive
+                          ? "Paid Access Active"
+                          : effectiveSubscriptionExpired || billingAccessLocked
+                            ? "Access Expired"
+                            : pending
+                              ? "Awaiting Payment"
+                              : "Base Plan"
+                    }
                     valueStyle={{
                       fontSize: 18,
                       fontWeight: 700,
-                      color: subscription?.paidAccessActive ? "#389e0d" : effectiveSubscriptionExpired || billingAccessLocked ? "#cf1322" : pending ? "#d48806" : undefined,
+                      color: (platformManagedPlan ? platformAccessActive : subscription?.paidAccessActive)
+                        ? "#389e0d"
+                        : effectiveSubscriptionExpired || billingAccessLocked
+                          ? "#cf1322"
+                          : pending
+                            ? "#d48806"
+                            : undefined,
                     }}
-                    prefix={subscription?.paidAccessActive ? <CheckCircleOutlined style={{ color: "#389e0d" }} /> : undefined}
+                    prefix={(platformManagedPlan ? platformAccessActive : subscription?.paidAccessActive) ? <CheckCircleOutlined style={{ color: "#389e0d" }} /> : undefined}
                   />
                   <Text type="secondary" style={{ fontSize: 11, marginTop: 6, display: "block" }}>
-                    {subscription?.currentPeriodEnd
-                      ? (effectiveSubscriptionExpired ? `Ended on ${formatDate(subscription.currentPeriodEnd)}` : `Active through ${formatDate(subscription.currentPeriodEnd)}`)
-                      : (billingAccessLocked ? "Administrator renewal required" : "Standard base capabilities")}
+                    {platformManagedPlan
+                      ? (platformAccessActive ? `Active through ${formatDate(platformAccessUntil)}` : "Administrator renewal required")
+                      : subscription?.currentPeriodEnd
+                        ? (effectiveSubscriptionExpired ? `Ended on ${formatDate(subscription.currentPeriodEnd)}` : `Active through ${formatDate(subscription.currentPeriodEnd)}`)
+                        : (billingAccessLocked ? "Administrator renewal required" : "Standard base capabilities")}
                   </Text>
                 </Card>
               </Col>
@@ -2250,6 +2313,10 @@ function BillingPortalInner() {
                           trialBusy={trialLoading}
                           busy={checkoutLoading}
                           selected={plan.code === selectedPlanCode}
+                          annualRequestPending={pendingAnnualPlanCodes.has(plan.code)}
+                          onRequestAnnualInvoice={(targetPlan, targetPrice) =>
+                            setAnnualRequestModal({ open: true, plan: targetPlan, price: targetPrice, note: "" })
+                          }
                         />
                       </Col>
                     ))}
@@ -2594,6 +2661,79 @@ function BillingPortalInner() {
               description="Razorpay Checkout may show a temporary mandate verification charge (often ₹5 for cards). Razorpay handles the refund; the amount and refund status depend on the payment method. This is separate from the recurring subscription price, which starts on the renewal date shown above."
             />
           </Space>
+        </Modal>
+
+        <Modal
+          title={annualRequestModal.plan ? `Request ${annualRequestModal.plan.name} Annual Invoice` : "Request Annual Invoice"}
+          open={annualRequestModal.open}
+          onCancel={() => setAnnualRequestModal({ open: false, plan: null, price: null, note: "" })}
+          destroyOnClose
+          okText="Submit Request"
+          confirmLoading={annualRequestSubmitting}
+          onOk={async () => {
+            if (!annualRequestModal.plan) return;
+            try {
+              await createAnnualPlanRequest({
+                planCode: annualRequestModal.plan.code,
+                note: annualRequestModal.note?.trim() || undefined,
+              }).unwrap();
+              notify("success", {
+                message: "Annual invoice request submitted",
+                description: "Our team has been notified and will process your annual invoice.",
+              });
+              setAnnualRequestModal({ open: false, plan: null, price: null, note: "" });
+            } catch (err) {
+              notify("error", {
+                message: "Could not submit request",
+                description: err?.data?.message || err?.message || "Please try again.",
+              });
+              if (Number(err?.status) === 409) {
+                annualRequestsQuery.refetch();
+                setAnnualRequestModal({ open: false, plan: null, price: null, note: "" });
+              }
+            }
+          }}
+        >
+          {annualRequestModal.plan && annualRequestModal.price ? (
+            <Space direction="vertical" size={12} style={{ width: "100%" }}>
+              <Alert
+                type="info"
+                showIcon
+                message="Invoice-based annual activation"
+                description="This annual plan exceeds Razorpay's ₹5,00,000 online per-transaction limit. Submit this request to notify our billing team and receive a GST invoice."
+              />
+              <Descriptions size="small" bordered column={1}>
+                <Descriptions.Item label="Plan">{annualRequestModal.plan.name} — Annual</Descriptions.Item>
+                <Descriptions.Item label="Base price (excl. GST)">
+                  {formatMoney(
+                    splitGst(annualRequestModal.price.amountMinor, annualRequestModal.price.taxRateBasisPoints ?? 1800)?.base ?? annualRequestModal.price.amountMinor,
+                    annualRequestModal.price.currency,
+                  )}
+                </Descriptions.Item>
+                <Descriptions.Item label="GST (18%)">
+                  {formatMoney(
+                    splitGst(annualRequestModal.price.amountMinor, annualRequestModal.price.taxRateBasisPoints ?? 1800)?.tax ?? 0,
+                    annualRequestModal.price.currency,
+                  )}
+                </Descriptions.Item>
+                <Descriptions.Item label="Total payable (incl. GST)">
+                  <strong>{formatMoney(annualRequestModal.price.amountMinor, annualRequestModal.price.currency)}</strong>
+                </Descriptions.Item>
+              </Descriptions>
+              <div>
+                <Text strong style={{ display: "block", marginBottom: 6 }}>
+                  Billing note / GSTIN / PO reference (optional)
+                </Text>
+                <Input.TextArea
+                  rows={3}
+                  maxLength={500}
+                  value={annualRequestModal.note}
+                  onChange={(e) => setAnnualRequestModal((prev) => ({ ...prev, note: e.target.value }))}
+                  placeholder="Optional: GSTIN, billing contact, or preferred invoice details"
+                />
+              </div>
+            </Space>
+          ) : null}
         </Modal>
 
         <PlanChangeModal

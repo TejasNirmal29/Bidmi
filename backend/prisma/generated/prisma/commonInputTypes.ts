@@ -925,6 +925,40 @@ export type EnumEmailOutboxStatusWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedEnumEmailOutboxStatusFilter<$PrismaModel>
 }
 
+export type EnumBillingIntervalFilter<$PrismaModel = never> = {
+  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
+  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel> | $Enums.BillingInterval
+}
+
+export type EnumAnnualPlanRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnualPlanRequestStatus | Prisma.EnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel> | $Enums.AnnualPlanRequestStatus
+}
+
+export type EnumBillingIntervalWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
+  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel> | $Enums.BillingInterval
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
+}
+
+export type EnumAnnualPlanRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnualPlanRequestStatus | Prisma.EnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnualPlanRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.AnnualPlanRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel>
+}
+
 export type EnumEnterpriseInquiryStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.EnterpriseInquiryStatus | Prisma.EnumEnterpriseInquiryStatusFieldRefInput<$PrismaModel>
   in?: $Enums.EnterpriseInquiryStatus[] | Prisma.ListEnumEnterpriseInquiryStatusFieldRefInput<$PrismaModel>
@@ -974,23 +1008,6 @@ export type EnumBudgetTransactionTypeWithAggregatesFilter<$PrismaModel = never> 
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumBudgetTransactionTypeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumBudgetTransactionTypeFilter<$PrismaModel>
-}
-
-export type EnumBillingIntervalFilter<$PrismaModel = never> = {
-  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
-  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel> | $Enums.BillingInterval
-}
-
-export type EnumBillingIntervalWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
-  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel> | $Enums.BillingInterval
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
 }
 
 export type EnumBillingSubscriptionStatusFilter<$PrismaModel = never> = {
@@ -2060,6 +2077,40 @@ export type NestedEnumEmailOutboxStatusWithAggregatesFilter<$PrismaModel = never
   _max?: Prisma.NestedEnumEmailOutboxStatusFilter<$PrismaModel>
 }
 
+export type NestedEnumBillingIntervalFilter<$PrismaModel = never> = {
+  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
+  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel> | $Enums.BillingInterval
+}
+
+export type NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnualPlanRequestStatus | Prisma.EnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel> | $Enums.AnnualPlanRequestStatus
+}
+
+export type NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
+  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel> | $Enums.BillingInterval
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
+}
+
+export type NestedEnumAnnualPlanRequestStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AnnualPlanRequestStatus | Prisma.EnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AnnualPlanRequestStatus[] | Prisma.ListEnumAnnualPlanRequestStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAnnualPlanRequestStatusWithAggregatesFilter<$PrismaModel> | $Enums.AnnualPlanRequestStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAnnualPlanRequestStatusFilter<$PrismaModel>
+}
+
 export type NestedEnumEnterpriseInquiryStatusFilter<$PrismaModel = never> = {
   equals?: $Enums.EnterpriseInquiryStatus | Prisma.EnumEnterpriseInquiryStatusFieldRefInput<$PrismaModel>
   in?: $Enums.EnterpriseInquiryStatus[] | Prisma.ListEnumEnterpriseInquiryStatusFieldRefInput<$PrismaModel>
@@ -2109,23 +2160,6 @@ export type NestedEnumBudgetTransactionTypeWithAggregatesFilter<$PrismaModel = n
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumBudgetTransactionTypeFilter<$PrismaModel>
   _max?: Prisma.NestedEnumBudgetTransactionTypeFilter<$PrismaModel>
-}
-
-export type NestedEnumBillingIntervalFilter<$PrismaModel = never> = {
-  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
-  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel> | $Enums.BillingInterval
-}
-
-export type NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel = never> = {
-  equals?: $Enums.BillingInterval | Prisma.EnumBillingIntervalFieldRefInput<$PrismaModel>
-  in?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  notIn?: $Enums.BillingInterval[] | Prisma.ListEnumBillingIntervalFieldRefInput<$PrismaModel>
-  not?: Prisma.NestedEnumBillingIntervalWithAggregatesFilter<$PrismaModel> | $Enums.BillingInterval
-  _count?: Prisma.NestedIntFilter<$PrismaModel>
-  _min?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
-  _max?: Prisma.NestedEnumBillingIntervalFilter<$PrismaModel>
 }
 
 export type NestedEnumBillingSubscriptionStatusFilter<$PrismaModel = never> = {

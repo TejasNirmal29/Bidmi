@@ -25,6 +25,7 @@ import { EntitlementActivationBridgeService } from "../services/entitlement-acti
 import { PostgresEntitlementActivationRepository } from "../repositories/entitlement-activation.repository.mts";
 import { PlanChangeRequestError, PlanChangeRequestService } from "../services/plan-change-request.mts";
 import { PlanChangeExecutionError, PlanChangeExecutionService, isPlanChangeExecutionEnabled } from "../services/plan-change-execution.service.mts";
+import { AnnualPlanRequestError, AnnualPlanRequestService } from "../services/annual-plan-request.service.mts";
 import type { PlanChangePreviewDtoType } from "./billing.dto.mts";
 import type { CoreCheckoutDtoType } from "./checkout.dto.mts";
 import type { AbandonCheckoutDtoType, BillingPaginationQueryType, CheckoutVerificationDtoType } from "./billing.dto.mts";
@@ -1509,5 +1510,33 @@ export const billingController = {
       data: { status: "APPROVED" },
     });
     HttpResponse.ok(res, { approved: true, requestId }, "Simulated plan change approval recorded");
+  },
+  listAnnualPlanRequests: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const service = new AnnualPlanRequestService();
+    const requests = await service.listOrganizationRequests(organizationId);
+    HttpResponse.ok(res, requests, "Annual plan requests retrieved");
+  },
+  createAnnualPlanRequest: async (req: Request, res: Response) => {
+    const actor = (req as AuthRequest).user;
+    const organizationId = requireOrganizationId(actor.organizationId);
+    const { planCode, note } = req.body as { planCode: "BUSINESS" | "ENTERPRISE"; note?: string };
+    const service = new AnnualPlanRequestService();
+    try {
+      const created = await service.createRequest({
+        organizationId,
+        actorUserId: actor.sub,
+        planCode,
+        note,
+        ipAddress: req.ip,
+      });
+      HttpResponse.created(res, created, "Annual invoice request submitted");
+    } catch (error) {
+      if (error instanceof AnnualPlanRequestError) {
+        throw new AppError(error.message, error.statusCode);
+      }
+      throw error;
+    }
   },
 };

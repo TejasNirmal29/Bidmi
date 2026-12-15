@@ -449,3 +449,12 @@ export const EmailOutboxStatus = {
 } as const
 
 export type EmailOutboxStatus = (typeof EmailOutboxStatus)[keyof typeof EmailOutboxStatus]
+
+
+export const AnnualPlanRequestStatus = {
+  PENDING: 'PENDING',
+  FULFILLED: 'FULFILLED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type AnnualPlanRequestStatus = (typeof AnnualPlanRequestStatus)[keyof typeof AnnualPlanRequestStatus]
