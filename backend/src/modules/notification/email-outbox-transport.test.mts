@@ -28,6 +28,7 @@ function createRecordingSender() {
     sendBasicTrialWelcomeEmail: async (input) => { sent.push({ kind: "trial-welcome", values: input as unknown as Record<string, unknown> }); },
     sendBillingLifecycleEmail: async (input) => { sent.push({ kind: "billing", values: input as unknown as Record<string, unknown> }); },
     sendEnterpriseInquiryNotification: async (input) => { sent.push({ kind: "enterprise", values: input as unknown as Record<string, unknown> }); },
+    sendAnnualPlanRequestNotification: async (input) => { sent.push({ kind: "annual-plan-request", values: input as unknown as Record<string, unknown> }); },
     sendVendorInviteEmail: async (input) => { sent.push({ kind: "vendor-invite", values: input as unknown as Record<string, unknown> }); },
     sendPurchaseOrderIssuedEmail: async (input) => { sent.push({ kind: "purchase-order", values: input as unknown as Record<string, unknown> }); },
     sendRfqInvitationEmail: async (input) => { sent.push({ kind: "rfq-invitation", values: input as unknown as Record<string, unknown> }); },
@@ -36,7 +37,7 @@ function createRecordingSender() {
   return { sent, sender };
 }
 
-test("outbox transport dispatches all 16 EMAIL_TEMPLATE_REGISTRY templates", async () => {
+test("outbox transport dispatches all 17 EMAIL_TEMPLATE_REGISTRY templates", async () => {
   await withEnv(
     { FRONTEND_URL: "https://app.example.invalid", VENDOR_PORTAL_URL: "https://vendor.example.invalid", NODE_ENV: "test" },
     async () => {
@@ -69,6 +70,14 @@ test("outbox transport dispatches all 16 EMAIL_TEMPLATE_REGISTRY templates", asy
             inquiryId: "550e8400-e29b-41d4-a716-446655440000", organization: "Org", contactName: "Ada", email: "ada@example.invalid",
             phone: null, selectedPlan: "ENTERPRISE", interval: "YEAR", inquiryUrl: "https://app.example.invalid/platform/inquiries",
             submittedAt: "2026-12-04T00:00:00.000Z",
+          },
+        },
+        {
+          template: "ANNUAL_PLAN_REQUEST",
+          payload: {
+            requestId: "550e8400-e29b-41d4-a716-446655440001", organizationName: "Org", requesterName: "Ada",
+            requesterEmail: "ada@example.invalid", planCode: "BUSINESS", interval: "YEAR", amountLabel: "INR 6,72,586.55",
+            note: null, platformUrl: "https://app.example.invalid/platform/companies", submittedAt: "2026-12-15T10:00:00.000Z",
           },
         },
         {

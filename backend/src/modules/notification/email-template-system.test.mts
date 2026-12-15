@@ -9,7 +9,7 @@ import {
 } from "./email-template-system.mts";
 
 test("template registry declares all current email variants with input schemas", () => {
-  assert.equal(Object.keys(EMAIL_TEMPLATE_REGISTRY).length, 16);
+  assert.equal(Object.keys(EMAIL_TEMPLATE_REGISTRY).length, 17);
   for (const [name, template] of Object.entries(EMAIL_TEMPLATE_REGISTRY)) {
     assert.ok(template.category, `${name} category`);
     assert.ok(template.source, `${name} producer source`);

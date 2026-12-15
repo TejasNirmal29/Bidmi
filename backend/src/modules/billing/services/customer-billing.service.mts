@@ -162,9 +162,9 @@ export class CustomerBillingService {
           amountMinor: price.amountMinor,
           razorpayPlanId: price.razorpayPlanId,
           checkoutAvailable: checkoutAvailable && providerPriceAvailable && sandboxPriceEligible && !exceedsRazorpayLimit,
-          checkoutUnavailableReason: exceedsRazorpayLimit
-            ? "Exceeds ₹5,00,000 Razorpay per-transaction limit. Contact sales for annual invoice billing."
-            : null,
+          ...(exceedsRazorpayLimit
+            ? { checkoutUnavailableReason: "Exceeds ₹5,00,000 Razorpay per-transaction limit. Contact sales for annual invoice billing." }
+            : {}),
           taxRateBasisPoints,
           taxInclusive: taxRateBasisPoints != null,
         }];
@@ -239,9 +239,9 @@ export class CustomerBillingService {
           taxRateBasisPoints,
           taxInclusive: taxRateBasisPoints != null,
           checkoutEligible: providerReady && providerPriceAvailable && sandboxPriceEligible && !exceedsRazorpayLimit,
-          checkoutUnavailableReason: exceedsRazorpayLimit
-            ? "Exceeds ₹5,00,000 Razorpay per-transaction limit. Contact sales for annual invoice billing."
-            : null }];
+          ...(exceedsRazorpayLimit
+            ? { checkoutUnavailableReason: "Exceeds ₹5,00,000 Razorpay per-transaction limit. Contact sales for annual invoice billing." }
+            : {}) }];
       });
       return {
         code: plan.code,
