@@ -36,9 +36,9 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt")
     VALUES ($1,$2,'Synthetic Buyer','local-test-hash','BUYER','PROCUREMENT_ADMIN',$3,$4)`, [userId, `synthetic-${userId.slice(0,8)}@example.invalid`, orgId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'synthetic@example.invalid',$3)`, [customerId, orgId, now]);
-  await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES
-    ($1,$2,930001,'MONTH','INR',1180000,TRUE,$3,$4,$4),($5,$6,930001,'MONTH','INR',2360000,TRUE,$7,$4,$4),
-    ($8,$6,930001,'YEAR','INR',28320000,TRUE,$9,$4,$4)`,
+  await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","taxPolicy","effectiveFrom","updatedAt") VALUES
+    ($1,$2,930001,'MONTH','INR',1180000,TRUE,$3,'{"pricingMode":"INCLUSIVE","taxRateBps":1800}'::jsonb,$4,$4),($5,$6,930001,'MONTH','INR',2360000,TRUE,$7,'{"pricingMode":"INCLUSIVE","taxRateBps":1800}'::jsonb,$4,$4),
+    ($8,$6,930001,'YEAR','INR',28320000,TRUE,$9,'{"pricingMode":"INCLUSIVE","taxRateBps":1800}'::jsonb,$4,$4)`,
   [basicPriceId, basicId, `plan_syn_basic_${orgId.slice(0,8)}`, new Date(now.getTime()-86_400_000), businessPriceId, businessId,
     `plan_syn_business_${orgId.slice(0,8)}`, annualDestinationPriceId, `plan_syn_business_year_${orgId.slice(0,8)}`]);
   await pool.query(`INSERT INTO organization_subscriptions
