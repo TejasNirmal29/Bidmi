@@ -24,14 +24,12 @@ export const StartCustomerRegistrationSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
   organizationName: z.string().trim().min(2).max(160),
-  organizationSlug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/),
   companyType: z.string().trim().max(80).optional(),
 });
 
 export const VerifyCustomerRegistrationSchema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/i) });
 export const ResendCustomerRegistrationSchema = z.object({
   email: emailSchema,
-  organizationSlug: z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/),
 });
 export type StartCustomerRegistrationDto = z.infer<typeof StartCustomerRegistrationSchema>;
 
@@ -67,48 +65,22 @@ export class CustomerRegistrationService {
     }
     const email = input.email.trim().toLowerCase();
     const now = new Date();
-    await prisma.customerRegistration.deleteMany({
-      where: { consumedAt: null, expiresAt: { lte: now } },
-    });
     const passwordHash = await PasswordService.hash(input.password);
     const token = createToken();
     const tokenHash = hashToken(token);
-    try {
-      const queued = await prisma.$transaction(async (tx) => {
-        const existing = await tx.customerRegistration.findUnique({ where: { organizationSlug: input.organizationSlug } });
-        if (existing?.consumedAt) return false;
-        if (existing && existing.email !== email) {
-          throw new AppError("That organization URL is unavailable. Choose another.", 409);
-        }
-        const organization = await tx.organization.findUnique({
-          where: { slug: input.organizationSlug },
-          select: { id: true },
-        });
-        if (organization) throw new AppError("That organization URL is unavailable. Choose another.", 409);
-        const data = {
-          email,
-          name: input.name.trim(),
-          passwordHash,
-          organizationName: input.organizationName.trim(),
-          organizationSlug: input.organizationSlug,
-          companyType: input.companyType?.trim() || null,
-          tokenHash,
-          expiresAt: new Date(now.getTime() + TOKEN_TTL_MS),
-        };
-        const record = existing
-          ? await tx.customerRegistration.update({ where: { id: existing.id }, data })
-          : await tx.customerRegistration.create({ data });
-        const verificationUrl = `${resolvePortalOrigin()}/auth/verify-email#token=${encodeURIComponent(token)}`;
-        await enqueueEmail(tx, { recipient: email, template: "REGISTRATION_VERIFICATION", payload: { name: input.name.trim(), verificationUrl, expiresInHours: 24 }, idempotencyKey: `registration-verification:${record.id}:${tokenHash}` });
-        return true;
-      });
-      if (!queued) return { message: GENERIC_START };
-    } catch (error) {
-      if (typeof error === "object" && error !== null && "code" in error && (error as { code?: unknown }).code === "P2002") {
-        throw new AppError("That organization URL is unavailable. Choose another.", 409);
-      }
-      throw error;
-    }
+    await prisma.$transaction(async (tx) => {
+      // Serialize retries for the same pending signup without exposing organization identifiers.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${email}), hashtext(${input.organizationName.trim()}))::text`;
+      const existing = await tx.customerRegistration.findFirst({ where: { email, organizationName: input.organizationName.trim() } });
+      if (existing?.consumedAt) return;
+      const data = { email, name: input.name.trim(), passwordHash, organizationName: input.organizationName.trim(),
+        companyType: input.companyType?.trim() || null, tokenHash, expiresAt: new Date(now.getTime() + TOKEN_TTL_MS) };
+      const record = existing
+        ? await tx.customerRegistration.update({ where: { id: existing.id }, data })
+        : await tx.customerRegistration.create({ data });
+      const verificationUrl = `${resolvePortalOrigin()}/auth/verify-email#token=${encodeURIComponent(token)}`;
+      await enqueueEmail(tx, { recipient: email, template: "REGISTRATION_VERIFICATION", payload: { name: input.name.trim(), verificationUrl, expiresInHours: 24 }, idempotencyKey: `registration-verification:${record.id}:${tokenHash}` });
+    });
     return { message: GENERIC_START };
   }
 
@@ -117,25 +89,23 @@ export class CustomerRegistrationService {
     if (process.env.EMAIL_OUTBOX_ENABLED !== "true") {
       throw new AppError("Customer registration verification email delivery is unavailable.", 503);
     }
-    const { email, organizationSlug } = ResendCustomerRegistrationSchema.parse(input);
-    const record = await prisma.customerRegistration.findUnique({ where: { organizationSlug } });
-    if (!record || record.email !== email || record.consumedAt) return { message: GENERIC_START };
-    const token = createToken();
-    const expiresAt = new Date(Date.now() + TOKEN_TTL_MS);
-    await prisma.$transaction(async (tx) => {
-      const updated = await tx.customerRegistration.updateMany({
-        where: { id: record.id, consumedAt: null },
-        data: { tokenHash: hashToken(token), expiresAt, verifiedAt: null },
+    const { email } = ResendCustomerRegistrationSchema.parse(input);
+    const records = await prisma.customerRegistration.findMany({ where: { email, consumedAt: null } });
+    for (const record of records) {
+      const token = createToken();
+      const tokenHash = hashToken(token);
+      await prisma.$transaction(async (tx) => {
+        const updated = await tx.customerRegistration.updateMany({ where: { id: record.id, consumedAt: null }, data: { tokenHash, expiresAt: new Date(Date.now() + TOKEN_TTL_MS), verifiedAt: null } });
+        if (updated.count) {
+          const verificationUrl = `${resolvePortalOrigin()}/auth/verify-email#token=${encodeURIComponent(token)}`;
+          await enqueueEmail(tx, { recipient: email, template: "REGISTRATION_VERIFICATION", payload: { name: record.name, verificationUrl, expiresInHours: 24 }, idempotencyKey: `registration-verification:${record.id}:${tokenHash}` });
+        }
       });
-      if (updated.count) {
-        const verificationUrl = `${resolvePortalOrigin()}/auth/verify-email#token=${encodeURIComponent(token)}`;
-        await enqueueEmail(tx, { recipient: email, template: "REGISTRATION_VERIFICATION", payload: { name: record.name, verificationUrl, expiresInHours: 24 }, idempotencyKey: `registration-verification:${record.id}:${hashToken(token)}` });
-      }
-    });
+    }
     return { message: GENERIC_START };
   }
 
-  async verify(token: string): Promise<{ completed: boolean; organizationSlug?: string; trialStarted?: boolean; trialEndsAt?: string; trialPolicyVersion?: string; trialActivationState?: TrialActivationState; trialActivationReason?: string; message: string }> {
+  async verify(token: string): Promise<{ completed: boolean; organizationId?: string; trialStarted?: boolean; trialEndsAt?: string; trialPolicyVersion?: string; trialActivationState?: TrialActivationState; trialActivationReason?: string; message: string }> {
     if (!registrationEnabled()) throw new AppError("Customer registration is not enabled in this environment.", 503);
     const tokenHash = hashToken(VerifyCustomerRegistrationSchema.parse({ token }).token);
     const result = await prisma.$transaction(async (tx) => {
@@ -143,18 +113,18 @@ export class CustomerRegistrationService {
       if (!registration) return null;
       if (registration.expiresAt <= new Date()) return null;
       if (registration.consumedAt) {
-        const organization = await tx.organization.findUnique({ where: { slug: registration.organizationSlug }, select: {
+        const organization = await tx.organization.findUnique({ where: { id: registration.organizationId ?? "" }, select: {
           id: true,
           billingSubscriptions: { where: { trialEndsAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 1,
             select: { status: true, trialEndsAt: true, trialCatalogEntry: { select: { policyVersion: true } } } },
           billingAuditLogs: { where: { action: "TRIAL_ACTIVATION_UNAVAILABLE" }, orderBy: { occurredAt: "desc" }, take: 1, select: { details: true } },
         } });
         const trial = organization?.billingSubscriptions[0];
-        if (trial?.trialEndsAt) return { completed: true as const, organizationSlug: registration.organizationSlug,
+        if (trial?.trialEndsAt) return { completed: true as const, organizationId: registration.organizationId ?? undefined,
           trialStarted: true, trialEndsAt: trial.trialEndsAt.toISOString(), trialPolicyVersion: trial.trialCatalogEntry?.policyVersion,
           trialActivationState: "TRIAL_ALREADY_CONSUMED" as const };
         const diagnostic = organization?.billingAuditLogs[0]?.details as { reason?: string } | null | undefined;
-        return { completed: true as const, organizationSlug: registration.organizationSlug,
+        return { completed: true as const, organizationId: registration.organizationId ?? undefined,
           trialStarted: false, trialActivationState: "TRIAL_ACTIVATION_FAILED" as const,
           trialActivationReason: diagnostic?.reason ?? "Email verification was completed previously, but no trial subscription exists. Platform Admin recovery may be required." };
       }
@@ -184,7 +154,6 @@ export class CustomerRegistrationService {
       const organization = await tx.organization.create({
         data: {
           name: registration.organizationName,
-          slug: registration.organizationSlug,
           companyName: registration.organizationName,
           companyType: registration.companyType,
           billingEmail: registration.email,
@@ -282,10 +251,10 @@ export class CustomerRegistrationService {
       });
       const consumed = await tx.customerRegistration.updateMany({
         where: { id: registration.id, consumedAt: null, expiresAt: { gt: new Date() } },
-        data: { verifiedAt: new Date(), consumedAt: new Date(), passwordHash: "CONSUMED" },
+        data: { organizationId: organization.id, verifiedAt: new Date(), consumedAt: new Date(), passwordHash: "CONSUMED" },
       });
       if (consumed.count !== 1) throw new AppError(GENERIC_VERIFY, 400);
-      return { completed: true as const, organizationSlug: organization.slug, trialStarted: true,
+      return { completed: true as const, organizationId: organization.id, trialStarted: true,
         trialActivationState: "TRIAL_ACTIVATED" as const,
         trialEndsAt: trialEndsAt.toISOString(), trialPolicyVersion: trialCatalog.policyVersion };
     }, { isolationLevel: "Serializable" });

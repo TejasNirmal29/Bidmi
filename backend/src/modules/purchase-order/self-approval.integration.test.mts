@@ -77,14 +77,13 @@ test("organization PO self-approval policy is tenant-scoped, audited, and enforc
   const organization = await prisma.organization.create({
     data: {
       name: "PO self-approval test organization",
-      slug: `po-self-${suffix}`,
       planId: plan.id,
       poRequireApproval: true,
       poApprovalThreshold: 1000,
     },
   });
   const foreignOrganization = await prisma.organization.create({
-    data: { name: "Foreign PO approval organization", slug: `po-foreign-${suffix}`, planId: plan.id },
+    data: { name: "Foreign PO approval organization", planId: plan.id },
   });
   const createUser = (label: string, orgId: string, permission: "PROCUREMENT_ADMIN" | "PROCUREMENT_STAFF") =>
     prisma.user.create({
@@ -316,7 +315,7 @@ test("organization PO self-approval policy is tenant-scoped, audited, and enforc
   const planSupport = [];
   for (const supportedPlan of plans) {
     const supportedOrganization = await prisma.organization.create({
-      data: { name: supportedPlan.name, slug: `po-self-${supportedPlan.code.toLowerCase()}`, planId: supportedPlan.id },
+      data: { name: supportedPlan.name, planId: supportedPlan.id },
     });
     const supportedAdmin = await createUser(`Admin ${supportedPlan.code}`, supportedOrganization.id, "PROCUREMENT_ADMIN");
     const before = await request(supportedAdmin, settingsPath);
@@ -350,7 +349,6 @@ test("organization PO self-approval policy is tenant-scoped, audited, and enforc
   } });
   const basicTrialOrganization = await prisma.organization.create({ data: {
     name: "Basic trial self-approval organization",
-    slug: `po-basic-trial-self-${suffix}`,
     planId: basicPlan.id,
     billingEnforced: true,
     poRequireApproval: true,

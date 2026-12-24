@@ -33,7 +33,7 @@ export class PostgresTrialEnrollmentRepository implements TrialEnrollmentReposit
         WHERE o.id=$1 AND o.status='ACTIVE' AND o."deletedAt" IS NULL AND o."billingEnforced"=true
           AND current.code='ONBOARDING_PENDING' AND current."isInternal"=true
           AND NOT EXISTS (SELECT 1 FROM iravya_procurement_subscriptions legacy WHERE legacy."organizationId"=o.id)
-          AND EXISTS (SELECT 1 FROM customer_registrations cr WHERE cr."organizationSlug"=o.slug AND cr."verifiedAt" IS NOT NULL AND cr."consumedAt" IS NOT NULL)
+          AND EXISTS (SELECT 1 FROM customer_registrations cr WHERE cr."organizationId"=o.id AND cr."verifiedAt" IS NOT NULL AND cr."consumedAt" IS NOT NULL)
           AND NOT EXISTS (SELECT 1 FROM organization_subscriptions prior WHERE prior."organizationId"=o.id)
           AND NOT EXISTS (SELECT 1 FROM payment_transactions payment WHERE payment."organizationId"=o.id)
         FOR UPDATE OF o

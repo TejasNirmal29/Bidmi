@@ -150,7 +150,6 @@ export default function PlatformBilling() {
   const columns = {
     organizations: [
       { title: "Organization", dataIndex: "name", key: "name" },
-      { title: "Slug", dataIndex: "slug", key: "slug" },
       { title: "Organization status", dataIndex: "organizationStatus", render: (value) => <StatusTag value={value} /> },
       { title: "Legacy plan", key: "plan", render: (_, row) => `${row.planName ?? "—"} (${row.planCode ?? "—"})` },
       { title: "Billing customer", dataIndex: "billingCustomerExists", render: (value) => value ? <Tag color="green">Record exists</Tag> : <Tag>Missing</Tag> },
@@ -188,7 +187,7 @@ export default function PlatformBilling() {
         render: (_, row) => (
           <Space direction="vertical" size={0}>
             <Text strong>{row.organizationName}</Text>
-            <Text type="secondary" style={{ fontSize: 11 }}>{row.organizationSlug}</Text>
+
           </Space>
         ),
       },
@@ -286,7 +285,7 @@ export default function PlatformBilling() {
         render: (_, row) => (
           <Space direction="vertical" size={0}>
             <Text strong>{row.organizationName ?? row.organizationId?.slice(0, 8)}</Text>
-            {row.organizationSlug ? <Text type="secondary" style={{ fontSize: 11 }}>{row.organizationSlug}</Text> : null}
+
           </Space>
         ),
       },
@@ -371,7 +370,7 @@ export default function PlatformBilling() {
       { title: "Occurred", dataIndex: "occurredAt", render: formatDate },
     ],
     trials: [
-      { title: "Organization", key: "organization", render: (_, row) => <Space direction="vertical" size={0}><Text strong>{row.organizationName}</Text><Text type="secondary">{row.slug}</Text></Space> },
+      { title: "Organization", key: "organization", render: (_, row) => <Space direction="vertical" size={0}><Text strong>{row.organizationName}</Text></Space> },
       { title: "Registered / verified", key: "registered", render: (_, row) => <>{formatDate(row.registeredAt)}<br /><Text type="secondary">{formatDate(row.verifiedAt)}</Text></> },
       { title: "Trial status", dataIndex: "trialManagementStatus", render: (value) => <StatusTag value={value} /> },
       { title: "Trial dates", key: "trialDates", render: (_, row) => row.trialEndsAt ? <>{formatDate(row.trialStartedAt)}<br /><Text type="secondary">Ends {formatDate(row.trialEndsAt)}</Text></> : "—" },
@@ -541,7 +540,7 @@ export default function PlatformBilling() {
         <Modal title="Core subscription detail" open={Boolean(detailId)} onCancel={() => setDetailId(null)} footer={<Button onClick={() => setDetailId(null)}>Close</Button>} width={900} destroyOnClose>
           {detailQuery.isLoading ? <Spin /> : detailQuery.data ? <Space direction="vertical" style={{ width: "100%" }}>
             <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }}>
-              <Descriptions.Item label="Organization">{detailQuery.data.organizationName} ({detailQuery.data.organizationSlug})</Descriptions.Item>
+              <Descriptions.Item label="Organization">{detailQuery.data.organizationName}</Descriptions.Item>
               <Descriptions.Item label="Plan">{detailQuery.data.planName} · {detailQuery.data.planCode}</Descriptions.Item>
               <Descriptions.Item label="Local subscription / access state"><StatusTag value={detailQuery.data.status} /></Descriptions.Item>
               <Descriptions.Item label="Last stored provider state">{detailQuery.data.providerStatus ? <StatusTag value={detailQuery.data.providerStatus} /> : "No matching verified provider snapshot"}</Descriptions.Item>
@@ -563,7 +562,7 @@ export default function PlatformBilling() {
 
         <Modal title="Core provider operation review" open={Boolean(operationId)} onCancel={() => setOperationId(null)} footer={<Button onClick={() => setOperationId(null)}>Close</Button>} destroyOnClose>
           {operationDetailQuery.isLoading ? <Spin /> : operationDetailQuery.data ? <Descriptions bordered size="small" column={1}>
-            <Descriptions.Item label="Organization">{operationDetailQuery.data.organizationName} ({operationDetailQuery.data.organizationSlug})</Descriptions.Item>
+            <Descriptions.Item label="Organization">{operationDetailQuery.data.organizationName}</Descriptions.Item>
             <Descriptions.Item label="Product / operation">{operationDetailQuery.data.product} · {operationDetailQuery.data.operationType}</Descriptions.Item>
             <Descriptions.Item label="Provider mode">{operationDetailQuery.data.providerMode}</Descriptions.Item>
             <Descriptions.Item label="Operation state"><StatusTag value={operationDetailQuery.data.state} /></Descriptions.Item>

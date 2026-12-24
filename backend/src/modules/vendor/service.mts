@@ -189,14 +189,13 @@ async function sendVendorInviteEmail(input: {
 }) {
   const org = await prismaUnscoped.organization.findUnique({
     where: { id: input.vendor.organizationId },
-    select: { name: true, slug: true },
+    select: { name: true },
   });
   if (!org) throw new AppError("Organization not found", 404);
 
   await issueVendorInviteEmail({
     user: input.user,
     organizationName: org.name,
-    organizationSlug: org.slug,
     vendorTradingName: input.vendor.tradingName,
     vendorCode: input.vendor.vendorCode,
     isIravyaProcurementOnly: input.vendor.isIravyaProcurementOnly,
@@ -591,11 +590,9 @@ class VendorService {
     if (identifierConflict) throw new AppError("A vendor with this GST or PAN is already registered for Iravya Procurement", 409);
     const plan = await prismaUnscoped.plan.findUnique({ where: { code: "IRAVYA_VENDOR_PORTAL" } });
     if (!plan?.isInternal || !plan.isActive) throw new AppError("Iravya supplier portal plan is not configured", 503);
-    const baseSlug = dto.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "supplier";
     const organization = await prismaUnscoped.organization.create({
       data: {
         name: `${dto.name} · Iravya Supplier`,
-        slug: `iravya-supplier-${baseSlug}-${crypto.randomUUID().slice(0, 8)}`,
         companyName: dto.name,
         planId: plan.id,
         rfqCategories: categories,

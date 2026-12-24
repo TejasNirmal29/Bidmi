@@ -170,9 +170,9 @@ test("Plan change full lifecycle: verified upgrades execute and active paid down
     const actualEntPlan = (await pool.query<{ id: string }>(`SELECT id FROM plans WHERE code = 'ENTERPRISE'`)).rows[0]!.id;
 
     await pool.query(
-      `INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-       VALUES ($1, 'Plan Change Exec Org', $2, $3, true, $4)`,
-      [org, `plan-exec-${suffix}`, actualBasicPlan, now]
+      `INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+       VALUES ($1, 'Plan Change Exec Org',$2, true, $3)`,
+      [org, actualBasicPlan, now]
     );
 
     await pool.query(
@@ -431,9 +431,9 @@ test("Plan change full lifecycle: verified upgrades execute and active paid down
     const otherCustomer = randomUUID();
     const otherSub = randomUUID();
     await pool.query(
-      `INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-       VALUES ($1, 'Other Org', $2, $3, true, $4)`,
-      [otherOrg, `other-${suffix}`, actualBasicPlan, now]
+      `INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+       VALUES ($1, 'Other Org',$2, true, $3)`,
+      [otherOrg, actualBasicPlan, now]
     );
     await pool.query(
       `INSERT INTO billing_customers (id, "organizationId", "updatedAt")

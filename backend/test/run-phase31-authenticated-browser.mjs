@@ -218,7 +218,7 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
       const slug = `local-e2e-${price.planCode.toLowerCase()}-${price.interval.toLowerCase()}-${suffix}`;
       const userId = randomUUID();
       const passwordHash = await bcrypt.hash(account.password, 12);
-      await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,$2,$3,$4,$2,true,now())`, [orgId, `Synthetic ${price.planCode} ${price.interval} Buyer`, slug, baseOrganization.rows[0].planId]);
+      await client.query(`INSERT INTO organizations (id,name,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,$2,$3,$2,true,now())`, [orgId, `Synthetic ${price.planCode} ${price.interval} Buyer`, baseOrganization.rows[0].planId]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$5,now())`, [userId, email, `Synthetic ${price.planCode} Buyer`, passwordHash, orgId]);
       await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), orgId, email]);
       buyers.push({ ...price, organizationId: orgId, slug, account });
@@ -229,7 +229,7 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     const lifecycleSlug = `local-e2e-lifecycle-${lifecycleSuffix}`;
     const lifecycleUserId = randomUUID();
     const lifecyclePasswordHash = await bcrypt.hash(lifecycleAccount.password, 12);
-    await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic Lifecycle Buyer',$2,$3,'Synthetic Lifecycle Buyer Ltd',true,now())`, [lifecycleOrganizationId, lifecycleSlug, baseOrganization.rows[0].planId]);
+    await client.query(`INSERT INTO organizations (id,name,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic Lifecycle Buyer',$2,'Synthetic Lifecycle Buyer Ltd',true,now())`, [lifecycleOrganizationId, baseOrganization.rows[0].planId]);
     await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Synthetic Lifecycle Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [lifecycleUserId, lifecycleAccount.email, lifecyclePasswordHash, lifecycleOrganizationId]);
     await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), lifecycleOrganizationId, lifecycleAccount.email]);
     buyers.push({ lifecycle: true, organizationId: lifecycleOrganizationId, slug: lifecycleSlug, account: lifecycleAccount });
@@ -241,7 +241,7 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     const trialPasswordHash = await bcrypt.hash(trialAccount.password, 12);
     const onboardingPlan = await client.query(`SELECT id FROM plans WHERE code='ONBOARDING_PENDING' AND "isInternal"=true LIMIT 1`);
     if (!onboardingPlan.rowCount) throw new Error("The disposable trial Buyer requires the internal ONBOARDING_PENDING plan");
-    await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic Trial Buyer',$2,$3,'Synthetic Trial Buyer Ltd',true,now())`, [trialOrganizationId, trialSlug, onboardingPlan.rows[0].id]);
+    await client.query(`INSERT INTO organizations (id,name,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic Trial Buyer',$2,'Synthetic Trial Buyer Ltd',true,now())`, [trialOrganizationId, onboardingPlan.rows[0].id]);
     await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Synthetic Trial Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [trialUserId, trialAccount.email, trialPasswordHash, trialOrganizationId]);
     await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), trialOrganizationId, trialAccount.email]);
     // Trial enrollment is intentionally available only to an organization
@@ -250,9 +250,9 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     // the repository eligibility predicate.
     const verifiedAt = new Date();
     await client.query(`INSERT INTO customer_registrations
-      (id,email,name,"passwordHash","organizationName","organizationSlug","tokenHash","expiresAt","verifiedAt","consumedAt","updatedAt")
+      (id,email,name,"passwordHash","organizationName","organizationId","tokenHash","expiresAt","verifiedAt","consumedAt","updatedAt")
       VALUES ($1,$2,'Synthetic Trial Buyer','CONSUMED','Synthetic Trial Buyer Ltd',$3,$4,$5,$6,$6,$6)`,
-    [randomUUID(), trialAccount.email, trialSlug, randomBytes(32).toString("hex"), new Date(Date.now() + 86_400_000), verifiedAt]);
+    [randomUUID(), trialAccount.email, trialOrganizationId, randomBytes(32).toString("hex"), new Date(Date.now() + 86_400_000), verifiedAt]);
     buyers.push({ trial: true, organizationId: trialOrganizationId, slug: trialSlug, account: trialAccount });
     const planChangeSuffix = randomUUID().replaceAll("-", "").slice(0, 12);
     const planChangeOrganizationId = randomUUID();
@@ -260,7 +260,7 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     const planChangeSlug = `local-e2e-planchange-${planChangeSuffix}`;
     const planChangeUserId = randomUUID();
     const planChangePasswordHash = await bcrypt.hash(planChangeAccount.password, 12);
-    await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic PlanChange Buyer',$2,$3,'Synthetic PlanChange Buyer Ltd',true,now())`, [planChangeOrganizationId, planChangeSlug, baseOrganization.rows[0].planId]);
+    await client.query(`INSERT INTO organizations (id,name,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic PlanChange Buyer',$2,'Synthetic PlanChange Buyer Ltd',true,now())`, [planChangeOrganizationId, baseOrganization.rows[0].planId]);
     await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Synthetic PlanChange Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [planChangeUserId, planChangeAccount.email, planChangePasswordHash, planChangeOrganizationId]);
     await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), planChangeOrganizationId, planChangeAccount.email]);
     buyers.push({ planChange: true, organizationId: planChangeOrganizationId, slug: planChangeSlug, account: planChangeAccount });
@@ -664,6 +664,7 @@ let razorpayMockScenarioFilter;
 
   const playEnv = {
     ...workerEnv,
+    ...(process.env.PLAYWRIGHT_CHANNEL ? { PLAYWRIGHT_CHANNEL: process.env.PLAYWRIGHT_CHANNEL } : {}),
     PLAYWRIGHT_BASE_URL: frontendUrl,
     BIDMI_E2E_PORT: String(webPort),
     BIDMI_E2E_BACKEND_URL: apiUrl,
@@ -679,6 +680,7 @@ let razorpayMockScenarioFilter;
   };
   const playwright = path.join(frontendDirectory, "node_modules/@playwright/test/cli.js");
   const specs = [
+    ["organization-id-auth", "e2e/organization-id-auth.spec.js"],
     ["phase31-real-registration", "e2e/phase31-real-registration.spec.js"],
     ["platform-trial-management", "e2e/platform-trial-management.spec.js"],
     ["authenticated-local", "e2e/phase14-authenticated-local.spec.js"],
@@ -714,8 +716,16 @@ let razorpayMockScenarioFilter;
   const focusedEntitlementBrowser = focusedLocalBilling && process.env.BIDMI_LOCAL_BILLING_ENTITLEMENT_BROWSER_ONLY === "true";
   const focusedPriceApproval = onlyGroup === "platform-billing-price-approval";
   const focusedProductionBundle = onlyGroup === "production-bundle";
+  const focusedOrganizationIdAuth = onlyGroup === "organization-id-auth";
   if (onlyGroup && !focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedProductionBundle && !specs.some(([name]) => name === onlyGroup)) {
     throw new Error("BIDMI_PHASE31_ONLY_GROUP must name an existing guarded Playwright group, buyer-billing-management, local-billing-e2e, platform-billing-price-approval, platform-plan-management, platform-billing-test-mode, or production-bundle");
+  }
+  if (focusedOrganizationIdAuth) {
+    // On focused Windows runs, let this runner own Vite's lifetime so Playwright
+    // does not hang while waiting for its managed webServer to shut down.
+    viteChild = launch(process.execPath, [path.join(frontendDirectory, "e2e/run-safe-vite.mjs")], { cwd: frontendDirectory, env: playEnv });
+    await waitForFrontend(frontendUrl, viteChild);
+    playEnv.PLAYWRIGHT_NO_WEB_SERVER = "1";
   }
   if (persistentUiExploration) {
     // Explicit opt-in for the Phase 2 interactive UI review. The runner still
@@ -1430,14 +1440,14 @@ let razorpayMockScenarioFilter;
   if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval) await restartApi();
   if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval) process.stdout.write("\n=== Building isolated production frontend ===\n");
   const viteCli = path.join(frontendDirectory, "node_modules", "vite", "bin", "vite.js");
-  const productionBuild = focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval ? { code: 0, stdout: "", stderr: "" } : await run(process.execPath, [viteCli, "build", "--mode", "production"], {
+  const productionBuild = focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth ? { code: 0, stdout: "", stderr: "" } : await run(process.execPath, [viteCli, "build", "--mode", "production"], {
     cwd: frontendDirectory,
     env: { ...environment, VITE_BASE_URL: apiUrl },
     capture: true,
   });
   process.stdout.write(productionBuild.stdout);
   if (productionBuild.stderr) process.stderr.write(productionBuild.stderr);
-  if (focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval) {
+  if (focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth) {
     // The focused browser spec ran above against the authenticated loopback Vite server.
   } else if (productionBuild.code !== 0) {
     results.push({ name: "isolated-production-build", code: productionBuild.code, passed: 0, failed: 1, skipped: 0 });

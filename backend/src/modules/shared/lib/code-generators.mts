@@ -89,17 +89,15 @@ export function inviteEmailFire(
 
       const orgId = rfq.organizationId ?? getRequestOrganizationId();
       let organizationName: string | undefined;
-      let organizationSlug: string | undefined;
       if (orgId) {
         const org = await prismaUnscoped.organization.findUnique({
           where: { id: orgId },
-          select: { name: true, slug: true },
+          select: { name: true },
         });
         organizationName = org?.name;
-        organizationSlug = org?.slug;
       }
 
-      const loginUrl = vendorLoginUrl(organizationSlug);
+      const loginUrl = vendorLoginUrl();
       const deadlineLabel = formatDeadlineLabel(rfq.submissionDeadline);
       const portalUrl = vendorBidUrl(rfq.id);
 

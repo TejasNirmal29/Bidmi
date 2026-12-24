@@ -67,9 +67,9 @@ test("Phase 7 App Lifecycle: Worker starts, reconciles durable operations, and s
 
   // 1. Seed organization, customer & subscription
   await pool!.query(`
-    INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-    VALUES ($1, $2, $3, $4, true, NOW())
-  `, [orgId, `Org ${suffix}`, `org-${suffix}`, basicPlanId]);
+    INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+    VALUES ($1, $2,$3, true, NOW())
+  `, [orgId, `Org ${suffix}`, basicPlanId]);
 
   await pool!.query(`
     INSERT INTO billing_customers (id, "organizationId", "updatedAt")

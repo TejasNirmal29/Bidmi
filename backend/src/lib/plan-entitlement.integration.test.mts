@@ -26,7 +26,7 @@ async function createOrg(input: { enforced: boolean; basePurchaseOrders: boolean
   const suffix = randomUUID().replaceAll("-", ""); const now = new Date();
   const baseCode = `BASE_${suffix}`; const paidCode = `PAID_${suffix}`;
   await pool.query(`INSERT INTO plans (id,code,name,"maxEmployees","maxSuperAdmins","maxVendors","storageMb","featurePurchaseOrders","featureReminders","updatedAt") VALUES ($1,$2,'Base test',$3,0,$4,NULL,$5,$6,$7),($8,$9,'Paid test',$10,$11,$12,$13,$14,$15,$7)`, [basePlanId, baseCode, input.baseMaxEmployees ?? 0, input.baseMaxVendors ?? null, input.basePurchaseOrders, input.baseReminders ?? true, now, paidPlanId, paidCode, input.maxEmployees, input.maxAdmins ?? null, input.maxVendors ?? null, input.storageMb ?? null, input.effectivePurchaseOrders ?? true, input.effectiveReminders ?? true]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEnforced","updatedAt") VALUES ($1,'Entitlement test',$2,$3,$4,$5)`, [id, `entitlement-${suffix}`, basePlanId, input.enforced, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","billingEnforced","updatedAt") VALUES ($1,'Entitlement test',$2,$3,$4)`, [id, basePlanId, input.enforced, now]);
   if (!input.enforced) return { id, basePlanId, baseCode, paidPlanId, paidCode, subscriptionId: null as string | null };
 
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerId, id, now]);
@@ -365,7 +365,6 @@ test("Basic RFQ publication consumes one durable monthly quota event and rolls i
   await prisma.organization.create({ data: {
     id: organizationId,
     name: "RFQ quota integration fixture",
-    slug: `rfq-quota-${suffix}`,
     planId: basicPlan.id,
     billingEnforced: false,
   } });

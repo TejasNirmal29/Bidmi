@@ -43,7 +43,6 @@ type ReminderBatch = {
   rfqCode: string;
   rfqTitle: string;
   organizationName: string;
-  organizationSlug: string;
   submissionDeadline: Date;
   vendors: VendorMailTarget[];
 };
@@ -151,7 +150,7 @@ export async function processClosingReminders(): Promise<number> {
           title: true,
           organizationId: true,
           submissionDeadline: true,
-          organization: { select: { name: true, slug: true, submissionReminderLeadHours: true } },
+          organization: { select: { name: true, submissionReminderLeadHours: true } },
           invitedVendors: {
             where: pendingWhere,
             select: {
@@ -235,7 +234,6 @@ export async function processClosingReminders(): Promise<number> {
             rfqCode: rfq.rfqCode,
             rfqTitle: rfq.title,
             organizationName: rfq.organization.name,
-            organizationSlug: rfq.organization.slug,
             submissionDeadline: rfq.submissionDeadline,
             vendors: pendingRows.map((row) => ({
               vendorId: row.vendorId,
@@ -259,7 +257,7 @@ export async function processClosingReminders(): Promise<number> {
       const allVendorIds = batch.vendors.map((v) => v.vendorId);
       try {
         await runWithOrganization(batch.organizationId, async () => {
-          const loginUrl = vendorLoginUrl(batch.organizationSlug);
+          const loginUrl = vendorLoginUrl();
           const deadlineLabel = formatDeadlineLabel(batch.submissionDeadline);
           const remaining = hoursRemainingLabel(batch.submissionDeadline, now);
           const portalUrl = vendorBidUrl(batch.rfqId);

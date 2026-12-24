@@ -132,7 +132,7 @@ try {
         vendorUser: { id: randomUUID(), email: `${devMode ? "dev-tejas-vendor" : "phase14-tejas-vendor"}-${index + 2}-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") },
       })),
     };
-    const existingOrg = await client.query(`SELECT id FROM organizations WHERE slug IN ($1,$2)`, [demo.organizationSlug, demo.vendorOrganizationSlug]);
+    const existingOrg = await client.query(`SELECT id FROM organizations WHERE id IN ($1,$2)`, [demo.organizationId, demo.vendorOrganizationId]);
     if (existingOrg.rowCount) throw new Error("A demo tenant already exists without its fixture manifest; refusing to overwrite it");
     const platformAdmin = devMode
       ? await client.query(`SELECT id FROM users WHERE role='PLATFORM_SUPER_ADMIN'::"UserRole" AND "isActive"=true ORDER BY "createdAt" ASC LIMIT 1`)
@@ -166,8 +166,8 @@ try {
     ].join("\n");
     await client.query("BEGIN");
     try {
-      await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyContactName","companyPhone","companyCity","companyState","companyPincode","updatedAt") VALUES ($1,$2,$3,$4,$2,$5,$6,$7,$8,$9,$10)`, [demo.organizationId, "Northstar Demo Procurement", demo.organizationSlug, businessPlan.rows[0].id, "Demo Buyer Account", "+91 00000 00000", "Test City", "Test State", "000000", nowSql]);
-      await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$4,$2,true,$5)`, [demo.vendorOrganizationId, "Aster Office Systems", demo.vendorOrganizationSlug, businessPlan.rows[0].id, nowSql]);
+      await client.query(`INSERT INTO organizations (id,name,"planId","companyName","companyContactName","companyPhone","companyCity","companyState","companyPincode","updatedAt") VALUES ($1,$2,$3,$2,$4,$5,$6,$7,$8,$9)`, [demo.organizationId, "Northstar Demo Procurement", businessPlan.rows[0].id, "Demo Buyer Account", "+91 00000 00000", "Test City", "Test State", "000000", nowSql]);
+      await client.query(`INSERT INTO organizations (id,name,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$2,true,$4)`, [demo.vendorOrganizationId, "Aster Office Systems", businessPlan.rows[0].id, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Demo Buyer Account',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,$5)`, [demo.buyer.id, demo.buyer.email, buyerPasswordHash, demo.organizationId, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Aster Vendor Test User',$3,'VENDOR'::"UserRole",'PROCUREMENT_STAFF'::"BuyerPermission",$4,$5)`, [demo.vendorUser.id, demo.vendorUser.email, primaryVendorPasswordHash, demo.vendorOrganizationId, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Demo PO Approver',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,$5)`, [demo.approver.id, demo.approver.email, approverPasswordHash, demo.organizationId, nowSql]);
@@ -178,23 +178,23 @@ try {
       await client.query(`INSERT INTO vendors (id,"vendorCode","organizationId","tradingName","primaryEmail","gstNumber",status,"isIravyaProcurementOnly","updatedAt") VALUES ($1,$2,$3,$4,$5,$6,'ACTIVE',true,$7)`, [demo.vendorId, `TD-${tag}-FURN`, demo.vendorOrganizationId, "Aster Office Systems", demo.vendorUser.email, "TEST-NOT-A-REAL-GST", nowSql]);
       await client.query(`INSERT INTO vendor_members (id,"vendorId","userId","isAdmin") VALUES ($1,$2,$3,true)`, [randomUUID(), demo.vendorId, demo.vendorUser.id]);
       for (const [index, vendor] of demo.additionalVendors.entries()) {
-        await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$4,$2,true,$5)`, [vendor.organizationId, vendor.tradingName, vendor.organizationSlug, businessPlan.rows[0].id, nowSql]);
+        await client.query(`INSERT INTO organizations (id,name,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$2,true,$4)`, [vendor.organizationId, vendor.tradingName, businessPlan.rows[0].id, nowSql]);
         await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,'VENDOR'::"UserRole",'PROCUREMENT_STAFF'::"BuyerPermission",$5,$6)`, [vendor.vendorUser.id, vendor.vendorUser.email, vendor.tradingName, additionalVendorPasswordHashes[index], vendor.organizationId, nowSql]);
         await client.query(`INSERT INTO vendors (id,"vendorCode","organizationId","tradingName","primaryEmail","gstNumber",status,"isIravyaProcurementOnly","updatedAt") VALUES ($1,$2,$3,$4,$5,$6,'ACTIVE',true,$7)`, [vendor.vendorId, `TD-${tag}-FURN-${index + 2}`, vendor.organizationId, vendor.tradingName, vendor.vendorUser.email, "TEST-NOT-A-REAL-GST", nowSql]);
         await client.query(`INSERT INTO vendor_members (id,"vendorId","userId","isAdmin") VALUES ($1,$2,$3,true)`, [randomUUID(), vendor.vendorId, vendor.vendorUser.id]);
       }
       const vendorAccounts = [
-        { vendorId: demo.vendorId, vendorOrganizationSlug: demo.vendorOrganizationSlug, vendorUser: demo.vendorUser },
-        ...demo.additionalVendors.map((vendor) => ({ ...vendor, vendorOrganizationSlug: vendor.organizationSlug })),
+        { vendorId: demo.vendorId, vendorOrganizationId: demo.vendorOrganizationId, vendorUser: demo.vendorUser },
+        ...demo.additionalVendors.map((vendor) => ({ ...vendor, vendorOrganizationId: vendor.organizationId })),
       ];
       for (const vendor of vendorAccounts) {
-        const persisted = await client.query(`SELECT u."passwordHash", o.slug, v.id AS "vendorId" FROM users u
+        const persisted = await client.query(`SELECT u."passwordHash", o.id AS "organizationId", v.id AS "vendorId" FROM users u
           JOIN organizations o ON o.id=u."organizationId"
           JOIN vendor_members vm ON vm."userId"=u.id
           JOIN vendors v ON v.id=vm."vendorId"
           WHERE u.id=$1 AND v.id=$2`, [vendor.vendorUser.id, vendor.vendorId]);
         if (persisted.rowCount !== 1
-          || persisted.rows[0].slug !== vendor.vendorOrganizationSlug
+          || persisted.rows[0].organizationId !== vendor.vendorOrganizationId
           || !(await bcrypt.compare(vendor.vendorUser.password, persisted.rows[0].passwordHash))) {
           throw new Error("Synthetic vendor credential fixture failed its persisted identity/hash verification");
         }

@@ -13,9 +13,9 @@ describe("activeOrganizationWhere", () => {
   });
 
   it("mergeActiveOrgWhere keeps id and adds deletedAt null", () => {
-    assert.deepEqual(mergeActiveOrgWhere({ id: "abc", slug: "default" }), {
+    assert.deepEqual(mergeActiveOrgWhere({ id: "abc", status: "ACTIVE" }), {
       id: "abc",
-      slug: "default",
+      status: "ACTIVE",
       deletedAt: null,
     });
   });

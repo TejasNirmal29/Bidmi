@@ -33,9 +33,9 @@ async function login(page, account, orgSlug) {
     if (request.url().endsWith("/src/main.jsx")) entryScriptFailed = true;
   };
   page.on("requestfailed", trackEntryFailure);
-  await page.goto(`/auth/buyer-login/${orgSlug}`);
+  await page.goto("/auth/buyer-login");
   const form = page.locator("form").first();
-  await expect(page).toHaveURL(new RegExp(`/auth/buyer-login/${orgSlug}$`));
+  await expect(page).toHaveURL(/\/auth\/buyer-login$/);
   try {
     await expect(form.getByPlaceholder("Email Address")).toBeVisible();
   } catch (error) {

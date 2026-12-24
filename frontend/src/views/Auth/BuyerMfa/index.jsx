@@ -12,13 +12,8 @@ export default function BuyerMfaFlow() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const state = location.state ?? {};
-  const loginBase = state.orgSlug
-    ? `/auth/buyer-login/${state.orgSlug}`
-    : "/auth/buyer-login";
   const returnTo = sanitizeBuyerReturnTo(state.returnTo) ?? "/buyer/home";
-  const loginPath = returnTo === "/buyer/home"
-    ? loginBase
-    : `${loginBase}?${new URLSearchParams({ returnTo }).toString()}`;
+  const loginPath = "/auth/buyer-login";
 
   if (!state.mfaToken) {
     navigate(loginPath, { replace: true });

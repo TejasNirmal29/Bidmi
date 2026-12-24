@@ -26,7 +26,7 @@ async function createOrganization() {
   const planId = randomUUID();
   const now = new Date();
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Billing durable test',$3)`, [planId, `DURABLE_${id}`, now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Billing durable',$2,$3,$4)`, [id, `billing-durable-${id}`, planId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Billing durable',$2,$3)`, [id, planId, now]);
   return id;
 }
 

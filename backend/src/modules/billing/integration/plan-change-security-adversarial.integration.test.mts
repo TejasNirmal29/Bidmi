@@ -155,9 +155,9 @@ test("Plan change adversarial security regression suite: P0 verification matrix"
     const cId = randomUUID();
     const sId = randomUUID();
     await db.query(
-      `INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-       VALUES ($1, $2, $3, $4, true, $5)`,
-      [oId, `Sec Org ${nameSuffix}`, `sec-org-${nameSuffix}-${suffix}`, actualBasicPlan, now]
+      `INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+       VALUES ($1, $2,$3, true, $4)`,
+      [oId, `Sec Org ${nameSuffix}`, actualBasicPlan, now]
     );
     await db.query(
       `INSERT INTO billing_customers (id, "organizationId", "updatedAt")

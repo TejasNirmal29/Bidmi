@@ -78,7 +78,7 @@ export const platformBillingController = {
         FROM billing_audit_logs a WHERE a.action='TRIAL_ACTIVATION_UNAVAILABLE'
         ORDER BY a."organizationId",a."occurredAt" DESC,a.id DESC
       ), rows AS (
-        SELECT o.id AS "organizationId",o.name AS "organizationName",o.slug,o.status::text AS "organizationStatus",o."createdAt" AS "organizationCreatedAt",
+        SELECT o.id AS "organizationId",o.name AS "organizationName",o.status::text AS "organizationStatus",o."createdAt" AS "organizationCreatedAt",
           cr."createdAt" AS "registeredAt",cr."verifiedAt",ls.id AS "subscriptionId",ls.status AS "subscriptionStatus",ls."planCode",ls."currentPeriodStart" AS "trialStartedAt",ls."trialEndsAt",
           ls."trialCode",ls."trialVersion",ls."policyVersion",coalesce(tc.count,0) AS "previousTrialCount",f.details AS "activationFailure",f."occurredAt" AS "activationFailureAt",
           CASE WHEN o.status<>'ACTIVE' OR o."deletedAt" IS NOT NULL THEN 'INELIGIBLE'
@@ -98,11 +98,11 @@ export const platformBillingController = {
             AND NOT EXISTS (SELECT 1 FROM iravya_procurement_subscriptions ips WHERE ips."organizationId"=o.id)) AS "recoveryEligible",
           CASE WHEN f.details IS NOT NULL THEN f.details->>'reason' ELSE $6::text END AS "recoveryBlocker"
         FROM organizations o JOIN plans current ON current.id=o."planId"
-        LEFT JOIN customer_registrations cr ON cr."organizationSlug"=o.slug AND cr."verifiedAt" IS NOT NULL AND cr."consumedAt" IS NOT NULL
+        LEFT JOIN customer_registrations cr ON cr."organizationId"=o.id AND cr."verifiedAt" IS NOT NULL AND cr."consumedAt" IS NOT NULL
         LEFT JOIN latest_sub ls ON ls."organizationId"=o.id LEFT JOIN trial_counts tc ON tc."organizationId"=o.id LEFT JOIN failures f ON f."organizationId"=o.id
       )
-      SELECT rows.*,(SELECT count(*)::int FROM rows WHERE ($1::text IS NULL OR "organizationName" ILIKE $1 OR slug ILIKE $1) AND ($2::text IS NULL OR "trialManagementStatus"=$2)) AS total
-      FROM rows WHERE ($1::text IS NULL OR "organizationName" ILIKE $1 OR slug ILIKE $1) AND ($2::text IS NULL OR "trialManagementStatus"=$2)
+      SELECT rows.*,(SELECT count(*)::int FROM rows WHERE ($1::text IS NULL OR "organizationName" ILIKE $1) AND ($2::text IS NULL OR "trialManagementStatus"=$2)) AS total
+      FROM rows WHERE ($1::text IS NULL OR "organizationName" ILIKE $1) AND ($2::text IS NULL OR "trialManagementStatus"=$2)
       ORDER BY CASE "trialManagementStatus" WHEN 'ACTIVATION_FAILURE' THEN 0 WHEN 'ELIGIBLE_MISSING_TRIAL' THEN 1 WHEN 'ACTIVE' THEN 2 WHEN 'EXPIRED' THEN 3 WHEN 'PAID' THEN 4 ELSE 5 END, "organizationCreatedAt" DESC, "organizationId"
       LIMIT $3 OFFSET $4`, values);
     const total = result.rows[0]?.total ?? 0;

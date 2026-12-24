@@ -36,8 +36,8 @@ test("authenticated demo upgrade quote, immutable acknowledgment, tenant-scoped 
   const sourcePlan = catalog.rows[0]?.sourcePlanId;
   const targetPlan = catalog.rows[0]?.targetPlanId;
   assert.ok(sourcePlan && targetPlan);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEnforced","updatedAt") VALUES ($1,'Upgrade demo fixture',$2,$3,true,$4),($5,'Upgrade demo foreign fixture',$6,$3,true,$4)`,
-    [org, `upgrade-demo-${suffix}`, sourcePlan, now, foreignOrg, `upgrade-demo-foreign-${suffix}`]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","billingEnforced","updatedAt") VALUES ($1,'Upgrade demo fixture',$2,true,$3),($4,'Upgrade demo foreign fixture',$2,true,$3)`,
+    [org, sourcePlan, now, foreignOrg]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",interval,currency,"amountMinor","isApproved","razorpayPlanId",version,"effectiveFrom","updatedAt") VALUES
     ($1,$2,'MONTH','INR',1180000,true,$3,(SELECT COALESCE(MAX(version),0)+1 FROM plan_prices WHERE "planId"=$2 AND interval='MONTH'),$4,$4),

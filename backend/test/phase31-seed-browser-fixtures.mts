@@ -51,7 +51,6 @@ const basicPlan = await prisma.plan.create({
 const legacyOrganization = await prisma.organization.create({
   data: {
     name: "Phase 31 Synthetic Legacy Procurement Organization",
-    slug: `phase31-legacy-${legacyTag}`,
     companyName: "Phase 31 Synthetic Legacy Procurement Organization",
     planId: basicPlan.id,
     billingEnforced: false,
@@ -78,7 +77,7 @@ await prisma.iravyaProcurementSubscription.create({
     tier: "PLATINUM",
   },
 });
-fixture.phase31Legacy = { organization: { id: legacyOrganization.id, slug: legacyOrganization.slug }, account: legacyAccount };
+fixture.phase31Legacy = { organization: { id: legacyOrganization.id, slug: legacyOrganization.id }, account: legacyAccount };
 const planCode = `PHASE31_${tag.toUpperCase()}`;
 const plan = await prisma.plan.create({
   data: {
@@ -145,7 +144,6 @@ if (process.env.BIDMI_PHASE31_SEED_RECONCILED_BILLING === "true") {
 const organization = await prisma.organization.create({
   data: {
     name: "Phase 31 Synthetic Billing Organization",
-    slug: `phase31-billing-${tag}`,
     companyName: "Phase 31 Synthetic Billing Organization",
     billingEmail: `phase31-billing-${tag}@example.invalid`,
     planId: plan.id,
@@ -193,14 +191,13 @@ const subscription = await prisma.organizationSubscription.create({
     trialEndsAt: new Date(Date.now() + 12 * 60 * 60 * 1000),
   },
 });
-fixture.phase31Billing = { organization: { id: organization.id, slug: organization.slug }, account, planCode, planPriceId: planPrice.id, subscriptionId: subscription.id, razorpayPlanId };
+fixture.phase31Billing = { organization: { id: organization.id, slug: organization.id }, account, planCode, planPriceId: planPrice.id, subscriptionId: subscription.id, razorpayPlanId };
 
 if (reconciledTrialCatalog) {
   const trialTag = randomUUID().replaceAll("-", "").slice(0, 12);
   const trialAccount = { email: `phase31-basic-trial-${trialTag}@example.invalid`, password: randomBytes(24).toString("base64url") };
   const trialOrganization = await prisma.organization.create({ data: {
     name: "Phase 31 Synthetic Basic Free Trial Organization",
-    slug: `phase31-basic-trial-${trialTag}`,
     companyName: "Phase 31 Synthetic Basic Free Trial Organization",
     billingEmail: trialAccount.email,
     planId: publicBasicPlan.id,
@@ -230,7 +227,7 @@ if (reconciledTrialCatalog) {
     trialEndsAt,
   } });
   fixture.phase31TrialBilling = {
-    organization: { id: trialOrganization.id, slug: trialOrganization.slug },
+    organization: { id: trialOrganization.id, slug: trialOrganization.id },
     account: trialAccount,
     subscriptionId: trialSubscription.id,
     trialCatalogCode: reconciledTrialCatalog.code,
@@ -244,7 +241,6 @@ if (reconciledTrialCatalog) {
     if (!onboardingPlan) throw new Error("Platform trial recovery fixture requires the internal onboarding plan");
     const recoveryOrganization = await prisma.organization.create({ data: {
       name: `Phase 31 Trial Recovery ${recoveryTag}`,
-      slug: `phase31-trial-recovery-${recoveryTag}`,
       companyName: `Phase 31 Trial Recovery ${recoveryTag}`,
       billingEmail: recoveryEmail,
       planId: onboardingPlan.id,
@@ -256,7 +252,7 @@ if (reconciledTrialCatalog) {
       name: "Phase 31 Trial Recovery Buyer",
       passwordHash: await bcrypt.hash(recoveryPassword, 12),
       organizationName: recoveryOrganization.name,
-      organizationSlug: recoveryOrganization.slug,
+      organizationId: recoveryOrganization.id,
       tokenHash: randomUUID(),
       expiresAt: new Date(Date.now() + 86_400_000),
       verifiedAt: new Date(),
@@ -271,7 +267,7 @@ if (reconciledTrialCatalog) {
       organizationId: recoveryOrganization.id,
     } });
     fixture.phase31TrialRecovery = {
-      organization: { id: recoveryOrganization.id, name: recoveryOrganization.name, slug: recoveryOrganization.slug },
+      organization: { id: recoveryOrganization.id, name: recoveryOrganization.name, slug: recoveryOrganization.id },
       account: { email: recoveryEmail, password: recoveryPassword },
     };
   }
@@ -326,7 +322,6 @@ if (process.env.BIDMI_PHASE31_ONLY_GROUP === "automatic-upgrade-demo") {
     const sourcePrice = priceRows.get(`${spec.sourcePlanCode}:${spec.interval}`)!;
     const organization = await prisma.organization.create({ data: {
       name: `Phase 31 Automatic Upgrade ${spec.sourcePlanCode} ${spec.interval}`,
-      slug: `phase31-auto-upgrade-${buyerTag}`,
       companyName: `Phase 31 Automatic Upgrade ${spec.sourcePlanCode}`,
       planId: sourcePlan.id,
       billingEnforced: true,
@@ -353,12 +348,12 @@ if (process.env.BIDMI_PHASE31_ONLY_GROUP === "automatic-upgrade-demo") {
       providerCreatedAt: new Date(periodStart.getTime() + 1_000),
       providerPayload: { status: "captured", method: "card", subscription_id: providerSubscriptionId },
     } });
-    demoBuyers.push({ sourcePlanCode: spec.sourcePlanCode, interval: spec.interval, organizationId: organization.id, slug: organization.slug, account });
+    demoBuyers.push({ sourcePlanCode: spec.sourcePlanCode, interval: spec.interval, organizationId: organization.id, slug: organization.id, account });
   }
 
   const noCardTag = randomUUID().replaceAll("-", "").slice(0, 12);
   const noCardOrg = await prisma.organization.create({ data: {
-    name: "Phase 31 Automatic Upgrade Ineligible Payment Method", slug: `phase31-auto-upgrade-no-card-${noCardTag}`,
+    name: "Phase 31 Automatic Upgrade Ineligible Payment Method",
     planId: plansByCode.get("BASIC")!.id, billingEnforced: true,
   } });
   const noCardAccount = { email: `phase31-auto-upgrade-no-card-${noCardTag}@example.invalid`, password: randomBytes(24).toString("base64url") };
@@ -407,7 +402,7 @@ if (process.env.BIDMI_PHASE31_ONLY_GROUP === "automatic-upgrade-demo") {
     const source = priceRows.get(`${scenario.sourcePlanCode}:${scenario.interval}`)!;
     const organization = await prisma.organization.create({ data: {
       name: `Phase 31 Synthetic Upgrade ${scenario.sourcePlanCode} ${scenario.interval} ${buyerTag}`,
-      slug: `phase31-syn-up-${buyerTag}`, companyName: `Phase 31 Synthetic Upgrade ${scenario.sourcePlanCode}`,
+      companyName: `Phase 31 Synthetic Upgrade ${scenario.sourcePlanCode}`,
       planId: sourcePlan.id, billingEnforced: true,
     } });
     const account = { email: `phase31-syn-up-${buyerTag}@example.invalid`, password: randomBytes(24).toString("base64url") };
@@ -434,10 +429,10 @@ if (process.env.BIDMI_PHASE31_ONLY_GROUP === "automatic-upgrade-demo") {
       providerCreatedAt: capturedAt, providerCapturedAt: capturedAt,
       providerPayload: { syntheticOnly: true, status: "captured", captured_at: capturedAt.toISOString(), subscription_id: providerSubscriptionId, method: "synthetic_source" },
     } });
-    syntheticExecutionBuyers.push({ ...scenario, organizationId: organization.id, slug: organization.slug, account });
+    syntheticExecutionBuyers.push({ ...scenario, organizationId: organization.id, slug: organization.id, account });
   }
   fixture.syntheticUpgradeBuyers = syntheticExecutionBuyers;
-  fixture.automaticUpgradeNoCardBuyer = { organizationId: noCardOrg.id, slug: noCardOrg.slug, account: noCardAccount };
+  fixture.automaticUpgradeNoCardBuyer = { organizationId: noCardOrg.id, slug: noCardOrg.id, account: noCardAccount };
   fixture.automaticUpgradePriceCatalog = priceCatalog;
 }
 
@@ -449,7 +444,6 @@ if (process.env.BIDMI_PHASE31_SEED_RECONCILED_BILLING === "true") {
   const buyerAccount = { email: `phase31-reconciled-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") };
   const organization = await prisma.organization.create({ data: {
     name: `Phase 31 Synthetic Reconciled Buyer ${tag}`,
-    slug: `phase31-reconciled-${tag}`,
     companyName: "Synthetic Reconciled Buyer Ltd",
     billingEmail: buyerAccount.email,
     planId: businessPlan.id,
@@ -524,7 +518,7 @@ if (process.env.BIDMI_PHASE31_SEED_RECONCILED_BILLING === "true") {
     state: "RECONCILIATION_REQUIRED",
     reconciliationStatus: "OPERATOR_REQUIRED",
   } });
-  fixture.phase31ReconciledBuyer = { organization: { id: organization.id, slug: organization.slug }, account: buyerAccount };
+  fixture.phase31ReconciledBuyer = { organization: { id: organization.id, slug: organization.id }, account: buyerAccount };
 }
 
 await writeFile(fixturePath, JSON.stringify(fixture, null, 2), { mode: 0o600 });

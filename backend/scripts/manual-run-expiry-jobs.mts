@@ -24,7 +24,7 @@ const before = await prisma.biddingTimer.findMany({
       select: {
         rfqCode: true,
         status: true,
-        organization: { select: { slug: true, deletedAt: true } },
+        organization: { select: { id: true, name: true, deletedAt: true } },
       },
     },
   },

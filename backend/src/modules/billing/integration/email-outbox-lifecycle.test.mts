@@ -20,7 +20,7 @@ test("7, 3, and 1-day trial reminders are durably queued once through the email 
   const recipient = `trial-reminder-${suffix.slice(0, 8)}@example.invalid`;
   const now = new Date(); const startsAt = new Date(now.getTime() - 60_000); const endsAt = new Date(now.getTime() + 6.5 * 86_400_000);
   const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
-  await prisma.organization.create({ data: { id: org, name: "Trial reminder fixture", slug: `trial-reminder-${suffix.slice(0, 16)}`, planId: basic.id, billingEnforced: true, billingEmail: recipient } });
+  await prisma.organization.create({ data: { id: org, name: "Trial reminder fixture", planId: basic.id, billingEnforced: true, billingEmail: recipient } });
   await prisma.billingCustomer.create({ data: { id: customer, organizationId: org, contactEmail: recipient } });
   await prisma.trialCatalogEntry.create({ data: { id: catalogId, code: `TRIAL_REMINDER_${suffix.slice(0, 8)}`, version: 1, planId: basic.id,
     durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND", policyVersion: "synthetic-reminder-test-v1",
@@ -53,7 +53,7 @@ test("trial expiry commits state and one tenant-scoped EmailOutbox message, then
   const recipient = `trial-${suffix.slice(0, 8)}@example.invalid`;
   const now = new Date();
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Lifecycle test',$3)`, [plan, `LIFECYCLE_${suffix}`, now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEmail","updatedAt") VALUES ($1,'Lifecycle test',$2,$3,$4,$5)`, [org, `lifecycle-${suffix}`, plan, recipient, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","billingEmail","updatedAt") VALUES ($1,'Lifecycle test',$2,$3,$4)`, [org, plan, recipient, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",interval,"updatedAt") VALUES ($1,$2,'MONTH',$3)`, [price, plan, now]);
   const trialEndsAt = new Date(now.getTime() - 1000);
@@ -93,7 +93,7 @@ test("persisted card-free 30-day trial expires on controlled clock without a cha
   const endsAt = new Date(); endsAt.setMilliseconds(0);
   const startsAt = new Date(endsAt.getTime() - 30 * 86_400_000);
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'30-day trial lifecycle',$3)`, [plan, `TRIAL30_${suffix}`, startsAt]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEmail","billingEnforced","updatedAt") VALUES ($1,'30-day trial lifecycle',$2,$3,$4,true,$5)`, [org, `trial-30d-${suffix}`, plan, recipient, startsAt]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","billingEmail","billingEnforced","updatedAt") VALUES ($1,'30-day trial lifecycle',$2,$3,true,$4)`, [org, plan, recipient, startsAt]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, startsAt]);
   const razorpayPlanId = `plan_trial_${suffix.replaceAll("-", "")}`;
   await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,1,'MONTH','INR',100,true,$3,($4::timestamptz AT TIME ZONE 'UTC'),($4::timestamptz AT TIME ZONE 'UTC'))`, [price, plan, razorpayPlanId, startsAt]);
@@ -134,7 +134,7 @@ test("verified provider authorization activates a subscription and delivers one 
   const suffix = randomUUID(); const org = randomUUID(); const plan = randomUUID(); const price = randomUUID(); const customer = randomUUID(); const sub = randomUUID();
   const recipient = `activate-${suffix.slice(0, 8)}@example.invalid`; const now = new Date();
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Activation test',$3)`, [plan, `ACTIVATE_${suffix}`, now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEmail","updatedAt") VALUES ($1,'Activation test',$2,$3,$4,$5)`, [org, `activation-${suffix}`, plan, recipient, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","billingEmail","updatedAt") VALUES ($1,'Activation test',$2,$3,$4)`, [org, plan, recipient, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",interval,"updatedAt") VALUES ($1,$2,'MONTH',$3)`, [price, plan, now]);
   await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"razorpaySubscriptionId","updatedAt") VALUES ($1,$2,$3,$4,$5,'PENDING_AUTHORIZATION',1,$6,$7)`, [sub, org, customer, price, `activation-${suffix}`, `sub_${suffix.replaceAll('-', '')}`, now]);
@@ -170,7 +170,7 @@ for (const scenario of [
     const suffix = randomUUID(); const org = randomUUID(); const plan = randomUUID(); const price = randomUUID(); const customer = randomUUID(); const sub = randomUUID();
     const recipient = `state-${suffix.slice(0, 8)}@example.invalid`; const now = new Date();
     await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Transition test',$3)`, [plan, `STATE_${suffix}`, now]);
-    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEmail","updatedAt") VALUES ($1,'Transition test',$2,$3,$4,$5)`, [org, `state-${suffix}`, plan, recipient, now]);
+    await pool.query(`INSERT INTO organizations (id,name,"planId","billingEmail","updatedAt") VALUES ($1,'Transition test',$2,$3,$4)`, [org, plan, recipient, now]);
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customer, org, now]);
     await pool.query(`INSERT INTO plan_prices (id,"planId",interval,"updatedAt") VALUES ($1,$2,'MONTH',$3)`, [price, plan, now]);
     await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey",status,version,"updatedAt") VALUES ($1,$2,$3,$4,$5,$6,1,$7)`, [sub, org, customer, price, `state-${suffix}`, scenario.from, now]);

@@ -12,9 +12,7 @@ export default function VendorMfaFlow() {
   const dispatch = useDispatch();
   const state = location.state ?? {};
   const successPath = "/vendor/home";
-  const loginPath = state.orgSlug
-    ? `/auth/vendor-login/${state.orgSlug}`
-    : "/auth/vendor-login";
+  const loginPath = "/auth/vendor-login";
 
   if (!state.mfaToken) {
     navigate(loginPath, { replace: true });

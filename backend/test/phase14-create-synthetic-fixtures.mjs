@@ -37,7 +37,7 @@ await client.connect();
 let tempPath;
 async function ensureForeignOperation(manifest, instanceId) {
   if (manifest.foreignCheckoutOperationId) return;
-  const defaultOrganization = await client.query(`SELECT id FROM organizations WHERE slug='default' LIMIT 1`);
+  const defaultOrganization = await client.query(`SELECT id FROM organizations WHERE id='01900000-0000-7000-8000-000000000010' LIMIT 1`);
   if (!defaultOrganization.rowCount) throw new Error("Synthetic migration rehearsal organization is unavailable for cross-tenant fixture");
   const idempotencyKey = `phase14-fixture-${instanceId.slice(-12)}`;
   const prior = await client.query(`SELECT id FROM billing_provider_operations WHERE "organizationId"=$1 AND product='BIDMI_CORE' AND "operationType"='SUBSCRIPTION_CREATE' AND "idempotencyKey"=$2 LIMIT 1`, [defaultOrganization.rows[0].id, idempotencyKey]);
@@ -88,7 +88,7 @@ async function ensurePhase15PlatformAdmin(manifest, instanceId) {
 
 async function ensurePhase15BuyerStaff(manifest, instanceId) {
   if (manifest.buyerStaff) return;
-  const organization = await client.query(`SELECT id FROM organizations WHERE id=$1 AND slug=$2 LIMIT 1`, [manifest.organization.id, manifest.organization.slug]);
+  const organization = await client.query(`SELECT id FROM organizations WHERE id=$1 LIMIT 1`, [manifest.organization.id]);
   if (!organization.rowCount) throw new Error("Synthetic Buyer organization does not match its fixture manifest");
   const account = {
     email: `phase15-buyer-staff-${instanceId.slice(-12)}@example.invalid`,
@@ -111,7 +111,7 @@ async function ensurePhase15BuyerStaff(manifest, instanceId) {
 
 async function ensurePhase18BuyerApprover(manifest, instanceId) {
   if (manifest.phase18BuyerApprover) return;
-  const organization = await client.query(`SELECT id FROM organizations WHERE id=$1 AND slug=$2 LIMIT 1`, [manifest.organization.id, manifest.organization.slug]);
+  const organization = await client.query(`SELECT id FROM organizations WHERE id=$1 LIMIT 1`, [manifest.organization.id]);
   if (!organization.rowCount) throw new Error("Synthetic Buyer organization does not match its fixture manifest");
   const account = {
     email: `phase18-approver-${instanceId.slice(-12)}@example.invalid`,
@@ -139,7 +139,7 @@ async function ensurePhase18ProcurementTenant(manifest, instanceId) {
   }
   const tag = instanceId.slice(-12);
   const slug = `phase18-procurement-${tag}`;
-  const existingOrg = await client.query(`SELECT id FROM organizations WHERE slug=$1 LIMIT 1`, [slug]);
+  const existingOrg = await client.query(`SELECT id FROM organizations WHERE name=$1 LIMIT 1`, ["BID MI Phase 18 Synthetic Procurement Organization"]);
   if (existingOrg.rowCount) throw new Error("Namespaced Phase 18 procurement tenant exists without its fixture manifest; refusing to overwrite it");
   const plan = await client.query(`SELECT id FROM plans WHERE code='ENTERPRISE' AND "isActive"=true LIMIT 1`);
   if (!plan.rowCount) throw new Error("No active ENTERPRISE plan exists; Phase 18 will not invent a plan or feature flags");
@@ -165,8 +165,8 @@ async function ensurePhase18ProcurementTenant(manifest, instanceId) {
   const now = new Date();
   await client.query("BEGIN");
   try {
-    await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$4,$2,$5)`, [phase18.organization.id, phase18.organization.name, slug, plan.rows[0].id, now]);
-    await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$4,$2,$5)`, [phase18.foreignOrganization.id, phase18.foreignOrganization.name, phase18.foreignOrganization.slug, plan.rows[0].id, now]);
+    await client.query(`INSERT INTO organizations (id,name,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$2,$4)`, [phase18.organization.id, phase18.organization.name, plan.rows[0].id, now]);
+    await client.query(`INSERT INTO organizations (id,name,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$2,$4)`, [phase18.foreignOrganization.id, phase18.foreignOrganization.name, plan.rows[0].id, now]);
     for (const user of users) {
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,$5::"UserRole",$6::"BuyerPermission",$7,$8)`, [randomUUID(), user.email, user.name, user.passwordHash, user.role, user.permission, user.orgId, now]);
     }
@@ -215,14 +215,14 @@ async function ensurePhase19ProcurementRuns(manifest, instanceId) {
       { account: fixture.foreignBuyer, name: "Phase 19 Synthetic Foreign Buyer", role: "BUYER", permission: "PROCUREMENT_ADMIN", organizationId: fixture.foreignOrganization.id },
     ];
     for (const user of users) user.passwordHash = await bcrypt.hash(user.account.password, 12);
-    const existing = await client.query(`SELECT id FROM organizations WHERE slug IN ($1,$2)`, [fixture.organization.slug, fixture.foreignOrganization.slug]);
+    const existing = await client.query(`SELECT id FROM organizations WHERE id IN ($1,$2)`, [fixture.organization.id, fixture.foreignOrganization.id]);
     if (existing.rowCount) throw new Error("Phase 19 synthetic tenant exists without its fixture manifest; refusing to overwrite it");
 
     const now = new Date();
     await client.query("BEGIN");
     try {
       for (const organization of [fixture.organization, fixture.foreignOrganization]) {
-        await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$4,$2,$5)`, [organization.id, organization.name, organization.slug, plan.rows[0].id, now]);
+        await client.query(`INSERT INTO organizations (id,name,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$2,$4)`, [organization.id, organization.name, plan.rows[0].id, now]);
       }
       const userIds = new Map();
       for (const user of users) {
@@ -285,7 +285,7 @@ try {
     const prefix = `phase14-${tag}`;
     const plan = await client.query(`SELECT id FROM plans WHERE code='BUSINESS' AND "isActive"=true LIMIT 1`);
     if (!plan.rowCount) throw new Error("No active BUSINESS plan exists; fixtures will not invent or create a plan");
-    const existingOrg = await client.query(`SELECT id FROM organizations WHERE slug=$1 LIMIT 1`, [slug]);
+    const existingOrg = await client.query(`SELECT id FROM organizations WHERE name=$1 LIMIT 1`, ["BID MI Phase 14 Synthetic Organization"]);
     if (existingOrg.rowCount) throw new Error("Namespaced synthetic organization exists but the fixture manifest is missing; refusing to overwrite or rotate accounts");
 
     const credentials = {
@@ -319,8 +319,8 @@ try {
     await client.query("BEGIN");
     try {
       const now = new Date();
-      await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$4,$2,$5)`, [credentials.organization.id, credentials.organization.name, slug, plan.rows[0].id, now]);
-      await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$4,$2,true,$5)`, [credentials.iravyaVendorOrganization.id, credentials.iravyaVendorOrganization.name, credentials.iravyaVendorOrganization.slug, plan.rows[0].id, now]);
+      await client.query(`INSERT INTO organizations (id,name,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$2,$4)`, [credentials.organization.id, credentials.organization.name, plan.rows[0].id, now]);
+      await client.query(`INSERT INTO organizations (id,name,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$2,true,$4)`, [credentials.iravyaVendorOrganization.id, credentials.iravyaVendorOrganization.name, plan.rows[0].id, now]);
       for (const user of users) {
         await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,$5::"UserRole",$6::"BuyerPermission",$7,$8)`, [randomUUID(), user.email, user.name, user.passwordHash, user.role, user.buyerPermission, user.orgId, now]);
       }

@@ -12,20 +12,12 @@ export function resolvePortalOrigin(): string {
   return raw.replace(/\/vendor\/?$/i, "").replace(/\/$/, "");
 }
 
-export function vendorLoginUrl(organizationSlug?: string | null): string {
-  const base = resolvePortalOrigin();
-  if (organizationSlug) {
-    return `${base}/auth/vendor-login/${encodeURIComponent(organizationSlug)}`;
-  }
-  return `${base}/auth/vendor-login`;
+export function vendorLoginUrl(): string {
+  return `${resolvePortalOrigin()}/auth/vendor-login`;
 }
 
-export function vendorPortalEntryUrl(
-  isIravyaProcurementOnly = false,
-  organizationSlug?: string | null,
-): string {
-  if (isIravyaProcurementOnly) return vendorLoginUrl(organizationSlug);
-  return `${resolvePortalOrigin()}/vendor/home`;
+export function vendorPortalEntryUrl(isIravyaProcurementOnly = false): string {
+  return isIravyaProcurementOnly ? vendorLoginUrl() : `${resolvePortalOrigin()}/vendor/home`;
 }
 
 export function vendorBidUrl(rfqId: string): string {

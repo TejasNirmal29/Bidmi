@@ -38,6 +38,7 @@ test("test child environment drops inherited secrets and disables integrations",
   });
   assert.equal(child.DATABASE_URL, validConfig.BIDMI_TEST_DATABASE_URL);
   assert.equal(child.NODE_ENV, "test");
+  assert.equal(child.TZ, "UTC");
   assert.equal(child.SMTP_PASS, "");
   assert.equal(child.RAZORPAY_KEY_SECRET, "");
   assert.equal(child.BILLING_PROVIDER_MODE, "DISABLED");

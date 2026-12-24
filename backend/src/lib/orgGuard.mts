@@ -36,9 +36,9 @@ export function actorOrganizationId(
 }
 
 /**
- * Soft-deleted orgs return 404 (not 403): same as never-existed so login/slug
+ * Soft-deleted orgs return 404 (not 403): same as never-existed so login
  * resolution does not leak that a tenant used to exist. Live SUSPENDED orgs
- * still get 403 with an explicit suspension message (see resolveOrgIdFromSlug).
+ * still get 403 with an explicit suspension message when authenticated by organization ID.
  */
 export function assertOrganizationNotDeleted(org: {
   deletedAt?: Date | null;

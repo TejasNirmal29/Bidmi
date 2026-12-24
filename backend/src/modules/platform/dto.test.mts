@@ -50,7 +50,6 @@ test("platform organization query validates pagination and trims search", () => 
 test("platform organization DTO rejects blank labels and weak admin passwords", () => {
   const base = {
     name: "Iravya",
-    slug: "iravya",
     planCode: "BASIC",
     planAssignmentReason: "Platform-managed organization setup",
     adminName: "Platform Buyer",

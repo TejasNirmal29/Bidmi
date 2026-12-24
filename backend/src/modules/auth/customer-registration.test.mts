@@ -24,14 +24,17 @@ let trialCatalogAvailable = true;
 let sentVerification: { to: string; name: string; verificationUrl: string; expiresInHours: number } | null = null;
 
 const transaction = {
+  $queryRaw: async () => [],
   emailOutbox: {
     createMany: async ({ data }: any) => { db.emails.push(...data); return { count: data.length }; },
     findUnique: async ({ where }: any) => db.emails.find((row) => row.idempotencyKey === where.idempotencyKey) ?? null,
   },
   customerRegistration: {
+    findFirst: async ({ where }: any) => db.registration?.email === where.email && db.registration?.organizationName === where.organizationName ? db.registration : null,
+    findMany: async ({ where }: any) => db.registration?.email === where.email && !db.registration?.consumedAt ? [db.registration] : [],
     findUnique: async ({ where }: any) => where.tokenHash
       ? (db.registration?.tokenHash === where.tokenHash ? db.registration : null)
-      : (db.registration?.organizationSlug === where.organizationSlug ? db.registration : null),
+      : (db.registration?.id === where.id ? db.registration : null),
     create: async ({ data }: any) => {
       db.registration = { ...data, id: "registration-test-id" };
       return db.registration;
@@ -69,8 +72,8 @@ const transaction = {
     create: async (args: any) => { db.userCreates.push(args); return { id: "user-owner" }; },
   },
   organization: {
-    findUnique: async ({ where }: any) => where.slug === existingOrganizationRecord?.slug ? existingOrganizationRecord : null,
-    create: async (args: any) => { db.organizationCreates.push(args); return { id: "org-new", slug: args.data.slug, name: args.data.name }; },
+    findUnique: async ({ where }: any) => where.id === "org-new" ? { id: "org-new", billingSubscriptions: [], billingAuditLogs: [] } : null,
+    create: async (args: any) => { db.organizationCreates.push(args); return { id: "org-new", name: args.data.name }; },
   },
   billingCustomer: { create: async (args: any) => { db.billingCreates.push(args); return { id: "billing-customer-new" }; } },
   organizationSubscription: { create: async (args: any) => { db.subscriptionCreates.push(args); return { id: "trial-subscription" }; } },
@@ -84,11 +87,8 @@ mock.module("@/lib/prisma.mts", {
   namedExports: {
     prismaUnscoped: {
       user: { findFirst: async () => existingUserRecord },
-      customerRegistration: {
-        deleteMany: async () => ({ count: 0 }),
-        findUnique: async ({ where }: any) => where.organizationSlug === registrationLookupRecord?.organizationSlug ? registrationLookupRecord : null,
-      },
-      organization: { findUnique: async ({ where }: any) => where.slug === existingOrganizationRecord?.slug ? existingOrganizationRecord : null },
+      customerRegistration: transaction.customerRegistration,
+      $queryRaw: async () => [],
       $transaction: async (callback: (tx: typeof transaction) => unknown) => callback(transaction),
     },
   },
@@ -107,17 +107,15 @@ function validInput() {
     email: " OWNER@EXAMPLE.TEST ",
     password: "StrongPass1!",
     organizationName: "Synthetic Buyer Co",
-    organizationSlug: "synthetic-buyer-co",
-    companyType: "Manufacturing",
+      companyType: "Manufacturing",
   };
 }
 
 test("registration validates strong passwords and canonical organization identifiers", () => {
   const parsed = StartCustomerRegistrationSchema.parse(validInput());
   assert.equal(parsed.email, "owner@example.test");
-  assert.equal(parsed.organizationSlug, "synthetic-buyer-co");
+  assert.equal("organizationSlug" in parsed, false);
   assert.throws(() => StartCustomerRegistrationSchema.parse({ ...validInput(), password: "weak" }));
-  assert.throws(() => StartCustomerRegistrationSchema.parse({ ...validInput(), organizationSlug: "-bad-" }));
 });
 
 test("email verification creates a fully entitled Basic trial tenant and owner once", async () => {
@@ -141,7 +139,7 @@ test("email verification creates a fully entitled Basic trial tenant and owner o
 
     const result = await service.verify(token);
     assert.equal(result.completed, true);
-    assert.equal(result.organizationSlug, "synthetic-buyer-co");
+    assert.equal(result.organizationId, "org-new");
     assert.equal(db.organizationCreates.length, 1);
     assert.equal(db.organizationCreates[0].data.billingEnforced, true);
     assert.equal(db.organizationCreates[0].data.planId, "plan-basic");
@@ -178,7 +176,7 @@ test("an email already used by another account can register a separate organizat
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "true";
   existingUserRecord = { id: "existing-vendor-or-admin", email: "owner@example.test", role: "VENDOR" };
-  const input = { ...validInput(), organizationName: "Second Organization", organizationSlug: "second-organization" };
+  const input = { ...validInput(), organizationName: "Second Organization" };
   const priorOrganizationCount = db.organizationCreates.length;
   const priorUserCount = db.userCreates.length;
   const priorEmailCount = db.emails.length;
@@ -190,7 +188,7 @@ test("an email already used by another account can register a separate organizat
     const token = new URL(db.emails.at(-1)!.payload.verificationUrl).hash.slice("#token=".length);
     const result = await service.verify(token);
     assert.equal(result.completed, true);
-    assert.equal(result.organizationSlug, "second-organization");
+    assert.equal(result.organizationId, "org-new");
     assert.equal(db.organizationCreates.length, priorOrganizationCount + 1);
     assert.equal(db.userCreates.length, priorUserCount + 1);
     assert.equal(db.userCreates.at(-1)?.data.email, "owner@example.test");
@@ -204,34 +202,19 @@ test("an email already used by another account can register a separate organizat
   }
 });
 
-test("registration resend requires the matching organization portal ID", async () => {
-  const original = {
-    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
-    outbox: process.env.EMAIL_OUTBOX_ENABLED,
-    record: registrationLookupRecord,
-  };
+test("registration resend uses email without a portal ID", async () => {
+  const previousEnabled = process.env.CUSTOMER_REGISTRATION_ENABLED;
+  const previousOutbox = process.env.EMAIL_OUTBOX_ENABLED;
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "true";
-  registrationLookupRecord = {
-    id: "pending-registration-id", email: "owner@example.test", organizationSlug: "second-organization",
-    name: "Test Owner", consumedAt: null,
-  };
-  const priorEmailCount = db.emails.length;
-  const priorUpdateCount = db.updateRegistration.length;
   try {
-    const service = new CustomerRegistrationService();
-    await service.resend({ email: "owner@example.test", organizationSlug: "wrong-organization" });
-    assert.equal(db.emails.length, priorEmailCount);
-    assert.equal(db.updateRegistration.length, priorUpdateCount);
-    await service.resend({ email: "owner@example.test", organizationSlug: "second-organization" });
-    assert.equal(db.emails.length, priorEmailCount + 1);
-    assert.equal(db.emails.at(-1)?.recipient, "owner@example.test");
+    db.registration = { id: "pending-registration-id", email: "owner@example.test", name: "Test Owner", consumedAt: null };
+    const count = db.emails.length;
+    await new CustomerRegistrationService().resend({ email: "owner@example.test" });
+    assert.equal(db.emails.length, count + 1);
   } finally {
-    registrationLookupRecord = original.record;
-    if (original.enabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED;
-    else process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled;
-    if (original.outbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED;
-    else process.env.EMAIL_OUTBOX_ENABLED = original.outbox;
+    if (previousEnabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED; else process.env.CUSTOMER_REGISTRATION_ENABLED = previousEnabled;
+    if (previousOutbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED; else process.env.EMAIL_OUTBOX_ENABLED = previousOutbox;
   }
 });
 
@@ -269,34 +252,6 @@ test("customer registration stays disabled when verification email delivery is d
   }
 });
 
-test("registration for an existing organization slug is rejected without queuing verification email", async () => {
-  const original = {
-    nodeEnv: process.env.NODE_ENV,
-    enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
-    outbox: process.env.EMAIL_OUTBOX_ENABLED,
-    organization: existingOrganizationRecord,
-  };
-  process.env.NODE_ENV = "test";
-  process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
-  process.env.EMAIL_OUTBOX_ENABLED = "true";
-  existingOrganizationRecord = { id: "existing-org-id", slug: "synthetic-buyer-co" };
-  const priorEmails = db.emails.length;
-  const priorRegistrations = db.organizationCreates.length;
-  try {
-    await assert.rejects(
-      () => new CustomerRegistrationService().start(validInput()),
-      (error: any) => error.statusCode === 409,
-    );
-    assert.equal(db.emails.length, priorEmails);
-    assert.equal(db.organizationCreates.length, priorRegistrations);
-  } finally {
-    existingOrganizationRecord = original.organization;
-    if (original.nodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = original.nodeEnv;
-    if (original.enabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED; else process.env.CUSTOMER_REGISTRATION_ENABLED = original.enabled;
-    if (original.outbox === undefined) delete process.env.EMAIL_OUTBOX_ENABLED; else process.env.EMAIL_OUTBOX_ENABLED = original.outbox;
-  }
-});
-
 test("registration resend fails closed without changing its token or queueing email when delivery is disabled", async () => {
   const original = {
     enabled: process.env.CUSTOMER_REGISTRATION_ENABLED,
@@ -306,14 +261,14 @@ test("registration resend fails closed without changing its token or queueing em
   process.env.CUSTOMER_REGISTRATION_ENABLED = "true";
   process.env.EMAIL_OUTBOX_ENABLED = "false";
   registrationLookupRecord = {
-    id: "pending-registration-id", email: "owner@example.test", organizationSlug: "second-organization",
+    id: "pending-registration-id", email: "owner@example.test",
     name: "Test Owner", tokenHash: "original-token-hash", consumedAt: null,
   };
   const priorEmails = db.emails.length;
   const priorUpdates = db.updateRegistration.length;
   try {
     await assert.rejects(
-      () => new CustomerRegistrationService().resend({ email: "owner@example.test", organizationSlug: "second-organization" }),
+      () => new CustomerRegistrationService().resend({ email: "owner@example.test" }),
       (error: any) => error.statusCode === 503,
     );
     assert.equal(db.emails.length, priorEmails);
@@ -339,8 +294,7 @@ test("expired verification tokens cannot replay even after completion", async ()
     tokenHash: crypto.createHash("sha256").update(token).digest("hex"),
     expiresAt: new Date(0),
     consumedAt: new Date(1),
-    organizationSlug: "synthetic-buyer-co",
-  };
+    };
   try {
     await assert.rejects(
       () => new CustomerRegistrationService().verify(token),
@@ -373,7 +327,7 @@ test("verified signup gets the 30-day Basic trial despite Razorpay, bridge, or c
   delete process.env.BILLING_COMMERCIAL_POLICY_JSON;
   db.registration = {
     id: "registration-trial-test", email: "trial-owner@example.test", name: "Trial Owner", passwordHash: "hash:StrongPass1!",
-    organizationName: "Trial Organization", organizationSlug: "trial-organization", companyType: null,
+    organizationName: "Trial Organization", companyType: null,
     tokenHash: crypto.createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000), consumedAt: null,
   };
   try {
@@ -433,7 +387,7 @@ test("trial activation does not silently fall back to a restricted organization 
   const organizationCount = db.organizationCreates.length;
   db.registration = {
     id: "registration-trial-disabled-test", email: "trial-disabled@example.test", name: "Trial Owner", passwordHash: "hash:StrongPass1!",
-    organizationName: "Trial Disabled Organization", organizationSlug: "trial-disabled-organization", companyType: null,
+    organizationName: "Trial Disabled Organization", companyType: null,
     tokenHash: crypto.createHash("sha256").update(token).digest("hex"), expiresAt: new Date(Date.now() + 60_000), consumedAt: null,
   };
   try {

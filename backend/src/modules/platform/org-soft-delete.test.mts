@@ -6,7 +6,6 @@ import type { JWTPayload } from "@/modules/auth/interface.mts";
 type OrgState = {
   id: string;
   name: string;
-  slug: string;
   status: OrganizationStatus;
   deletedAt: Date | null;
   deletionReason: string | null;
@@ -32,7 +31,6 @@ function baseOrg(partial?: Partial<OrgState>): OrgState {
   return {
     id: "01900000-0000-7000-8000-000000000001",
     name: "Acme",
-    slug: "acme",
     status: OrganizationStatus.ACTIVE,
     deletedAt: null,
     deletionReason: null,
@@ -50,25 +48,15 @@ mock.module("@/lib/prisma.mts", {
       $queryRaw: async () => [],
       organization: {
         findFirst: async (args: {
-          where: { id?: string; slug?: string };
+          where: { id?: string };
           select?: unknown;
         }) => {
-          if (args.where.slug !== undefined) {
-            return org.slug === args.where.slug
-              ? { id: org.id, deletedAt: org.deletedAt }
-              : null;
-          }
           return org;
         },
         findUnique: async (args: {
-          where: { id?: string; slug?: string };
+          where: { id?: string };
           select?: unknown;
         }) => {
-          if (args.where.slug !== undefined) {
-            return org.slug === args.where.slug
-              ? { id: org.id, deletedAt: org.deletedAt }
-              : null;
-          }
           return org;
         },
         update: async (args: { data: Record<string, unknown> }) => {
@@ -145,7 +133,6 @@ const actor = {
 } as JWTPayload;
 
 const ORG_ID = "01900000-0000-7000-8000-000000000001";
-const DELETED_SLUG = "acme-deleted-01900000";
 
 test("softDeleteOrganization sets deletedAt, SUSPENDED, replaces reason; keeps EntityCounter", async () => {
   org = baseOrg();
@@ -165,11 +152,11 @@ test("softDeleteOrganization sets deletedAt, SUSPENDED, replaces reason; keeps E
   assert.ok(updates[0].data.deletedAt instanceof Date);
   assert.equal(updates[0].data.deletionReason, "Churn");
   assert.equal(updates[0].data.status, OrganizationStatus.SUSPENDED);
-  assert.equal(updates[0].data.slug, DELETED_SLUG);
   assert.equal(entityCounterDeletes, 0);
   assert.ok(org.deletedAt);
   assert.equal(org.status, OrganizationStatus.SUSPENDED);
-  assert.equal(org.slug, DELETED_SLUG);
+  assert.equal(org.id, ORG_ID);
+  assert.equal(org.name, "Acme");
 });
 
 test("softDeleteOrganization revokes sessions (tokenVersion + UserSession delete)", async () => {
@@ -216,7 +203,6 @@ test("restoreOrganization clears deletedAt/reason but stays SUSPENDED", async ()
     deletedAt: new Date(),
     status: OrganizationStatus.SUSPENDED,
     deletionReason: "Churn",
-    slug: DELETED_SLUG,
   });
   updates.length = 0;
 
@@ -226,20 +212,7 @@ test("restoreOrganization clears deletedAt/reason but stays SUSPENDED", async ()
   assert.equal(updates[0].data.deletedAt, null);
   assert.equal(updates[0].data.deletionReason, null);
   assert.equal(updates[0].data.status, OrganizationStatus.SUSPENDED);
-  assert.equal(updates[0].data.slug, "acme");
   assert.equal(org.deletedAt, null);
   assert.equal(org.deletionReason, null);
   assert.equal(org.status, OrganizationStatus.SUSPENDED);
-  assert.equal(org.slug, "acme");
-});
-
-test("softDelete frees original slug for recreate (Option A)", async () => {
-  org = baseOrg({ slug: "acme" });
-  await platformService.softDeleteOrganization(
-    ORG_ID,
-    { reason: "Churn" },
-    actor,
-  );
-  assert.equal(org.slug, DELETED_SLUG);
-  assert.notEqual(org.slug, "acme");
 });

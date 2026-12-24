@@ -24,8 +24,8 @@ test("legacy payment context backfill prefers historical provider facts and fail
   await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt")
     VALUES ($1,$2,1,'MONTH','INR',1180000,true,$3,$7,$7),($4,$5,1,'MONTH','INR',2360000,true,$6,$7,$7)`,
   [basicPriceId,basicPlanId,basicProviderPlanId,businessPriceId,businessPlanId,`plan_business_${randomUUID().replaceAll("-", "")}`,now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","updatedAt")
-    VALUES ($1,'Legacy Context Org',$2,$3,'Legacy Buyer Ltd','Old Buyer Street','Bengaluru','Karnataka','560001',$4)`, [orgId,`legacy-${orgId.slice(0,8)}`,businessPlanId,now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","updatedAt")
+    VALUES ($1,'Legacy Context Org',$2,'Legacy Buyer Ltd','Old Buyer Street','Bengaluru','Karnataka','560001',$3)`, [orgId,businessPlanId,now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'legacy@example.invalid',$3)`,[customerId,orgId,now]);
   await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey","razorpaySubscriptionId",status,version,"currentPeriodStart","currentPeriodEnd","updatedAt")
     VALUES ($1,$2,$3,$4,$5,$6,'ACTIVE',4,'2026-11-01T00:00:00Z','2026-12-01T00:00:00Z',$7)`,

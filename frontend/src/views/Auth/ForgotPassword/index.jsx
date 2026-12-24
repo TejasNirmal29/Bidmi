@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Form, Input, Button } from "antd";
 import { MailOutlined, ArrowLeftOutlined } from "@ant-design/icons";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AuthPageShell from "@layouts/AuthPageShell";
 import { useNotifier } from "@components/NotificationProvider";
 import Services from "@services";
@@ -12,25 +12,19 @@ import { VENDOR_LOGIN_PATH } from "@constants/vendor";
 export default function ForgotPassword() {
   const navigate = useNavigate();
   const notify = useNotifier();
-  const { orgSlug: orgSlugParam } = useParams();
-  const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
   const [searchParams] = useSearchParams();
   const isVendor = searchParams.get("portal") === "vendor";
   const [loading, setLoading] = useState(false);
 
   const loginBasePath = isVendor ? VENDOR_LOGIN_PATH : BUYER_LOGIN_PATH;
-  const backToLoginPath = urlOrgSlug
-    ? `${loginBasePath}/${urlOrgSlug}`
-    : loginBasePath;
+  const backToLoginPath = loginBasePath;
 
   const onFinish = async (values) => {
-    const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
     setLoading(true);
     try {
       await Services.forgotPassword({
         email: values.email,
         actorType: isVendor ? "VENDOR" : "BUYER",
-        ...(orgSlug ? { orgSlug } : {}),
       });
       notify("success", {
         message: "Check your email",
@@ -53,11 +47,6 @@ export default function ForgotPassword() {
       subtitle="We'll email a reset link if that account exists"
     >
       <Form layout="vertical" onFinish={onFinish} requiredMark={false} size="middle">
-        {urlOrgSlug ? null : (
-          <Form.Item name="orgSlug" label="Organization">
-            <Input placeholder="org-slug" />
-          </Form.Item>
-        )}
 
         <Form.Item
           name="email"

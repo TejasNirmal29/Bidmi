@@ -128,12 +128,6 @@ export type UpdatePlanDtoType = z.infer<typeof UpdatePlanDto>;
 
 export const CreateOrganizationDto = z.object({
   name: z.string().trim().min(2).max(120),
-  slug: z
-    .string()
-    .trim()
-    .min(2)
-    .max(60)
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase kebab-case"),
   planCode: planCodeSchema,
   planPriceId: z.uuid().optional().nullable(),
   platformAccessUntil: z.iso.date().nullable().optional(),

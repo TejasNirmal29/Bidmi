@@ -119,7 +119,7 @@ The checkout at the time of this addendum contains 115 migration directories. Th
 
 ## Current checkout safety addendum
 
-The current checkout contains 147 migration directories. The later migrations below were reviewed while updating the migration safety audit:
+The current checkout contains 150 migration directories. The later migrations below were reviewed while updating the migration safety audit:
 
 - `20261211120000_remove_white_label_plan_feature`: Sets the retired `featureWhiteLabel` flag to false only where needed. The legacy column remains in place for compatibility.
 - `20261211150000_platform_org_access_grants`: Adds platform-managed organization access-grant fields and indexes; existing subscription and payment history is retained.
@@ -135,3 +135,5 @@ The current checkout contains 147 migration directories. The later migrations be
 - `20261215120000_restore_24999_49999_99999_pricing`: Retires v4 mappings and restores/inserts the ₹24,999 / ₹49,999 / ₹99,999 (excl. GST) monthly and 5%-discounted yearly plan mappings (`plan_UBrG...`). Existing subscriptions and payment history are preserved.
 
 These notes record reviewed intent and scope; they do not establish production deployment approval or replace a production backup and migration rehearsal.
+
+- `20261216120000_remove_organization_slugs`: Adds `customer_registrations.organizationId`, maps each consumed registration to exactly one organization using its former slug (including the soft-delete suffix), and aborts if a consumed row has zero or multiple matches. It then adds the unique organization link and drops the two slug columns. Pending registrations remain unlinked until email verification creates their organization. The migration is destructive and has no down migration; verify it against populated staging data and a recoverable pre-migration backup before production deployment.

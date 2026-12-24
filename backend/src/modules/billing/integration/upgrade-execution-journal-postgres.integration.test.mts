@@ -31,7 +31,7 @@ test("PostgreSQL upgrade journal persists consent and leases across repository r
   } as const;
   try {
     await pool.query(`INSERT INTO plans (id,code,name,"createdAt","updatedAt") VALUES ($1,$2,'Synthetic replacement plan',now(),now())`, [plan, `UPG_${suffix.slice(0,20)}`]);
-    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Synthetic replacement org',$2,$3,now())`, [org, `replacement-${suffix}`, plan]);
+    await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Synthetic replacement org',$2,now())`, [org, plan]);
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","createdAt","updatedAt") VALUES ($1,$2,now(),now())`, [customer, org]);
     await pool.query(`INSERT INTO plan_prices (id,"planId",version,interval,currency,"amountMinor","razorpayPlanId","createdAt","updatedAt") VALUES ($1,$3,910001,'MONTH','INR',1180000,$4,now(),now()),($2,$3,910002,'MONTH','INR',2360000,$5,now(),now())`, [sourcePrice,destinationPrice,plan,`rp_src_${suffix}`,`rp_dst_${suffix}`]);
     await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","razorpaySubscriptionId","currentPeriodStart","currentPeriodEnd","createdAt","updatedAt") VALUES ($1,$2,$3,$4,'ACTIVE',$5,$6,$7,$8,now(),now())`, [subscription,org,customer,sourcePrice,`sub_${suffix}`,`sub_src_${suffix}`,periodStart,periodEnd]);

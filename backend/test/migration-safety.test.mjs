@@ -45,6 +45,7 @@ const reviewedLossyMigrations = new Set([
   "20261214130000_gst_inclusive_razorpay_checkout_amounts",
   "20261214140000_update_plan_pricing_999_2499_4999",
   "20261215120000_restore_24999_49999_99999_pricing",
+  "20261216120000_remove_organization_slugs",
 ]);
 
 function removeSqlComments(sql) {
@@ -55,7 +56,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   const names = (await readdir(migrationsPath, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.equal(names.length, 149, "the integrated trial, PO self-approval, universal procurement, recurring subscription, and plan price catalog chain currently contains 149 migrations; update the audit on chain change");
+  assert.equal(names.length, 150, "the integrated trial, PO self-approval, universal procurement, recurring subscription, plan price catalog, and organization-ID chain currently contains 150 migrations; update the audit on chain change");
   assert.ok(names.includes("20261031150000_iravya_vendor_quote_revisions"), "the additive quote revision migration must remain in the audited chain");
   assert.ok(names.includes("20261101120000_iravya_vendor_quote_attachments"), "the additive quote attachment migration must remain in the audited chain");
   assert.ok(names.includes("20261102120000_iravya_tier_price_tax_configuration"), "the additive per-tier Vendor and GST configuration migration must remain in the audited chain");
@@ -78,6 +79,7 @@ test("all checked-in migration directories are ordered and PostgreSQL-only", asy
   assert.ok(names.includes("20261212170000_replacement_subscription_plan_changes"), "replacement subscription plan changes must remain in the audited chain");
   assert.ok(names.includes("20261213100000_subscription_renewal_replacements"), "subscription renewal replacements must remain in the audited chain");
   assert.ok(names.includes("20261213120000_builtin_basic_free_trial"), "the built-in Basic trial and restricted signup recovery migration must remain in the audited chain");
+  assert.ok(names.includes("20261216120000_remove_organization_slugs"), "organization-ID registration links and slug removal must remain in the audited chain");
   assert.deepEqual(names, [...names].sort(), "Prisma migration directory order must remain chronological and deterministic");
   const lock = await readFile(path.join(migrationsPath, "migration_lock.toml"), "utf8");
   assert.match(lock, /provider\s*=\s*"postgresql"/);

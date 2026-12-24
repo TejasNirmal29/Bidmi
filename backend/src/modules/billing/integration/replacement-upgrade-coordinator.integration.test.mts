@@ -36,8 +36,8 @@ async function seedUpgradeFixture() {
   assert.ok(bizPlan.rows[0], "Synthetic BUSINESS catalog plan must exist");
 
   await pool.query(
-    `INSERT INTO organizations (id, name, slug, "planId", "updatedAt") VALUES ($1, $2, $3, $4, $5)`,
-    [orgId, `Repl QA ${orgId.slice(0, 6)}`, `repl-qa-${orgId.slice(0, 8)}`, basicPlan.rows[0]!.id, now],
+    `INSERT INTO organizations (id, name, "planId", "updatedAt") VALUES ($1, $2,$3, $4)`,
+    [orgId, `Repl QA ${orgId.slice(0, 6)}`, basicPlan.rows[0]!.id, now],
   );
   await pool.query(
     `INSERT INTO users (id, email, name, "passwordHash", role, "buyerPermission", "organizationId", "updatedAt")

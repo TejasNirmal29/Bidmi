@@ -12,7 +12,7 @@ test("MFA-authenticated Platform Admin recovers an eligible missed Basic trial a
 
   const fixtures = JSON.parse(await readFile(fixturePath, "utf8"));
   const recovery = fixtures.phase31TrialRecovery;
-  expect(recovery?.organization?.slug).toMatch(/^phase31-trial-recovery-/);
+  expect(recovery?.organization?.id).toBeTruthy();
   const outputDirectory = path.resolve(process.env.PLAYWRIGHT_OUTPUT_DIR ?? "test-results/platform-trial-management");
 
   const adminContext = await browser.newContext({ storageState: adminState });
@@ -22,7 +22,7 @@ test("MFA-authenticated Platform Admin recovers an eligible missed Basic trial a
     await expect(adminPage.getByRole("heading", { name: "Core billing operations" })).toBeVisible();
     await adminPage.getByRole("tab", { name: "Basic trials" }).click();
 
-    const row = adminPage.locator("tr").filter({ hasText: recovery.organization.slug });
+    const row = adminPage.locator("tr").filter({ hasText: recovery.organization.name });
     await expect(row).toBeVisible();
     await expect(row.getByRole("button", { name: "Recover eligible trial" })).toBeEnabled();
     await row.getByRole("button", { name: "Recover eligible trial" }).click();
@@ -43,7 +43,7 @@ test("MFA-authenticated Platform Admin recovers an eligible missed Basic trial a
       const root = JSON.parse(localStorage.getItem("persist:root") || "{}");
       return JSON.parse(root.auth || "{}").accessToken;
     });
-    const inventoryResponse = await adminPage.request.get(`${backendUrl}/api/v1/platform/billing/trials?search=${encodeURIComponent(recovery.organization.slug)}`, {
+    const inventoryResponse = await adminPage.request.get(`${backendUrl}/api/v1/platform/billing/trials?search=${encodeURIComponent(recovery.organization.name)}`, {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     expect(inventoryResponse.status()).toBe(200);
@@ -65,12 +65,12 @@ test("MFA-authenticated Platform Admin recovers an eligible missed Basic trial a
     await auditTab.focus();
     await auditTab.press("Enter");
     await expect(auditTab).toHaveAttribute("aria-selected", "true");
-    const auditResponse = await adminPage.request.get(`${backendUrl}/api/v1/platform/billing/audit?search=${encodeURIComponent(recovery.organization.slug)}`, {
+    const auditResponse = await adminPage.request.get(`${backendUrl}/api/v1/platform/billing/audit?search=${encodeURIComponent(recovery.organization.name)}`, {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     expect(auditResponse.status()).toBe(200);
     const auditItems = (await auditResponse.json()).data.items;
-    expect(auditItems).toContainEqual(expect.objectContaining({ action: "PLATFORM_ADMIN_TRIAL_RECOVERY", organizationSlug: recovery.organization.slug }));
+    expect(auditItems).toContainEqual(expect.objectContaining({ action: "PLATFORM_ADMIN_TRIAL_RECOVERY", organizationName: recovery.organization.name }));
   } finally {
     await adminContext.close();
   }
@@ -78,7 +78,7 @@ test("MFA-authenticated Platform Admin recovers an eligible missed Basic trial a
   const buyerContext = await browser.newContext();
   const buyerPage = await buyerContext.newPage();
   try {
-    await buyerPage.goto(`/auth/buyer-login/${encodeURIComponent(recovery.organization.slug)}`);
+    await buyerPage.goto("/auth/buyer-login");
     await buyerPage.getByPlaceholder("Email Address").fill(recovery.account.email);
     await buyerPage.getByPlaceholder("Password").fill(recovery.account.password);
     await buyerPage.getByRole("button", { name: "Sign In", exact: true }).click();

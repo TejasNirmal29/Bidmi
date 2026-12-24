@@ -155,6 +155,11 @@ function withPlanClaimsFromToken(user, accessToken) {
  */
 function applyLoginSuccess(state, action) {
   const payload = action.payload.data;
+  if (payload.organizationSelectionRequired) {
+    state.loading = false;
+    state.error = null;
+    return;
+  }
   if (payload.mfaRequired || payload.mfaSetupRequired) {
     state.loading = false;
     state.error = null;

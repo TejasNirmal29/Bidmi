@@ -1,7 +1,7 @@
 /**
  * Soft-delete QA snapshot for one org.
  *
- * Fixed targets after soft-delete of `default` (from pre-run baseline):
+ * Fixed targets after soft-delete of the seeded default organization (from pre-run baseline):
  *   sessionsByRole.BUYER = 0
  *   sessionsByRole.VENDOR = 0
  *   platformSaSessionsGlobal = 3   (must NOT drop — SA is null-org)
@@ -10,7 +10,7 @@
  * Mid-session API after soft-delete MUST be 401. 404 = FAIL.
  *
  * Usage:
- *   npx dotenv -e .env.development -- npx tsx scripts/manual-soft-delete-check.mts default
+ *   npx dotenv -e .env.development -- npx tsx scripts/manual-soft-delete-check.mts <organization-id>
  */
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.development" });
@@ -24,18 +24,19 @@ const EXPECT_AFTER_SOFT_DELETE_DEFAULT = {
   entityCounterRfqLastValue: 19,
   status: "SUSPENDED",
 } as const;
+const DEFAULT_ORG_ID = "01900000-0000-7000-8000-000000000010";
 
 const key = process.argv[2];
 if (!key) {
-  console.error("Usage: tsx scripts/manual-soft-delete-check.mts <orgId|slug>");
+  console.error("Usage: tsx scripts/manual-soft-delete-check.mts <organization-id>");
   process.exit(1);
 }
 
 const org = await prisma.organization.findFirst({
-  where: key.includes("-") && key.length > 20 ? { id: key } : { slug: key },
+  where: { id: key },
   select: {
     id: true,
-    slug: true,
+    name: true,
     status: true,
     deletedAt: true,
     deletionReason: true,
@@ -84,7 +85,7 @@ const rfqCounter = counters.find((c) => c.entityType === "RFQ");
 const tenantSessionTotal = sessionsByRoleRows.length;
 
 const passFail =
-  org.slug === "default" && org.deletedAt
+  org.id === DEFAULT_ORG_ID && org.deletedAt
     ? {
         sessionsBuyer:
           (sessionsByRole.BUYER ?? 0) ===

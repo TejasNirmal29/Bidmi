@@ -437,7 +437,7 @@ export const iravyaProcurementService = {
             select: { id: true, poCode: true, status: true, netPayableAmount: true, iravyaSelectedTier: true, currency: true, createdAt: true },
             orderBy: { createdAt: "asc" },
           },
-          organization: { select: { id: true, name: true, slug: true } },
+          organization: { select: { id: true, name: true } },
         },
         orderBy: { updatedAt: "desc" },
         skip: (page - 1) * limit,
@@ -743,7 +743,7 @@ export const iravyaProcurementService = {
       where: { id, status: { in: platformVisibleRequestStatuses } },
       include: {
         ...requestInclude,
-        organization: { select: { id: true, name: true, slug: true } },
+        organization: { select: { id: true, name: true } },
         messages: { orderBy: { createdAt: "asc" } },
       },
     });

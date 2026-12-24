@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Form, Input, Button, Typography, Flex } from "antd";
 import {
   UserOutlined,
@@ -10,6 +10,7 @@ import {
 } from "@ant-design/icons";
 
 import AuthPageShell from "@layouts/AuthPageShell";
+import OrganizationSelection from "../OrganizationSelection";
 import AuthAPI from "@redux/features/auth/api";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
@@ -21,10 +22,9 @@ export default function VendorLogin() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const notify = useNotifier();
-  const { orgSlug: orgSlugParam } = useParams();
-  const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
-  const isIravyaSupplierLogin = urlOrgSlug?.startsWith("iravya-supplier-") ?? false;
-  const orgSlugRequired = import.meta.env.PROD;
+  const [organizations, setOrganizations] = useState(null);
+  const pendingCredentials = useRef(null);
+  const isIravyaSupplierLogin = false;
 
   const { loading, accessToken, user } = useSelector((state) => state.auth);
   const vendorHomePath = "/vendor/home";
@@ -47,17 +47,23 @@ export default function VendorLogin() {
   }, [accessToken, user, navigate, vendorHomePath]);
 
   const onFinish = async (values) => {
-    const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
     try {
       const res = await dispatch(
         AuthAPI.vendorLogin({
           email: values.email,
           password: values.password,
-          ...(orgSlug ? { orgSlug } : {}),
+          ...(values.organizationId ? { organizationId: values.organizationId } : {}),
         }),
       ).unwrap();
 
       const data = res?.data;
+      if (data?.organizationSelectionRequired) {
+        pendingCredentials.current = { email: values.email, password: values.password };
+        setOrganizations(data.organizations);
+        return;
+      }
+      pendingCredentials.current = null;
+      setOrganizations(null);
       if (data?.mfaRequired || data?.mfaSetupRequired) {
         navigate("/auth/vendor-mfa", {
           replace: true,
@@ -66,7 +72,6 @@ export default function VendorLogin() {
             mfaRequired: data.mfaRequired,
             mfaSetupRequired: data.mfaSetupRequired,
             user: data.user,
-            orgSlug,
           },
         });
         return;
@@ -96,24 +101,10 @@ export default function VendorLogin() {
         ? "Sign in to your Iravya Vendor Portal."
         : "Sign in to manage your vendor account and requests."}
     >
+      {organizations && <OrganizationSelection organizations={organizations} loading={loading}
+        onSelect={(organizationId) => onFinish({ ...pendingCredentials.current, organizationId })}
+        onCancel={() => { pendingCredentials.current = null; setOrganizations(null); }} />}
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
-        {urlOrgSlug ? null : (
-          <Form.Item
-            name="orgSlug"
-            rules={orgSlugRequired ? [{ required: true, whitespace: true, message: "Organization slug is required" }] : []}
-          >
-            <Input
-              size="large"
-              placeholder={orgSlugRequired ? "Organization slug" : "Organization slug (optional)"}
-              aria-label="Organization slug"
-              style={{
-                height: 48,
-                borderRadius: 10,
-                background: "#f9fafb",
-              }}
-            />
-          </Form.Item>
-        )}
 
         <Form.Item
           name="email"
@@ -178,9 +169,7 @@ export default function VendorLogin() {
             }}
             onClick={() =>
               navigate(
-                urlOrgSlug
-                  ? `/auth/forgot-password/${urlOrgSlug}?portal=vendor`
-                  : "/auth/forgot-password?portal=vendor",
+                "/auth/forgot-password?portal=vendor",
               )
             }
           >
@@ -216,9 +205,7 @@ export default function VendorLogin() {
               }}
               onClick={() =>
                 navigate(
-                  urlOrgSlug
-                    ? `/auth/buyer-login/${urlOrgSlug}`
-                    : "/auth/buyer-login",
+                  "/auth/buyer-login",
                 )
               }
             >

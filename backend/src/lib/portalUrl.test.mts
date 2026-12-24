@@ -37,16 +37,16 @@ describe("portalUrl", () => {
         "https://app.example.com/vendor/bids/rfq-1",
       );
       assert.equal(
-        vendorLoginUrl("acme"),
-        "https://app.example.com/auth/vendor-login/acme",
+        vendorLoginUrl(),
+        "https://app.example.com/auth/vendor-login",
       );
       assert.equal(
         vendorPortalEntryUrl(),
         "https://app.example.com/vendor/home",
       );
       assert.equal(
-        vendorPortalEntryUrl(true, "iravya-supplier-demo"),
-        "https://app.example.com/auth/vendor-login/iravya-supplier-demo",
+        vendorPortalEntryUrl(true),
+        "https://app.example.com/auth/vendor-login",
       );
     } finally {
       if (prevVendor === undefined) delete process.env.VENDOR_PORTAL_URL;

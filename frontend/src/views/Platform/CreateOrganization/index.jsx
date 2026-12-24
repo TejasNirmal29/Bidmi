@@ -14,17 +14,6 @@ import { buildOrganizationPlanOptions, decodePlanPriceSelection, isOfflinePlanPr
 const { Text } = Typography;
 const PRIMARY = "#701a40";
 
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const SLUG_HINT = "Lowercase letters, numbers, and hyphens only";
-
-function normalizeSlugInput(value) {
-  return String(value || "")
-    .toLowerCase()
-    .replace(/[^a-z0-9-]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
 export default function CreateOrganization() {
   const navigate = useNavigate();
   const notify = useNotifier();
@@ -42,11 +31,9 @@ export default function CreateOrganization() {
 
   const onFinish = async (values) => {
     try {
-      const slug = normalizeSlugInput(values.slug);
       const { planCode, planPriceId } = decodePlanPriceSelection(values.planSelection);
       await createOrganization({
         name: values.name.trim(),
-        slug,
         planCode,
         planPriceId,
         platformAccessUntil: needsManualAccessDate ? values.platformAccessUntil || null : null,
@@ -59,7 +46,7 @@ export default function CreateOrganization() {
 
       notify("success", {
         message: "Organization created",
-        description: `Buyer login available at /auth/buyer-login (org: ${slug})`,
+        description: "Buyers can sign in with their email and password.",
       });
       navigate(Constants.Paths.PLATFORM_COMPANIES);
     } catch (err) {
@@ -106,41 +93,7 @@ export default function CreateOrganization() {
                     { min: 2, max: 120, whitespace: true, message: "Enter between 2 and 120 characters" },
                   ]}
                 >
-                  <Input
-                    maxLength={120}
-                    placeholder="Acme Procurement"
-                    onBlur={(e) => {
-                      const nextSlug = normalizeSlugInput(e.target.value);
-                      const currentSlug = form.getFieldValue("slug");
-                      if (nextSlug && !currentSlug) {
-                        form.setFieldsValue({ slug: nextSlug });
-                      }
-                    }}
-                  />
-                </Form.Item>
-              </Col>
-              <Col xs={24} md={12}>
-                <Form.Item
-                  name="slug"
-                  label="Slug"
-                  extra={SLUG_HINT}
-                  rules={[
-                    { required: true, message: "Slug is required" },
-                    { min: 2, max: 60, message: "Use 2 to 60 lowercase letters, numbers, or hyphen-separated words" },
-                    {
-                      pattern: SLUG_PATTERN,
-                      message: SLUG_HINT,
-                    },
-                  ]}
-                  getValueFromEvent={(e) => normalizeSlugInput(e.target.value)}
-                >
-                  <Input
-                    maxLength={60}
-                    placeholder="acme-procurement"
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoCorrect="off"
-                  />
+                  <Input maxLength={120} placeholder="Acme Procurement" />
                 </Form.Item>
               </Col>
               <Col xs={24} md={12}>

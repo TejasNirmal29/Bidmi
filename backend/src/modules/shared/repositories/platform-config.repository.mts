@@ -156,7 +156,6 @@ export const platformConfigRepository = {
   async getPoBranding(organizationId?: string | null) {
     const sel = {
       name: true,
-      slug: true,
       companyName: true,
       companyType: true,
       companyWebsite: true,
@@ -183,12 +182,7 @@ export const platformConfigRepository = {
       select: sel,
     });
     return {
-      companyName:
-        row?.companyName &&
-        row.slug &&
-        row.companyName.trim().toLowerCase() === row.slug.trim().toLowerCase()
-          ? row.name ?? row.companyName
-          : (row?.companyName ?? row?.name ?? "My Company"),
+      companyName: row?.companyName ?? row?.name ?? "My Company",
       companyWebsite: row?.companyWebsite ?? null,
       companyType: row?.companyType ?? null,
       companyAddress: row?.companyAddress ?? null,

@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Form, Input, Button, Typography, Flex } from "antd";
 import {
   UserOutlined,
@@ -10,6 +10,7 @@ import {
 } from "@ant-design/icons";
 
 import AuthPageShell from "@layouts/AuthPageShell";
+import OrganizationSelection from "../OrganizationSelection";
 import AuthAPI from "@redux/features/auth/api";
 import { useNotifier } from "@components/NotificationProvider";
 import Helpers from "@helpers/common";
@@ -23,9 +24,8 @@ export default function BuyerLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const notify = useNotifier();
-  const { orgSlug: orgSlugParam } = useParams();
-  const urlOrgSlug = orgSlugParam?.trim().toLowerCase() || null;
-  const orgSlugRequired = import.meta.env.PROD;
+  const [organizations, setOrganizations] = useState(null);
+  const pendingCredentials = useRef(null);
   const returnTo = buyerReturnToFromLoginSearch(location.search) ?? "/buyer/home";
 
   const { loading, accessToken, user } = useSelector((state) => state.auth);
@@ -57,17 +57,23 @@ export default function BuyerLogin() {
   }, [accessToken, user, navigate, returnTo]);
 
   const onFinish = async (values) => {
-    const orgSlug = urlOrgSlug ?? values.orgSlug?.trim().toLowerCase() ?? null;
     try {
       const res = await dispatch(
         AuthAPI.buyerLogin({
           email: values.email,
           password: values.password,
-          ...(orgSlug ? { orgSlug } : {}),
+          ...(values.organizationId ? { organizationId: values.organizationId } : {}),
         }),
       ).unwrap();
 
       const data = res?.data;
+      if (data?.organizationSelectionRequired) {
+        pendingCredentials.current = { email: values.email, password: values.password };
+        setOrganizations(data.organizations);
+        return;
+      }
+      pendingCredentials.current = null;
+      setOrganizations(null);
       if (data?.mfaRequired || data?.mfaSetupRequired) {
         navigate("/auth/buyer-mfa", {
           replace: true,
@@ -76,7 +82,6 @@ export default function BuyerLogin() {
             mfaRequired: data.mfaRequired,
             mfaSetupRequired: data.mfaSetupRequired,
             user: data.user,
-            orgSlug: urlOrgSlug,
             returnTo,
           },
         });
@@ -102,24 +107,10 @@ export default function BuyerLogin() {
       title="Buyer Login"
       subtitle="Sign in to access your buyer account"
     >
+      {organizations && <OrganizationSelection organizations={organizations} loading={loading}
+        onSelect={(organizationId) => onFinish({ ...pendingCredentials.current, organizationId })}
+        onCancel={() => { pendingCredentials.current = null; setOrganizations(null); }} />}
       <Form layout="vertical" onFinish={onFinish} requiredMark={false}>
-        {urlOrgSlug ? null : (
-          <Form.Item
-            name="orgSlug"
-            rules={orgSlugRequired ? [{ required: true, whitespace: true, message: "Organization slug is required" }] : []}
-          >
-            <Input
-              size="large"
-              placeholder={orgSlugRequired ? "Organization slug" : "Organization slug (optional)"}
-              aria-label="Organization slug"
-              style={{
-                height: 48,
-                borderRadius: 10,
-                background: "#f9fafb",
-              }}
-            />
-          </Form.Item>
-        )}
 
         <Form.Item
           name="email"
@@ -184,9 +175,7 @@ export default function BuyerLogin() {
             }}
             onClick={() =>
               navigate(
-                urlOrgSlug
-                  ? `/auth/forgot-password/${urlOrgSlug}?portal=buyer`
-                  : "/auth/forgot-password?portal=buyer",
+                "/auth/forgot-password?portal=buyer",
               )
             }
           >
@@ -235,9 +224,7 @@ export default function BuyerLogin() {
               }}
               onClick={() =>
                 navigate(
-                  urlOrgSlug
-                    ? `/auth/vendor-login/${urlOrgSlug}`
-                    : "/auth/vendor-login",
+                  "/auth/vendor-login",
                 )
               }
             >

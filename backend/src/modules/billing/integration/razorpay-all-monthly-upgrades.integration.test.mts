@@ -50,8 +50,8 @@ test("All three monthly upward upgrade combinations finalize atomically against 
     );
 
     await pool.query(
-      `INSERT INTO organizations (id, name, slug, "planId", "updatedAt") VALUES ($1, $2, $3, $4, $5)`,
-      [orgId, `Monthly ${combo.source}-${combo.destination}`, `m-${orgId.slice(0, 8)}`, srcPlan.rows[0]!.id, now],
+      `INSERT INTO organizations (id, name, "planId", "updatedAt") VALUES ($1, $2,$3, $4)`,
+      [orgId, `Monthly ${combo.source}-${combo.destination}`, srcPlan.rows[0]!.id, now],
     );
     await pool.query(
       `INSERT INTO users (id, email, name, "passwordHash", role, "buyerPermission", "organizationId", "updatedAt")

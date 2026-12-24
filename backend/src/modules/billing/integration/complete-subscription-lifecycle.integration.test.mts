@@ -80,9 +80,9 @@ async function seedPendingSubscription(db: Pool, input: {
   `, [priceId, planId, input.interval, input.amountMinor, input.razorpayPlanId, new Date("2026-01-01T00:00:00.000Z")]);
 
   await db.query(`
-    INSERT INTO organizations (id,name,slug,"planId",status,"billingEnforced","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","billingEmail","updatedAt")
-    VALUES ($1,$2,$3,$4,'ACTIVE',true,'Lifecycle Test Corp','100 Test Road','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$5,now())
-  `, [orgId, `Lifecycle ${suffix}`, `lifecycle-${suffix}`, planId, `lc-${suffix}@example.invalid`]);
+    INSERT INTO organizations (id,name,"planId",status,"billingEnforced","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","billingEmail","updatedAt")
+    VALUES ($1,$2,$3,'ACTIVE',true,'Lifecycle Test Corp','100 Test Road','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$4,now())
+  `, [orgId, `Lifecycle ${suffix}`, planId, `lc-${suffix}@example.invalid`]);
 
   await db.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,$3,now())`, [customerId, orgId, `lc-${suffix}@example.invalid`]);
   await db.query(`

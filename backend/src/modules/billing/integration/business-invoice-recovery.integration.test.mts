@@ -79,9 +79,9 @@ test(
       `, [basicPriceId, basicPlanId, `plan_basic_${suffix}`, new Date("2026-01-01T00:00:00.000Z"), enterprisePriceId, enterprisePlanId, `plan_enterprise_${suffix}`]);
 
       await pool.query(`
-        INSERT INTO organizations (id,name,slug,"planId","billingEnforced","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","updatedAt")
-        VALUES ($1,'Synthetic Business Recovery Org',$2,$3,true,'Synthetic Business Recovery Ltd','1 Local Test Street','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$4)
-      `, [orgId, `biz-recovery-${suffix}`, planId, now]);
+        INSERT INTO organizations (id,name,"planId","billingEnforced","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","updatedAt")
+        VALUES ($1,'Synthetic Business Recovery Org',$2,true,'Synthetic Business Recovery Ltd','1 Local Test Street','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$3)
+      `, [orgId, planId, now]);
 
       await pool.query(`
         INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt")

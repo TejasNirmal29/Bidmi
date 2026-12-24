@@ -193,9 +193,6 @@ export default function Organizations() {
             >
               {row.organization?.name || "—"}
             </Button>
-            {row.organization?.slug ? (
-              <div><Text type="secondary" style={{ fontSize: 12 }}>{row.organization.slug}</Text></div>
-            ) : null}
           </div>
         ),
       },
@@ -421,17 +418,7 @@ export default function Organizations() {
         key: "name",
         width: 200,
       },
-      {
-        title: "Slug",
-        dataIndex: "slug",
-        key: "slug",
-        width: 140,
-        render: (slug) => (
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {slug}
-          </Text>
-        ),
-      },
+
       {
         title: "Plan",
         key: "plan",
@@ -571,7 +558,7 @@ export default function Organizations() {
                 <>
                   <Card style={{ marginBottom: 16, borderRadius: 12 }}>
                     <DebouncedSearch
-                      placeholder="Search organization or slug"
+                      placeholder="Search by organization name or ID"
                       style={{ maxWidth: 360 }}
                       onDebouncedChange={handleDebouncedSearch}
                     />

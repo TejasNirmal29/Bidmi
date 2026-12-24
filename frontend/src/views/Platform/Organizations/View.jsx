@@ -304,7 +304,7 @@ export default function OrganizationView() {
       {contextHolder}
       <PageShell
         title={org?.name ?? "Company"}
-        subtitle={org ? `Slug: ${org.slug}` : "Loading…"}
+        subtitle={org ? org.name : "Loading…"}
         backPath={Constants.Paths.PLATFORM_COMPANIES}
         extra={
           org ? (
@@ -350,7 +350,6 @@ export default function OrganizationView() {
             <Card title="Overview" style={{ borderRadius: 12 }}>
               <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
                 <Descriptions.Item label="Name">{org.name}</Descriptions.Item>
-                <Descriptions.Item label="Slug">{org.slug}</Descriptions.Item>
                 <Descriptions.Item label="Organization status">
                   <Tag color={STATUS_COLORS[org.status] ?? "default"}>
                     {org.status}

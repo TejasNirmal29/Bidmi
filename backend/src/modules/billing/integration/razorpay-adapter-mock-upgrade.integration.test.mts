@@ -115,7 +115,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const priceVersions = await pool.query<{ sourceVersion: number; destinationVersion: number }>(`SELECT
     COALESCE((SELECT max(version) FROM plan_prices WHERE "planId"=$1 AND interval=$3),0)::int AS "sourceVersion",
     COALESCE((SELECT max(version) FROM plan_prices WHERE "planId"=$2 AND interval=$3),0)::int AS "destinationVersion"`, [sourcePlanId,destinationPlanId,scenario.interval]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Razorpay Mock Upgrade',$2,$3,$4)`, [orgId,`rzp-mock-${orgId.slice(0,8)}`,sourcePlanId,now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Razorpay Mock Upgrade',$2,$3)`, [orgId,sourcePlanId,now]);
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Mock Buyer','test','BUYER','PROCUREMENT_ADMIN',$3,$4)`,[userId,`rzpm-${userId.slice(0,8)}@example.invalid`,orgId,now]);
   await pool.query(`INSERT INTO billing_customers(id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'mock@example.invalid',$3)`,[customerId,orgId,now]);
   const sourceRazorpayPlanId = `plan_source${orgId.slice(0, 8)}`, destinationRazorpayPlanId = `plan_dest${orgId.slice(0, 8)}`;
@@ -186,7 +186,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const classOrgId=randomUUID(),classUserId=randomUUID(),classCustomerId=randomUUID(),classSubscriptionId=randomUUID(),classPaymentId=randomUUID();
   const classProviderSubscriptionId=`sub_class${classOrgId.replaceAll("-","")}`;
   const classCapturedAt=new Date(now.getTime()-9*86400000);
-  await pool.query(`INSERT INTO organizations(id,name,slug,"planId","updatedAt") VALUES($1,'Test Mode Classification',$2,$3,$4)`,[classOrgId,`test-class-${classOrgId.slice(0,8)}`,sourcePlanId,now]);
+  await pool.query(`INSERT INTO organizations(id,name,"planId","updatedAt") VALUES($1,'Test Mode Classification',$2,$3)`,[classOrgId,sourcePlanId,now]);
   await pool.query(`INSERT INTO users(id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES($1,$2,'Test Mode Buyer','test','BUYER','PROCUREMENT_ADMIN',$3,$4)`,[classUserId,`test-class-${classUserId.slice(0,8)}@example.invalid`,classOrgId,now]);
   await pool.query(`INSERT INTO billing_customers(id,"organizationId","contactEmail","updatedAt") VALUES($1,$2,'test-class@example.invalid',$3)`,[classCustomerId,classOrgId,now]);
   await pool.query(`INSERT INTO organization_subscriptions(id,"organizationId","billingCustomerId","planPriceId",status,"idempotencyKey","razorpaySubscriptionId","currentPeriodStart","currentPeriodEnd",version,"updatedAt")
@@ -460,8 +460,8 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   assert.equal(replay.status,"COMPLETED"); assert.equal(counts.createOrder,0); assert.equal(counts.cancel,1);
   assert.equal((await call(`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}`)).status,"COMPLETED");
   const foreignOrgId=randomUUID(),foreignUserId=randomUUID();
-  await pool.query(`INSERT INTO organizations(id,name,slug,"planId","updatedAt") VALUES($1,'Foreign Upgrade Tenant',$2,$3,$4)`,
-    [foreignOrgId,`rzp-mock-foreign-${foreignOrgId.slice(0,8)}`,sourcePlanId,now]);
+  await pool.query(`INSERT INTO organizations(id,name,"planId","updatedAt") VALUES($1,'Foreign Upgrade Tenant',$2,$3)`,
+    [foreignOrgId,sourcePlanId,now]);
   await pool.query(`INSERT INTO users(id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES($1,$2,'Foreign Buyer','test','BUYER','PROCUREMENT_ADMIN',$3,$4)`,
     [foreignUserId,`foreign-rzpm-${foreignUserId.slice(0,8)}@example.invalid`,foreignOrgId,now]);
   const foreignToken=JWTService.signAccessToken({sub:foreignUserId,email:`foreign-rzpm-${foreignUserId.slice(0,8)}@example.invalid`,name:"Foreign Buyer",actorType:"BUYER",tokenVersion:0,
@@ -493,7 +493,7 @@ await parentT.test("collectionStrategy bypass guard rejects monthly operation wi
   subscriptions.set(sourceProviderId, { id:sourceProviderId,plan_id:"plan_bypass_src",status:"active",current_end:Math.floor(periodEnd.getTime()/1000),
     current_start:Math.floor(periodStart.getTime()/1000),start_at:Math.floor(periodStart.getTime()/1000),remaining_count:0,notes:{} });
   const customerId=randomUUID(), billingCustomerRowId=randomUUID(), sourcePaymentId=randomUUID();
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Bypass Guard Org',$2,$3,$4)`, [orgId,`bypass-${orgId.slice(0,8)}`,srcPlanId,now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Bypass Guard Org',$2,$3)`, [orgId,srcPlanId,now]);
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Bypass Buyer','test','BUYER','PROCUREMENT_ADMIN',$3,$4)`,
     [userId,`bypass-${userId.slice(0,8)}@example.invalid`,orgId,now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","razorpayCustomerId","createdAt","updatedAt") VALUES ($1,$2,$3,$4,$4)`, [billingCustomerRowId,orgId,customerId,now]);
@@ -563,7 +563,7 @@ await parentT.test("processInvoiceOutbox ACCEPTED guard does not complete an ACC
   subscriptions.set(sourceProviderId2,{id:sourceProviderId2,plan_id:"plan_outbox_src",status:"active",
     current_end:Math.floor(periodEnd.getTime()/1000),current_start:Math.floor(periodStart.getTime()/1000),
     start_at:Math.floor(periodStart.getTime()/1000),remaining_count:11,notes:{}});
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Outbox Guard Org',$2,$3,$4)`, [orgId,`outbox-${orgId.slice(0,8)}`,srcPlanId2,now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Outbox Guard Org',$2,$3)`, [orgId,srcPlanId2,now]);
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Outbox Buyer','test','BUYER','PROCUREMENT_ADMIN',$3,$4)`,
     [userId,`outbox-${userId.slice(0,8)}@example.invalid`,orgId,now]);
   const billingCustomerRowId2 = randomUUID();

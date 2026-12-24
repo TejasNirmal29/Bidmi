@@ -8,7 +8,6 @@ const { Text } = Typography;
 
 export default function VerifyEmail() {
   const [state, setState] = useState("loading");
-  const [organizationSlug, setOrganizationSlug] = useState("");
   const [trialEndsAt, setTrialEndsAt] = useState("");
   const [trialStarted, setTrialStarted] = useState(false);
   const [resending, setResending] = useState(false);
@@ -26,7 +25,6 @@ export default function VerifyEmail() {
       .then((response) => {
         // The shared HTTP interceptor already unwraps AxiosResponse.data.
         const data = response?.data;
-        setOrganizationSlug(data?.organizationSlug || "");
         setTrialStarted(data?.trialStarted === true);
         setTrialEndsAt(data?.trialEndsAt || "");
         setState(data?.completed ? "complete" : "invalid");
@@ -36,10 +34,10 @@ export default function VerifyEmail() {
     return undefined;
   }, [token]);
 
-  const onResend = async ({ email, organizationSlug }) => {
+  const onResend = async ({ email }) => {
     setResending(true);
     try {
-      await Services.resendCustomerRegistration({ email, organizationSlug });
+      await Services.resendCustomerRegistration({ email });
       message.success("If a pending registration exists, a new verification email has been sent.");
     } catch (error) {
       message.error(error?.response?.data?.message || "Unable to resend the verification email right now.");
@@ -57,7 +55,7 @@ export default function VerifyEmail() {
       <AuthPageShell title="Email verified" subtitle="Your organization setup is complete" maxWidth={440}>
         <Result status="success" title={trialStarted ? "Your BASIC trial is active" : "Buyer profile created"}
           subTitle={trialStarted ? `Your 30-day trial started after email verification${trialEndsAt ? ` and ends ${new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(trialEndsAt))}` : ""}. No payment method is required, and the trial will not automatically convert to paid.` : "Sign in to continue your organization setup."} />
-        <Button type="primary" block href={`/auth/buyer-login/${encodeURIComponent(organizationSlug)}`}>{trialStarted ? "Sign in and open your dashboard" : "Sign in and view plans"}</Button>
+        <Button type="primary" block href="/auth/buyer-login">{trialStarted ? "Sign in and open your dashboard" : "Sign in and view plans"}</Button>
       </AuthPageShell>
     );
   }
@@ -68,9 +66,6 @@ export default function VerifyEmail() {
       <Form layout="vertical" onFinish={onResend} style={{ marginTop: 18 }}>
         <Form.Item label="Registration email" name="email" rules={[{ required: true }, { type: "email" }]}>
           <Input autoComplete="email" />
-        </Form.Item>
-        <Form.Item label="Company Portal ID" name="organizationSlug" extra="Enter the portal ID used for this registration so the link is sent for the correct organization." rules={[{ required: true }, { pattern: /^[a-z0-9](?:[a-z0-9-]{1,58}[a-z0-9])$/i, message: "Enter the 3–60 character Company Portal ID." }]}>
-          <Input autoCapitalize="none" maxLength={60} />
         </Form.Item>
         <Button htmlType="submit" type="primary" block loading={resending}>Resend verification email</Button>
       </Form>
