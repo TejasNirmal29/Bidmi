@@ -7200,7 +7200,6 @@ export type OrganizationBidUsageEventScalarFieldEnum = (typeof OrganizationBidUs
 export const OrganizationScalarFieldEnum = {
   id: 'id',
   name: 'name',
-  slug: 'slug',
   status: 'status',
   isIravyaVendorTenant: 'isIravyaVendorTenant',
   billingEnforced: 'billingEnforced',
@@ -7536,7 +7535,7 @@ export const CustomerRegistrationScalarFieldEnum = {
   name: 'name',
   passwordHash: 'passwordHash',
   organizationName: 'organizationName',
-  organizationSlug: 'organizationSlug',
+  organizationId: 'organizationId',
   companyType: 'companyType',
   tokenHash: 'tokenHash',
   expiresAt: 'expiresAt',

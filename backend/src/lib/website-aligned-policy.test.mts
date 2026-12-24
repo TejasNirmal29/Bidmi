@@ -6,7 +6,6 @@ function makeOrg(planCode: string, overrides: Partial<OrgWithPlan> = {}): OrgWit
   return {
     id: "org-1",
     name: "Test Org",
-    slug: "test-org",
     status: "ACTIVE",
     isIravyaVendorTenant: false,
     billingEnforced: true,

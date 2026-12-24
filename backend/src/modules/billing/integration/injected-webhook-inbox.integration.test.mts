@@ -50,7 +50,7 @@ test("signed injected-provider webhook persists in the disposable PostgreSQL inb
     priceId = row.id;
   }
   assert.ok(priceId);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","billingEnforced","updatedAt") VALUES ($1,'Synthetic activation',$2,$3,true,$4)`, [orgId, `activation-${suffix}`, planId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","billingEnforced","updatedAt") VALUES ($1,'Synthetic activation',$2,true,$3)`, [orgId, planId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerId, orgId, now]);
   await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey","razorpaySubscriptionId",status,version,"updatedAt") VALUES ($1,$2,$3,$4,$5,$6,'PENDING_AUTHORIZATION',1,$7)`, [subscriptionId, orgId, customerId, priceId, `phase32c-${suffix}`, providerSubscriptionId, now]);
   const before = await pool.query(`SELECT status,version FROM organization_subscriptions WHERE id=$1`, [subscriptionId]);

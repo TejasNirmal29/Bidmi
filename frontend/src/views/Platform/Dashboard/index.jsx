@@ -116,7 +116,6 @@ export default function PlatformDashboard() {
                 dataSource={recent}
                 columns={[
                   { title: "Name", dataIndex: "name" },
-                  { title: "Slug", dataIndex: "slug" },
                   {
                     title: "Plan",
                     render: (_, row) => row.plan?.name ?? "—",

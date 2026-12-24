@@ -119,9 +119,9 @@ test("free unlimited Procurement access is independent of billing plans while te
     const actualPlanId = (await db.query<{ id: string }>(`SELECT id FROM plans WHERE code = $1`, [input.planCode])).rows[0]!.id;
 
     await db.query(
-      `INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-       VALUES ($1, $2, $3, $4, true, $5)`,
-      [orgId, `Org ${input.planCode} ${suffix}`, `org-${randomUUID().slice(0, 8)}`, actualPlanId, now]
+      `INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+       VALUES ($1, $2,$3, true, $4)`,
+      [orgId, `Org ${input.planCode} ${suffix}`, actualPlanId, now]
     );
 
     await db.query(

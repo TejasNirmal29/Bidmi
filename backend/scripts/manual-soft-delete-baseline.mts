@@ -3,16 +3,16 @@
  *
  * Usage (from backend/):
  *   npx dotenv -e .env.development -- npx tsx scripts/manual-soft-delete-baseline.mts
- *   npx dotenv -e .env.development -- npx tsx scripts/manual-soft-delete-check.mts default
+ *   npx dotenv -e .env.development -- npx tsx scripts/manual-soft-delete-check.mts <organization-id>
  *   npx dotenv -e .env.development -- npx tsx scripts/manual-run-expiry-jobs.mts
  *
  * Suggested sequence:
- * 1. Soft-delete `default` (has RFQs + EntityCounters) with buyer+vendor tabs open.
+ * 1. Soft-delete the seeded default organization (has RFQs + EntityCounters) with buyer+vendor tabs open.
  *    Mid-session next API call MUST be 401 (revoked). 404 = FAIL.
  * 2. check.mts default → counters unchanged, tenant sessions 0; platform SA sessions
  *    are global (null orgId) — confirm SA browser tab still works.
  * 3. restore → activate → create RFQ (must be after activate) → code continues sequence.
- * 4. Soft-delete empty `tejas` for login remap (401) vs suspend-only (403) status checks.
+ * 4. Soft-delete an empty organization for login-remap (401) vs suspend-only (403) status checks.
  * 5. Run expiry jobs one-off; soft-deleted org skipped.
  * 6. Idle Ctrl+C shutdown sanity only — does NOT prove in-flight-cron wait (deferred).
  */
@@ -21,11 +21,13 @@ dotenv.config({ path: ".env.development" });
 
 import { prismaUnscoped as prisma } from "../src/lib/prisma.mts";
 
+const DEFAULT_ORG_ID = "01900000-0000-7000-8000-000000000010";
+
 const orgs = await prisma.organization.findMany({
-  orderBy: { slug: "asc" },
+  orderBy: { name: "asc" },
   select: {
     id: true,
-    slug: true,
+    name: true,
     status: true,
     deletedAt: true,
     _count: {
@@ -48,7 +50,7 @@ for (const o of orgs) {
   console.log(
     JSON.stringify({
       id: o.id,
-      slug: o.slug,
+      name: o.name,
       status: o.status,
       deletedAt: o.deletedAt,
       rfqs: o._count.rfqs,
@@ -67,7 +69,7 @@ const counters = await prisma.entityCounter.findMany({
 console.log("=== entity_counters ===");
 console.log(JSON.stringify(counters, null, 2));
 
-const defaultOrg = orgs.find((o) => o.slug === "default");
+const defaultOrg = orgs.find((o) => o.id === DEFAULT_ORG_ID);
 if (defaultOrg) {
   const rfqs = await prisma.rfq.findMany({
     where: { organizationId: defaultOrg.id },

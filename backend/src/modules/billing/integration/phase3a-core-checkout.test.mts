@@ -28,7 +28,7 @@ test("Core checkout persistence resolves only approved server pricing and stays 
   const razorpayPlanId = policyPrice.razorpayPlanId;
   const testPolicy = { ...APPROVED_TEST_COMMERCIAL_POLICY, prices: [policyPrice] };
   await pool.query(`INSERT INTO plans (id,code,name,"publicationStatus","updatedAt") VALUES ($1,$2,'Approved test plan','PUBLIC',$3)`, [planId, planCode, now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Checkout test org',$2,$3,$4)`, [orgId, slug, planId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Checkout test org',$2,$3)`, [orgId, planId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerId, orgId, now]);
   const findPolicyPrice = () => pool.query<{ id: string; version: number; interval: string; currency: string; amountMinor: number; isApproved: boolean; razorpayPlanId: string }>(
     `SELECT id,version,interval,currency,"amountMinor","isApproved","razorpayPlanId" FROM plan_prices WHERE "planId"=$1 AND interval=$2 AND version=1`,

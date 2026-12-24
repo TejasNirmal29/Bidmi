@@ -8,7 +8,7 @@ test("buyer registration submits safe details and shows generic email confirmati
     const body = route.request().postDataJSON();
     expect(body.email).toBe("buyer@example.test");
     expect(body.password).toBe("StrongPass1!");
-    expect(body.organizationSlug).toBe("synthetic-buyer");
+    expect(body).not.toHaveProperty("organizationSlug");
     await route.fulfill({ json: success({ message: "If the details are eligible, a verification email will be sent." }) });
   });
 
@@ -18,7 +18,6 @@ test("buyer registration submits safe details and shows generic email confirmati
   await page.getByLabel("Your name").fill("Synthetic Buyer");
   await page.getByLabel("Work email").fill("buyer@example.test");
   await page.getByLabel("Organization name").fill("Synthetic Buyer Ltd");
-  await page.getByLabel("Company Portal ID").fill("synthetic-buyer");
   await page.getByLabel("Password", { exact: true }).fill("StrongPass1!");
   await page.getByLabel("Confirm password").fill("StrongPass1!");
   await page.getByRole("button", { name: "Send verification email" }).click();
@@ -46,13 +45,13 @@ test("email verification completes once and directs the synthetic tenant to logi
   await page.route("**/api/v1/auth/customer-registration/verify", async (route) => {
     calls += 1;
     expect(route.request().postDataJSON().token).toBe("a".repeat(64));
-    await route.fulfill({ json: success({ completed: true, organizationSlug: "synthetic-buyer" }, "Email verified") });
+    await route.fulfill({ json: success({ completed: true, organizationId: "synthetic-id" }, "Email verified") });
   });
   await page.setViewportSize({ width: 768, height: 900 });
   await page.goto(`/auth/verify-email#token=${"a".repeat(64)}`);
   await expect.poll(() => calls).toBe(1);
   await expect(page.getByRole("heading", { name: "Email verified" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Sign in and view plans|Continue to login|Sign in/i })).toHaveAttribute("href", "/auth/buyer-login/synthetic-buyer");
+  await expect(page.getByRole("link", { name: /Sign in and view plans|Continue to login|Sign in/i })).toHaveAttribute("href", "/auth/buyer-login");
   await expect(page).toHaveURL(/\/auth\/verify-email$/);
 });
 

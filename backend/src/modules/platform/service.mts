@@ -231,7 +231,7 @@ const OPERATOR_SELECT = {
 type PlatformAuditRow = Prisma.AuditLogGetPayload<{
   include: {
     performedBy: { select: { id: true; name: true; email: true } };
-    organization: { select: { id: true; name: true; slug: true } };
+    organization: { select: { id: true; name: true } };
   };
 }>;
 
@@ -275,7 +275,6 @@ function mapPlatformAuditRow(row: PlatformAuditRow) {
       ? {
           id: row.organization.id,
           name: row.organization.name,
-          slug: row.organization.slug,
         }
       : null,
     actor: row.performedBy
@@ -568,7 +567,6 @@ class PlatformService {
       recentOrganizations: recentOrgs.map((o) => ({
         id: o.id,
         name: o.name,
-        slug: o.slug,
         status: o.status,
         deletedAt: o.deletedAt,
         plan: o.plan,
@@ -598,7 +596,6 @@ class PlatformService {
           ...baseWhere,
           OR: [
             { name: { contains: query.search, mode: "insensitive" as const } },
-            { slug: { contains: query.search, mode: "insensitive" as const } },
           ],
         }
       : baseWhere;
@@ -660,7 +657,6 @@ class PlatformService {
       data: orgs.map((o) => ({
       id: o.id,
       name: o.name,
-      slug: o.slug,
       status: o.status,
       deletedAt: o.deletedAt,
       deletionReason: o.deletionReason,
@@ -825,18 +821,6 @@ class PlatformService {
     const plan = await prisma.plan.findUnique({ where: { code: dto.planCode } });
     if (!plan || !plan.isActive || plan.isInternal || plan.publicationStatus !== "PUBLIC") throw new AppError("Plan not found", 404);
 
-    const slugTaken = await prisma.organization.findUnique({
-      where: { slug: dto.slug },
-    });
-    if (slugTaken) {
-      throw new AppError(
-        slugTaken.deletedAt
-          ? "Organization slug is reserved by a soft-deleted tenant; restore or choose another slug"
-          : "Organization slug already in use",
-        409,
-      );
-    }
-
     const passwordHash = await PasswordService.hash(dto.adminPassword);
 
     const org = await prisma.$transaction(async (tx) => {
@@ -858,7 +842,6 @@ class PlatformService {
       const created = await tx.organization.create({
         data: {
           name: dto.name,
-          slug: dto.slug,
           status: dto.status ?? OrganizationStatus.ACTIVE,
           planId: plan.id,
           assignedPlanPriceId: assignedPrice?.id ?? null,
@@ -892,7 +875,6 @@ class PlatformService {
           description: `Organization created: ${created.name}`,
           changePayload: {
             name: created.name,
-            slug: created.slug,
             adminEmail: dto.adminEmail,
           },
           ipAddress: ip ?? null,
@@ -1265,11 +1247,6 @@ class PlatformService {
     const reason =
       dto.reason?.trim() || "Soft-deleted by platform";
 
-    // Free the live slug (Option A): soft-deleted rows must not block recreate.
-    // Keep the full original slug so restore can reclaim it exactly (no truncate).
-    const slugSuffix = `-deleted-${id.replace(/-/g, "").slice(0, 8)}`;
-    const reservedSlug = `${existing.slug}${slugSuffix}`;
-
     await prisma.$transaction(async (tx) => {
       await tx.organization.update({
         where: { id },
@@ -1277,7 +1254,6 @@ class PlatformService {
           deletedAt: new Date(),
           deletionReason: reason,
           status: OrganizationStatus.SUSPENDED,
-          slug: reservedSlug,
         },
       });
       // Parity with suspend: revoke live sessions immediately.
@@ -1321,25 +1297,12 @@ class PlatformService {
       throw new AppError("Organization is not soft-deleted", 400);
     }
 
-    // Reclaim original slug when soft-delete used Option A suffix and base is free.
-    const suffixMatch = existing.slug.match(/^(.*)-deleted-[a-f0-9]{8}$/i);
-    let nextSlug = existing.slug;
-    if (suffixMatch?.[1]) {
-      const candidate = suffixMatch[1];
-      const taken = await prisma.organization.findUnique({
-        where: { slug: candidate },
-        select: { id: true },
-      });
-      if (!taken) nextSlug = candidate;
-    }
-
     await prisma.organization.update({
       where: { id },
       data: {
         deletedAt: null,
         deletionReason: null,
         status: OrganizationStatus.SUSPENDED,
-        slug: nextSlug,
       },
     });
 
@@ -1531,7 +1494,6 @@ class PlatformService {
                     is: {
                       OR: [
                         { name: { contains: search, mode: "insensitive" } },
-                        { slug: { contains: search, mode: "insensitive" } },
                       ],
                     },
                   },
@@ -1562,7 +1524,7 @@ class PlatformService {
             select: { id: true, name: true, email: true },
           },
           organization: {
-            select: { id: true, name: true, slug: true },
+            select: { id: true, name: true },
           },
         },
       }),
@@ -1593,7 +1555,7 @@ class PlatformService {
           select: { id: true, name: true, email: true },
         },
         organization: {
-          select: { id: true, name: true, slug: true },
+          select: { id: true, name: true },
         },
       },
     });

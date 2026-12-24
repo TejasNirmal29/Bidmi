@@ -182,22 +182,14 @@ test("every discovered Platform route redirects unauthenticated users to Platfor
   await assertUnauthenticatedRoutes(page, platformProtectedRoutes, "/auth/platform", "Platform Super Admin");
 });
 
-test("secure generic login forms require tenant context and tenant links carry it", async ({ page }) => {
-  test.skip(process.env.PLAYWRIGHT_EXPECT_PRODUCTION !== "1", "Requires a production-mode frontend bundle");
-
-  for (const path of ["/auth/buyer-login", "/auth/vendor-login"]) {
-    await page.goto(path);
-    const tenantField = page.getByPlaceholder("Organization slug");
-    await expect(tenantField).toHaveAttribute("placeholder", "Organization slug");
-    await page.getByRole("button", { name: "Sign In" }).click();
-    await expect(page.getByText("Organization slug is required")).toBeVisible();
+test("login forms use email and password and redirect old portal links", async ({ page }) => {
+  for (const portal of ["buyer", "vendor"]) {
+    await page.goto(`/auth/${portal}-login/old-portal`);
+    await expect(page).toHaveURL(new RegExp(`/auth/${portal}-login$`));
+    await expect(page.getByPlaceholder("Organization slug")).toHaveCount(0);
+    await expect(page.getByPlaceholder("Email Address")).toBeVisible();
+    await expect(page.getByPlaceholder("Password")).toBeVisible();
   }
-
-  await page.goto("/auth/buyer-login/qa-buyer-org");
-  await expect(page.getByPlaceholder("Organization slug")).toHaveCount(0);
-  await page.goto("/auth/vendor-login/iravya-supplier-browser-qa");
-  await expect(page.getByPlaceholder("Organization slug")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Iravya Vendor Portal" })).toBeVisible();
 });
 
 test("local health, protected Buyer and Vendor APIs, and dev proxy boundaries", async ({ request }) => {

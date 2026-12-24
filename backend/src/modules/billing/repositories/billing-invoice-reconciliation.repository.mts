@@ -58,7 +58,7 @@ export class PostgresBillingInvoiceReconciliationRepository {
 
   async listRecent(limit = 100) {
     const result = await this.pool.query(`
-      SELECT j.id,j."organizationId",o.name AS "organizationName",o.slug AS "organizationSlug",
+      SELECT j.id,j."organizationId",o.name AS "organizationName",
         j."paymentId",pt."razorpayPaymentId" AS "providerPaymentId",pt."amountMinor",pt.currency,
         pt."providerPayload"->>'invoice_id' AS "razorpayInvoiceId",
         pt."providerPayload"->>'invoice_status' AS "razorpayInvoiceStatus",

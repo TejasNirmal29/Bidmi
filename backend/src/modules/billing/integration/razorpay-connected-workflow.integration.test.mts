@@ -32,8 +32,8 @@ test("Tenant-scoped reconciliation rejects cross-tenant operationId and reconcil
   [basicPriceId, basicId, `plan_rec_basic_${orgId.slice(0, 8)}`, new Date(now.getTime() - 86_400_000), bizPriceId, businessId, `plan_rec_biz_${orgId.slice(0, 8)}`]);
 
   await pool.query(
-    `INSERT INTO organizations (id, name, slug, "planId", "updatedAt") VALUES ($1, $2, $3, $4, $5)`,
-    [orgId, `Rec QA ${orgId.slice(0, 6)}`, `rec-qa-${orgId.slice(0, 8)}`, basicId, now],
+    `INSERT INTO organizations (id, name, "planId", "updatedAt") VALUES ($1, $2,$3, $4)`,
+    [orgId, `Rec QA ${orgId.slice(0, 6)}`, basicId, now],
   );
   const bcId = randomUUID();
   await pool.query(

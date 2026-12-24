@@ -22,7 +22,6 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const tokenFromUrl = searchParams.get("token") || "";
   const portal = (searchParams.get("portal") ?? "").toLowerCase();
-  const orgSlug = (searchParams.get("org") ?? "").trim().toLowerCase();
   const isInvite = searchParams.get("invite") === "1";
 
   const onFinish = async (values) => {
@@ -50,14 +49,7 @@ export default function ResetPassword() {
           ? "Sign in to the vendor portal with your email and new password."
           : "You can now sign in with your new password.",
       });
-      const loginPath =
-        portal === "vendor"
-          ? orgSlug
-            ? `${VENDOR_LOGIN_PATH}/${orgSlug}`
-            : VENDOR_LOGIN_PATH
-          : portal === "platform"
-            ? "/auth/platform"
-            : BUYER_LOGIN_PATH;
+      const loginPath = portal === "vendor" ? VENDOR_LOGIN_PATH : portal === "platform" ? "/auth/platform" : BUYER_LOGIN_PATH;
       navigate(loginPath);
     } catch (err) {
       notify("error", {

@@ -32,6 +32,8 @@ process.once("SIGTERM", () => { stopRequested = 143; activeChild?.kill(); });
 for (const key of ["PATH", "Path", "SystemRoot", "WINDIR", "ComSpec", "TEMP", "TMP", "APPDATA", "LOCALAPPDATA", "USERPROFILE"]) {
   if (process.env[key]) environment[key] = process.env[key];
 }
+// Keep direct node-postgres Date serialization aligned with the test cluster's UTC sessions.
+environment.TZ = "UTC";
 
 function findPostgresBin() {
   if (process.env.BIDMI_TEST_POSTGRES_BIN) return process.env.BIDMI_TEST_POSTGRES_BIN;

@@ -20,7 +20,7 @@ test("Core lifecycle does not implicitly mutate legacy Procurement compatibility
   const coreSubscriptionId = randomUUID();
   const legacySubscriptionId = randomUUID();
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Phase 2C isolation test',$3)`, [planId, `P2C_${planId}`, now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Phase 2C isolation',$2,$3,$4)`, [orgId, `phase2c-${orgId}`, planId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Phase 2C isolation',$2,$3)`, [orgId, planId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerId, orgId, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",interval,"updatedAt") VALUES ($1,$2,'MONTH',$3)`, [priceId, planId, now]);
   await pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey","updatedAt") VALUES ($1,$2,$3,$4,'phase2c-core',$5)`, [coreSubscriptionId, orgId, customerId, priceId, now]);

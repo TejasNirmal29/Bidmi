@@ -17,10 +17,10 @@ const authRoutes = [
     protected: false,
   },
 
-  // Tenant-scoped variant: the org slug comes from the URL instead of a field.
+  // Redirect old portal links to the general sign-in page.
   {
     path: "/auth/buyer-login/:orgSlug",
-    component: lazy(() => import("@views/Auth/BuyerLogin")),
+    component: lazy(() => import("@views/Auth/LegacyAuthRedirect")),
     protected: false,
   },
 
@@ -32,7 +32,7 @@ const authRoutes = [
 
   {
     path: "/auth/vendor-login/:orgSlug",
-    component: lazy(() => import("@views/Auth/VendorLogin")),
+    component: lazy(() => import("@views/Auth/LegacyAuthRedirect")),
     protected: false,
   },
 
@@ -56,7 +56,7 @@ const authRoutes = [
 
   {
     path: "/auth/forgot-password/:orgSlug",
-    component: lazy(() => import("@views/Auth/ForgotPassword")),
+    component: lazy(() => import("@views/Auth/LegacyAuthRedirect")),
     protected: false,
   },
 

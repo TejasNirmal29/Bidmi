@@ -57,7 +57,7 @@ test("customer billing reads and checkout verification remain organization-scope
   let jurisdictionPolicyId: string | undefined;
   try {
     await pool.query(`INSERT INTO plans (id,code,name,"isActive","isInternal","publicationStatus","updatedAt") VALUES ($1,$2,'Test plan',true,false,'PUBLIC',$3)`, [planId, planCode, now]);
-    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","updatedAt") VALUES ($1,'Portal org A',$2,$3,'Portal org A','Buyer Road 1','Bengaluru','Karnataka','560001','29AACCB1234C1Z1',$4),($5,'Portal org B',$6,$3,'Portal org B','Buyer Road 2','Bengaluru','Karnataka','560001',NULL,$4)`, [orgA, slugA, planId, now, orgB, slugB]);
+    await pool.query(`INSERT INTO organizations (id,name,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","updatedAt") VALUES ($1,'Portal org A',$2,'Portal org A','Buyer Road 1','Bengaluru','Karnataka','560001','29AACCB1234C1Z1',$3),($4,'Portal org B',$2,'Portal org B','Buyer Road 2','Bengaluru','Karnataka','560001',NULL,$3)`, [orgA, planId, now, orgB]);
     await pool.query(`INSERT INTO billing_customers (id,"organizationId","razorpayCustomerId","updatedAt") VALUES ($1,$2,$3,$4),($5,$6,$7,$4)`, [customerA, orgA, providerCustomerA, now, customerB, orgB, providerCustomerB]);
     await pool.query(`INSERT INTO plan_prices (id,"planId",interval,currency,"amountMinor","isApproved","razorpayPlanId","effectiveFrom","updatedAt") VALUES ($1,$2,'MONTH','INR',100,true,$3,($4::timestamptz AT TIME ZONE 'UTC'),($4::timestamptz AT TIME ZONE 'UTC'))`, [priceId, planId, providerPlanId, now]);
 
@@ -82,12 +82,12 @@ test("customer billing reads and checkout verification remain organization-scope
 
     const queryRepository = new PrismaCustomerBillingRepository();
     const trialOrganizationId = randomUUID();
-    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode",status,"updatedAt") VALUES ($1,'Portal trial org',$2,$3,'Portal trial org','Buyer Road 3','Bengaluru','Karnataka','560001','TRIAL',$4)`, [trialOrganizationId, `p3b-trial-${trialOrganizationId}`, planId, now]);
+    await pool.query(`INSERT INTO organizations (id,name,"planId","companyName","companyAddress","companyCity","companyState","companyPincode",status,"updatedAt") VALUES ($1,'Portal trial org',$2,'Portal trial org','Buyer Road 3','Bengaluru','Karnataka','560001','TRIAL',$3)`, [trialOrganizationId, planId, now]);
     const trialCatalog = await queryRepository.listCurrentPlans(trialOrganizationId);
     assert.equal(trialCatalog.hasBillingCustomer, true);
     assert.equal(trialCatalog.plans.some((plan) => plan.code === planCode), true);
     const suspendedOrganizationId = randomUUID();
-    await pool.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode",status,"updatedAt") VALUES ($1,'Portal suspended org',$2,$3,'Portal suspended org','Buyer Road 4','Bengaluru','Karnataka','560001','SUSPENDED',$4)`, [suspendedOrganizationId, `p3b-suspended-${suspendedOrganizationId}`, planId, now]);
+    await pool.query(`INSERT INTO organizations (id,name,"planId","companyName","companyAddress","companyCity","companyState","companyPincode",status,"updatedAt") VALUES ($1,'Portal suspended org',$2,'Portal suspended org','Buyer Road 4','Bengaluru','Karnataka','560001','SUSPENDED',$3)`, [suspendedOrganizationId, planId, now]);
     const suspendedCatalog = await queryRepository.listCurrentPlans(suspendedOrganizationId);
     assert.equal(suspendedCatalog.hasBillingCustomer, false);
     assert.equal(suspendedCatalog.plans.length, 0);

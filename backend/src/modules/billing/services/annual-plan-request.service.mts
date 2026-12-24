@@ -297,7 +297,7 @@ export class AnnualPlanRequestService {
         fulfilledAt: true,
         createdAt: true,
         organization: {
-          select: { id: true, name: true, slug: true, status: true },
+          select: { id: true, name: true, status: true },
         },
         requestedBy: {
           select: { id: true, name: true, email: true },

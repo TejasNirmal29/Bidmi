@@ -100,9 +100,9 @@ test("Task 4 Process Crash Recovery: Payment confirmation crash followed by clea
     const customerId = randomUUID();
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
-    `, [orgId, `Org ${suffix}`, `org-${suffix}`, basicPlanId]);
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
+    `, [orgId, `Org ${suffix}`, basicPlanId]);
 
     await pool!.query(`
       INSERT INTO billing_customers (id, "organizationId", "updatedAt")
@@ -285,9 +285,9 @@ test("Task 4 Process Crash Recovery: Worker crash while holding lease, lease fen
     const customerId = randomUUID();
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
-    `, [orgId, `Org ${suffix}`, `org-${suffix}`, basicPlanId]);
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
+    `, [orgId, `Org ${suffix}`, basicPlanId]);
 
     await pool!.query(`
       INSERT INTO billing_customers (id, "organizationId", "updatedAt")
@@ -449,9 +449,9 @@ test("Task 4 Process Crash Recovery: Scheduled downgrade crash after provider up
     const customerId = randomUUID();
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
-    `, [orgId, `Org ${suffix}`, `org-${suffix}`, bizPlanId]);
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
+    `, [orgId, `Org ${suffix}`, bizPlanId]);
 
     await pool!.query(`
       INSERT INTO billing_customers (id, "organizationId", "updatedAt")
@@ -592,9 +592,9 @@ test("Task 4 Process Crash Recovery: Concurrent scheduled downgrade execution bl
     const customerId = randomUUID();
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
-    `, [orgId, `Org ${suffix}`, `org-${suffix}`, bizPlanId]);
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
+    `, [orgId, `Org ${suffix}`, bizPlanId]);
 
     await pool!.query(`
       INSERT INTO billing_customers (id, "organizationId", "updatedAt")
@@ -738,10 +738,10 @@ test("Task 5 Lease-Expiry Race: Provider call blocked across lease expiry, Proce
     const customerId = randomUUID();
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
       ON CONFLICT DO NOTHING
-    `, [orgId, `Lease Expiry Test Org ${suffix}`, `lease-expiry-org-${suffix}`, bizPlanId]);
+    `, [orgId, `Lease Expiry Test Org ${suffix}`, bizPlanId]);
 
     await pool!.query(`
       INSERT INTO billing_customers (id, "organizationId", "razorpayCustomerId", "updatedAt")
@@ -897,9 +897,9 @@ test("Task 3 Concurrency Barrier: Process A blocked in-flight, lease expires, Pr
     const rzpSubId = `sub_bar_${suffix}`;
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
-    `, [orgId, `Org Barrier ${suffix}`, `org-bar-${suffix}`, bizPlanId]);
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
+    `, [orgId, `Org Barrier ${suffix}`, bizPlanId]);
 
     const customerId = randomUUID();
     await pool!.query(`
@@ -1169,9 +1169,9 @@ test("Process crash: upgrade reconciliation worker in-flight mutation hold preve
     );
 
     await pool!.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-      VALUES ($1, $2, $3, $4, true, NOW())
-    `, [orgId, `Org Upg ${suffix}`, `org-upg-${suffix}`, basicPlanId]);
+      INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+      VALUES ($1, $2,$3, true, NOW())
+    `, [orgId, `Org Upg ${suffix}`, basicPlanId]);
 
     await pool!.query(`
       INSERT INTO billing_customers (id, "organizationId", "updatedAt")

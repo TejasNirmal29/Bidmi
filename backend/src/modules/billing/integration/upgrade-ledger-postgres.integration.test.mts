@@ -96,10 +96,10 @@ test("PostgreSQL upgrade quote and credit ledger enforces tenant, immutability, 
     await pool.query(`INSERT INTO plans (id, code, name, "createdAt", "updatedAt") VALUES ($1, $2, 'Synthetic upgrade ledger plan', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
       [fixture.plan, `UPGRADE_LEDGER_${suffix.replaceAll("-", "").slice(0, 20)}`]);
     await pool.query(`
-      INSERT INTO organizations (id, name, slug, "planId", "updatedAt") VALUES
-        ($1, 'Synthetic upgrade ledger A', $3, $5, CURRENT_TIMESTAMP),
-        ($2, 'Synthetic upgrade ledger B', $4, $5, CURRENT_TIMESTAMP)`,
-    [fixture.orgA, fixture.orgB, `upgrade-ledger-a-${suffix}`, `upgrade-ledger-b-${suffix}`, fixture.plan]);
+      INSERT INTO organizations (id, name, "planId", "updatedAt") VALUES
+        ($1, 'Synthetic upgrade ledger A',$3, CURRENT_TIMESTAMP),
+        ($2, 'Synthetic upgrade ledger B',$3, CURRENT_TIMESTAMP)`,
+    [fixture.orgA, fixture.orgB, fixture.plan]);
     await pool.query(`INSERT INTO billing_customers (id, "organizationId", "createdAt", "updatedAt") VALUES
       ($1, $3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP), ($2, $4, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`,
     [fixture.customerA, fixture.customerB, fixture.orgA, fixture.orgB]);

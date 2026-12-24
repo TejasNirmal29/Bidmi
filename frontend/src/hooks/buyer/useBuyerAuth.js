@@ -33,8 +33,6 @@ export default function useBuyerAuth() {
           profile.organizationId ?? user?.organizationId ?? null,
         organizationName:
           profile.organizationName ?? user?.organizationName ?? null,
-        organizationSlug:
-          profile.organizationSlug ?? user?.organizationSlug ?? null,
         companyName: profile.companyName ?? user?.companyName ?? null,
         companyWebsite: profile.companyWebsite ?? user?.companyWebsite ?? null,
       }

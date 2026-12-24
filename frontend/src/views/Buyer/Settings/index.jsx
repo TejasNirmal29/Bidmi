@@ -115,10 +115,8 @@ function ProfileTab({ profile, loading, canEditCompany, onProfileRefresh }) {
   };
 
   const portalLoginUrl = useMemo(() => {
-    const slug = profile?.organizationSlug?.trim();
-    if (!slug || typeof window === "undefined") return null;
-    return `${window.location.origin}/auth/buyer-login/${encodeURIComponent(slug)}`;
-  }, [profile?.organizationSlug]);
+    return typeof window === "undefined" ? null : `${window.location.origin}/auth/buyer-login`;
+  }, []);
 
   const websiteHref = normalizeWebsiteHref(profile?.companyWebsite);
 

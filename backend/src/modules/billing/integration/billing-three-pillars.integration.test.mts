@@ -140,7 +140,6 @@ test("Pillar 1, 2 & 3: assigned Razorpay price, manual grant, stale expiry, post
     platformAdminId = platformAdmin.id;
     const created = await platformService.createOrganization({
       name: `Pillar Test ${suffix}`,
-      slug: `pillar-${suffix}`,
       status: "ACTIVE",
       planCode: "BUSINESS",
       planPriceId: catalog.BUSINESS!.yearPriceId,

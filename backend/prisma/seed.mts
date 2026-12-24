@@ -46,7 +46,6 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: databaseUrl }),
 });
 
-const DEFAULT_ORG_SLUG = "default";
 
 /** Stable UUIDs for seeded plan/org rows (must match cuid→uuid migration). */
 const SEED_PLAN_BASIC_ID = "01900000-0000-7000-8000-000000000003";
@@ -680,27 +679,27 @@ function printLoginSummary() {
     " / ",
     DEV_PASSWORDS.platform,
   );
-  console.log("  (platform login — no orgSlug)");
+  console.log("  (platform login)");
   console.log(
     "  Buyer (Admin)   ",
     buyerUsers[0].email,
     " / ",
     DEV_PASSWORDS.admin,
-    "  orgSlug=default",
+    "  email and password",
   );
   console.log(
     "  Buyer (Staff)   ",
     buyerUsers[1].email,
     " / ",
     DEV_PASSWORDS.staff,
-    "  orgSlug=default",
+    "  email and password",
   );
   console.log(
     "  Vendor (any)    ",
     vendorUserSeeds[0].email,
     " / ",
     DEV_PASSWORDS.vendor,
-    "  orgSlug=default",
+    "  email and password",
   );
   console.log("────────────────────────────────────────────────────────");
   console.log("  Vendors: Racca Infotech, Iravya, Decorspace, TCS, Tata, Ri Interior");
@@ -879,7 +878,7 @@ async function seedDefaultOrganization(businessPlanId: string) {
   console.log("\nSeeding default Organization...");
 
   const org = await prisma.organization.upsert({
-    where: { slug: DEFAULT_ORG_SLUG },
+    where: { id: SEED_DEFAULT_ORG_ID },
     update: {
       name: "Iravya Enterprises Ltd",
       companyName: "Iravya Enterprises Ltd",
@@ -891,7 +890,6 @@ async function seedDefaultOrganization(businessPlanId: string) {
     },
     create: {
       id: SEED_DEFAULT_ORG_ID,
-      slug: DEFAULT_ORG_SLUG,
       name: "Iravya Enterprises Ltd",
       companyName: "Iravya Enterprises Ltd",
       planId: businessPlanId,
@@ -902,7 +900,7 @@ async function seedDefaultOrganization(businessPlanId: string) {
     },
   });
 
-  console.log(`  OK  Organization slug=${org.slug} — ${org.companyName}`);
+  console.log(`  OK  Organization id=${org.id} — ${org.companyName}`);
   return org;
 }
 

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { prismaUnscoped as authPrisma } from "@/lib/prisma.mts";
 import { VendorStatus } from "@prisma/client";
 import { authRepository, type BuyerRecord } from "./repository.mts";
 import AuditService from "@/utils/audit.service.mts";
@@ -36,7 +37,6 @@ import type {
 } from "./dto/mfa.dto.mts";
 import type { ActorType } from "./interface.mts";
 import {
-  resolveOrgIdFromSlug,
   withPlanClaims,
 } from "./plan-payload.mts";
 import {
@@ -49,8 +49,6 @@ import { getRequestOrganizationId } from "@/lib/orgAls.mts";
 import { requireOrganizationId } from "@/lib/orgGuard.mts";
 
 const INVALID_CREDENTIALS = "Invalid email or password";
-const isSecureRuntime =
-  process.env.NODE_ENV === "production" || process.env.NODE_ENV === "staging";
 
 async function verifyLoginPassword(
   plain: string,
@@ -60,19 +58,29 @@ async function verifyLoginPassword(
   return PasswordService.compare(plain, compareHash);
 }
 
-async function orgIdForLogin(slug?: string | null): Promise<string | undefined> {
-  if (isSecureRuntime && !slug) {
-    await verifyLoginPassword("x", null);
-    throw new AppError(INVALID_CREDENTIALS, 401);
+async function resolveLoginAccount(email: string, password: string, role: "BUYER" | "VENDOR", organizationId?: string, adminOnly = false) {
+  const candidates = await authPrisma.user.findMany({
+    where: { email: email.trim().toLowerCase(), role, isActive: true,
+      ...(adminOnly ? { buyerPermission: "PROCUREMENT_ADMIN" as const } : {}) },
+    select: { id: true, passwordHash: true, organization: { select: { id: true, name: true, status: true, deletedAt: true } },
+      vendorMembership: { select: { vendor: { select: { status: true, organization: { select: { id: true, name: true, status: true, deletedAt: true } } } } } } },
+  });
+  if (!candidates.length) await verifyLoginPassword(password, null);
+  const matches: { id: string; organization: { id: string; name: string } }[] = [];
+  for (const candidate of candidates) {
+    const organization = role === "VENDOR" ? candidate.vendorMembership?.vendor.organization : candidate.organization;
+    const valid = await verifyLoginPassword(password, candidate.passwordHash);
+    if (!valid || !organization || organization.deletedAt || organization.status === "SUSPENDED" ||
+      (role === "VENDOR" && candidate.vendorMembership?.vendor.status !== VendorStatus.ACTIVE) ||
+      (organizationId && organization.id !== organizationId)) continue;
+    matches.push({ id: candidate.id, organization: { id: organization.id, name: organization.name } });
   }
-  try {
-    return await resolveOrgIdFromSlug(slug);
-  } catch (err) {
-    if (err instanceof AppError && err.statusCode === 404) {
-      throw new AppError(INVALID_CREDENTIALS, 401);
-    }
-    throw err;
+  if (!matches.length) throw new AppError(INVALID_CREDENTIALS, 401);
+  if (matches.length > 1 && !organizationId) {
+    return { organizationSelectionRequired: true as const, organizations: matches.map(m => m.organization) };
   }
+  if (matches.length !== 1) throw new AppError(INVALID_CREDENTIALS, 401);
+  return { organizationSelectionRequired: false as const, userId: matches[0].id, organizationId: matches[0].organization.id };
 }
 
 function hashToken(raw: string): string {
@@ -475,18 +483,14 @@ class AuthService {
   }
 
   async buyerLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
-    const orgId = await orgIdForLogin(dto.orgSlug);
-    if (!isSecureRuntime && !dto.orgSlug) {
-      const matches = await authRepository.countBuyersByEmail(dto.email);
-      if (matches > 1) {
-        throw new AppError(INVALID_CREDENTIALS, 401);
-      }
-    }
-    const user = await authRepository.findBuyerByEmail(dto.email, orgId);
-    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
+    const resolved = await resolveLoginAccount(dto.email, dto.password, "BUYER", dto.organizationId, false);
+    if (resolved.organizationSelectionRequired) return resolved;
+    const user = await authRepository.findUserById(resolved.userId);
+    const passwordOk = Boolean(user);
 
     if (!user || !passwordOk)
       throw new AppError(INVALID_CREDENTIALS, 401);
+    if (user.organizationId !== resolved.organizationId || user.role !== "BUYER") throw new AppError(INVALID_CREDENTIALS, 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
     if (!user.organizationId)
       throw new AppError("Organization context required", 403);
@@ -553,18 +557,14 @@ class AuthService {
   }
 
   async vendorLogin(dto: VendorLoginDto, meta: { ip?: string; ua?: string }) {
-    const orgId = await orgIdForLogin(dto.orgSlug);
-    if (!isSecureRuntime && !dto.orgSlug) {
-      const matches = await authRepository.countVendorsByEmail(dto.email);
-      if (matches > 1) {
-        throw new AppError(INVALID_CREDENTIALS, 401);
-      }
-    }
-    const user = await authRepository.findVendorByEmail(dto.email, orgId);
-    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
+    const resolved = await resolveLoginAccount(dto.email, dto.password, "VENDOR", dto.organizationId, false);
+    if (resolved.organizationSelectionRequired) return resolved;
+    const user = await authRepository.findVendorUserById(resolved.userId);
+    const passwordOk = Boolean(user);
 
     if (!user || !passwordOk)
       throw new AppError(INVALID_CREDENTIALS, 401);
+    if (user.vendorMembership?.vendor.organizationId !== resolved.organizationId || user.role !== "VENDOR") throw new AppError(INVALID_CREDENTIALS, 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
     if (!user.vendorMembership)
       throw new AppError("No vendor company linked.", 403);
@@ -737,18 +737,14 @@ class AuthService {
   }
 
   async adminLogin(dto: BuyerLoginDto, meta: { ip?: string; ua?: string }) {
-    const orgId = await orgIdForLogin(dto.orgSlug);
-    if (!isSecureRuntime && !dto.orgSlug) {
-      const matches = await authRepository.countAdminsByEmail(dto.email);
-      if (matches > 1) {
-        throw new AppError(INVALID_CREDENTIALS, 401);
-      }
-    }
-    const user = await authRepository.findAdminByEmail(dto.email, orgId);
-    const passwordOk = await verifyLoginPassword(dto.password, user?.passwordHash);
+    const resolved = await resolveLoginAccount(dto.email, dto.password, "BUYER", dto.organizationId, true);
+    if (resolved.organizationSelectionRequired) return resolved;
+    const user = await authRepository.findUserById(resolved.userId);
+    const passwordOk = Boolean(user);
 
     if (!user || !passwordOk)
       throw new AppError("Invalid admin credentials", 401);
+    if (user.organizationId !== resolved.organizationId || user.role !== "BUYER" || user.buyerPermission !== "PROCUREMENT_ADMIN") throw new AppError(INVALID_CREDENTIALS, 401);
     if (!user.isActive) throw new AppError("Account is deactivated", 403);
     if (!user.organizationId)
       throw new AppError("Organization context required", 403);
@@ -941,81 +937,23 @@ class AuthService {
     dto: ForgotPasswordDto,
     meta: { ip?: string; ua?: string },
   ): Promise<void> {
-    let orgId: string | undefined;
-    try {
-      if (isSecureRuntime && !dto.orgSlug) {
-        return;
-      }
-      orgId = await resolveOrgIdFromSlug(dto.orgSlug);
-    } catch (err) {
-      if (err instanceof AppError && err.statusCode === 404) {
-        return;
-      }
-      throw err;
-    }
-
-    if (!dto.orgSlug) {
-      const buyerMatches = await authRepository.countBuyersByEmail(dto.email);
-      const vendorMatches = await authRepository.countVendorsByEmail(dto.email);
-      const total =
-        dto.actorType === "BUYER"
-          ? buyerMatches
-          : dto.actorType === "VENDOR"
-            ? vendorMatches
-            : buyerMatches + vendorMatches;
-      if (total > 1) {
-        return;
-      }
-    }
-
-    let identity: {
-      id: string;
-      email: string;
-      name: string;
-      type: "BUYER" | "VENDOR";
-    } | null = null;
-
-    const tryBuyer = dto.actorType !== "VENDOR";
-    const tryVendor = dto.actorType !== "BUYER";
-
-    if (tryBuyer) {
-      const buyer = await authRepository.findBuyerByEmail(dto.email, orgId);
-      if (buyer) {
-        identity = {
-          id: buyer.id,
-          email: buyer.email,
-          name: buyer.name,
-          type: "BUYER",
-        };
-      }
-    }
-
-    if (!identity && tryVendor) {
-      const vendor = await authRepository.findVendorByEmail(dto.email, orgId);
-      if (vendor) {
-        identity = {
-          id: vendor.id,
-          email: vendor.email,
-          name: vendor.name,
-          type: "VENDOR",
-        };
-      }
-    }
-
-    if (!identity) return;
-
-    await sendPasswordResetLink(identity);
-
-    void AuditService.log({
-      action: AUDIT.PASSWORD_RESET_REQUESTED,
-      entityType: "User",
-      entityId: identity.id,
-      performedByUserId: identity.id,
-      organizationId: orgId ?? null,
-      description: `Password reset requested for ${identity.email}`,
-      ipAddress: meta.ip,
-      userAgent: meta.ua,
+    const candidates = await authPrisma.user.findMany({
+      where: { email: dto.email.trim().toLowerCase(), isActive: true,
+        role: { in: dto.actorType ? [dto.actorType] : ["BUYER", "VENDOR"] } },
+      select: { id: true, email: true, name: true, role: true,
+        organization: { select: { id: true, status: true, deletedAt: true } },
+        vendorMembership: { select: { vendor: { select: { status: true, organization: { select: { id: true, status: true, deletedAt: true } } } } } } },
     });
+    for (const candidate of candidates) {
+      const org = candidate.role === "VENDOR" ? candidate.vendorMembership?.vendor.organization : candidate.organization;
+      if (!org || org.deletedAt || org.status === "SUSPENDED" ||
+        (candidate.role === "VENDOR" && candidate.vendorMembership?.vendor.status !== VendorStatus.ACTIVE)) continue;
+      const type = candidate.role === "VENDOR" ? "VENDOR" : "BUYER";
+      await sendPasswordResetLink({ id: candidate.id, email: candidate.email, name: candidate.name, type });
+      void AuditService.log({ action: AUDIT.PASSWORD_RESET_REQUESTED, entityType: "User", entityId: candidate.id,
+        performedByUserId: candidate.id, organizationId: org.id, description: `Password reset requested for ${candidate.email}`,
+        ipAddress: meta.ip, userAgent: meta.ua });
+    }
   }
 
   async resetPassword(

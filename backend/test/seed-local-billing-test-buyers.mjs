@@ -36,7 +36,7 @@ try {
     ];
     const organizations = new Map();
     const buyers = [];
-    const existingBuyer = await client.query(`SELECT o.id AS "organizationId",o.slug,o."planId" FROM organizations o JOIN users u ON u."organizationId"=o.id WHERE u.email=$1 AND o.id=$2`, [accounts.buyer.email, accounts.organization.id]);
+    const existingBuyer = await client.query(`SELECT o.id AS "organizationId",o.id AS slug,o."planId" FROM organizations o JOIN users u ON u."organizationId"=o.id WHERE u.email=$1 AND o.id=$2`, [accounts.buyer.email, accounts.organization.id]);
     if (!existingBuyer.rowCount) throw new Error("Synthetic Buyer organization does not match its fixture identity");
     organizations.set("BASIC:MONTH", existingBuyer.rows[0]);
     const onboarding = await client.query(`SELECT id FROM plans WHERE code='ONBOARDING_PENDING' AND "isInternal"=true LIMIT 1`);
@@ -53,7 +53,7 @@ try {
           const email = `local-${code}-${suffix}@example.invalid`;
           account = { email, password: randomBytes(32).toString("base64url") };
           const organizationId = randomUUID();
-          await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","billingEmail","billingEnforced","updatedAt") VALUES ($1,$2,$3,$4,$2,'1 Local Test Street','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$5,true,now())`, [organizationId, `Local synthetic ${price.planCode} ${price.interval} Buyer`, slug, onboarding.rows[0].id, email]);
+          await client.query(`INSERT INTO organizations (id,name,"planId","companyName","companyAddress","companyCity","companyState","companyPincode","companyGstNumber","billingEmail","billingEnforced","updatedAt") VALUES ($1,$2,$3,$2,'1 Local Test Street','Bengaluru','Karnataka','560001','29ABCDE1234F1Z5',$4,true,now())`, [organizationId, `Local synthetic ${price.planCode} ${price.interval} Buyer`, onboarding.rows[0].id, email]);
           await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$5,now())`, [randomUUID(), email, `Local ${price.planCode} Billing Buyer`, await bcrypt.hash(account.password, 12), organizationId]);
           org = { organizationId, slug, planId: onboarding.rows[0].id };
         } else {
@@ -70,7 +70,7 @@ try {
       const lifecycleEmail = `local-lifecycle-${lifecycleSuffix}@example.invalid`;
       const lifecycleAccount = { email: lifecycleEmail, password: randomBytes(32).toString("base64url") };
       const lifecycleOrg = randomUUID();
-      await client.query(`INSERT INTO organizations (id,name,slug,"planId","companyName","billingEnforced","billingEmail","updatedAt") VALUES ($1,'Local Synthetic Lifecycle Buyer',$2,$3,'Local Synthetic Lifecycle Buyer Ltd',true,$4,now())`, [lifecycleOrg, lifecycleSlug, onboarding.rows[0].id, lifecycleEmail]);
+      await client.query(`INSERT INTO organizations (id,name,"planId","companyName","billingEnforced","billingEmail","updatedAt") VALUES ($1,'Local Synthetic Lifecycle Buyer',$2,'Local Synthetic Lifecycle Buyer Ltd',true,$3,now())`, [lifecycleOrg, onboarding.rows[0].id, lifecycleEmail]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Local Synthetic Lifecycle Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [randomUUID(), lifecycleEmail, await bcrypt.hash(lifecycleAccount.password, 12), lifecycleOrg]);
       await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), lifecycleOrg, lifecycleEmail]);
       await client.query(`DELETE FROM billing_tax_jurisdiction_policies WHERE "organizationId"=$1`, [lifecycleOrg]);

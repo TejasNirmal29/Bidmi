@@ -21,14 +21,12 @@ async function capturedVerificationEmail(email) {
 
 test("disposable registration delivers verification through the outbox, creates the tenant and logs in", async ({ page }) => {
   const email = `phase31-registration-${Date.now()}@example.invalid`;
-  const organizationSlug = `phase31-registration-${Date.now().toString(36)}`;
   const password = "Phase31StrongPass9!";
 
   await page.goto("/auth/buyer-register");
   await page.getByLabel("Your name").fill("Phase 31 Synthetic Buyer");
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Organization name").fill("Phase 31 Synthetic Organization");
-  await page.getByLabel("Company Portal ID").fill(organizationSlug);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByLabel("Confirm password").fill(password);
   await page.getByRole("button", { name: "Send verification email" }).click();
@@ -76,7 +74,7 @@ test("disposable registration delivers verification through the outbox, creates 
   const me = await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
   expect(me.status()).toBe(200);
   const profile = (await me.json()).data;
-  expect(profile.organizationSlug).toBe(organizationSlug);
+  expect(profile.organizationId).toBeTruthy();
   expect(profile.billingEnforced).toBe(true);
   expect(profile.hasBillingAccess).toBe(true);
 
@@ -143,7 +141,7 @@ test("disposable registration delivers verification through the outbox, creates 
   expect(refreshedSubscription.subscription.trialEndsAt).toBe(originalTrialEnd);
 
   const duplicate = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/customer-registration`, {
-    data: { name: "Duplicate Synthetic Buyer", email, password, organizationName: "Duplicate Organization", organizationSlug: `duplicate-${organizationSlug}` },
+    data: { name: "Duplicate Synthetic Buyer", email, password, organizationName: "Duplicate Organization" },
   });
   expect(duplicate.status()).toBe(200);
   expect((await duplicate.json()).data.message).toContain("verification email");
@@ -153,7 +151,7 @@ test("disposable registration delivers verification through the outbox, creates 
   await page.getByRole("link", { name: "Logout", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/buyer-login/);
   expect((await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(401);
-  await page.goto(`/auth/buyer-login/${encodeURIComponent(organizationSlug)}`);
+  await page.goto("/auth/buyer-login");
   await page.getByPlaceholder("Email Address").fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.locator("form").first().locator('button[type="submit"]').click();

@@ -66,6 +66,7 @@ export function createTestChildEnvironment(config, base = process.env) {
   }
 
   environment.NODE_ENV = "test";
+  environment.TZ = "UTC";
   environment.DATABASE_URL = config.BIDMI_TEST_DATABASE_URL;
   environment.BILLING_TEST_DATABASE_URL = config.BIDMI_TEST_DATABASE_URL;
   environment.BIDMI_TEST_EXPECTED_DATABASE = config.BIDMI_TEST_EXPECTED_DATABASE;

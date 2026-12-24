@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { prismaUnscoped as prisma } from "@/lib/prisma.mts";
@@ -20,8 +19,7 @@ test("approved Basic trial catalog provisioning is scoped, safe for populated da
   const databaseName = decodeURIComponent(databaseUrl.pathname.slice(1));
   const databaseRole = decodeURIComponent(databaseUrl.username);
   const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
-  const slug = `catalog-provision-${randomUUID().replaceAll("-", "").slice(0, 16)}`;
-  const organization = await prisma.organization.create({ data: { name: "Provisioning preservation fixture", slug, planId: basic.id } });
+  const organization = await prisma.organization.create({ data: { name: "Provisioning preservation fixture", planId: basic.id } });
   const activeEntries = await prisma.trialCatalogEntry.findMany({
     where: { planId: basic.id, enabled: true, effectiveFrom: { lte: new Date() }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] },
   });

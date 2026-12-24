@@ -38,21 +38,21 @@ npx prisma db seed
 Seed upserts:
 
 - Plans `BUSINESS` and `ENTERPRISE`
-- Org `slug=default` (`Iravya Enterprises Ltd`) on BUSINESS
+- Organization `Iravya Enterprises Ltd` on BUSINESS (stable UUID `01900000-0000-7000-8000-000000000010`)
 - `PLATFORM_SUPER_ADMIN` with `organizationId = null` (must complete MFA on first login)
 - Buyer/vendor users and vendors scoped to the default org
 
 ## 4. Smoke
 
 1. **Platform login** — `PLATFORM_SA_*` then MFA enroll/verify (required).
-2. **Buyer login** — seeded admin/staff with `orgSlug=default`.
-3. **Vendor login** — `orgSlug=default`.
+2. **Buyer login** - use the seeded admin/staff email and password; choose an organization if the credentials match more than one account.
+3. **Vendor login** - use the seeded vendor email and password; choose an organization if needed.
 
 If the API boots with “No organizations provisioned”, migrate + seed were not applied.
 
 ## 5. Isolation notes
 
-- Primary keys use **UUID** (`@default(uuid(7))`); Zod request params validate `z.uuid()`. Seeded BUSINESS/ENTERPRISE plans and the `default` org use fixed UUIDs (see migration `20260827140000_cuid_to_uuid`).
+- Primary keys use **UUID** (`@default(uuid(7))`); Zod request params validate `z.uuid()`. Seeded BUSINESS/ENTERPRISE plans and the default organization use fixed UUIDs (see migration `20260827140000_cuid_to_uuid`).
 - ALS + `tenantPrisma` **fail closed** without org context; use `prismaUnscoped` for auth, platform, jobs, audit/notify helpers.
 - Plan features are enforced on API routes and fail-closed in the FE (`hasPlanFeature` requires explicit `true`).
 - Uploads: attach only uploader-owned `fileUrl`s; download via `Authorization: Bearer` (no `?access_token=`).

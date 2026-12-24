@@ -136,7 +136,7 @@ export default function PlatformAuditTrail() {
             <Space direction="vertical" size={0}>
               <Text>{record.organization.name}</Text>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                {record.organization.slug}
+                {record.organization.id}
               </Text>
             </Space>
           ) : (

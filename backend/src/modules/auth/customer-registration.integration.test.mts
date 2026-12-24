@@ -20,7 +20,7 @@ test("verified registration persists one owner, a Basic trial and full plan enti
     const placeholderPlan = await prisma.plan.findUnique({ where: { code: "ONBOARDING_PENDING" } });
     assert.ok(placeholderPlan);
     const existingOrganization = await prisma.organization.create({
-      data: { name: "Existing account organization", slug: `existing-${slug}`, planId: placeholderPlan.id, billingEnforced: true },
+      data: { name: "Existing account organization", planId: placeholderPlan.id, billingEnforced: true },
     });
     await prisma.user.create({
       data: { email, name: "Existing account", passwordHash: "synthetic-hash", role: "BUYER", buyerPermission: "PROCUREMENT_ADMIN", organizationId: existingOrganization.id },
@@ -31,7 +31,6 @@ test("verified registration persists one owner, a Basic trial and full plan enti
       email,
       password: "StrongPhase28Pass1!",
       organizationName: "Phase 28 Synthetic Organization",
-      organizationSlug: slug,
       companyType: "Private Limited",
     });
     const queued = await prisma.emailOutbox.findFirst({ where: { recipient: email, template: "REGISTRATION_VERIFICATION" }, orderBy: { createdAt: "desc" } });
@@ -42,14 +41,14 @@ test("verified registration persists one owner, a Basic trial and full plan enti
     assert.equal((await prisma.emailOutbox.findUnique({ where: { id: queued.id } }))?.status, "SENT");
     const verificationToken = new URL(String((delivered.payload as any).verificationUrl)).hash.slice("#token=".length);
     assert.match(verificationToken, /^[a-f0-9]{64}$/);
-    assert.equal(await prisma.organization.findUnique({ where: { slug } }), null);
+    assert.equal(await prisma.customerRegistration.count({ where: { email, organizationId: { not: null } } }), 0);
 
     const result = await service.verify(verificationToken);
     assert.equal(result.completed, true);
-    assert.equal(result.organizationSlug, slug);
+    assert.ok(result.organizationId);
 
     const organization = await prisma.organization.findUnique({
-      where: { slug },
+      where: { id: result.organizationId! },
       include: { users: true, billingCustomer: true, plan: true, billingSubscriptions: true },
     });
     assert.ok(organization);
@@ -95,7 +94,7 @@ test("verified registration persists one owner, a Basic trial and full plan enti
 
     const replay = await service.verify(verificationToken);
     assert.equal(replay.completed, true);
-    assert.equal(await prisma.organization.count({ where: { slug } }), 1);
+    assert.equal(await prisma.organization.count({ where: { id: result.organizationId! } }), 1);
     assert.equal(await prisma.user.count({ where: { email } }), 2);
   } finally {
     if (previousEnabled === undefined) delete process.env.CUSTOMER_REGISTRATION_ENABLED;
@@ -124,15 +123,15 @@ test("the built-in Basic trial starts only at verification without approvals or 
     await prisma.planPrice.deleteMany({ where: { planId: basic.id } });
     assert.equal(await prisma.planPrice.count({ where: { planId: basic.id, isApproved: true, amountMinor: { not: null }, effectiveFrom: { lte: new Date() }, OR: [{ effectiveUntil: null }, { effectiveUntil: { gt: new Date() } }] } }), 0, "the trial workflow must not rely on approved paid prices");
     const service = new CustomerRegistrationService();
-    await service.start({ name: "Synthetic Trial Buyer", email, password: "StrongTrialPass1!", organizationName: "Synthetic Trial Org", organizationSlug: slug });
-    assert.equal(await prisma.organization.findUnique({ where: { slug } }), null, "trial must not start before email verification");
+    await service.start({ name: "Synthetic Trial Buyer", email, password: "StrongTrialPass1!", organizationName: "Synthetic Trial Org" });
+    assert.equal(await prisma.customerRegistration.count({ where: { email, organizationId: { not: null } } }), 0, "trial must not start before email verification");
     const outbox = await prisma.emailOutbox.findFirstOrThrow({ where: { recipient: email, template: "REGISTRATION_VERIFICATION" }, orderBy: { createdAt: "desc" } });
     let message: any;
     await processEmailOutboxBatch(async (item) => { message = item; }, 1, prisma, { idempotencyKeys: [outbox.idempotencyKey] });
     const token = new URL(String(message.payload.verificationUrl)).hash.slice("#token=".length);
     const verified = await service.verify(token);
     assert.equal(verified.trialActivationState, "TRIAL_ACTIVATED");
-    const organization = await prisma.organization.findUniqueOrThrow({ where: { slug }, include: { plan: true, billingSubscriptions: true } });
+    const organization = await prisma.organization.findUniqueOrThrow({ where: { id: verified.organizationId! }, include: { plan: true, billingSubscriptions: true } });
     assert.equal(organization.plan.code, "BASIC");
     assert.equal(organization.billingSubscriptions.length, 1);
     const subscription = organization.billingSubscriptions[0]!;

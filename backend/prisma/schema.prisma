@@ -428,7 +428,7 @@ model OrganizationBidUsageEvent {
 model Organization {
   id                   String             @id @default(uuid(7))
   name                 String
-  slug                 String             @unique
+  customerRegistration CustomerRegistration?
   status               OrganizationStatus @default(ACTIVE)
   isIravyaVendorTenant Boolean            @default(false)
   billingEnforced      Boolean            @default(false)
@@ -896,7 +896,8 @@ model CustomerRegistration {
   name             String
   passwordHash     String
   organizationName String
-  organizationSlug String    @unique
+  organizationId   String?   @unique
+  organization     Organization? @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   companyType      String?
   tokenHash        String    @unique
   expiresAt        DateTime

@@ -368,7 +368,7 @@ test("production bundle preserves authenticated Buyer session and authorized API
   const headers = { Authorization: `Bearer ${accessToken}` };
   const me = await page.request.get(`${apiBase}/auth/me`, { headers });
   expect(me.status()).toBe(200);
-  expect((await me.json()).data.organizationSlug).toBe(fixtures.organization.slug);
+  expect((await me.json()).data.organizationId).toBe(fixtures.organization.id);
   const subscription = await page.request.get(`${apiBase}/billing/subscription?limit=10&offset=0`, { headers });
   expect(subscription.status()).toBe(200);
   const foreignOperation = await page.request.get(`${apiBase}/billing/checkout/${fixtures.foreignCheckoutOperationId}`, { headers });

@@ -140,9 +140,9 @@ async function initializeSharedEnvironment(): Promise<SetupContext> {
     mockSubPlans[subRzpId] = basicRazorpayId;
 
     await db.query(
-      `INSERT INTO organizations (id, name, slug, "planId", "billingEnforced", "updatedAt")
-       VALUES ($1, $2, $3, $4, true, $5)`,
-      [orgId, `Crash Org ${name}`, `crash-org-${name}-${suffix}`, actualBasicPlan, now]
+      `INSERT INTO organizations (id, name, "planId", "billingEnforced", "updatedAt")
+       VALUES ($1, $2,$3, true, $4)`,
+      [orgId, `Crash Org ${name}`, actualBasicPlan, now]
     );
 
     await db.query(

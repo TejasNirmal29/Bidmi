@@ -15,7 +15,7 @@ const activeTimers = await prisma.biddingTimer.findMany({
         rfqCode: true,
         status: true,
         submissionDeadline: true,
-        organization: { select: { slug: true, deletedAt: true, status: true } },
+        organization: { select: { id: true, name: true, deletedAt: true, status: true } },
       },
     },
   },
@@ -30,7 +30,7 @@ const pendingRevisions = await prisma.priceRevision.findMany({
       select: {
         rfqCode: true,
         status: true,
-        organization: { select: { slug: true, deletedAt: true, status: true } },
+        organization: { select: { id: true, name: true, deletedAt: true, status: true } },
       },
     },
   },
@@ -73,7 +73,8 @@ console.log(
       activeTimerCount: activeTimers.length,
       expirableOpenTimers: expirableTimers.map((t) => ({
         rfqCode: t.rfq.rfqCode,
-        slug: t.rfq.organization.slug,
+        organizationId: t.rfq.organization.id,
+        organizationName: t.rfq.organization.name,
         deletedAt: t.rfq.organization.deletedAt,
         expiresAt: t.expiresAt,
         submissionDeadline: t.rfq.submissionDeadline,
@@ -82,7 +83,8 @@ console.log(
       expirablePendingRevisions: expirableRevisions.map((r) => ({
         id: r.id,
         rfqCode: r.rfq.rfqCode,
-        slug: r.rfq.organization.slug,
+        organizationId: r.rfq.organization.id,
+        organizationName: r.rfq.organization.name,
         deletedAt: r.rfq.organization.deletedAt,
         respondBy: r.respondBy,
         rfqStatus: r.rfq.status,

@@ -48,7 +48,7 @@ test("Phase 1 billing migration constraints and transactional tenant lifecycle",
   const razorpaySubId = `sub_${randomUUID().replaceAll("-", "")}`;
   const now = new Date();
   await pool.query(`INSERT INTO plans (id,code,name,"updatedAt") VALUES ($1,$2,'Billing test plan',$3)`, [planId, `BT_${planId}`, now]);
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Billing test A',$2,$3,$4),($5,'Billing test B',$6,$3,$4)`, [orgA, `billing-a-${orgA}`, planId, now, orgB, `billing-b-${orgB}`]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Billing test A',$2,$3),($4,'Billing test B',$2,$3)`, [orgA, planId, now, orgB]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerA, orgA, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [customerB, orgB, now]);
   await pool.query(`INSERT INTO plan_prices (id,"planId",interval,"updatedAt") VALUES ($1,$2,'MONTH',$3)`, [priceId, planId, now]);
@@ -72,7 +72,7 @@ test("Phase 1 billing migration constraints and transactional tenant lifecycle",
   assert.equal(tenantScoped.rowCount, 0);
 
   const concurrencyOrg = randomUUID();
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Billing concurrent',$2,$3,$4)`, [concurrencyOrg, `billing-concurrent-${concurrencyOrg}`, planId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Billing concurrent',$2,$3)`, [concurrencyOrg, planId, now]);
   const concurrencyCustomer = randomUUID();
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","updatedAt") VALUES ($1,$2,$3)`, [concurrencyCustomer, concurrencyOrg, now]);
   const insertCurrent = () => pool.query(`INSERT INTO organization_subscriptions (id,"organizationId","billingCustomerId","planPriceId","idempotencyKey","updatedAt") VALUES ($1,$2,$3,$4,$5,$6)`, [randomUUID(), concurrencyOrg, concurrencyCustomer, priceId, randomUUID(), now]);

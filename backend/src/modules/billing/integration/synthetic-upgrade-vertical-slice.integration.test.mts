@@ -32,7 +32,7 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
     ON CONFLICT (code) DO NOTHING`, [basicPlanId, businessPlanId, now]);
   const plans = await pool.query<{ id: string; code: string }>(`SELECT id,code FROM plans WHERE code IN ('BASIC','BUSINESS')`);
   const basicId = plans.rows.find((x) => x.code === "BASIC")!.id; const businessId = plans.rows.find((x) => x.code === "BUSINESS")!.id;
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Synthetic Upgrade Test',$2,$3,$4)`, [orgId, `synthetic-up-${orgId.slice(0,8)}`, basicId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Synthetic Upgrade Test',$2,$3)`, [orgId, basicId, now]);
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt")
     VALUES ($1,$2,'Synthetic Buyer','local-test-hash','BUYER','PROCUREMENT_ADMIN',$3,$4)`, [userId, `synthetic-${userId.slice(0,8)}@example.invalid`, orgId, now]);
   await pool.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","updatedAt") VALUES ($1,$2,'synthetic@example.invalid',$3)`, [customerId, orgId, now]);
@@ -183,7 +183,7 @@ test("authenticated tenant-scoped Basic Monthly to Business Monthly synthetic up
     "only the completed synthetic operation, exact destination price, captured differential and consumed credit prove synthetic entitlement");
 
   const foreignOrgId = randomUUID(); const foreignUserId = randomUUID();
-  await pool.query(`INSERT INTO organizations (id,name,slug,"planId","updatedAt") VALUES ($1,'Foreign Synthetic Tenant',$2,$3,$4)`, [foreignOrgId, `synthetic-foreign-${foreignOrgId.slice(0,8)}`, basicId, now]);
+  await pool.query(`INSERT INTO organizations (id,name,"planId","updatedAt") VALUES ($1,'Foreign Synthetic Tenant',$2,$3)`, [foreignOrgId, basicId, now]);
   await pool.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Foreign Synthetic Buyer','local-test-hash','BUYER','PROCUREMENT_ADMIN',$3,$4)`, [foreignUserId, `foreign-${foreignUserId.slice(0,8)}@example.invalid`, foreignOrgId, now]);
   const foreignToken = JWTService.signAccessToken({ sub: foreignUserId, email: `foreign-${foreignUserId.slice(0,8)}@example.invalid`, name: "Foreign Buyer",
     actorType: "BUYER", tokenVersion: 0, role: "BUYER", buyerPermission: "PROCUREMENT_ADMIN", isSystemAdmin: false,

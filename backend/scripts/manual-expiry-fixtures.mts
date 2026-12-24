@@ -1,34 +1,39 @@
 /**
  * Plant past-due bidding timers / price revisions for soft-delete job QA.
  *
- * Creates (idempotent by rfqCode):
- *   - default: RFQ-QA-SOFTDEL-OPEN  (will be soft-deleted — jobs must SKIP)
- *   - tejas:   RFQ-QA-LIVE-OPEN     (stays live — jobs must PROCESS)
+ * Creates (idempotent by rfqCode) in two supplied organizations:
+ *   - first organization: RFQ-QA-SOFTDEL-OPEN (will be soft-deleted - jobs must SKIP)
+ *   - second organization: RFQ-QA-LIVE-OPEN (stays live - jobs must PROCESS)
  *
  * Usage:
- *   npx dotenv -e .env.development -- npx tsx scripts/manual-expiry-fixtures.mts
+ *   npx dotenv -e .env.development -- npx tsx scripts/manual-expiry-fixtures.mts <soft-delete-org-id> <live-org-id>
  */
 import dotenv from "dotenv";
 dotenv.config({ path: ".env.development" });
 
 import { prismaUnscoped as prisma } from "../src/lib/prisma.mts";
 
+const [softDeleteOrgId, liveOrgId] = process.argv.slice(2);
+if (!softDeleteOrgId || !liveOrgId) {
+  throw new Error("Pass the organization IDs for the soft-delete and live fixtures.");
+}
+
 const PAST = new Date(Date.now() - 60 * 60 * 1000);
 
 async function ensureOpenExpiredRfq(opts: {
-  orgSlug: string;
+  orgId: string;
   rfqCode: string;
   withPendingRevision: boolean;
 }) {
   const org = await prisma.organization.findUnique({
-    where: { slug: opts.orgSlug },
+    where: { id: opts.orgId },
   });
-  if (!org) throw new Error(`org ${opts.orgSlug} not found`);
+  if (!org) throw new Error(`Organization ${opts.orgId} not found`);
 
   const buyer = await prisma.user.findFirst({
     where: { organizationId: org.id, role: "BUYER", isActive: true },
   });
-  if (!buyer) throw new Error(`no buyer in ${opts.orgSlug}`);
+  if (!buyer) throw new Error(`No active buyer in organization ${opts.orgId}`);
 
   let rfq = await prisma.rfq.findFirst({
     where: { organizationId: org.id, rfqCode: opts.rfqCode },
@@ -39,7 +44,7 @@ async function ensureOpenExpiredRfq(opts: {
       data: {
         organizationId: org.id,
         rfqCode: opts.rfqCode,
-        title: `QA expiry fixture (${opts.orgSlug})`,
+        title: `QA expiry fixture (${opts.orgId})`,
         category: "QA",
         requestingDept: "QA",
         status: "OPEN",
@@ -111,7 +116,7 @@ async function ensureOpenExpiredRfq(opts: {
   }
 
   return {
-    orgSlug: opts.orgSlug,
+    orgId: opts.orgId,
     orgId: org.id,
     rfqId: rfq.id,
     rfqCode: rfq.rfqCode,
@@ -120,13 +125,13 @@ async function ensureOpenExpiredRfq(opts: {
 }
 
 const softDelTarget = await ensureOpenExpiredRfq({
-  orgSlug: "default",
+  orgId: softDeleteOrgId,
   rfqCode: "RFQ-QA-SOFTDEL-OPEN",
   withPendingRevision: true,
 });
 
 const liveTarget = await ensureOpenExpiredRfq({
-  orgSlug: "tejas",
+  orgId: liveOrgId,
   rfqCode: "RFQ-QA-LIVE-OPEN",
   withPendingRevision: false,
 });
@@ -136,10 +141,10 @@ console.log(
     {
       planted: { softDelTarget, liveTarget },
       next: [
-        "1. Soft-delete `default` (platform API)",
+        `1. Soft-delete organization ${softDeleteOrgId} (platform API)`,
         "2. npx tsx scripts/manual-run-expiry-jobs.mts",
         "3. Expect: RFQ-QA-SOFTDEL-OPEN still OPEN; RFQ-QA-LIVE-OPEN CLOSED",
-        "4. Restore+activate default when done with session/counter checks",
+        `4. Restore+activate organization ${softDeleteOrgId} when done with session/counter checks`,
       ],
     },
     null,

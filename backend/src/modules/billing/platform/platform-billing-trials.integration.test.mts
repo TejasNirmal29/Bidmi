@@ -25,9 +25,9 @@ test("Platform trial inventory matches recovery guards and recovery is transacti
   try {
     const basic = await prisma.plan.findUniqueOrThrow({ where: { code: "BASIC" } });
     const onboarding = await prisma.plan.findUniqueOrThrow({ where: { code: "ONBOARDING_PENDING" } });
-    const organization = await prisma.organization.create({ data: { name: "Synthetic Admin Recovery", slug: `trial-recover-${suffix}`, planId: onboarding.id, billingEnforced: true, billingEmail: `trial-${suffix}@example.invalid` } });
+    const organization = await prisma.organization.create({ data: { name: "Synthetic Admin Recovery", planId: onboarding.id, billingEnforced: true, billingEmail: `trial-${suffix}@example.invalid` } });
     await prisma.billingCustomer.create({ data: { organizationId: organization.id, contactEmail: `trial-${suffix}@example.invalid` } });
-    await prisma.customerRegistration.create({ data: { email: `trial-${suffix}@example.invalid`, name: "Synthetic Owner", passwordHash: "synthetic-hash", organizationName: organization.name, organizationSlug: organization.slug, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 86_400_000), verifiedAt: new Date(), consumedAt: new Date() } });
+    await prisma.customerRegistration.create({ data: { email: `trial-${suffix}@example.invalid`, name: "Synthetic Owner", passwordHash: "synthetic-hash", organizationName: organization.name, organizationId: organization.id, tokenHash: randomUUID(), expiresAt: new Date(Date.now() + 86_400_000), verifiedAt: new Date(), consumedAt: new Date() } });
     const actor = await prisma.user.create({ data: { email: `admin-${suffix}@example.invalid`, name: "Synthetic Platform Admin", passwordHash: "synthetic-hash", role: "PLATFORM_SUPER_ADMIN", organizationId: null } });
     actorId = actor.id;
     await prisma.trialCatalogEntry.create({ data: { code: policy.trialCatalog.code!, version: 1, planId: basic.id, durationDays: 30, perOrganizationLimit: 1, paymentMethodRequired: false, postExpiryBehavior: "SUSPEND", policyVersion: policy.trial.policyVersion!, trialDecisionRef: policy.trial.decisionRef!, entitlementDecisionRef: policy.entitlementActivation.decisionRef!, catalogDecisionRef: policy.trialCatalog.decisionRef!, decouplingDecisionRef: policy.trialCatalog.decouplingDecisionRef!, effectiveFrom: new Date(Date.now() - 60_000), enabled: true } });

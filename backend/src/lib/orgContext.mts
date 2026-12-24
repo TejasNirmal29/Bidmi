@@ -19,7 +19,6 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
   features: PlanFeatures | null;
   /** Display name for the tenant — never use slug in buyer UI. */
   organizationName: string | null;
-  organizationSlug: string | null;
   companyName: string | null;
   companyWebsite: string | null;
   billingEnforced: boolean;
@@ -32,7 +31,6 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
       planCode: null,
       features: null,
       organizationName: null,
-      organizationSlug: null,
       companyName: null,
       companyWebsite: null,
       billingEnforced: false,
@@ -146,12 +144,7 @@ export async function resolveOrgPlanContext(organizationId: string | null): Prom
     features,
     // Always prefer human-readable tenant name for portal chrome — never slug.
     organizationName: org.name,
-    organizationSlug: org.slug,
-    companyName:
-      org.companyName &&
-      org.companyName.trim().toLowerCase() !== org.slug.trim().toLowerCase()
-        ? org.companyName
-        : org.name,
+    companyName: org.companyName?.trim() || org.name,
     companyWebsite: org.companyWebsite?.trim() || null,
     billingEnforced: org.billingEnforced,
     hasBillingAccess,
