@@ -22,13 +22,6 @@ const loginPortals = [
     heading: "Vendor Login",
     emailPlaceholder: "Vendor Email Address",
   },
-  {
-    key: "iravya-vendor",
-    name: "Iravya Vendor",
-    path: "/auth/vendor-login/iravya-supplier-browser-qa",
-    heading: "Iravya Vendor Portal",
-    emailPlaceholder: "Vendor Email Address",
-  },
 ];
 const buyerProtectedRoutes = [
   "/buyer/home",
@@ -182,9 +175,15 @@ test("every discovered Platform route redirects unauthenticated users to Platfor
   await assertUnauthenticatedRoutes(page, platformProtectedRoutes, "/auth/platform", "Platform Super Admin");
 });
 
-test("login forms use email and password and redirect old portal links", async ({ page }) => {
-  for (const portal of ["buyer", "vendor"]) {
-    await page.goto(`/auth/${portal}-login/old-portal`);
+test("login forms use email and password and redirect legacy portal links", async ({ page }) => {
+  const legacyPortalPaths = [
+    { portal: "buyer", path: "/auth/buyer-login/old-portal" },
+    { portal: "vendor", path: "/auth/vendor-login/old-portal" },
+    { portal: "vendor", path: "/auth/vendor-login/iravya-supplier-browser-qa" },
+  ];
+
+  for (const { portal, path } of legacyPortalPaths) {
+    await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`/auth/${portal}-login$`));
     await expect(page.getByPlaceholder("Organization slug")).toHaveCount(0);
     await expect(page.getByPlaceholder("Email Address")).toBeVisible();
