@@ -109,6 +109,29 @@ async function ensurePhase15BuyerStaff(manifest, instanceId) {
   tempPath = undefined;
 }
 
+async function ensurePhase16BuyerViewer(manifest, instanceId) {
+  if (manifest.buyerViewer) return;
+  const organization = await client.query(`SELECT id FROM organizations WHERE id=$1 LIMIT 1`, [manifest.organization.id]);
+  if (!organization.rowCount) throw new Error("Synthetic Buyer organization does not match its fixture manifest");
+  const account = {
+    email: `phase16-buyer-viewer-${instanceId.slice(-12)}@example.invalid`,
+    password: randomBytes(24).toString("base64url"),
+  };
+  const existing = await client.query(`SELECT id FROM users WHERE email=$1 LIMIT 1`, [account.email]);
+  if (existing.rowCount) throw new Error("Namespaced Phase 16 synthetic Buyer viewer exists without its fixture manifest; refusing to overwrite it");
+  const passwordHash = await bcrypt.hash(account.password, 12);
+  await client.query(`
+    INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt")
+    VALUES ($1,$2,$3,$4,'BUYER'::"UserRole",'VIEWER'::"BuyerPermission",$5,$6)
+  `, [randomUUID(), account.email, "Phase 16 Synthetic Buyer Viewer", passwordHash, organization.rows[0].id, new Date()]);
+  manifest.buyerViewer = account;
+  tempPath = `${fixturePath}.${process.pid}.pending`;
+  await writeFile(tempPath, JSON.stringify(manifest, null, 2), { flag: "wx", mode: 0o600 });
+  const { rename } = await import("node:fs/promises");
+  await rename(tempPath, fixturePath);
+  tempPath = undefined;
+}
+
 async function ensurePhase18BuyerApprover(manifest, instanceId) {
   if (manifest.phase18BuyerApprover) return;
   const organization = await client.query(`SELECT id FROM organizations WHERE id=$1 LIMIT 1`, [manifest.organization.id]);
@@ -272,6 +295,7 @@ try {
     }
     await ensurePhase15PlatformAdmin(existing, identity.instance_id);
     await ensurePhase15BuyerStaff(existing, identity.instance_id);
+    await ensurePhase16BuyerViewer(existing, identity.instance_id);
     await ensurePhase18BuyerApprover(existing, identity.instance_id);
     await ensurePhase18ProcurementTenant(existing, identity.instance_id);
     await ensurePhase19ProcurementRuns(existing, identity.instance_id);
@@ -320,6 +344,9 @@ try {
     try {
       const now = new Date();
       await client.query(`INSERT INTO organizations (id,name,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$2,$4)`, [credentials.organization.id, credentials.organization.name, plan.rows[0].id, now]);
+      if (process.env.BIDMI_PHASE31_ONLY_GROUP === "buyer-team-lifecycle") {
+        await client.query(`UPDATE organizations SET "customMaxSuperAdmins"=10, "customMaxEmployees"=20 WHERE id=$1`, [credentials.organization.id]);
+      }
       await client.query(`INSERT INTO organizations (id,name,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$2,true,$4)`, [credentials.iravyaVendorOrganization.id, credentials.iravyaVendorOrganization.name, plan.rows[0].id, now]);
       for (const user of users) {
         await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,$3,$4,$5::"UserRole",$6::"BuyerPermission",$7,$8)`, [randomUUID(), user.email, user.name, user.passwordHash, user.role, user.buyerPermission, user.orgId, now]);
@@ -345,6 +372,7 @@ try {
     await ensureForeignOperation(credentials, identity.instance_id);
     await ensurePhase15PlatformAdmin(credentials, identity.instance_id);
     await ensurePhase15BuyerStaff(credentials, identity.instance_id);
+    await ensurePhase16BuyerViewer(credentials, identity.instance_id);
     await ensurePhase18BuyerApprover(credentials, identity.instance_id);
     await ensurePhase18ProcurementTenant(credentials, identity.instance_id);
     await ensurePhase19ProcurementRuns(credentials, identity.instance_id);

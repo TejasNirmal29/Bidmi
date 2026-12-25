@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+const fixtures=JSON.parse(await readFile(path.resolve(process.env.PHASE14_FIXTURE_FILE),'utf8'));
+test('Admin creates and edits a synthetic vendor in the directory',async({page})=>{
+ test.setTimeout(150000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(`/auth/buyer-login/${fixtures.organization.slug}`);
+ await page.getByPlaceholder('Email Address').fill(fixtures.buyer.email);await page.getByPlaceholder('Password').fill(fixtures.buyer.password);await page.getByRole('button',{name:/sign in/i}).click();await expect(page).toHaveURL(/\/buyer\/home/);
+ const suffix=String(Date.now()).slice(-7);const name=`QA Vendor ${suffix}`;const email=`qa-vendor-${suffix}@example.invalid`;
+ await page.goto('/buyer/vendors/create');await expect(page.getByRole('heading',{name:'Add vendor'})).toBeVisible();
+ await page.getByRole('button',{name:'Add vendor',exact:true}).click();await expect(page.getByText('Enter the Trading Name',{exact:true})).toBeVisible();
+ await page.getByPlaceholder('e.g. Acme Steel',{exact:true}).fill(name);await page.getByPlaceholder('e.g. Acme Steel Private Limited').fill(`${name} Private Limited`);
+ await page.getByPlaceholder('22ABCDE1234F1Z5').fill('22ABCDE1234F1Z5');await page.getByPlaceholder('ABCDE1234F',{exact:true}).fill('ABCDE1234F');
+ await page.getByRole('combobox',{name:'Supply categories'}).click();await page.locator('.ant-select-item-option:visible').first().click();await page.keyboard.press('Escape');
+ await page.getByPlaceholder('Primary contact person').fill('QA Contact');await page.getByPlaceholder('+91-98765-43210').fill('9876543210');await page.getByPlaceholder('contact@vendor.com').fill(email);await page.getByPlaceholder('City, State').fill('Pune, Maharashtra');await page.getByPlaceholder('Full address').fill('1 Synthetic Road');
+ const created=page.waitForResponse(r=>r.request().method()==='POST'&&new URL(r.url()).pathname.endsWith('/bid/vendors'));
+ await page.getByRole('button',{name:'Add vendor',exact:true}).click();const res=await created;expect(res.status(),await res.text()).toBe(201);await expect(page).toHaveURL(/\/buyer\/vendors$/);
+ await page.reload();const row=page.getByRole('row').filter({hasText:name});await expect(row).toBeVisible();await row.getByRole('button',{name:/Edit/}).click();
+ await page.getByPlaceholder('Primary contact person').fill('Updated QA Contact');const updated=page.waitForResponse(r=>['PUT','PATCH'].includes(r.request().method())&&/\/bid\/vendors\//.test(new URL(r.url()).pathname));await page.getByRole('button',{name:'Save changes'}).click();expect((await updated).ok()).toBeTruthy();await expect(page).toHaveURL(/\/buyer\/vendors$/);
+ await page.reload();await page.getByRole('row').filter({hasText:name}).getByRole('button',{name:/View/}).click();await expect(page.getByText('Updated QA Contact',{exact:true})).toBeVisible();
+ await page.goto('/buyer/vendors');const activeRow=page.getByRole('row').filter({hasText:name});await expect(activeRow).toBeVisible();
+ await activeRow.getByRole('button',{name:/Remove/}).click();let modal=page.locator('.ant-modal-confirm:visible');await expect(modal).toBeVisible();
+ const remove=page.waitForResponse(r=>r.request().method()==='DELETE'&&/\/bid\/vendors\//.test(new URL(r.url()).pathname));await modal.getByRole('button',{name:'Remove',exact:true}).click();expect((await remove).ok()).toBeTruthy();await expect(activeRow).toHaveCount(0);
+ await page.getByText('Inactive',{exact:true}).click();const inactiveRow=page.getByRole('row').filter({hasText:name});await expect(inactiveRow).toBeVisible();
+ await inactiveRow.getByRole('button',{name:/Reactivate/}).click();const popup=page.locator('.ant-popconfirm:visible');await expect(popup).toBeVisible();
+ const reactivate=page.waitForResponse(r=>r.request().method()==='POST'&&/\/reactivate$/.test(new URL(r.url()).pathname));await popup.getByRole('button',{name:'Reactivate',exact:true}).click();expect((await reactivate).ok()).toBeTruthy();
+ await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();await page.reload();await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();expect(errors).toEqual([]);
+});

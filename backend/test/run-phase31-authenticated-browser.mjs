@@ -48,6 +48,53 @@ async function reservePort() {
   return port;
 }
 
+async function startLocalSmtpCapture() {
+  let messageCount = 0;
+  const server = net.createServer((socket) => {
+    socket.setEncoding("utf8");
+    socket.write("220 bidmi-test-smtp ESMTP\r\n");
+    let input = "";
+    let readingMessage = false;
+    socket.on("data", (chunk) => {
+      input += chunk;
+      while (true) {
+        if (readingMessage) {
+          const terminator = input.indexOf("\r\n.\r\n");
+          if (terminator < 0) return;
+          input = input.slice(terminator + 5);
+          readingMessage = false;
+          messageCount += 1;
+          socket.write("250 2.0.0 accepted by local test capture\r\n");
+          continue;
+        }
+
+        const lineEnd = input.indexOf("\r\n");
+        if (lineEnd < 0) return;
+        const line = input.slice(0, lineEnd);
+        input = input.slice(lineEnd + 2);
+        const command = line.split(/\s+/, 1)[0].toUpperCase();
+        if (command === "EHLO") socket.write("250-bidmi-test-smtp\r\n250 PIPELINING\r\n");
+        else if (command === "DATA") {
+          readingMessage = true;
+          socket.write("354 end with <CRLF>.<CRLF>\r\n");
+        } else if (command === "QUIT") {
+          socket.write("221 2.0.0 closing local test connection\r\n");
+          socket.end();
+        } else {
+          socket.write("250 2.0.0 ok\r\n");
+        }
+      }
+    });
+    socket.on("error", () => {});
+  });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  return {
+    port: server.address().port,
+    get messageCount() { return messageCount; },
+    close: () => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
+  };
+}
+
 function launch(command, args, options = {}) {
   const { capture = false, ...spawnOptions } = options;
   return spawn(command, args, { env: environment, windowsHide: true, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", ...spawnOptions });
@@ -84,22 +131,41 @@ async function startDisposablePostgres(errorMessage) {
   throw new Error(errorMessage);
 }
 async function waitForHealth(apiUrl, child, getTail) {
-  const deadline = Date.now() + 45_000;
+  // The isolated API imports the full route graph through tsx on Windows.
+  // Give a cold start enough time to finish before treating readiness as a
+  // test-environment failure; this does not change the application's runtime.
+  const deadline = Date.now() + 120_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`Disposable API exited before health check: ${getTail()}`);
     try { const response = await fetch(`${apiUrl}/api/v1/health`, { signal: AbortSignal.timeout(1500) }); if (response.ok) return; } catch {}
     await new Promise((resolve) => setTimeout(resolve, 350));
   }
-  throw new Error(`Disposable API health check timed out: ${getTail()}`);
+  throw new Error(`Disposable API health check timed out after 120 seconds: ${getTail()}`);
 }
 async function waitForFrontend(frontendUrl, child) {
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + 60_000;
+  const optimizedModules = [
+    "/node_modules/.vite/deps/react.js",
+    "/node_modules/.vite/deps/react-dom_client.js",
+    "/node_modules/.vite/deps/react_jsx-dev-runtime.js",
+  ];
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error("Disposable Vite process exited before readiness");
-    try { const response = await fetch(`${frontendUrl}/auth/platform`, { signal: AbortSignal.timeout(1000) }); if (response.ok) return; } catch {}
+    try {
+      const response = await fetch(`${frontendUrl}/auth/platform`, { signal: AbortSignal.timeout(1000) });
+      if (response.ok) {
+        const moduleReady = await Promise.all(optimizedModules.map(async (modulePath) => {
+          try {
+            const moduleResponse = await fetch(`${frontendUrl}${modulePath}`, { signal: AbortSignal.timeout(1500) });
+            return moduleResponse.ok;
+          } catch { return false; }
+        }));
+        if (moduleReady.every(Boolean)) return;
+      }
+    } catch {}
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error("Disposable Vite process did not become ready");
+  throw new Error("Disposable Vite app or optimized React dependencies did not become ready");
 }
 function testOnlyPolicy(planCode, planId, autoTrialFixture) {
   return {
@@ -420,6 +486,7 @@ let apiChild;
 let workerChild;
 let viteChild;
 let localFakeProvider;
+let localFakeSmtp;
 let razorpayMockAuthDirectoryOwned = false;
 let razorpayMockAuthDirectory;
 let exitCode = 1;
@@ -484,6 +551,7 @@ try {
     BIDMI_PHASE14_EXPECTED_SYSTEM_ID: systemId,
     BIDMI_PHASE14_INSTANCE_ID: phase14InstanceId,
     BIDMI_PHASE14_FIXTURE_FILE: fixturePath,
+    BIDMI_PHASE31_ONLY_GROUP: process.env.BIDMI_PHASE31_ONLY_GROUP,
   };
   command = await run(process.execPath, [path.join(backendDirectory, "test/phase14-create-synthetic-fixtures.mjs")], { cwd: backendDirectory, env: setupEnv });
   if (command.code !== 0) throw new Error("Synthetic Buyer, Vendor and Platform fixture setup failed");
@@ -507,7 +575,7 @@ try {
   command = await run(process.execPath, ["--import", "tsx", "test/phase31-seed-browser-fixtures.mts"], { cwd: backendDirectory, env: browserSeedEnv });
   if (command.code !== 0) throw new Error("Synthetic enforced-trial fixture setup failed");
 
-  if (!process.env.BIDMI_PHASE31_ONLY_GROUP || ["iravya-procurement-po", "iravya-mixed-award"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP)) {
+  if (!process.env.BIDMI_PHASE31_ONLY_GROUP || ["iravya-procurement-po", "iravya-mixed-award", "buyer-iravya-request"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP)) {
     command = await run(process.execPath, [path.join(backendDirectory, "test/seed-iravya-demo.mjs")], { cwd: backendDirectory, env: setupEnv });
     if (command.code !== 0) throw new Error("Synthetic Iravya Procurement offer and PO fixture setup failed");
   }
@@ -593,6 +661,9 @@ let razorpayMockScenarioFilter;
     : reconciledBillingRun
       ? localBillingPolicy()
       : testOnlyPolicy(fixture.phase31Billing.planCode, fixture.phase31Billing.razorpayPlanId, fixture.phase31AutoTrial);
+  if (["buyer-role-permissions", "buyer-team-lifecycle"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP)) {
+    localFakeSmtp = await startLocalSmtpCapture();
+  }
   const workerEnv = {
     ...setupEnv,
     DATABASE_URL: connectionString,
@@ -621,6 +692,11 @@ let razorpayMockScenarioFilter;
     EMAIL_OUTBOX_ENABLED: "true",
     FRONTEND_URL: frontendUrl,
     SMTP_HOST: "", SMTP_PORT: "", SMTP_USER: "", SMTP_PASS: "",
+    ...(localFakeSmtp ? {
+      SMTP_HOST: "127.0.0.1",
+      SMTP_PORT: String(localFakeSmtp.port),
+      SMTP_SECURE: "false",
+    } : {}),
     RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "", RAZORPAY_WEBHOOK_SECRET: "",
     JWT_SECRET: randomBytes(48).toString("base64url"),
     JWT_REFRESH_SECRET: randomBytes(48).toString("base64url"),
@@ -684,6 +760,14 @@ let razorpayMockScenarioFilter;
     ["phase31-real-registration", "e2e/phase31-real-registration.spec.js"],
     ["platform-trial-management", "e2e/platform-trial-management.spec.js"],
     ["authenticated-local", "e2e/phase14-authenticated-local.spec.js"],
+    ["buyer-role-permissions", "e2e/buyer-role-permissions.spec.js"],
+    ["buyer-budget-lifecycle", "e2e/buyer-budget-lifecycle.spec.js"],
+    ["buyer-reports-export", "e2e/buyer-reports-export.spec.js"],
+    ["buyer-budget-audit", "--grep", "Admin sees a budget creation", "e2e/buyer-budget-lifecycle.spec.js"],
+    ["buyer-vendor-lifecycle", "e2e/buyer-vendor-lifecycle.spec.js"],
+    ["buyer-vendor-import", "e2e/buyer-vendor-import.spec.js"],
+    ["buyer-iravya-request", "e2e/buyer-iravya-request.spec.js"],
+    ["buyer-team-lifecycle", "--grep", "Admin can validate, invite, edit, export, resend, and remove", "e2e/buyer-role-permissions.spec.js"],
     ["po-self-approval-settings", "e2e/po-self-approval-settings.spec.js"],
     ["authenticated-route-smoke", "e2e/authenticated-route-smoke.spec.js"],
     ["procurement-ui", "e2e/buyer-rfq-ui-lifecycle.spec.js"],
@@ -720,9 +804,11 @@ let razorpayMockScenarioFilter;
   if (onlyGroup && !focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedProductionBundle && !specs.some(([name]) => name === onlyGroup)) {
     throw new Error("BIDMI_PHASE31_ONLY_GROUP must name an existing guarded Playwright group, buyer-billing-management, local-billing-e2e, platform-billing-price-approval, platform-plan-management, platform-billing-test-mode, or production-bundle");
   }
-  if (focusedOrganizationIdAuth) {
-    // On focused Windows runs, let this runner own Vite's lifetime so Playwright
-    // does not hang while waiting for its managed webServer to shut down.
+  const focusedTestGroup = Boolean(onlyGroup && specs.some(([name]) => name === onlyGroup));
+  if (focusedOrganizationIdAuth || onlyGroup === "authenticated-local" || focusedTestGroup) {
+    // Let this runner own Vite's lifetime for focused authenticated suites so
+    // its optimized React dependencies are ready before Playwright starts and
+    // Windows does not wait on Playwright-managed webServer shutdown.
     viteChild = launch(process.execPath, [path.join(frontendDirectory, "e2e/run-safe-vite.mjs")], { cwd: frontendDirectory, env: playEnv });
     await waitForFrontend(frontendUrl, viteChild);
     playEnv.PLAYWRIGHT_NO_WEB_SERVER = "1";
@@ -1432,23 +1518,23 @@ let razorpayMockScenarioFilter;
   // Exercise the current production bundle without changing the test frontend
   // server or any application configuration. The bundle is pointed only at
   // this run's disposable loopback API.
-  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && viteChild && viteChild.exitCode === null && viteChild.signalCode === null) {
+  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedTestGroup && viteChild && viteChild.exitCode === null && viteChild.signalCode === null) {
     viteChild.kill("SIGTERM");
     await new Promise((resolve) => { const timer = setTimeout(resolve, 5000); viteChild.once("exit", () => { clearTimeout(timer); resolve(); }); });
     viteChild = undefined;
   }
-  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval) await restartApi();
-  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval) process.stdout.write("\n=== Building isolated production frontend ===\n");
+  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedTestGroup) await restartApi();
+  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedTestGroup) process.stdout.write("\n=== Building isolated production frontend ===\n");
   const viteCli = path.join(frontendDirectory, "node_modules", "vite", "bin", "vite.js");
-  const productionBuild = focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth ? { code: 0, stdout: "", stderr: "" } : await run(process.execPath, [viteCli, "build", "--mode", "production"], {
+  const productionBuild = focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth || focusedTestGroup ? { code: 0, stdout: "", stderr: "" } : await run(process.execPath, [viteCli, "build", "--mode", "production"], {
     cwd: frontendDirectory,
     env: { ...environment, VITE_BASE_URL: apiUrl },
     capture: true,
   });
   process.stdout.write(productionBuild.stdout);
   if (productionBuild.stderr) process.stderr.write(productionBuild.stderr);
-  if (focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth) {
-    // The focused browser spec ran above against the authenticated loopback Vite server.
+  if (focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth || focusedTestGroup) {
+    // The focused browser group already ran against this run's loopback services.
   } else if (productionBuild.code !== 0) {
     results.push({ name: "isolated-production-build", code: productionBuild.code, passed: 0, failed: 1, skipped: 0 });
   } else {
@@ -1497,6 +1583,10 @@ let razorpayMockScenarioFilter;
   if (focusedProductionBundle && !results.some((item) => item.name === "production-bundle-browser")) {
     throw new Error("The production-bundle selector completed without executing its guarded browser cases");
   }
+  if (localFakeSmtp) {
+    process.stdout.write(`PHASE31_LOCAL_SMTP_CAPTURE ${JSON.stringify({ messages: localFakeSmtp.messageCount })}\n`);
+    if (localFakeSmtp.messageCount !== 2) results.push({ name: "buyer-team-local-smtp-capture", code: 1, passed: 0, failed: 1, skipped: 0 });
+  }
   const totals = results.reduce((sum, item) => ({ passed: sum.passed + item.passed, failed: sum.failed + item.failed, skipped: sum.skipped + item.skipped }), { passed: 0, failed: 0, skipped: 0 });
   process.stdout.write(`\nPHASE31_PLAYWRIGHT_TOTALS ${JSON.stringify(totals)}\n`);
   exitCode = results.some((item) => item.code !== 0) ? 1 : 0;
@@ -1512,6 +1602,7 @@ let razorpayMockScenarioFilter;
       await new Promise((resolve) => { const timer = setTimeout(resolve, 5000); child.once("exit", () => { clearTimeout(timer); resolve(); }); });
     }
   }
+  if (localFakeSmtp) await localFakeSmtp.close().catch((error) => { process.stderr.write(`Local fake SMTP cleanup failed: ${error.message}\n`); exitCode = 1; });
   if (pgStarted) await run(pgCtl, ["-D", dataDirectory, "-m", "fast", "-w", "-t", "30", "stop"]).then((result) => { if (result.code !== 0) exitCode = 1; });
   if (razorpayMockAuthDirectoryOwned && razorpayMockAuthDirectory) await rm(razorpayMockAuthDirectory, { recursive: true, force: true }).catch((error) => { process.stderr.write(`Razorpay mock browser-state cleanup failed: ${error.message}\n`); exitCode = 1; });
   await rm(tempDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 }).catch((error) => { process.stderr.write(`Disposable run cleanup failed: ${error.message}\n`); exitCode = 1; });

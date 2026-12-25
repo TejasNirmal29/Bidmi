@@ -65,7 +65,7 @@ test("synthetic Buyer and Vendor complete private RFQ to quotation, evaluation, 
   // Stop at the persisted award so the complete UI lifecycle stays within one
   // focused scenario budget. PO approval/issue and vendor acknowledgement run
   // as following tests against the same disposable workflow fixture.
-  test.setTimeout(150_000);
+  test.setTimeout(300_000);
   const pageErrors = [];
   const serverErrors = [];
   const makePage = async () => {

@@ -1,0 +1,20 @@
+import { expect,test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+const require=createRequire(path.resolve('../backend/package.json'));const ExcelJS=require('exceljs');
+const f=JSON.parse(await readFile(path.resolve(process.env.PHASE14_FIXTURE_FILE),'utf8'));
+test('Admin downloads vendor template and imports a valid and duplicate CSV row',async({page},info)=>{
+ test.setTimeout(180000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(`/auth/buyer-login/${f.organization.slug}`);await page.getByPlaceholder('Email Address').fill(f.buyer.email);await page.getByPlaceholder('Password').fill(f.buyer.password);await page.getByRole('button',{name:/sign in/i}).click();await expect(page).toHaveURL(/\/buyer\/home/);
+ await page.goto('/buyer/vendors/create?tab=bulk');await expect(page.getByRole('tab',{name:'Bulk upload'})).toHaveAttribute('aria-selected','true');
+ const event=page.waitForEvent('download');await page.getByRole('button',{name:/Download template/}).click();const download=await event;expect(download.suggestedFilename()).toMatch(/\.xlsx$/i);const file=info.outputPath('vendor-template.xlsx');await download.saveAs(file);
+ const workbook=new ExcelJS.Workbook();await workbook.xlsx.readFile(file);const sheet=workbook.getWorksheet('Vendors');expect(sheet).toBeTruthy();expect(workbook.getWorksheet('Instructions')).toBeTruthy();
+ const headers=sheet.getRow(1).values.slice(1).map(v=>String(v??''));expect(headers).toContain('Trading Name');expect(headers).toContain('Legal Name');expect(headers).toContain('Email');
+ const sample=sheet.getRow(2).values.slice(1).map(v=>String(v??''));expect(sample[headers.indexOf('Email')]).toBe('vendor@example.com');
+ const name=`QA Bulk ${Date.now()}`;sample[headers.indexOf('Trading Name')]=name;sample[headers.indexOf('Legal Name')]=`${name} Pvt Ltd`;sample[headers.indexOf('Email')]=`qa-bulk-${Date.now()}@example.invalid`;
+ const escape=v=>`"${String(v??'').replaceAll('"','""')}"`;const line=sample.map(escape).join(',');const csv=[headers.map(escape).join(','),line,line].join('\n');
+ await page.locator('input[type=file]').setInputFiles({name:'vendors.csv',mimeType:'text/csv',buffer:Buffer.from(csv)});const result=page.waitForResponse(r=>r.request().method()==='POST'&&/\/vendors\/bulk/.test(new URL(r.url()).pathname));
+ await page.getByRole('button',{name:'Upload vendors'}).click();const res=await result;expect(res.ok(),await res.text()).toBeTruthy();await expect(page.getByText(/1 created, 1 failed/)).toBeVisible();
+ await page.goto('/buyer/vendors');await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();await page.reload();await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();expect(errors).toEqual([]);
+});

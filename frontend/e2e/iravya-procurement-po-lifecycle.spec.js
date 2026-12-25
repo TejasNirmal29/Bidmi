@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { createHmac } from "node:crypto";
-import { execFileSync } from "node:child_process";
 import { readFile, stat, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { extractPdfText } from "./helpers/pdf-text.mjs";
 
 const backendBase = process.env.BIDMI_E2E_BACKEND_URL?.replace(/\/$/, "");
 if (!backendBase) throw new Error("BIDMI_E2E_BACKEND_URL is required for the isolated Iravya Procurement E2E");
@@ -553,7 +553,7 @@ test("Platform Admin saves independent tier Vendors and prices; Buyer selection 
       await writeFile(pdfPath, await pdfResponse.body());
       // Layout mode places adjacent amount columns between words in labels,
       // making valid PDF text appear as "GST not 3,300.00 calculated".
-      const pdfText = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
+      const pdfText = extractPdfText(await readFile(pdfPath));
       expect(pdfText).toContain(poData.vendor.tradingName);
       expect(pdfText).toContain(line.itemName);
       expect(pdfText).toContain(String(line.quantity));
@@ -836,7 +836,7 @@ test("L3 selection creates Vendor-specific POs with its own prices and no Procur
       expect(Buffer.from(await exportedPdf.body())).toEqual(pdfBuffer);
       const pdfPath = testInfo.outputPath(`${po.poCode.replace(/[^a-zA-Z0-9-]/g, "-")}-issued.pdf`);
       await writeFile(pdfPath, pdfBuffer);
-      const pdfText = execFileSync("pdftotext", [pdfPath, "-"], { encoding: "utf8" }).replace(/\s+/g, " ");
+      const pdfText = extractPdfText(await readFile(pdfPath));
       expect(pdfText).toContain(vendorName);
       expect(pdfText).toContain(line.itemName);
       expect(pdfText).toContain(String(line.quantity));
