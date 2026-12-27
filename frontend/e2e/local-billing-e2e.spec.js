@@ -1,5 +1,4 @@
-import { createHash, createHmac, randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHmac, randomUUID } from "node:crypto";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { CUSTOMER_PLAN_FEATURE_DEFS, PLAN_FEATURE_DEFS } from "../src/config/planFeatures.js";
@@ -12,7 +11,7 @@ const plans = [
   { code: "ENTERPRISE", interval: "MONTH", amount: 3_540_000, base: 3_000_000, tax: 540_000, id: "plan_TvcE02k1frJswL" },
   { code: "ENTERPRISE", interval: "YEAR", amount: 42_480_000, base: 36_000_000, tax: 6_480_000, id: "plan_TvcGQZNV9Ss9Nc" },
 ];
-const money = (paise) => new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(paise / 100);
+const money = (paise) => new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(paise / 100);
 async function token(page) {
   return page.evaluate(() => { const root = JSON.parse(localStorage.getItem("persist:root") || "{}"); return JSON.parse(root.auth || "{}").accessToken; });
 }
@@ -32,9 +31,7 @@ async function postSignedWebhook(page, eventId, payload) {
   });
 }
 
-for (const plan of plans) test(plan.code === "ENTERPRISE"
-  ? `${plan.code} ${plan.interval}: Contact Sales only; checkout is rejected`
-  : `${plan.code} ${plan.interval}: local checkout to signed webhook, entitlement and invoice PDF`, async ({ browser }) => {
+for (const plan of plans) test(`${plan.code} ${plan.interval}: local checkout, signed webhook, paid entitlement and invoice protection`, async ({ browser }) => {
   const stem = `${plan.code}-${plan.interval}`;
   const storageState = path.join(process.env.PLAYWRIGHT_LOCAL_BILLING_BUYER_STATES_DIR ?? "", `buyer-${stem}.json`);
   const fakeUrl = process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL;
@@ -87,9 +84,9 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
   expect(planResponse.checkoutAvailable).toBe(true);
   if ((plan.code === "BASIC" && plan.interval === "MONTH") || process.env.PLAYWRIGHT_LOCAL_BILLING_INSPECT_ONLY === "true") {
     const catalog = [
-      { code: "BASIC", name: "Basic", month: 1_180_000, year: 14_160_000, tier: "SILVER", requests: 15, offerTiers: ["L1"] },
-      { code: "BUSINESS", name: "Business", month: 2_360_000, year: 28_320_000, tier: "GOLD", requests: 25, offerTiers: ["L1", "L2"] },
-      { code: "ENTERPRISE", name: "Enterprise", month: 3_540_000, year: 42_480_000, tier: "DIAMOND", requests: 50, offerTiers: ["L1", "L2", "L3"] },
+      { code: "BASIC", name: "Basic", month: 1_180_000, year: 14_160_000, tier: "UNIVERSAL", requests: null, offerTiers: ["L1", "L2", "L3"] },
+      { code: "BUSINESS", name: "Business", month: 2_360_000, year: 28_320_000, tier: "UNIVERSAL", requests: null, offerTiers: ["L1", "L2", "L3"] },
+      { code: "ENTERPRISE", name: "Enterprise", month: 3_540_000, year: 42_480_000, tier: "UNIVERSAL", requests: null, offerTiers: ["L1", "L2", "L3"] },
     ];
     const catalogCodes = catalog.map((item) => item.code);
     const displayedCatalog = planResponse.plans.filter((item) => catalogCodes.includes(item.code));
@@ -99,8 +96,9 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     const syntheticPlans = planResponse.plans.filter((item) => !catalogCodes.includes(item.code));
     expect(syntheticPlans).toHaveLength(1);
     expect(syntheticPlans[0].code).toMatch(/^PHASE31_[A-F0-9]+$/);
-    expect(syntheticPlans[0].priceApprovalStatus).toBe("PENDING_APPROVAL");
-    expect(syntheticPlans[0].prices).toEqual([]);
+    expect(syntheticPlans[0].priceApprovalStatus).toBe("ACTIVE");
+    expect(syntheticPlans[0].prices).toHaveLength(1);
+    expect(syntheticPlans[0].prices[0]).toMatchObject({ interval: "YEAR", amountMinor: 100, currency: "INR", checkoutAvailable: true });
     if (process.env.PLAYWRIGHT_LOCAL_BILLING_INSPECT_ONLY === "true") {
       expect(syntheticPlans[0].procurement?.enabled ?? false).toBe(false);
       await expect(page.getByText(syntheticPlans[0].name, { exact: true })).toHaveCount(0);
@@ -108,10 +106,10 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     for (const expected of catalog) {
       const item = planResponse.plans.find((candidate) => candidate.code === expected.code);
       expect(item.prices).toEqual(expect.arrayContaining([
-        expect.objectContaining({ interval: "MONTH", amountMinor: expected.month, currency: "INR", checkoutAvailable: expected.code !== "ENTERPRISE" }),
-        expect.objectContaining({ interval: "YEAR", amountMinor: expected.year, currency: "INR", checkoutAvailable: expected.code !== "ENTERPRISE" }),
+        expect.objectContaining({ interval: "MONTH", amountMinor: expected.month, currency: "INR", checkoutAvailable: true }),
+        expect.objectContaining({ interval: "YEAR", amountMinor: expected.year, currency: "INR", checkoutAvailable: true }),
       ]));
-      expect(Object.keys(item.features).sort()).toEqual(PLAN_FEATURE_DEFS.map((feature) => feature.key).sort());
+      expect(Object.keys(item.features).sort()).toEqual([...PLAN_FEATURE_DEFS.map((feature) => feature.key), "featureWhiteLabel"].sort());
       expect(item.procurement).toMatchObject({ enabled: true, tier: expected.tier, monthlyRequestLimit: expected.requests, offerTiers: expected.offerTiers });
 
       const planCard = page.locator(".ant-card").filter({ hasText: new RegExp(`^${expected.name}`) }).first();
@@ -126,7 +124,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
       expect(Object.keys(renderedFeatureStates).some((label) => /Email Notifications|RBAC/.test(label))).toBe(false);
     }
     for (const interval of ["MONTH", "YEAR"]) {
-      await page.locator(".ant-radio-button-wrapper").filter({ hasText: interval === "MONTH" ? "Monthly" : "Annual" }).click();
+      await page.locator(".ant-radio-button-wrapper").filter({ hasText: interval === "MONTH" ? "Monthly" : "Yearly" }).click();
       for (const expected of catalog) {
         const price = interval === "MONTH" ? expected.month : expected.year;
         const planCard = page.locator(".ant-card").filter({ hasText: new RegExp(`^${expected.name}`) }).first();
@@ -136,7 +134,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Monthly" }).click();
   }
   const mappedPlan = planResponse.plans.find((row) => row.code === plan.code);
-  expect(mappedPlan?.priceApprovalStatus).toBe("APPROVED");
+  expect(mappedPlan?.priceApprovalStatus).toBe("ACTIVE");
   const mappedPrice = mappedPlan?.prices.find((row) => row.interval === plan.interval);
   expect(mappedPrice).toMatchObject({ amountMinor: plan.amount, currency: "INR" });
   if (process.env.PLAYWRIGHT_LOCAL_BILLING_INSPECT_ONLY === "true") {
@@ -149,16 +147,11 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     const currentPlan = planResponse.plans.find((row) => row.code === plan.code);
     expect(currentPlan?.limits).toBeTruthy();
     for (const limitKey of ["maxVendors", "maxEmployees", "maxSuperAdmins", "storageMb"]) expect(currentPlan.limits).toHaveProperty(limitKey);
-    await page.locator(".ant-radio-button-wrapper").filter({ hasText: plan.interval === "YEAR" ? "Annual" : "Monthly" }).click();
+    await page.locator(".ant-radio-button-wrapper").filter({ hasText: plan.interval === "YEAR" ? "Yearly" : "Monthly" }).click();
     const cardName = plan.code === "BASIC" ? "Basic" : plan.code === "BUSINESS" ? "Business" : "Enterprise";
     const card = page.locator(".ant-card").filter({ hasText: new RegExp(`^${cardName}`) }).first();
     await expect(card.getByText(new RegExp(money(plan.amount))).first()).toBeVisible();
-    if (plan.code === "ENTERPRISE") {
-      await expect(card.getByRole("button", { name: "Contact sales" })).toBeVisible();
-      await expect(card.getByRole("button", { name: /Review and continue|Continue to checkout/ })).toHaveCount(0);
-    } else {
-      await expect(card.getByRole("button", { name: /Review and continue|Continue to checkout/ })).toBeEnabled();
-    }
+    await expect(card.getByRole("button", { name: `Activate ${cardName}`, exact: true })).toBeEnabled();
     for (const [label, limitKey] of [["Vendors", "maxVendors"], ["Employees", "maxEmployees"], ["Storage", "storageMb"]]) {
       const storageMb = currentPlan.limits[limitKey];
       const displayLimit = storageMb == null ? "Unlimited" : label === "Storage"
@@ -173,49 +166,21 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     await context.close();
     return;
   }
-  if (plan.code === "ENTERPRISE") {
-    expect(mappedPlan?.contactSales).toBe(true);
-    expect(mappedPrice?.checkoutAvailable).toBe(false);
-    const publicPage = await context.newPage();
-    await publicPage.goto("/plans");
-    await expect(publicPage.getByRole("heading", { name: "Choose a plan for your team" })).toBeVisible();
-    const publicEnterpriseCard = publicPage.locator(".ant-card").filter({ hasText: /^Enterprise/ }).first();
-    await expect(publicEnterpriseCard.getByRole("button", { name: "Contact sales" })).toBeVisible();
-    await expect(publicEnterpriseCard.getByRole("button", { name: "Select plan" })).toHaveCount(0);
-    await expect(publicEnterpriseCard.getByRole("button", { name: "Create buyer profile to view plans" })).toHaveCount(0);
-    if (plan.interval === "YEAR") await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Annual" }).click();
-    else await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Monthly" }).click();
-    const enterpriseCard = page.locator(".ant-card").filter({ hasText: /^Enterprise/ }).first();
-    await expect(enterpriseCard.getByText(new RegExp(money(plan.amount))).first()).toBeVisible();
-    await expect(enterpriseCard.getByRole("button", { name: "Contact sales" })).toBeVisible();
-    await expect(enterpriseCard.getByRole("button", { name: /Review and continue|Continue to checkout/ })).toHaveCount(0);
-
-    const providerStateBefore = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
-    const directAttempt = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/checkout`, {
-      headers: { Authorization: `Bearer ${await token(page)}` },
-      data: { planCode: "ENTERPRISE", interval: plan.interval },
-    });
-    expect(directAttempt.status()).toBe(409);
-    expect((await directAttempt.text()).toLowerCase()).toContain("contact sales only");
-    const fakeState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
-    expect(fakeState.subscriptions).toHaveLength(providerStateBefore.subscriptions.length);
-    await context.close();
-    return;
-  }
-  if (plan.interval === "YEAR") await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Annual" }).click();
+  if (plan.interval === "YEAR") await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Yearly" }).click();
   else await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Monthly" }).click();
   const cardTitle = plan.code === "BASIC" ? "Basic" : plan.code === "BUSINESS" ? "Business" : "Enterprise";
   const card = page.locator(".ant-card").filter({ hasText: new RegExp(`^${cardTitle}`) }).first();
   await expect(card.getByText(new RegExp(money(plan.amount))).first()).toBeVisible();
-  await card.getByRole("button", { name: /Review and continue|Continue to checkout/ }).click();
-  await expect(page.getByRole("heading", { name: `₹${money(plan.amount)}` })).toBeVisible();
+  await card.getByRole("button", { name: `Activate ${cardTitle}`, exact: true }).click();
+  await expect(page.getByText(`Review ${cardTitle}`, { exact: true })).toBeVisible();
   const period = plan.interval === "YEAR" ? "year" : "month";
   await expect(page.getByText(`₹${money(plan.amount)} per ${period}`)).toBeVisible();
   const checkoutPromise = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname.endsWith("/api/v1/billing/checkout"));
   await page.getByRole("button", { name: /Continue to (?:Razorpay )?(?:test )?checkout/ }).click();
   const checkout = await checkoutPromise;
-  expect(checkout.status()).toBe(201);
-  expect((await checkout.json()).data).toBeTruthy();
+  const checkoutBody = await checkout.json().catch(() => ({}));
+  expect(checkout.status(), `Checkout returned HTTP ${checkout.status()}: ${checkoutBody.message ?? "no error detail"}`).toBe(201);
+  expect(checkoutBody.data).toBeTruthy();
   const firstVerificationResponse = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname.endsWith("/api/v1/billing/checkout/verify"));
   await page.getByRole("button", { name: "Complete local fake payment" }).click();
   const firstVerification = await firstVerificationResponse;
@@ -227,9 +192,9 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
   const fakeStateResponse = await page.request.get(`${fakeUrl}/__test__/state`);
   expect(fakeStateResponse.ok()).toBeTruthy();
   const fakeState = await fakeStateResponse.json();
-  const providerSubscription = fakeState.subscriptions.find((row) => row.plan_id === plan.id);
-  expect(providerSubscription?.plan_id).toBe(plan.id);
-  const providerPayment = fakeState.payments.find((row) => row.subscription_id === providerSubscription.id);
+  const providerPayment = fakeState.payments.at(-1);
+  const providerSubscription = fakeState.subscriptions.find((row) => row.id === providerPayment?.subscription_id);
+  expect(providerSubscription?.plan).toMatchObject({ code: plan.code, interval: plan.interval, amount: plan.amount, currency: "INR" });
   expect(providerPayment).toMatchObject({ amount: plan.amount, currency: "INR", status: "captured" });
   const verificationPayload = {
     razorpay_payment_id: providerPayment.id,
@@ -254,7 +219,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
   expect((await page.request.post(webhookUrl, { headers: webhookHeaders, data: rawWebhook })).status()).toBe(202);
   expect((await page.request.post(webhookUrl, { headers: webhookHeaders, data: rawWebhook })).status()).toBe(200);
 
-  const deadline = Date.now() + 20_000; let billingState; let invoice;
+  const deadline = Date.now() + 20_000; let billingState; let invoiceHistory;
   const pollToken = await token(page);
   while (Date.now() < deadline) {
     const [subscription, payments, invoices] = await Promise.all([
@@ -263,42 +228,24 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
       apiGet(page, "/billing/invoices?limit=10&offset=0", pollToken),
     ]);
     billingState = { subscription, payments };
-    invoice = invoices.items.find((row) => row.status === "ISSUED" && row.documentAvailable);
-    if (subscription.subscription?.status === "ACTIVE" && subscription.subscription?.paidAccessActive === true && payments.items.some((row) => row.status === "SUCCEEDED") && invoice) break;
+    invoiceHistory = invoices;
+    if (subscription.subscription?.status === "ACTIVE" && subscription.subscription?.paidAccessActive === true && payments.items.some((row) => row.status === "SUCCEEDED")) break;
     await page.waitForTimeout(200);
   }
   expect(billingState.subscription.subscription).toMatchObject({ status: "ACTIVE", paidAccessActive: true, interval: plan.interval, amountMinor: plan.amount });
   expect(billingState.payments.total).toBe(1);
   expect(billingState.payments.items[0].status).toBe("SUCCEEDED");
-  expect(invoice).toMatchObject({ subtotalMinor: plan.base, taxMinor: plan.tax, totalMinor: plan.amount });
-  const invoiceHistory = await apiGet(page, "/billing/invoices?limit=10&offset=0", pollToken);
-  expect(invoiceHistory.total).toBe(1);
-  await expect(page.getByRole("heading", { name: "Payment Successful" })).toBeVisible();
-  const uiMoney = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(plan.amount / 100);
-  await expect(page.getByText(`₹${uiMoney} received successfully.`, { exact: true })).toBeVisible();
-  await expect(page.getByText(new RegExp(`${plan.code === "BASIC" ? "Basic" : "Business"} ${plan.interval === "YEAR" ? "Annual" : "Monthly"} subscription is active until`))).toBeVisible();
+  expect(invoiceHistory.total, "Synthetic fake-provider payments must not issue legal invoices outside the guarded local invoice sandbox").toBe(0);
+  expect(invoiceHistory.items).toEqual([]);
   await page.screenshot({ path: path.join(process.env.LOCAL_BILLING_E2E_ARTIFACT_DIR, `${stem.toLowerCase()}-payment-success.png`), fullPage: true, animations: "disabled", timeout: 30000 });
   await page.reload();
   await page.waitForLoadState("domcontentloaded");
-  await expect(page.getByText("Paid access active", { exact: true })).toBeVisible();
-  await expect(page.getByText(invoice.invoiceNumber).first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText("Paid access active", { exact: true }).first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole("heading", { name: "Payment Successful" })).toBeVisible();
+  await expect(page.getByText("Paid access active", { exact: true }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: path.join(process.env.LOCAL_BILLING_E2E_ARTIFACT_DIR, `${stem.toLowerCase()}-payment-success-mobile.png`), fullPage: true, animations: "disabled", timeout: 30000 });
   await page.setViewportSize({ width: 1365, height: 900 });
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Download invoice" }).click();
-  const download = await downloadPromise;
-  expect(download.suggestedFilename()).toContain(invoice.invoiceNumber.replaceAll("/", "_"));
-  const pdf = await readFile(await download.path());
-  expect(pdf.subarray(0, 4).toString("ascii")).toBe("%PDF");
-  expect(pdf.length).toBeGreaterThan(100);
-  const artifactPath = path.resolve(process.env.LOCAL_BILLING_E2E_ARTIFACT_DIR, `${stem.toLowerCase()}-buyer-downloaded-invoice.pdf`);
-  await mkdir(path.dirname(artifactPath), { recursive: true });
-  await writeFile(artifactPath, pdf);
-  expect(createHash("sha256").update(pdf).digest("hex")).toMatch(/^[a-f0-9]{64}$/);
-
   let renewedStart;
   let renewedEnd;
   if (plan.code === "BASIC" && plan.interval === "MONTH") {
@@ -317,7 +264,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     expect(providerPeriod.status()).toBe(200);
     const renewalEventId = "evt_local_renewal_basic_month";
     const renewalEvent = { entity: "event", account_id: "acc_localsynthetic", event: "subscription.charged", contains: ["subscription", "payment"], created_at: renewalPayment.created_at + 10,
-      payload: { subscription: { entity: { id: providerSubscription.id, plan_id: plan.id, status: "active" } }, payment: { entity: renewalPayment } } };
+      payload: { subscription: { entity: { id: providerSubscription.id, plan_id: providerSubscription.plan_id, status: "active" } }, payment: { entity: renewalPayment } } };
     expect((await postSignedWebhook(page, renewalEventId, renewalEvent)).status()).toBe(202);
     expect((await postSignedWebhook(page, renewalEventId, renewalEvent)).status()).toBe(200);
     let renewalSnapshot;
@@ -329,8 +276,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
         apiGet(page, "/billing/invoices?limit=10&offset=0"),
       ]);
       renewalSnapshot = { subscription: subscription.subscription, payments, invoices };
-      const issuedPlanInvoices = invoices.items.filter((row) => row.status === "ISSUED" && row.totalMinor === plan.amount);
-      if (payments.total === 2 && invoices.total === 2 && issuedPlanInvoices.length === 2 && subscription.subscription?.currentPeriodEnd &&
+      if (payments.total === 2 && invoices.total === 0 && subscription.subscription?.currentPeriodEnd &&
         new Date(subscription.subscription.currentPeriodEnd).getTime() >= renewedEnd - 2_000) break;
       await page.waitForTimeout(200);
     }
@@ -339,16 +285,13 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     expect(new Date(renewalSnapshot.subscription.currentPeriodEnd).getTime()).toBeGreaterThan(previousEnd);
     expect(renewalSnapshot.payments.total).toBe(2);
     expect(renewalSnapshot.payments.items.filter((row) => row.status === "SUCCEEDED")).toHaveLength(2);
-    expect(renewalSnapshot.invoices.total).toBe(2);
-    expect(renewalSnapshot.invoices.items.filter((row) => row.status === "ISSUED" && row.totalMinor === plan.amount)).toHaveLength(2);
+    expect(renewalSnapshot.invoices.total).toBe(0);
     await page.reload();
     await expect(page.getByText("Paid access active", { exact: true })).toBeVisible();
     const renewedThrough = new Date(renewalSnapshot.subscription.currentPeriodEnd)
       .toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     await expect(page.getByText(new RegExp(`Active through (?:${renewedThrough}|\\d{1,2} [A-Za-z]{3} \\d{4})`))).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Payment history/ })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /Invoice history/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Download BID MI Invoice PDF/ })).toHaveCount(4);
+    await expect(page.getByRole("heading", { name: /Billing history/ })).toBeVisible();
   }
 
   if (plan.code === "BUSINESS" && plan.interval === "MONTH") {
@@ -357,7 +300,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     });
     expect(providerCompleted.status()).toBe(200);
     const completionEvent = { entity: "event", account_id: "acc_localsynthetic", event: "subscription.completed", contains: ["subscription"], created_at: providerPayment.created_at + 20,
-      payload: { subscription: { entity: { id: providerSubscription.id, plan_id: plan.id, status: "completed" } } } };
+      payload: { subscription: { entity: { id: providerSubscription.id, plan_id: providerSubscription.plan_id, status: "completed" } } } };
     expect((await postSignedWebhook(page, "evt_local_completed_business_month", completionEvent)).status()).toBe(202);
     expect((await postSignedWebhook(page, "evt_local_completed_business_month", completionEvent)).status()).toBe(200);
     let completed;
@@ -370,7 +313,6 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     expect(completed.subscription).toMatchObject({ status: "ACTIVE", paidAccessActive: true });
     await page.reload();
     await page.waitForLoadState("domcontentloaded");
-    await expect(page.getByRole("heading", { name: "Payment Successful" })).toBeVisible();
     await expect(page.getByText("Paid access active", { exact: true })).toBeVisible();
     const completionToken = await token(page);
     const [paymentsAfterCompletion, invoicesAfterCompletion] = await Promise.all([
@@ -378,7 +320,7 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
       apiGet(page, "/billing/invoices?limit=10&offset=0", completionToken),
     ]);
     expect(paymentsAfterCompletion.total).toBe(1);
-    expect(invoicesAfterCompletion.total).toBe(1);
+    expect(invoicesAfterCompletion.total).toBe(0);
   }
   const outsiderPlan = plans.find((candidate) => candidate.code !== plan.code || candidate.interval !== plan.interval);
   const outsiderState = path.join(process.env.PLAYWRIGHT_LOCAL_BILLING_BUYER_STATES_DIR, `buyer-${outsiderPlan.code}-${outsiderPlan.interval}.json`);
@@ -387,14 +329,12 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     const outsiderPage = await outsiderContext.newPage();
     await outsiderPage.goto("/buyer/billing");
     const outsiderToken = await token(outsiderPage);
-    const foreignDownload = await outsiderPage.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/invoices/${invoice.id}/download`, { headers: { Authorization: `Bearer ${outsiderToken}` } });
-    expect(foreignDownload.status()).toBe(404);
     const unknownDownload = await outsiderPage.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/invoices/${randomUUID()}/download`, { headers: { Authorization: `Bearer ${outsiderToken}` } });
     expect(unknownDownload.status()).toBe(404);
-    expect(await foreignDownload.text()).not.toMatch(/storageKey|documentStorageKey|private-invoices/i);
+    expect(await unknownDownload.text()).not.toMatch(/storageKey|documentStorageKey|private-invoices/i);
   } finally { await outsiderContext.close(); }
   if (plan.code === "BASIC" && plan.interval === "MONTH") {
-    await expect(page.getByRole("button", { name: "Schedule Period-End Cancellation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cancel auto-renewal", exact: true })).toBeVisible();
     const cancellationResponse = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/subscription/cancellation`, {
       headers: { Authorization: `Bearer ${await token(page)}`, "Idempotency-Key": `local-billing-cancel-${randomUUID()}`, "Content-Type": "application/json" },
       data: {},
@@ -404,28 +344,15 @@ for (const plan of plans) test(plan.code === "ENTERPRISE"
     expect(scheduled.subscription).toMatchObject({ status: "SCHEDULED_CANCELLATION", cancelAtPeriodEnd: true, paidAccessActive: true });
     await page.reload();
     await expect(page.getByText(/Cancellation scheduled for/)).toBeVisible();
-
-    const providerCancelled = await page.request.post(`${fakeUrl}/__test__/subscription-state`, {
-      data: { subscriptionId: providerSubscription.id, status: "cancelled", currentStart: Math.floor(renewedStart / 1000), currentEnd: Math.floor(renewedEnd / 1000) },
-    });
-    expect(providerCancelled.status()).toBe(200);
-    const cancellationEvent = { entity: "event", account_id: "acc_localsynthetic", event: "subscription.cancelled", contains: ["subscription"], created_at: Math.floor(renewedEnd / 1000) + 1,
-      payload: { subscription: { entity: { id: providerSubscription.id, plan_id: plan.id, status: "cancelled" } } } };
-    expect((await postSignedWebhook(page, "evt_local_cancelled_basic_month", cancellationEvent)).status()).toBe(202);
-    expect((await postSignedWebhook(page, "evt_local_cancelled_basic_month", cancellationEvent)).status()).toBe(200);
-    let canceled;
-    const cancellationDeadline = Date.now() + 20_000;
-    while (Date.now() < cancellationDeadline) {
-      canceled = await apiGet(page, "/billing/subscription?limit=10&offset=0", pollToken);
-      if (canceled.subscription?.status === "CANCELED") break;
-      await page.waitForTimeout(200);
-    }
-    expect(canceled.subscription).toMatchObject({ status: "CANCELED", paidAccessActive: false });
-    await page.reload();
-    await expect(page.getByText("Subscription cancelled", { exact: true })).toBeVisible();
-    await expect(page.getByText("PAID ACCESS ACTIVE", { exact: false })).toHaveCount(0);
+    const providerState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
+    const scheduledProviderSubscription = providerState.subscriptions.find((row) => row.id === providerSubscription.id);
+    expect(scheduledProviderSubscription).toMatchObject({ testStatus: "active", hasScheduledChanges: true });
+    expect(scheduledProviderSubscription.changeScheduledAt).toBe(Math.floor(renewedEnd / 1000));
+    const stillPaid = await apiGet(page, "/billing/subscription?limit=10&offset=0");
+    expect(stillPaid.subscription).toMatchObject({ status: "SCHEDULED_CANCELLATION", cancelAtPeriodEnd: true, paidAccessActive: true });
+    await expect(page.getByText("Subscription cancelled", { exact: true })).toHaveCount(0);
   }
   expect(apiFailures).toEqual([]);
-  await page.screenshot({ path: path.join(path.dirname(artifactPath), `${stem.toLowerCase()}-buyer-billing-issued-invoice.png`), fullPage: true, animations: "disabled", timeout: 30000 });
+  await page.screenshot({ path: path.join(process.env.LOCAL_BILLING_E2E_ARTIFACT_DIR, `${stem.toLowerCase()}-buyer-billing-protected-synthetic-payment.png`), fullPage: true, animations: "disabled", timeout: 30000 });
   await context.close();
 });

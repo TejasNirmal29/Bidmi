@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
+
+const require = createRequire(path.resolve('../backend/package.json'));
+const ExcelJS = require('exceljs');
 const fixtures=JSON.parse(await readFile(path.resolve(process.env.PHASE14_FIXTURE_FILE),'utf8'));
-test('Admin creates and edits a synthetic vendor in the directory',async({page})=>{
+test('Admin manages a synthetic vendor and exports its directory record',async({page},testInfo)=>{
  test.setTimeout(150000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`/auth/buyer-login/${fixtures.organization.slug}`);
  await page.getByPlaceholder('Email Address').fill(fixtures.buyer.email);await page.getByPlaceholder('Password').fill(fixtures.buyer.password);await page.getByRole('button',{name:/sign in/i}).click();await expect(page).toHaveURL(/\/buyer\/home/);
@@ -24,5 +28,14 @@ test('Admin creates and edits a synthetic vendor in the directory',async({page})
  await page.getByText('Inactive',{exact:true}).click();const inactiveRow=page.getByRole('row').filter({hasText:name});await expect(inactiveRow).toBeVisible();
  await inactiveRow.getByRole('button',{name:/Reactivate/}).click();const popup=page.locator('.ant-popconfirm:visible');await expect(popup).toBeVisible();
  const reactivate=page.waitForResponse(r=>r.request().method()==='POST'&&/\/reactivate$/.test(new URL(r.url()).pathname));await popup.getByRole('button',{name:'Reactivate',exact:true}).click();expect((await reactivate).ok()).toBeTruthy();
- await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();await page.reload();await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();expect(errors).toEqual([]);
+ await page.goto('/buyer/vendors');const activeAfterRestore=page.getByRole('row').filter({hasText:name});await expect(activeAfterRestore).toBeVisible();await page.reload();await expect(page.getByRole('row').filter({hasText:name})).toBeVisible();
+ const exportButton=page.getByRole('button',{name:/Export Excel/});await expect(exportButton).toBeVisible();const exportPromise=page.waitForEvent('download');await exportButton.click();const exported=await exportPromise;
+ expect(exported.suggestedFilename()).toMatch(/\.xlsx$/i);const exportPath=testInfo.outputPath('buyer-vendor-directory.xlsx');await exported.saveAs(exportPath);
+ const workbook=new ExcelJS.Workbook();await workbook.xlsx.readFile(exportPath);const sheet=workbook.getWorksheet('Vendors');expect(sheet).toBeTruthy();
+ const headers=sheet.getRow(1).values.slice(1).map(value=>String(value??''));
+ const nameColumn=headers.indexOf('Trading Name')+1;const contactColumn=headers.indexOf('Contact')+1;const emailColumn=headers.indexOf('Email')+1;
+ expect(nameColumn).toBeGreaterThan(0);expect(contactColumn).toBeGreaterThan(0);expect(emailColumn).toBeGreaterThan(0);
+ const exportedRow=sheet.getRows(2,sheet.rowCount-1).find(row=>row.getCell(nameColumn).text===name);
+ expect(exportedRow).toBeTruthy();expect(exportedRow.getCell(contactColumn).text).toBe('Updated QA Contact');expect(exportedRow.getCell(emailColumn).text).toBe(email);
+ expect(errors).toEqual([]);
 });

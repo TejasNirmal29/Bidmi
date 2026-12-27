@@ -130,7 +130,15 @@ export default function AuditLogs() {
       printWin.print();
       return;
     }
-    exportSectionToCsv("buyer-audit-logs", filtered, [
+    const exportRows = filtered.map((row) => ({
+      ...row,
+      occurredAt: row.occurredAt ?? row.createdAt,
+      performedBy:
+        typeof row.performedBy === "object"
+          ? row.performedBy?.name ?? row.performedByUserId
+          : row.performedBy ?? row.performedByUserId,
+    }));
+    exportSectionToCsv("buyer-audit-logs", exportRows, [
       { title: "When", dataIndex: "occurredAt" },
       { title: "Action", dataIndex: "action" },
       { title: "Description", dataIndex: "description" },

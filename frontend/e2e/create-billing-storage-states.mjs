@@ -172,12 +172,12 @@ try {
     ];
     if (!Array.isArray(billingBuyers)) throw new Error("Synthetic billing Buyer manifest must contain a buyers array");
     const selectedBuyers = process.env.BIDMI_LOCAL_BILLING_ONLY_LIFECYCLE === "true"
-      ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial || buyer.planChange)
+      ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial || buyer.planChange || buyer.planChangeDismiss)
       : process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN
         ? billingBuyers.filter((buyer) => buyer.lifecycle || buyer.trial || buyer.planChange || `${buyer.planCode} ${buyer.interval}` === process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN)
       : billingBuyers;
     for (const buyer of selectedBuyers) await saveBuyerState(buyer.account,
-      buyer.razorpayMockViewport ? `razorpay-mock-${buyer.razorpayMockViewport}.json` : buyer.planChange ? "buyer-plan-change.json" : buyer.lifecycle ? "buyer-lifecycle.json" : buyer.trial ? "buyer-trial.json" : `buyer-${buyer.planCode}-${buyer.interval}.json`,
+      buyer.razorpayMockViewport ? `razorpay-mock-${buyer.razorpayMockViewport}.json` : buyer.planChange ? "buyer-plan-change.json" : buyer.planChangeDismiss ? "buyer-plan-change-dismiss.json" : buyer.lifecycle ? "buyer-lifecycle.json" : buyer.trial ? "buyer-trial.json" : `buyer-${buyer.planCode}-${buyer.interval}.json`,
       buyer.slug, /\/buyer\/(?:home|billing)/);
     if (buyerOnly && selectedBuyers[0]) {
       const sourceName = selectedBuyers[0].razorpayMockViewport ? `razorpay-mock-${selectedBuyers[0].razorpayMockViewport}.json`

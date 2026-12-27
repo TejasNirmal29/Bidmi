@@ -70,6 +70,9 @@ test("Admin Team UI and API reject Viewer assignment without creating a user", a
 
 test("Staff can read and work within its role; Viewer is read-only and both are blocked from admin-only areas", async ({ browser }) => {
   test.setTimeout(150_000);
+  let staffVendorId;
+  let staffVendorUpdate;
+  let staffRfqId;
   const cases = [
     { label: "Staff", account: fixtures.buyerStaff, canCreate: true },
     { label: "Viewer", account: fixtures.buyerViewer, canCreate: false },
@@ -102,6 +105,22 @@ test("Staff can read and work within its role; Viewer is read-only and both are 
         expect(response.status(), `${roleCase.label} GET ${route}`).toBe(200);
       }
 
+      const reportExport = await request(page, token, "GET", "/bid/reports/buyer/export?fromDate=2026-01-01&toDate=2026-12-31");
+      expect(reportExport.status(), `${roleCase.label} GET buyer report export`).toBe(roleCase.canCreate ? 200 : 403);
+      await page.goto("/buyer/reports");
+      await expect(page.getByRole("heading", { name: "Procurement Reporting & Analytics" })).toBeVisible();
+      if (roleCase.canCreate) {
+        await expect(page.getByRole("button", { name: /Export/ }).first()).toBeVisible();
+      } else {
+        await expect(page.getByRole("button", { name: /Export/ })).toHaveCount(0);
+      }
+
+      await page.goto("/buyer/settings?tab=organization");
+      await expect(page.getByText("Organization profile", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Save organization" })).toHaveCount(0);
+      await expect(page.getByRole("tab", { name: /Purchase orders/ })).toHaveCount(0);
+      await expect(page.getByRole("switch", { name: "Allow administrator self-approval" })).toBeDisabled();
+
       const createRfq = await request(page, token, "POST", "/bid/rfqs", {});
       expect(createRfq.status(), `${roleCase.label} POST /bid/rfqs`).toBe(roleCase.canCreate ? 400 : 403);
       const award = await request(page, token, "POST", "/bid/rfqs/00000000-0000-0000-0000-000000000000/award", {});
@@ -110,10 +129,100 @@ test("Staff can read and work within its role; Viewer is read-only and both are 
       expect(createLegacyPo.status(), `${roleCase.label} POST legacy PO`).toBe(403);
       const updateSettings = await request(page, token, "PATCH", "/bid/options/po-branding", {});
       expect(updateSettings.status(), `${roleCase.label} PATCH organization settings`).toBe(403);
+      const samplePoId = "00000000-0000-0000-0000-000000000000";
+      const sampleDocumentId = "00000000-0000-0000-0000-000000000001";
+      const addPoDocument = await request(page, token, "POST", `/bid/purchase-orders/${samplePoId}/documents`, {});
+      expect(addPoDocument.status(), `${roleCase.label} POST PO document`).toBe(403);
+      const updatePoDocument = await request(page, token, "PATCH", `/bid/purchase-orders/${samplePoId}/documents/${sampleDocumentId}`, {});
+      expect(updatePoDocument.status(), `${roleCase.label} PATCH PO document`).toBe(403);
+      const deletePoDocument = await request(page, token, "DELETE", `/bid/purchase-orders/${samplePoId}/documents/${sampleDocumentId}`);
+      expect(deletePoDocument.status(), `${roleCase.label} DELETE PO document`).toBe(403);
       const createBudget = await request(page, token, "POST", "/bid/budgets", {});
       expect(createBudget.status(), `${roleCase.label} POST budget`).toBe(roleCase.canCreate ? 400 : 403);
       const createRequest = await request(page, token, "POST", "/bid/iravya-procurement/requests", {});
       expect(createRequest.status(), `${roleCase.label} POST Iravya request`).toBe(roleCase.canCreate ? 400 : 403);
+
+      const vendorStamp = String(Date.now());
+      const vendorPayload = {
+        name: `Synthetic ${roleCase.label} Vendor ${vendorStamp.slice(-6)}`,
+        legalName: `Synthetic ${roleCase.label} Vendor Private Limited`,
+        gst: `29AABCU${vendorStamp.slice(-5, -1)}R1Z${vendorStamp.slice(-1)}`,
+        pan: `AABCU${vendorStamp.slice(-5, -1)}R`,
+        category: "Office Supplies",
+        categories: ["Office Supplies"],
+        contactPerson: "Synthetic QA Contact",
+        email: `synthetic-${roleCase.label.toLowerCase()}-vendor-${vendorStamp}@example.invalid`,
+        phone: "9876543210",
+        location: "Pune",
+        address: "1 Synthetic Role Test Road",
+      };
+      if (roleCase.canCreate) {
+        const createVendor = await request(page, token, "POST", "/bid/vendors", vendorPayload);
+        const createdVendorPayload = await createVendor.json();
+        expect(createVendor.status(), `${roleCase.label} POST /bid/vendors: ${JSON.stringify(createdVendorPayload)}`).toBe(201);
+        staffVendorId = createdVendorPayload.data.id;
+        expect(staffVendorId).toBeTruthy();
+        staffVendorUpdate = { ...vendorPayload, name: `${vendorPayload.name} Updated` };
+        const updateVendor = await request(page, token, "PATCH", `/bid/vendors/${staffVendorId}`, staffVendorUpdate);
+        expect(updateVendor.status(), `${roleCase.label} PATCH /bid/vendors/:id: ${await updateVendor.text()}`).toBe(200);
+
+        const optionsResponse = await request(page, token, "GET", "/bid/options/rfq-form");
+        expect(optionsResponse.status()).toBe(200);
+        const optionsPayload = await optionsResponse.json();
+        const options = optionsPayload.data ?? optionsPayload;
+        const departmentOption = options.departments?.[0];
+        const department = typeof departmentOption === "string"
+          ? departmentOption
+          : departmentOption?.value ?? departmentOption?.label;
+        const categoryOption = options.departmentCategories?.[department]?.[0];
+        const category = typeof categoryOption === "string"
+          ? categoryOption
+          : categoryOption?.value ?? categoryOption?.label;
+        expect(department).toBeTruthy();
+        expect(category).toBeTruthy();
+        const staffRfq = await request(page, token, "POST", "/bid/rfqs", {
+          title: `Synthetic Staff RFQ ${vendorStamp}`,
+          description: "Synthetic Staff permission and persistence check.",
+          requestingDept: department,
+          category,
+          currency: "INR",
+          submissionDeadline: new Date(Date.now() + 86_400_000).toISOString(),
+          expectedDelivery: new Date(Date.now() + 5 * 86_400_000).toISOString(),
+          allowNegotiations: false,
+          rfqType: "PUBLIC",
+          vendorSelectionMode: "OPEN",
+          invitedVendorIds: [],
+          budgetAmount: 10000,
+          lineItems: [{ lineCode: "STAFF-ROLE-1", name: "Synthetic Staff role test item", quantity: 1, uom: "Each" }],
+        });
+        const staffRfqPayload = await staffRfq.json();
+        expect(staffRfq.status(), `${roleCase.label} valid POST /bid/rfqs: ${JSON.stringify(staffRfqPayload)}`).toBe(201);
+        staffRfqId = staffRfqPayload.data?.id ?? staffRfqPayload.data?.rfq?.id;
+        expect(staffRfqId).toBeTruthy();
+        await page.goto("/buyer/create-bid");
+        await expect(page.getByRole("heading", { name: "Create Bid" })).toBeVisible();
+        await expect(page.getByRole("textbox", { name: "* RFQ Title" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Next", exact: true })).toBeEnabled();
+      } else {
+        const createVendor = await request(page, token, "POST", "/bid/vendors", vendorPayload);
+        expect(createVendor.status(), `${roleCase.label} POST /bid/vendors`).toBe(403);
+        expect(staffVendorId).toBeTruthy();
+        expect(staffRfqId).toBeTruthy();
+        const readStaffRfq = await request(page, token, "GET", `/bid/rfqs/${staffRfqId}`);
+        expect(readStaffRfq.status(), `${roleCase.label} GET Staff-created RFQ`).toBe(200);
+        expect(await readStaffRfq.text()).toContain(staffRfqId);
+        const updateStaffRfq = await request(page, token, "PATCH", `/bid/rfqs/${staffRfqId}`, { title: "Viewer must not change Staff RFQ" });
+        expect(updateStaffRfq.status(), `${roleCase.label} PATCH Staff-created RFQ`).toBe(403);
+        const publishStaffRfq = await request(page, token, "POST", `/bid/rfqs/${staffRfqId}/publish`, {});
+        expect(publishStaffRfq.status(), `${roleCase.label} publish Staff-created RFQ`).toBe(403);
+        const readStaffVendor = await request(page, token, "GET", `/bid/vendors/${staffVendorId}`);
+        expect(readStaffVendor.status(), `${roleCase.label} GET Staff-created vendor`).toBe(200);
+        expect(await readStaffVendor.text()).toContain(staffVendorId);
+        const updateStaffVendor = await request(page, token, "PATCH", `/bid/vendors/${staffVendorId}`, staffVendorUpdate);
+        expect(updateStaffVendor.status(), `${roleCase.label} PATCH Staff-created vendor`).toBe(403);
+        const deleteStaffVendor = await request(page, token, "DELETE", `/bid/vendors/${staffVendorId}`);
+        expect(deleteStaffVendor.status(), `${roleCase.label} DELETE Staff-created vendor`).toBe(403);
+      }
 
       if (!roleCase.canCreate) {
         await page.goto("/buyer/create-bid");
@@ -130,7 +239,7 @@ test("Staff can read and work within its role; Viewer is read-only and both are 
   }
 });
 
-test("Admin can validate, invite, edit, export, resend, and remove a synthetic team member", async ({ page }, testInfo) => {
+test("Admin can validate, invite, edit within plan limits, export, resend, and remove a synthetic team member", async ({ page }, testInfo) => {
   test.setTimeout(150_000);
   const pageErrors = [];
   const serverErrors = [];
@@ -209,12 +318,8 @@ test("Admin can validate, invite, edit, export, resend, and remove a synthetic t
   );
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   const promoteResponse = await promoteResponsePromise;
-  expect(promoteResponse.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
-  await expect(page.getByText("Admin", { exact: true }).first()).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
-  await page.getByRole("button", { name: /Edit/ }).click();
+  expect(promoteResponse.status()).toBe(403);
+  await expect(page.getByText("Business plan allows 2 org admins (currently 2). Upgrade to add more.", { exact: true })).toBeVisible();
   await page.getByRole("combobox", { name: "Role" }).click();
   await page.locator(".ant-select-item-option:visible").filter({ hasText: /^Procurement Officer$/ }).click();
   const editResponsePromise = page.waitForResponse((response) =>
@@ -222,6 +327,9 @@ test("Admin can validate, invite, edit, export, resend, and remove a synthetic t
   );
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   expect((await editResponsePromise).status()).toBe(200);
+  await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
+  await expect(page.getByText("Procurement Officer", { exact: true }).first()).toBeVisible();
+  await page.reload();
   await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
   await expect(page.getByText("Procurement Officer", { exact: true }).first()).toBeVisible();
 
@@ -234,13 +342,13 @@ test("Admin can validate, invite, edit, export, resend, and remove a synthetic t
   await invitePrompt.getByRole("button", { name: "Send", exact: true }).click();
   expect((await inviteResponsePromise).status()).toBe(200);
 
-  await page.getByRole("button", { name: /Remove/ }).click();
+  await page.getByRole("button", { name: /delete Remove/ }).click();
   let confirmDialog = page.locator(".ant-modal-confirm:visible");
   await expect(confirmDialog).toContainText("Remove team member?");
   await confirmDialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
 
-  await page.getByRole("button", { name: /Remove/ }).click();
+  await page.getByRole("button", { name: /delete Remove/ }).click();
   confirmDialog = page.locator(".ant-modal-confirm:visible");
   const deactivateResponsePromise = page.waitForResponse((response) =>
     response.request().method() === "DELETE" && new URL(response.url()).pathname.endsWith(`/api/v1/auth/buyer-team/${memberId}`),

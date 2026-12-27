@@ -345,7 +345,7 @@ try {
       const now = new Date();
       await client.query(`INSERT INTO organizations (id,name,"planId","companyName","updatedAt") VALUES ($1,$2,$3,$2,$4)`, [credentials.organization.id, credentials.organization.name, plan.rows[0].id, now]);
       if (process.env.BIDMI_PHASE31_ONLY_GROUP === "buyer-team-lifecycle") {
-        await client.query(`UPDATE organizations SET "customMaxSuperAdmins"=10, "customMaxEmployees"=20 WHERE id=$1`, [credentials.organization.id]);
+        await client.query(`UPDATE organizations SET "customMaxEmployees"=20 WHERE id=$1`, [credentials.organization.id]);
       }
       await client.query(`INSERT INTO organizations (id,name,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$2,true,$4)`, [credentials.iravyaVendorOrganization.id, credentials.iravyaVendorOrganization.name, plan.rows[0].id, now]);
       for (const user of users) {

@@ -195,12 +195,20 @@ export default function PlatformAuditTrail() {
   );
 
   const handleExportAudit = ({ fromDate, toDate, format }) => {
-    const filtered = rows.filter((r) => {
-      const t = r.createdAt ? new Date(r.createdAt).getTime() : 0;
-      if (fromDate && t < new Date(fromDate).getTime()) return false;
-      if (toDate && t > new Date(toDate).getTime()) return false;
-      return true;
-    });
+    const filtered = rows
+      .map((r) => ({
+        ...r,
+        createdAt: r.createdAt ?? r.occurredAt,
+        actorEmail: r.actorEmail ?? r.actor?.email,
+        actorName: r.actorName ?? r.actor?.name,
+        organizationName: r.organizationName ?? r.organization?.name,
+      }))
+      .filter((r) => {
+        const t = r.createdAt ? new Date(r.createdAt).getTime() : 0;
+        if (fromDate && t < new Date(fromDate).getTime()) return false;
+        if (toDate && t > new Date(toDate).getTime()) return false;
+        return true;
+      });
     if (format === "pdf") {
       const printWin = window.open("", "_blank", "width=960,height=700");
       if (!printWin) return;
@@ -279,6 +287,10 @@ export default function PlatformAuditTrail() {
           </Space>
           <ExportPopoverButton
             title="Export audit trail"
+            formats={[
+              { value: "csv", label: "CSV" },
+              { value: "pdf", label: "PDF" },
+            ]}
             onDownload={handleExportAudit}
           />
         </Flex>

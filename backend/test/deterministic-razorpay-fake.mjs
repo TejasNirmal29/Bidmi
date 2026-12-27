@@ -228,7 +228,10 @@ export async function startDeterministicRazorpayFake({ port, keyId, keySecret, w
         }
         subscriptionSequence += 1;
         const id = `sub_local${providerRun}${String(subscriptionSequence).padStart(5, "0")}`;
-        const currentStart = Number.isSafeInteger(input.start_at) ? input.start_at : Math.floor(Date.now() / 1000);
+        // `start_at` is the scheduled future start of a replacement plan. Keep
+        // current_start in the present billing period so cancellation tests do
+        // not mistake an authorized future subscription for one already begun.
+        const currentStart = Math.floor(Date.now() / 1000) - 60;
         const currentEnd = currentStart + (plan.interval === "YEAR" ? 365 : 30) * 86400;
         subscriptions.set(id, { id, plan_id: input.plan_id, plan, total_count: input.total_count, status: "created", start_at: input.start_at,
           testCurrentStart: currentStart, testCurrentEnd: currentEnd });
@@ -238,6 +241,14 @@ export async function startDeterministicRazorpayFake({ port, keyId, keySecret, w
       const subscriptionInvoicesMatch = url.pathname.match(/^\/v1\/subscriptions\/(sub_[a-zA-Z0-9_-]+)\/invoices$/);
       if (request.method === "GET" && subscriptionInvoicesMatch) {
         if (!subscriptions.has(subscriptionInvoicesMatch[1])) return json(response, 404, { error: { code: "BAD_REQUEST_ERROR" } });
+        json(response, 200, { items: [] });
+        return;
+      }
+      const scheduledChangesMatch = url.pathname.match(/^\/v1\/subscriptions\/(sub_[a-zA-Z0-9_-]+)\/retrieve_scheduled_changes$/);
+      if (request.method === "GET" && scheduledChangesMatch) {
+        if (!subscriptions.has(scheduledChangesMatch[1])) return json(response, 404, { error: { code: "BAD_REQUEST_ERROR" } });
+        // The fake uses has_scheduled_changes to represent period-end cancellation;
+        // it has no independently scheduled plan-change items for that state.
         json(response, 200, { items: [] });
         return;
       }
@@ -277,6 +288,7 @@ export async function startDeterministicRazorpayFake({ port, keyId, keySecret, w
         const status = subscription.testStatus ?? ([...payments.values()].some((payment) => payment.subscription_id === subscription.id && payment.status === "captured") ? "active" : subscription.status ?? "created");
         json(response, 200, {
           id: subscription.id, plan_id: subscription.plan_id, status,
+          ...(subscription.start_at == null ? {} : { start_at: subscription.start_at }),
           current_start: subscription.testCurrentStart ?? now - 60,
           current_end: subscription.testCurrentEnd ?? now + periodSeconds,
           has_scheduled_changes: subscription.hasScheduledChanges === true,
@@ -312,7 +324,8 @@ export async function startDeterministicRazorpayFake({ port, keyId, keySecret, w
           subscription.hasScheduledChanges = true;
           subscription.changeScheduledAt = subscription.testCurrentEnd ?? now + periodSeconds;
           json(response, 200, { id: subscription.id, plan_id: subscription.plan_id, status: "active", has_scheduled_changes: true,
-            cancel_at_cycle_end: true, change_scheduled_at: subscription.changeScheduledAt });
+            cancel_at_cycle_end: true, current_start: subscription.testCurrentStart ?? now - 60,
+            current_end: subscription.testCurrentEnd ?? now + periodSeconds, change_scheduled_at: subscription.changeScheduledAt });
         } else {
           subscription.testStatus = "cancelled";
           subscription.hasScheduledChanges = false;
