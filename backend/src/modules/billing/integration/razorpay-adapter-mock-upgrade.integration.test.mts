@@ -23,6 +23,7 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const subscriptions = new Map<string, any>();
   const orders = new Map<string, any>(); const payments = new Map<string, any>(); const invoices = new Map<string, any>();
   const loseNextCancellationResponse = { value: false };
+  const unconfirmedCancellation = { value: false };
   const readBody = async (req: import("node:http").IncomingMessage) => {
     const chunks: Buffer[] = []; for await (const chunk of req) chunks.push(Buffer.from(chunk));
     return chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
@@ -43,6 +44,10 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
       if (subMatch && method === "POST" && subMatch[2] === "cancel") {
         counts.cancel++; const body = await readBody(req); const old = subscriptions.get(subMatch[1]);
         old.status = "active"; old.cancel_at_cycle_end = Boolean(body.cancel_at_cycle_end); old.has_scheduled_changes = Boolean(body.cancel_at_cycle_end);
+        if (unconfirmedCancellation.value) {
+          old.cancel_at_cycle_end = false; old.has_scheduled_changes = false;
+          return send(200, { ...old, cancel_at_cycle_end: true });
+        }
         if (loseNextCancellationResponse.value) { loseNextCancellationResponse.value = false; res.destroy(); return; }
         return send(200, old);
       }
@@ -300,10 +305,26 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
   const { createRazorpayAdapterMockUpgradeWorker } = await import("../services/razorpay-adapter-mock-upgrade.worker.mts");
   const service=new RazorpayAdapterMockUpgradeService(pool,createRazorpayAdapterMockProvider(),true);
   const reconcileCancellationByReadback = scenario.sourcePlanCode === "BASIC" && scenario.destinationPlanCode === "BUSINESS" && scenario.interval === "MONTH";
+  const rejectUnconfirmedCancellation = scenario.sourcePlanCode === "BASIC" && scenario.destinationPlanCode === "ENTERPRISE" && scenario.interval === "MONTH";
   if (reconcileCancellationByReadback) loseNextCancellationResponse.value = true;
-  const checkoutResult=await call(authPath,"POST",{razorpay_payment_id:paymentId,razorpay_subscription_id:replacementId,razorpay_signature:authorizationSignature});
-  assert.ok(["COMPLETED","CANCELLATION_PENDING"].includes(checkoutResult.status),JSON.stringify(checkoutResult));
+  if (rejectUnconfirmedCancellation) unconfirmedCancellation.value = true;
+  const authorizationPayload={razorpay_payment_id:paymentId,razorpay_subscription_id:replacementId,razorpay_signature:authorizationSignature};
+  if (rejectUnconfirmedCancellation) {
+    assert.equal(await postStatus(authPath, authorizationPayload), 409, "an unconfirmed cancellation cannot complete the upgrade");
+  } else {
+    const checkoutResult=await call(authPath,"POST",authorizationPayload);
+    assert.ok(["COMPLETED","CANCELLATION_PENDING"].includes(checkoutResult.status),JSON.stringify(checkoutResult));
+  }
   assert.equal(counts.createOrder,0,"one Checkout covers the differential payment and recurring mandate");
+  if (rejectUnconfirmedCancellation) {
+    const current = await pool.query(`SELECT "razorpaySubscriptionId" FROM organization_subscriptions WHERE id=$1`, [subId]);
+    assert.equal(current.rows[0]?.razorpaySubscriptionId, sourceProviderId, "unconfirmed provider cancellation cannot replace the source binding");
+    unconfirmedCancellation.value = false;
+    const source = subscriptions.get(sourceProviderId);
+    source.cancel_at_cycle_end = true;
+    source.has_scheduled_changes = true;
+    await service.reconcile({ organizationId:orgId, userId }, begun.operationId);
+  }
   if (reconcileCancellationByReadback) {
     assert.equal(loseNextCancellationResponse.value,false,"the provider applied cycle-end cancellation before losing its response");
     const recovery=await createRazorpayAdapterMockUpgradeWorker(service,true).runOnce() as { recovered: number };

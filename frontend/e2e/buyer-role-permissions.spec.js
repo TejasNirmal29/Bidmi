@@ -116,10 +116,12 @@ test("Staff can read and work within its role; Viewer is read-only and both are 
       }
 
       await page.goto("/buyer/settings?tab=organization");
-      await expect(page.getByText("Organization profile", { exact: true })).toBeVisible();
+      await expect(page.getByRole("tab", { name: /Profile/ })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("tab", { name: /Organization/ })).toHaveCount(0);
+      await expect(page.getByRole("tab", { name: /Plan & usage/ })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Save organization" })).toHaveCount(0);
       await expect(page.getByRole("tab", { name: /Purchase orders/ })).toHaveCount(0);
-      await expect(page.getByRole("switch", { name: "Allow administrator self-approval" })).toBeDisabled();
+      await expect(page.getByRole("switch", { name: "Allow administrator self-approval" })).toHaveCount(0);
 
       const createRfq = await request(page, token, "POST", "/bid/rfqs", {});
       expect(createRfq.status(), `${roleCase.label} POST /bid/rfqs`).toBe(roleCase.canCreate ? 400 : 403);

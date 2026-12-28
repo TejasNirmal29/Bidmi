@@ -23,7 +23,7 @@ export default function PortalHome({ role }) {
     skip: role !== "buyer" || !accessToken,
   });
   const { data: billingSummary } = useGetBillingSubscriptionQuery(undefined, {
-    skip: role !== "buyer" || !accessToken,
+    skip: role !== "buyer" || !accessToken || user?.buyerPermission !== "PROCUREMENT_ADMIN",
   });
   const trialSubscription = billingSummary?.subscription;
   const effectiveUser = role === "vendor"

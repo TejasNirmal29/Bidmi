@@ -480,6 +480,24 @@ export class PostgresUpgradeFinancialFinalizationService {
       [input.operationId, input.organizationId, input.subscriptionId, input.executionClass, input.fencingGeneration]);
       if (op.rowCount !== 1) throw new Error("UPGRADE_STALE_OPERATION_FENCE_REJECTED");
 
+      // Keep the source provider reference until its cancellation is confirmed.
+      // Enforce this in the same transaction that replaces that reference so
+      // no alternate caller or concurrent workflow can bypass the guard.
+      if (input.replacementProviderSubscriptionId) {
+        const sourceCancellation = await client.query(`SELECT 1
+          FROM organization_subscriptions s
+          JOIN billing_upgrade_synthetic_provider_steps step
+            ON step."organizationId"=s."organizationId" AND step."operationId"=$3
+           AND step.step='SOURCE_CANCELLATION' AND step.status='CONFIRMED'
+           AND step.request->>'sourceProviderSubscriptionId'=s."razorpaySubscriptionId"
+          WHERE s.id=$1 AND s."organizationId"=$2
+            AND s."razorpaySubscriptionId" IS NOT NULL
+            AND s."razorpaySubscriptionId"<>$4
+            AND (step.response->>'providerReadbackVerified'='true' OR step.response->>'confirmed'='true')
+          FOR UPDATE OF s`, [input.subscriptionId, input.organizationId, input.operationId, input.replacementProviderSubscriptionId]);
+        if (sourceCancellation.rowCount !== 1) throw new Error("SOURCE_CANCELLATION_STEP_RECONCILIATION_REQUIRED");
+      }
+
       if (input.reservationId) {
         const consumed = await client.query(`UPDATE billing_upgrade_synthetic_credit_reservations
           SET status='CONSUMED',"consumedAt"=clock_timestamp()
@@ -506,7 +524,7 @@ export class PostgresUpgradeFinancialFinalizationService {
           "providerPaidCount"=CASE WHEN $9::boolean THEN $14 ELSE s."providerPaidCount" END,
           "providerTotalCount"=CASE WHEN $9::boolean THEN $15 ELSE s."providerTotalCount" END,
           version=version+1,"updatedAt"=clock_timestamp()
-        WHERE s.id=$1 AND s."organizationId"=$2 AND s.version=$3 AND s.status IN ('ACTIVE','SCHEDULED_CANCELLATION') AND s."planPriceId"=$6
+        WHERE s.id=$1 AND s."organizationId"=$2 AND $3::int IS NOT NULL AND s.status IN ('ACTIVE','SCHEDULED_CANCELLATION') AND s."planPriceId"=$6
           AND s."currentPeriodStart"=$7 AND s."currentPeriodEnd"=$8`,
       [input.subscriptionId, input.organizationId, input.expectedSubscriptionVersion, input.destinationPlanPriceId,
         input.replacementProviderSubscriptionId, input.expectedSourcePlanPriceId, input.periodStart, input.periodEnd,

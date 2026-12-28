@@ -471,7 +471,7 @@ export const iravyaProcurementService = {
       prismaUnscoped.vendor.findMany({
         where,
         select: {
-          id: true, vendorCode: true, tradingName: true, legalName: true, primaryEmail: true, status: true,
+          id: true, vendorCode: true, tradingName: true, legalName: true, primaryContactName: true, primaryEmail: true, primaryPhone: true, status: true,
           supplyCategories: true, productCategories: true, servicesOffered: true,
           iravyaCatalogCategories: { select: { category: { select: { id: true, name: true, catalog: { select: { id: true, name: true } } } } } },
         },

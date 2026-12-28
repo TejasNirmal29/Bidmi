@@ -31,9 +31,10 @@ import useExcelExport from "@hooks/useExcelExport";
 export default function BuyerTeamManagementPage() {
   const notify = useNotifier();
   const navigate = useNavigate();
-  const { skipQuery } = useBuyerAuth();
-  const { data: profile } = useGetMeQuery(undefined, { skip: skipQuery });
-  const canManage = canAccessTeamManagement(profile);
+  const { skipQuery, user } = useBuyerAuth();
+  const { data: profile, isLoading: profileLoading } = useGetMeQuery(undefined, { skip: skipQuery });
+  const effectiveProfile = profile ?? user;
+  const canManage = canAccessTeamManagement(effectiveProfile);
   const { data: team = [], isLoading, refetch } = useGetBuyerTeamQuery(
     undefined,
     { skip: skipQuery || !canManage },
@@ -160,8 +161,11 @@ export default function BuyerTeamManagementPage() {
     [canManage, profile?.id, removing, navigate],
   );
 
-  if (!skipQuery && profile && !canManage) {
+  if (!skipQuery && effectiveProfile && !canManage) {
     return <Navigate to={BUYER_ROUTES.home} replace />;
+  }
+  if (!skipQuery && profileLoading && !effectiveProfile) {
+    return null;
   }
 
   return (

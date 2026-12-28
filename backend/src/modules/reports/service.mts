@@ -790,20 +790,22 @@ class ReportsService {
         ),
       },
       compliance: {
-        auditTrailCount: auditLogs.length,
+        auditTrailCount: actor.buyerPermission === "PROCUREMENT_ADMIN" ? auditLogs.length : 0,
         reopenedCount: reEvaluationRfqs.length,
         approvalPendingCount: rfqRows.filter((r) => rfqNeedsDecision(r)).length,
-        recentAudit: topN(
-          auditLogs.map((log) => ({
-            id: log.id,
-            action: log.action,
-            entityType: log.entityType,
-            description: log.description,
-            performedBy: log.performedBy?.name,
-            occurredAt: log.occurredAt,
-          })),
-          30,
-        ),
+        recentAudit: actor.buyerPermission === "PROCUREMENT_ADMIN"
+          ? topN(
+              auditLogs.map((log) => ({
+                id: log.id,
+                action: log.action,
+                entityType: log.entityType,
+                description: log.description,
+                performedBy: log.performedBy?.name,
+                occurredAt: log.occurredAt,
+              })),
+              30,
+            )
+          : [],
         reopenedRfqs: reEvaluationRfqs.map((r) => ({
           rfqCode: r.rfqCode,
           title: r.title,

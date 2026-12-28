@@ -123,7 +123,7 @@ export default function VendorBankFields({
         <Col xs={24} md={12}>
           <Form.Item
             name="bankSwiftCode"
-            label="SWIFT / BIC (optional)"
+            label="SWIFT / BIC"
             normalize={(value) =>
               String(value ?? "")
                 .toUpperCase()

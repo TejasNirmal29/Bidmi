@@ -1,5 +1,5 @@
 import React from "react";
-import { Navigate, Routes, Route, useLocation } from "react-router-dom";
+import { Navigate, Routes, Route, useLocation, useParams } from "react-router-dom";
 import { useSelector } from "react-redux";
 import routes from "./routes";
 import NoMatch from "@views/NoMatch";
@@ -39,6 +39,10 @@ function Navigation() {
           <Route key={Page.path} path={Page.path} element={<Page.component />} />
         );
       })}
+      <Route path="/buyer/budgetary" element={<Navigate to="/buyer/budgets" replace />} />
+      <Route path="/buyer/audit" element={<Navigate to="/buyer/audit-logs" replace />} />
+      <Route path="/platform/organizations/new" element={<Navigate to="/platform/companies/new" replace />} />
+      <Route path="/platform/organizations/:id" element={<PlatformOrgDetailRedirect />} />
       <Route path="*" element={<NoMatch />} />
     </Routes>
     {accessToken && user?.role?.toUpperCase?.() === "BUYER" && location.pathname.startsWith("/buyer/")
@@ -49,6 +53,11 @@ function Navigation() {
 }
 
 export default Navigation;
+
+function PlatformOrgDetailRedirect() {
+  const { id } = useParams();
+  return <Navigate to={id ? `/platform/companies/${id}` : "/platform/companies"} replace />;
+}
 
 const ProtectedRoute = ({ children, token, userRole, user, requiredRole, loginPath, location }) => {
   if (!token) {

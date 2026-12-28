@@ -44,7 +44,10 @@ export function PlanChangeModal({ open, onClose, currentPlan, currentInterval, t
   const handleImmediateUpgradeCompleted = useCallback((operation) => {
     const completedPlan = operation?.snapshot?.destinationPlanCode || targetPlan?.name || "selected";
     setUpgradeCompleted(true);
-    notify?.("success", "Upgrade complete", `Your ${completedPlan} plan is active. The upgraded features and limits are now available.`);
+    notify?.("success", {
+      message: "Upgrade complete",
+      description: `Your ${completedPlan} plan is active. The upgraded features and limits are now available.`,
+    });
     void Promise.resolve(onSuccess?.());
     onClose?.();
   }, [notify, onClose, onSuccess, targetPlan?.name]);
@@ -89,12 +92,16 @@ export function PlanChangeModal({ open, onClose, currentPlan, currentInterval, t
     }
   };
 
+  const isBlocked = Boolean(!isPreviewLoading && preview && !preview.requestAvailable && preview.requestBlockers?.length > 0);
+
   return <Modal
     title={<Space>{isDowngrade ? <ArrowDownOutlined /> : preview?.direction === "ANNUAL_COMMITMENT_UPGRADE" ? <SwapOutlined /> : <ArrowUpOutlined />} Change subscription plan</Space>}
     open={open && !upgradeCompleted} onCancel={onClose} destroyOnClose width={600}
-    footer={<Space><Button onClick={onClose} disabled={isRequesting || authorizingReplacement}>Close</Button>{timing === "cycle_end" && <Button type="primary" loading={isRequesting || authorizingReplacement} disabled={isPreviewLoading || !preview?.requestAvailable || authorizingReplacement || (isDowngrade && preview?.overQuota?.length > 0)} onClick={confirmScheduled}>{scheduleLabel}</Button>}</Space>}
+    footer={<Space><Button onClick={onClose} disabled={isRequesting || authorizingReplacement}>Close</Button>{!isBlocked && timing === "cycle_end" && <Button type="primary" loading={isRequesting || authorizingReplacement} disabled={isPreviewLoading || !preview?.requestAvailable || authorizingReplacement || (isDowngrade && preview?.overQuota?.length > 0)} onClick={confirmScheduled}>{scheduleLabel}</Button>}</Space>}
   >
-    {isPreviewLoading ? <div style={{ textAlign: "center", padding: 32 }}><Spin tip="Checking your plan and usage…" /></div> : previewError ? <Alert type="error" showIcon message="Could not load plan change details" description={previewError?.data?.message || "Reload the page and try again."} /> : <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+    {isPreviewLoading ? <div style={{ textAlign: "center", padding: 32 }}><Spin tip="Checking your plan and usage…" /></div> : previewError ? <Alert type="error" showIcon message="Could not load plan change details" description={previewError?.data?.message || "Reload the page and try again."} /> : isBlocked ? (
+      <Alert type="error" showIcon message="This subscription cannot be changed right now" description={preview.requestBlockers.join("; ")} />
+    ) : <Space direction="vertical" size="middle" style={{ width: "100%" }}>
       <Descriptions bordered size="small" column={1}>
         <Descriptions.Item label="Current plan">{currentPlan?.name || preview?.current?.planCode} · {currentInterval === "YEAR" ? "Annual" : "Monthly"}</Descriptions.Item>
         <Descriptions.Item label="New plan">{targetPlan.name} · {targetPrice.interval === "YEAR" ? "Annual" : "Monthly"}</Descriptions.Item>
@@ -108,7 +115,6 @@ export function PlanChangeModal({ open, onClose, currentPlan, currentInterval, t
       {timing === "cycle_end" ? <Alert type="info" showIcon message="Authorize the new plan to schedule it for renewal" description={`Razorpay will authorize a replacement mandate now, but will not charge the new recurring price until ${subscription?.currentPeriodEnd ? formatIndianDate(subscription.currentPeriodEnd) : "the current period ends"}. Your current plan stays active through that date.`} /> : isUpgrade ? upgradeAvailability.isLoading ? <Spin /> : upgradeAvailability.data?.razorpayMockUpgradeAvailable ? <RazorpayMockUpgradeFlow key={`${targetPlan.code}-${targetPrice.interval}`} organizationId={subscription?.id || "buyer"} destinationPlanCode={targetPlan.code} destinationInterval={targetPrice.interval} executionClass={upgradeAvailability.data?.upgradeExecutionClass} onCompleted={handleImmediateUpgradeCompleted} /> : <Alert type="warning" showIcon message="Immediate upgrade is unavailable" description="BidMI needs a captured payment for this active subscription and a configured price for the selected plan and billing interval. You can schedule the change at renewal instead." /> : null}
       {preview?.overQuota?.length > 0 && <Alert type="warning" showIcon message="Current usage exceeds this plan’s limits" description={<><List size="small" dataSource={preview.overQuota} renderItem={(item) => <List.Item><Text>{item.resource}: {item.used} used; plan limit {item.targetLimit}</Text></List.Item>} />{isDowngrade ? "Reduce usage before scheduling this downgrade. BidMI will not remove organization data." : "The change can be applied, but quota use is already above the destination plan’s limit."}</>} />}
       {preview?.featureChanges?.length > 0 && <Alert type="info" showIcon message="Feature changes" description={preview.featureChanges.map((change) => `${change.targetEnabled ? "+" : "−"} ${change.feature}`).join(" · ")} />}
-      {!preview?.requestAvailable && preview?.requestBlockers?.length > 0 && <Alert type="error" showIcon message="This subscription cannot be changed right now" description={preview.requestBlockers.join("; ")} />}
     </Space>}
   </Modal>;
 }

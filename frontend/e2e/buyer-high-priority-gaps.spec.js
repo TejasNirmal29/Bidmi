@@ -14,7 +14,7 @@ function procurementFixture() {
 
 async function login(page, account, portal, organizationSlug) {
   await page.goto(`/auth/${portal}-login/${organizationSlug}`);
-  await page.getByPlaceholder(portal === "vendor" ? "Vendor Email Address" : "Email Address").fill(account.email);
+  await page.getByRole("textbox", { name: portal === "vendor" ? "Vendor Email Address" : "Email Address" }).fill(account.email);
   await page.getByPlaceholder("Password").fill(account.password);
   const responsePromise = page.waitForResponse((response) =>
     response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`/api/v1/auth/${portal}/login`),
@@ -163,8 +163,9 @@ test.describe.serial("Buyer high priority open gaps", () => {
     test.setTimeout(90_000);
     const procurement = procurementFixture();
     const context = await browser.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL });
+    const staffContext = await browser.newContext({ baseURL: process.env.PLAYWRIGHT_BASE_URL });
     const adminPage = await context.newPage();
-    const staffPage = await context.newPage();
+    const staffPage = await staffContext.newPage();
     try {
       const adminToken = await login(adminPage, procurement.buyer, "buyer", procurement.organization.slug);
       const staffToken = await login(staffPage, procurement.buyerStaff, "buyer", procurement.organization.slug);
@@ -223,6 +224,7 @@ test.describe.serial("Buyer high priority open gaps", () => {
       expect(new Date(rfq.submissionDeadline).getTime()).toBe(new Date(deadline).getTime());
     } finally {
       await context.close();
+      await staffContext.close();
     }
   });
 });

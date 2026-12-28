@@ -335,14 +335,14 @@ test("payment mismatch and ambiguous create fail closed without retry", async ()
   assert.equal(createCalls, 1, "ambiguous subscription create must never be blindly retried");
 });
 
-test("source cancellation is scheduled at period end and retains paid access", async () => {
+test("source cancellation terminates superseded mandate immediately to prevent double billing", async () => {
   let atPeriodEnd: boolean | undefined;
   const provider = new RazorpayReplacementUpgradeProvider(makeClient({
     async cancelSubscription(subscriptionId: string, value: boolean) {
       atPeriodEnd = value;
-      return { subscriptionId, status: "active", planId: "plan_source", cancelAtCycleEnd: true };
+      return { subscriptionId, status: value ? "active" : "cancelled", planId: "plan_source", cancelAtCycleEnd: value };
     },
   }), "secret", "rzp_test_fixture", true);
   assert.deepEqual(await provider.cancelOldSubscription({ operationId: "op_1", idempotencyKey: "cancel_1", oldSubscriptionId: "sub_old" }), { cancelled: true });
-  assert.equal(atPeriodEnd, true);
+  assert.equal(atPeriodEnd, false);
 });

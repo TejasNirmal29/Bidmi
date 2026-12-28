@@ -29,7 +29,7 @@ test("buyers select only organizations matching their password", async ({ page, 
     expect(verified.ok()).toBeTruthy();
   }
   await page.goto("/auth/buyer-login");
-  await page.getByPlaceholder("Email Address").fill(email);
+  await page.getByRole("textbox", { name: "Email Address" }).fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
   await expect(page.getByText("Choose an organization")).toBeVisible();

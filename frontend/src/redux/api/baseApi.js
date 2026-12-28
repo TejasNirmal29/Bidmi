@@ -21,8 +21,8 @@ const axiosBaseQuery =
       // payload, otherwise createObjectURL receives an AxiosResponse object.
       return { data: responseType === "blob" ? result.data : result };
     } catch (err) {
-      if (import.meta.env.MODE !== "production") {
-        console.error("[baseApi]", err);
+      if (import.meta.env.MODE !== "production" && Number(err?.status) !== 403) {
+        console.error("[baseApi]", err?.status, err?.message ?? err?.data?.message ?? err);
       }
 
       // RTK-Query expects an explicit structure for errors.

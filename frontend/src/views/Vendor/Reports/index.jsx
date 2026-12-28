@@ -152,14 +152,16 @@ export default function VendorReports() {
             rowKey="rfqCode"
             dataSource={data?.performance?.awardHistory ?? []}
             exportable
-            onExport={() =>
-              exportSectionToCsv("vendor-awards", data?.performance?.awardHistory, [
+            onExport={() => {
+              const history = data?.performance?.awardHistory ?? [];
+              if (!history.length) return;
+              exportSectionToCsv("vendor-awards", history, [
                 { title: "RFQ", dataIndex: "rfqCode" },
                 { title: "Title", dataIndex: "title" },
                 { title: "Rank", dataIndex: "rank" },
                 { title: "Awarded Amount", dataIndex: "awardedAmount" },
-              ])
-            }
+              ]);
+            }}
             columns={[
               { title: "RFQ", dataIndex: "rfqCode" },
               { title: "Title", dataIndex: "title", ellipsis: true },

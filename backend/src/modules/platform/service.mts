@@ -591,11 +591,15 @@ class PlatformService {
     const baseWhere = query.includeDeleted
       ? { isIravyaVendorTenant: false }
       : mergeActiveOrgWhere({ isIravyaVendorTenant: false });
+    const isUuidSearch = query.search
+      ? /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.search)
+      : false;
     const where = query.search
       ? {
           ...baseWhere,
           OR: [
             { name: { contains: query.search, mode: "insensitive" as const } },
+            ...(isUuidSearch ? [{ id: query.search }] : []),
           ],
         }
       : baseWhere;

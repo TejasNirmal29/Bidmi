@@ -36,7 +36,7 @@ import PlanUsageCard from "@components/PlanUsageCard";
 import { BUYER_ROUTES, BRAND } from "@constants/buyer";
 import { useGetMeQuery } from "@redux/features/auth/authApi";
 import useBuyerAuth from "@hooks/buyer/useBuyerAuth";
-import { canManageMfaPolicy, hasPlanFeature } from "@utils/auth/roles";
+import { canManageMfaPolicy, hasPlanFeature, isBuyerAdmin } from "@utils/auth/roles";
 import Services from "@services";
 import https from "@services/https";
 import Helpers from "@helpers/common";
@@ -560,6 +560,7 @@ export default function Settings() {
   const [helpSubTab, setHelpSubTab] = useState("youtube");
   const [helpHover, setHelpHover] = useState(false);
   const showPurchaseOrders = hasPlanFeature(user, "purchaseOrders");
+  const canManageBilling = isBuyerAdmin(user);
   const {
     data: profile,
     isLoading,
@@ -582,29 +583,37 @@ export default function Settings() {
         />
       ),
     },
-    {
-      key: "organization",
-      label: "Organization",
-      children: (
-        <OrganizationSettingsTab
-          canEdit={canManageMfaPolicy(profile)}
-          canManageSelfApproval={
-            canManageMfaPolicy(profile) &&
-            profile?.actorType === "BUYER" &&
-            profile?.role === "BUYER" &&
-            profile?.superAdminLevel === "PROCUREMENT_ADMIN" &&
-            Boolean(profile?.organizationId)
-          }
-          profile={profile}
-          onProfileRefresh={refetch}
-        />
-      ),
-    },
-    {
-      key: "plan",
-      label: "Plan & usage",
-      children: <PlanUsageCard />,
-    },
+    ...(canManageBilling
+      ? [
+          {
+            key: "organization",
+            label: "Organization",
+            children: (
+              <OrganizationSettingsTab
+                canEdit={canManageMfaPolicy(profile)}
+                canManageSelfApproval={
+                  canManageMfaPolicy(profile) &&
+                  profile?.actorType === "BUYER" &&
+                  profile?.role === "BUYER" &&
+                  profile?.superAdminLevel === "PROCUREMENT_ADMIN" &&
+                  Boolean(profile?.organizationId)
+                }
+                profile={profile}
+                onProfileRefresh={refetch}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(canManageBilling
+      ? [
+          {
+            key: "plan",
+            label: "Plan & usage",
+            children: <PlanUsageCard />,
+          },
+        ]
+      : []),
     ...(canManageMfaPolicy(profile)
       ? [
           {

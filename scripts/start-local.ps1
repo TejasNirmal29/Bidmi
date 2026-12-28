@@ -5,13 +5,51 @@ param(
   [switch]$EnableSyntheticBasicTrial,
   [switch]$SyntheticProviderLinkWorkflow,
   [switch]$RazorpayTestReadOnly,
-  [switch]$RazorpayTestReadOnlyFromDevelopmentEnv
+  [switch]$RazorpayTestReadOnlyFromDevelopmentEnv,
+  [switch]$EnableLocalEmail
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $backend = Join-Path $root 'backend'
 $frontend = Join-Path $root 'frontend'
+
+function Read-LocalMailEnvironment([string]$Path) {
+  if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    Stop-Here 'Local email was enabled, but backend/.env.development is missing.'
+  }
+  $wanted = @('SMTP_HOST','SMTP_PORT','SMTP_SECURE','SMTP_USER','SMTP_PASS','MAIL_FROM_NAME','MAIL_FROM_ADDRESS')
+  $values = @{}
+  foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+    if ($line -notmatch '^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') { continue }
+    $key = $matches[1]
+    if ($key -notin $wanted) { continue }
+    $value = $matches[2].Trim()
+    if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+      $value = $value.Substring(1, $value.Length - 2)
+    } else {
+      $commentIndex = $value.IndexOf(' #')
+      if ($commentIndex -ge 0) { $value = $value.Substring(0, $commentIndex).TrimEnd() }
+    }
+    $values[$key] = $value
+  }
+  foreach ($key in @('SMTP_HOST','SMTP_PORT','SMTP_SECURE','SMTP_USER','SMTP_PASS')) {
+    if (-not $values.ContainsKey($key) -or [string]::IsNullOrWhiteSpace([string]$values[$key])) {
+      Stop-Here "Local email requires a nonempty $key in backend/.env.development."
+    }
+  }
+  $port = 0
+  if (-not [int]::TryParse([string]$values['SMTP_PORT'], [ref]$port) -or $port -lt 1 -or $port -gt 65535) {
+    Stop-Here 'Local email requires a valid SMTP_PORT in backend/.env.development.'
+  }
+  if ([string]$values['SMTP_SECURE'] -notin @('true','false')) {
+    Stop-Here 'Local email requires SMTP_SECURE to be true or false in backend/.env.development.'
+  }
+  if (-not $values.ContainsKey('MAIL_FROM_ADDRESS') -or [string]::IsNullOrWhiteSpace([string]$values['MAIL_FROM_ADDRESS'])) {
+    $values['MAIL_FROM_ADDRESS'] = [string]$values['SMTP_USER']
+  }
+  return $values
+}
 $runtime = Join-Path $root '.phase14-local'
 $statePath = Join-Path $runtime 'local-services.json'
 $db = $DatabaseName
@@ -337,6 +375,10 @@ $jwtBytes = New-Object byte[] 48
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 try { $rng.GetBytes($jwtBytes) } finally { $rng.Dispose() }
 $jwt = [Convert]::ToBase64String($jwtBytes)
+$localMailEnvironment = @{}
+if ($EnableLocalEmail) {
+  $localMailEnvironment = Read-LocalMailEnvironment (Join-Path $backend '.env.development')
+}
 $mfaKeyPath = Join-Path $runtime 'mfa-encryption-key'
 if (Test-Path -LiteralPath $mfaKeyPath) {
   $mfaEncryptionKey = (Get-Content -LiteralPath $mfaKeyPath -Raw).Trim()
@@ -372,6 +414,9 @@ foreach ($pair in @{
   DISABLE_BIDDING_TIMER_CRON='true'; DISABLE_PRICE_REVISION_CRON='true'; DISABLE_CLOSING_REMINDER_CRON='true'; APM_ENABLED='false'; SENTRY_DSN=''
   HTTP_PROXY=''; HTTPS_PROXY=''; ALL_PROXY=''; NO_PROXY='*'
 }.GetEnumerator()) { $backendEnv[$pair.Key] = $pair.Value }
+if ($EnableLocalEmail) {
+  foreach ($key in $localMailEnvironment.Keys) { $backendEnv[$key] = $localMailEnvironment[$key] }
+}
 if ($RazorpayTestReadOnly -or $RazorpayTestReadOnlyFromDevelopmentEnv) {
   $backendEnv['BILLING_COMMERCIAL_POLICY_JSON'] = $commercialPolicyJson
 }

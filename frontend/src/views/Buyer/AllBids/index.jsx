@@ -54,10 +54,12 @@ import rfqOptionsAPI from "@services/rfqOptionsApi";
 
 const { Text } = Typography;
 
-const STATUS_OPTIONS = Object.entries(RFQ_STATUS).map(([value, meta]) => ({
-  value,
-  label: meta.label,
-}));
+const STATUS_OPTIONS = Object.entries(RFQ_STATUS)
+  .map(([value, meta]) => ({
+    value,
+    label: meta.label,
+  }))
+  .filter((option, index, list) => list.findIndex((other) => other.label === option.label) === index);
 
 export default function AllBids() {
   const navigate = useNavigate();

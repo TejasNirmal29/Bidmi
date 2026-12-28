@@ -79,7 +79,13 @@ export class RazorpayAdapterMockUpgradeService {
         JOIN plan_prices dp ON dp.id=q."destinationPlanPriceId"
         JOIN payment_transactions pt ON pt.id=q."sourcePaymentTransactionId" AND pt."organizationId"=q."organizationId"
           AND pt."subscriptionId"=s.id AND pt."razorpayPaymentId"=q."sourcePaymentProviderId" AND pt.status='SUCCEEDED'
-          AND pt."amountMinor"=q."sourcePaidMinor" AND pt.currency=q.currency
+          AND (pt."amountMinor"=q."sourcePaidMinor" OR EXISTS (
+            SELECT 1 FROM billing_upgrade_synthetic_operations op
+            JOIN billing_upgrade_synthetic_quotes uq ON uq.id=op."quoteId" AND uq."organizationId"=op."organizationId"
+            WHERE op."organizationId"=q."organizationId" AND op."subscriptionId"=s.id
+              AND op."paymentId"=pt."razorpayPaymentId" AND op.status IN ('SOURCE_CANCELLED','COMPLETED')
+              AND uq."destinationPlanPriceId"=q."sourcePlanPriceId"
+          )) AND pt.currency=q.currency
           AND COALESCE(pt."providerCapturedAt",pt."providerCreatedAt",pt."createdAt",s."currentPeriodStart")=q."sourceCapturedAt"
           AND pt."providerPayload"->>'status'='captured'
           AND (NULLIF(pt."providerPayload"->>'subscription_id','') IS NULL OR pt."providerPayload"->>'subscription_id'=s."razorpaySubscriptionId")
@@ -414,7 +420,7 @@ export class RazorpayAdapterMockUpgradeService {
           operationId: op.id, quoteId: op.quoteId, id: payment.id, status: "captured", captured_at: capturedAt.toISOString(),
           amount: Number(q.payableMinor), currency: q.currency, subscription_id: op.replacementSubscriptionId,
           subscription_plan_id: q.destinationPlanId, invoice_id: invoice.id, invoice_status: invoice.status,
-          invoice_short_url: invoice.shortUrl ?? null, amount_refunded: payment.amount_refunded ?? 0,
+          invoice_short_url: invoice.shortUrl ?? null, invoice_document_type: "PROVIDER_INVOICE", amount_refunded: payment.amount_refunded ?? 0,
           refund_status: payment.refund_status ?? "none", method: payment.method ?? "unknown",
           captureEvidenceSource: payment.capturedAt ? "PROVIDER_PAYMENT_CAPTURE_TIMESTAMP" : "PROVIDER_PAID_INVOICE_TIMESTAMP" })]);
       const persisted = await client.query<{ id: string }>(`SELECT id FROM payment_transactions
@@ -1001,6 +1007,27 @@ export class RazorpayAdapterMockUpgradeService {
     }
     const isEndOfTerm = q.snapshot?.collectionStrategy === "ONE_RAZORPAY_DIFFERENTIAL_ORDER_END_OF_TERM";
     if (op.replacementSubscriptionId && !isEndOfTerm) {
+      // A successful cancellation response alone is insufficient: verify that
+      // the original mandate cannot renew before switching the local binding.
+      let source = await this.provider.reconcileSubscription(q.sourceProviderSubscriptionId);
+      if (source.subscriptionId === q.sourceProviderSubscriptionId &&
+          !(source.status === "cancelled" || source.status === "completed" || source.cancelAtCycleEnd === true) &&
+          (source.status === "active" || source.status === "authenticated")) {
+        // Real Razorpay omits cancel_at_cycle_end on GET readback; retry
+        // cancellation once (now immediate) so stuck SOURCE_CANCELLED ops self-heal.
+        const retried = await this.provider.cancelOldSubscription({
+          operationId: op.id,
+          idempotencyKey: `${op.id}:cancel-source:finalize`,
+          oldSubscriptionId: q.sourceProviderSubscriptionId,
+        });
+        if (retried.cancelled) {
+          source = await this.provider.reconcileSubscription(q.sourceProviderSubscriptionId);
+        }
+      }
+      if (source.subscriptionId !== q.sourceProviderSubscriptionId ||
+          !(source.status === "cancelled" || source.status === "completed" || source.cancelAtCycleEnd === true)) {
+        throw new SyntheticUpgradeError(409, "SOURCE_CANCELLATION_NOT_CONFIRMED_BY_PROVIDER");
+      }
       const step = await this.pool.query(`SELECT 1 FROM billing_upgrade_synthetic_provider_steps
         WHERE "operationId"=$1 AND "organizationId"=$2 AND step='SOURCE_CANCELLATION' AND status='CONFIRMED'
           AND request->>'sourceProviderSubscriptionId'=$3
