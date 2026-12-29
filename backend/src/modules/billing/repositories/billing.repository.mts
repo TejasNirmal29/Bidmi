@@ -146,6 +146,21 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
     throw new Error("Provider subscription reference could not be attached to the pending Core subscription");
   }
 
+  async cancelRejectedPendingSubscription(input: {
+    organizationId: string;
+    subscriptionId: string;
+    reason: string;
+  }): Promise<void> {
+    await prisma.$executeRaw`
+      UPDATE "organization_subscriptions"
+      SET status='CANCELED', "updatedAt"=CURRENT_TIMESTAMP
+      WHERE "organizationId"=${input.organizationId}
+        AND "id"=${input.subscriptionId}
+        AND status='PENDING_AUTHORIZATION'
+        AND "razorpaySubscriptionId" IS NULL
+    `;
+  }
+
   async createPendingSubscription(input: {
     organizationId: string;
     actorUserId: string;

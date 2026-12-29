@@ -65,21 +65,39 @@ async function listPlansWithBillingAndProcurement() {
     prisma.planPrice.findMany({
       where: { planId: { in: ids } },
       select: { id: true, planId: true, version: true, interval: true, currency: true, amountMinor: true, listAmountMinor: true, isApproved: true, razorpayPlanId: true, requestedRazorpayPlanId: true, effectiveFrom: true, effectiveUntil: true },
-      orderBy: [{ planId: "asc" }, { interval: "asc" }, { version: "desc" }],
+      orderBy: [{ planId: "asc" }, { interval: "asc" }, { effectiveFrom: "desc" }, { version: "desc" }],
     }),
   ]);
   const entitlementByPlan = new Map(entitlements.map((item) => [item.planId, item]));
   const pricesByPlan = new Map<string, typeof prices>();
-  const seenIntervals = new Set<string>();
+  const now = new Date();
+  const chosenByKey = new Map<string, (typeof prices)[number]>();
   for (const price of prices) {
     const key = `${price.planId}:${price.interval}`;
-    const versions = pricesByPlan.get(price.planId) ?? [];
-    if (price.isApproved && price.effectiveFrom && (!price.effectiveUntil || price.effectiveUntil > new Date()) && !seenIntervals.has(key)) {
-      seenIntervals.add(key);
-      pricesByPlan.set(price.planId, [...versions, price]);
-    } else if (!seenIntervals.has(key)) {
-      pricesByPlan.set(price.planId, [...versions, price]);
+    const isCurrentApproved = Boolean(
+      price.isApproved &&
+      price.effectiveFrom &&
+      price.effectiveFrom <= now &&
+      (!price.effectiveUntil || price.effectiveUntil > now),
+    );
+    const existing = chosenByKey.get(key);
+    if (!existing) {
+      chosenByKey.set(key, price);
+    } else {
+      const existingCurrent = Boolean(
+        existing.isApproved &&
+        existing.effectiveFrom &&
+        existing.effectiveFrom <= now &&
+        (!existing.effectiveUntil || existing.effectiveUntil > now),
+      );
+      if (isCurrentApproved && !existingCurrent) {
+        chosenByKey.set(key, price);
+      }
     }
+  }
+  for (const price of chosenByKey.values()) {
+    const versions = pricesByPlan.get(price.planId) ?? [];
+    pricesByPlan.set(price.planId, [...versions, price]);
   }
   return plans.map((plan) => {
     const commonFeatures = {
@@ -298,8 +316,11 @@ class PlatformService {
     const catalog = await this.planPricing.list();
     const catalogByCode = new Map(catalog.plans.map((entry) => [entry.code, entry]));
     return plans.map((plan) => {
-      const planPrices = catalogByCode.get(plan.code)?.proposals.flatMap((proposal) => proposal.versions) ?? [];
-      return { ...plan, prices: planPrices.length ? planPrices : [] };
+      const currentPrices = "prices" in plan && Array.isArray(plan.prices) ? plan.prices : [];
+      const currentPriceIds = new Set(currentPrices.map((p) => p.id));
+      const allVersions = catalogByCode.get(plan.code)?.proposals.flatMap((proposal) => proposal.versions) ?? [];
+      const currentVersions = allVersions.filter((version) => currentPriceIds.has(version.id));
+      return { ...plan, prices: currentVersions.length ? currentVersions : currentPrices };
     });
   }
 
@@ -627,7 +648,7 @@ class PlatformService {
     ]);
 
     const orgIds = orgs.map((o) => o.id);
-    const [employeeCounts, adminCounts] = await Promise.all([
+    const [employeeCounts, adminCounts, activeSubs] = await Promise.all([
       prisma.user.groupBy({
         by: ["organizationId"],
         where: {
@@ -648,6 +669,14 @@ class PlatformService {
         },
         _count: { _all: true },
       }),
+      prisma.organizationSubscription.findMany({
+        where: {
+          organizationId: { in: orgIds },
+          status: { in: ["ACTIVE", "SCHEDULED_CANCELLATION", "TRIALING"] },
+        },
+        include: { planPrice: true },
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
 
     const employeesByOrg = new Map(
@@ -656,6 +685,12 @@ class PlatformService {
     const adminsByOrg = new Map(
       adminCounts.map((row) => [row.organizationId!, row._count._all]),
     );
+    const activePriceByOrg = new Map<string, (typeof activeSubs)[number]["planPrice"]>();
+    for (const sub of activeSubs) {
+      if (sub.planPrice && !activePriceByOrg.has(sub.organizationId)) {
+        activePriceByOrg.set(sub.organizationId, sub.planPrice);
+      }
+    }
 
     return {
       data: orgs.map((o) => ({
@@ -670,7 +705,7 @@ class PlatformService {
       createdAt: o.createdAt,
       updatedAt: o.updatedAt,
       plan: o.plan,
-      assignedPlanPrice: o.assignedPlanPrice,
+      assignedPlanPrice: o.assignedPlanPrice ?? activePriceByOrg.get(o.id) ?? null,
       usage: {
         vendors: o._count.vendors,
         employees: employeesByOrg.get(o.id) ?? 0,

@@ -46,6 +46,11 @@ export interface CoreCheckoutRepository {
     subscriptionId: string;
     providerSubscriptionId: string;
   }): Promise<void>;
+  cancelRejectedPendingSubscription?(input: {
+    organizationId: string;
+    subscriptionId: string;
+    reason: string;
+  }): Promise<void>;
 }
 
 export interface CoreCheckoutProvider {
@@ -246,6 +251,11 @@ export class CoreCheckoutService {
         const reason = typeof providerDescription === "string" && providerDescription.trim()
           ? `Razorpay rejected this subscription: ${providerDescription.trim()}`
           : providerError instanceof Error ? providerError.message : "Razorpay rejected this subscription";
+        await this.repository.cancelRejectedPendingSubscription?.({
+          organizationId,
+          subscriptionId: pending.id,
+          reason,
+        }).catch(() => undefined);
         throw new CoreCheckoutError(409, reason);
       }
       throw providerError;

@@ -1533,7 +1533,7 @@ function BillingPortalInner() {
     ?? matchingSubPlanPrice?.taxRateBasisPoints
     ?? null;
   const subGst = (subscription?.amountMinor && subTaxRate) ? splitGst(subscription.amountMinor, subTaxRate) : null;
-  const isOnboardingPending = !subscription && !paidPlanCode && !platformManagedPlan && !effectiveSubscriptionExpired && !expiredBasicTrial && currentPlanCode === "ONBOARDING_PENDING";
+  const isOnboardingPending = !subscription && !paidPlanCode && !platformManagedPlan && !effectiveSubscriptionExpired && !expiredBasicTrial;
 
   return (
     <AppLayout>
@@ -1958,7 +1958,9 @@ function BillingPortalInner() {
                       ? (platformAccessActive ? `Active through ${formatDate(platformAccessUntil)}` : "Administrator renewal required")
                       : subscription?.currentPeriodEnd
                         ? (effectiveSubscriptionExpired ? `Ended on ${formatDate(subscription.currentPeriodEnd)}` : `Active through ${formatDate(subscription.currentPeriodEnd)}`)
-                        : (billingAccessLocked ? "Administrator renewal required" : "Standard base capabilities")}
+                        : isOnboardingPending
+                          ? "Choose a plan to activate access"
+                          : (billingAccessLocked ? "Administrator renewal required" : "Standard base capabilities")}
                   </Text>
                 </Card>
               </Col>
@@ -2038,7 +2040,9 @@ function BillingPortalInner() {
               </Descriptions.Item>
               {subscription?.providerStatus ? (
                 <Descriptions.Item label="Razorpay subscription status">
-                  {customerStatus(subscription.providerStatus.toUpperCase())}
+                  {subscription.cancelAtPeriodEnd && subscription.providerStatus.toLowerCase() === "authenticated"
+                    ? "Cancelled"
+                    : customerStatus(subscription.providerStatus.toUpperCase())}
                 </Descriptions.Item>
               ) : null}
               <Descriptions.Item label="Current billing period">
