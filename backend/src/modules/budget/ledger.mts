@@ -432,11 +432,15 @@ export async function aggregateYearUtilization(department: string, year: number)
         year,
       },
     },
-    select: { id: true, amount: true },
+    select: { id: true, amount: true, budget: { select: { month: true } } },
   });
 
+  const hasYearLines = lines.some((line) => (line.budget?.month ?? 0) === 0);
+  const plannedLines = hasYearLines
+    ? lines.filter((line) => (line.budget?.month ?? 0) === 0)
+    : lines;
   let planned = 0;
-  for (const line of lines) planned += toNumber(line.amount);
+  for (const line of plannedLines) planned += toNumber(line.amount);
 
   const lineIds = lines.map((line) => line.id);
   let commitTotal = 0;

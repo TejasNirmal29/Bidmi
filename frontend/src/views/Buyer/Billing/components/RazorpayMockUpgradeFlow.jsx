@@ -34,6 +34,34 @@ function formatIndianDate(value) {
 const STORAGE_KEY_PREFIX = "bidmi_rzp_mock_upgrade_op_";
 const ONE_CHECKOUT_STRATEGY = "ONE_RAZORPAY_SUBSCRIPTION_CHECKOUT_WITH_UPFRONT_DIFFERENTIAL";
 
+const UPGRADE_STATUS_LABEL = {
+  COMPLETED: "Upgrade complete",
+  RECONCILIATION_REQUIRED: "Unable to complete",
+  REPLACEMENT_CREATED: "Waiting for payment",
+  ACCEPTED: "Waiting for payment",
+  AWAITING_AUTHORIZATION: "Waiting for payment",
+  AWAITING_PAYMENT: "Confirming payment",
+  PAYMENT_CAPTURED: "Finalizing upgrade",
+  CANCELLATION_PENDING: "Finalizing upgrade",
+  SOURCE_CANCELLED: "Finalizing upgrade",
+};
+
+function friendlyUpgradeError(code) {
+  switch (code) {
+    case "SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN":
+      return "Your current subscription isn't active with Razorpay right now (for example, if cancellation is scheduled). Please renew or keep your current plan first, or schedule this upgrade for renewal.";
+    case "SOURCE_CANCELLATION_NOT_CONFIRMED_BY_PROVIDER":
+    case "SOURCE_CANCELLATION_AMBIGUOUS":
+      return "We're still confirming cancellation of your previous plan with Razorpay. Please check your status in a moment—no extra payment is needed.";
+    case "QUOTE_CONSENT_EXPIRED_EVIDENCE_STALE_OR_SUBSCRIPTION_CHANGED":
+      return "Your subscription details changed before checkout started. Please close this dialog and try again.";
+    case "CAPTURED_PAYMENT_RECORD_MISSING":
+      return "We're still verifying your payment with Razorpay. Please check your billing status shortly.";
+    default:
+      return "We couldn't complete this upgrade right now. Please check your billing status or try again.";
+  }
+}
+
 export function RazorpayMockUpgradeFlow({
   organizationId = "default",
   destinationPlanCode = "BUSINESS",
@@ -87,11 +115,20 @@ export function RazorpayMockUpgradeFlow({
     refetchOnMountOrArgChange: true,
   });
 
+  const latestOp = latestOperationQuery.data;
+  const hasResumableLatest = Boolean(
+    latestOp?.operationId &&
+      latestOp.status !== "COMPLETED" &&
+      latestOp.status !== "FAILED" &&
+      latestOp.snapshot?.destinationPlanCode === destinationPlanCode &&
+      (!latestOp.snapshot?.destinationInterval || latestOp.snapshot?.destinationInterval === destinationInterval),
+  );
+
   useEffect(() => {
-    if (!operationId && latestOperationQuery.data?.operationId) {
-      setOperationId(latestOperationQuery.data.operationId);
+    if (!operationId && hasResumableLatest && latestOp?.operationId) {
+      setOperationId(latestOp.operationId);
     }
-  }, [operationId, latestOperationQuery.data?.operationId]);
+  }, [operationId, hasResumableLatest, latestOp?.operationId]);
 
   const operationQuery = useGetRazorpayMockUpgradeOperationQuery(operationId, {
     skip: !operationId,
@@ -133,6 +170,26 @@ export function RazorpayMockUpgradeFlow({
   }, [activeOperation?.snapshot?.collectionStrategy, storageKey]);
 
   useEffect(() => {
+    if (!activeOperation) return;
+    const isStaleFailed = activeOperation.status === "FAILED";
+    const isDifferentTarget =
+      activeOperation.snapshot?.destinationPlanCode &&
+      (activeOperation.snapshot.destinationPlanCode !== destinationPlanCode ||
+        (activeOperation.snapshot.destinationInterval && activeOperation.snapshot.destinationInterval !== destinationInterval));
+    if (isStaleFailed || isDifferentTarget) {
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch {
+        // Ignore storage errors
+      }
+      setOperationId(null);
+      setQuote(null);
+      setConsentRecorded(false);
+      quoteRequested.current = false;
+    }
+  }, [activeOperation, destinationPlanCode, destinationInterval, storageKey]);
+
+  useEffect(() => {
     if (activeOperation?.status === "COMPLETED" && onCompleted && !completionHandled.current) {
       completionHandled.current = true;
       onCompleted(activeOperation);
@@ -168,10 +225,10 @@ export function RazorpayMockUpgradeFlow({
   }, [destinationPlanCode, destinationInterval]);
 
   useEffect(() => {
-    if (activeOperation || latestOperationQuery.data?.operationId || quote || quoteState.isLoading || latestOperationQuery.isLoading || quoteRequested.current) return;
+    if (activeOperation || hasResumableLatest || quote || quoteState.isLoading || latestOperationQuery.isLoading || quoteRequested.current) return;
     quoteRequested.current = true;
     void handleRequestQuote();
-  }, [activeOperation, latestOperationQuery.data?.operationId, quote, quoteState.isLoading, latestOperationQuery.isLoading, handleRequestQuote]);
+  }, [activeOperation, hasResumableLatest, quote, quoteState.isLoading, latestOperationQuery.isLoading, handleRequestQuote]);
 
   const handleConsentAndExecute = async () => {
     if (!quote) return;
@@ -344,31 +401,25 @@ export function RazorpayMockUpgradeFlow({
 
         {activeOperation && (
           <>
-            <Descriptions bordered size="small" column={1}>
-              <Descriptions.Item label="Operation ID">{activeOperation.operationId}</Descriptions.Item>
-              <Descriptions.Item label="Status">
-                <Tag
-                  color={
-                    activeOperation.status === "COMPLETED"
-                      ? "green"
-                      : activeOperation.status === "RECONCILIATION_REQUIRED"
-                        ? "red"
-                        : "processing"
-                  }
-                  data-testid="rzp-mock-op-status"
-                >
-                  {activeOperation.status}
-                </Tag>
-              </Descriptions.Item>
-              {activeOperation.replacementSubscriptionId && (
-                <Descriptions.Item label="Replacement Subscription">
-                  {activeOperation.replacementSubscriptionId}
-                </Descriptions.Item>
-              )}
-              {activeOperation.lastErrorCode && (
-                <Descriptions.Item label="Last Error">{activeOperation.lastErrorCode}</Descriptions.Item>
-              )}
-            </Descriptions>
+            <Alert
+              type={
+                activeOperation.status === "COMPLETED"
+                  ? "success"
+                  : activeOperation.status === "RECONCILIATION_REQUIRED"
+                    ? "error"
+                    : "info"
+              }
+              showIcon
+              data-testid="rzp-mock-op-status"
+              message={UPGRADE_STATUS_LABEL[activeOperation.status] || "Processing upgrade"}
+              description={
+                activeOperation.status === "RECONCILIATION_REQUIRED"
+                  ? friendlyUpgradeError(activeOperation.lastErrorCode)
+                  : activeOperation.status === "COMPLETED"
+                    ? `Your ${destinationPlanCode} access is active. The selected plan will be billed from the next renewal.`
+                    : undefined
+              }
+            />
 
             {(activeOperation.status === "REPLACEMENT_CREATED" || activeOperation.status === "ACCEPTED" || activeOperation.status === "AWAITING_AUTHORIZATION") && (
               <Button
@@ -404,17 +455,8 @@ export function RazorpayMockUpgradeFlow({
                 disabled={isBusy}
                 data-testid="rzp-mock-reconcile-btn"
               >
-                Reconcile Operation State
+                Check billing status
               </Button>
-            )}
-
-            {activeOperation.status === "COMPLETED" && (
-              <Alert
-                type="success"
-                showIcon
-                message="Upgrade Completed"
-                description={`Your ${destinationPlanCode} access is active. The selected plan will be billed from the next renewal.`}
-              />
             )}
           </>
         )}

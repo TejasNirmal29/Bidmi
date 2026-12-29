@@ -115,7 +115,11 @@ export function getCustomerPlanPolicy(plan) {
     },
     procurement: { included: true, unlimited: true },
     features: {
-      ...Object.fromEntries(CUSTOMER_PLAN_FEATURE_DEFS.map(({ key }) => [key, plan?.features?.[key] === true])),
+      ...Object.fromEntries(CUSTOMER_PLAN_FEATURE_DEFS.map(({ key }) => {
+        const shortKey = key.replace(/^feature/, "");
+        const sessionKey = shortKey ? shortKey[0].toLowerCase() + shortKey.slice(1) : key;
+        return [key, plan?.features?.[key] === true || plan?.features?.[sessionKey] === true || plan?.[key] === true];
+      })),
       featureWhiteLabel: false,
     },
   };

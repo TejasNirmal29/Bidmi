@@ -302,6 +302,8 @@ test("Buyer and Vendor complete RFQ through PO acknowledgement using authenticat
   const submitApprovalButtons = page.getByRole("button", { name: "Submit for approval" });
   await expect(submitApprovalButtons).toHaveCount(2);
   await expect(submitApprovalButtons.first()).toBeVisible();
+  await page.mouse.move(8, 8);
+  await expect(page.locator(".ant-notification-notice")).toHaveCount(0, { timeout: 15_000 });
   await submitApprovalButtons.first().click();
   await expect(page.getByText(/Submitted for approval/i)).toBeVisible({ timeout: 20_000 });
   expect((await poRecord(page, auth)).status).toBe("PENDING_APPROVAL");

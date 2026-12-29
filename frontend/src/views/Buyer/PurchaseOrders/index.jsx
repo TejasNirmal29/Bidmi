@@ -184,7 +184,9 @@ export default function BuyerPurchaseOrders() {
               description={
                 tab === "old"
                   ? "No old purchase orders filed yet."
-                  : "No live purchase orders yet. Create one from an awarded bid."
+                  : tab === "iravya"
+                    ? "No Iravya Procurement purchase orders yet. Accept an Iravya offer to generate draft purchase orders."
+                    : "No live purchase orders yet. Create one from an awarded bid."
               }
             />
           ),

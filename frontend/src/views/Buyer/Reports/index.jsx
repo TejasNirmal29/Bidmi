@@ -67,7 +67,8 @@ function compactMoney(value, currency = "INR") {
 }
 
 export default function BuyerReports() {
-  const { skipQuery, canExport } = useBuyerAuth();
+  const { skipQuery, canExport, user } = useBuyerAuth();
+  const isProcurementAdmin = user?.buyerPermission === "PROCUREMENT_ADMIN";
   const [range, setRange] = useState(null);
   const params = useMemo(() => rangeToParams(range), [range]);
 
@@ -656,29 +657,33 @@ export default function BuyerReports() {
         <>
           <KpiGrid
             items={[
-              { label: "Audit Events", value: data?.compliance?.auditTrailCount ?? 0 },
+              ...(isProcurementAdmin
+                ? [{ label: "Audit Events", value: data?.compliance?.auditTrailCount ?? 0 }]
+                : []),
               {
                 label: "Pending Decisions",
                 value: data?.compliance?.approvalPendingCount ?? 0,
               },
             ]}
           />
-          <ReportTable
-            title="Recent Audit Trail"
-            rowKey="id"
-            dataSource={data?.compliance?.recentAudit ?? []}
-            columns={[
-              { title: "Action", dataIndex: "action" },
-              { title: "Entity", dataIndex: "entityType" },
-              { title: "Description", dataIndex: "description", ellipsis: true },
-              { title: "By", dataIndex: "performedBy" },
-              {
-                title: "When",
-                dataIndex: "occurredAt",
-                render: (v) => formatDateTime(v),
-              },
-            ]}
-          />
+          {isProcurementAdmin ? (
+            <ReportTable
+              title="Recent Audit Trail"
+              rowKey="id"
+              dataSource={data?.compliance?.recentAudit ?? []}
+              columns={[
+                { title: "Action", dataIndex: "action" },
+                { title: "Entity", dataIndex: "entityType" },
+                { title: "Description", dataIndex: "description", ellipsis: true },
+                { title: "By", dataIndex: "performedBy" },
+                {
+                  title: "When",
+                  dataIndex: "occurredAt",
+                  render: (v) => formatDateTime(v),
+                },
+              ]}
+            />
+          ) : null}
         </>
       ),
     },

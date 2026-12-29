@@ -65,7 +65,7 @@ const AppHeader = () => {
   const billingOnlyBuyer = navRole === "buyer" && user?.billingEnforced && !user?.hasBillingAccess;
   const { data: billingSubData } = useGetBillingSubscriptionQuery(
     { limit: 1, offset: 0 },
-    { skip: navRole !== "buyer" || !accessToken, pollingInterval: 60_000 },
+    { skip: navRole !== "buyer" || !accessToken || user?.buyerPermission !== "PROCUREMENT_ADMIN", pollingInterval: 60_000 },
   );
   const activeTrialSub = billingSubData?.subscription;
   const trialDaysLeft = activeTrialDaysRemaining(activeTrialSub);

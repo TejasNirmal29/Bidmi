@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Alert,
   Badge,
@@ -129,7 +129,7 @@ function GstBreakdown({ amountMinor, currency = "INR", rateBasisPoints, style })
         <Text style={{ fontSize: 12 }}>{formatMoney(split.base, currency)}</Text>
       </Flex>
       <Flex justify="space-between" gap={16}>
-        <Text type="secondary" style={{ fontSize: 12 }}>GST ({pct}% — included)</Text>
+        <Text type="secondary" style={{ fontSize: 12 }}>GST ({pct}%)</Text>
         <Text style={{ fontSize: 12 }}>{formatMoney(split.tax, currency)}</Text>
       </Flex>
       <Flex justify="space-between" gap={16}>
@@ -275,6 +275,7 @@ function PlanCard({
   selected,
   annualRequestPending,
   onRequestAnnualInvoice,
+  isFiniteLegacyTerm,
 }) {
   const price = plan.prices?.find((item) => item?.interval === interval);
   const exceedsOnlineCheckoutLimit = Boolean(price && !price.checkoutAvailable && price.amountMinor > 50_000_000);
@@ -362,7 +363,7 @@ function PlanCard({
               <div style={{ marginTop: 8 }}>
                 <Tag color="green">Active subscription</Tag>
                   {plan.currentRenewalDate ? (
-                   <Text type="secondary">{cancellationScheduled ? "Access through" : "Renews"} {formatDate(plan.currentRenewalDate)}</Text>
+                   <Text type="secondary">{cancellationScheduled || isFiniteLegacyTerm ? "Access through" : "Renews"} {formatDate(plan.currentRenewalDate)}</Text>
                 ) : null}
               </div>
             ) : null}
@@ -1522,8 +1523,17 @@ function BillingPortalInner() {
     { title: "Source", dataIndex: "source", key: "source", width: 150, render: (src) => <Tag>{src || "SYSTEM"}</Tag> },
   ];
 
-  const subTaxRate = subscription?.taxRateBasisPoints ?? subscription?.planPrice?.taxRateBasisPoints ?? null;
+  const matchingSubPlanPrice = subscription
+    ? (plansQuery.data?.plans || [])
+        .find((p) => p.code === subscription.planCode)
+        ?.prices?.find((pr) => pr.interval === subscription.interval) ?? null
+    : null;
+  const subTaxRate = subscription?.taxRateBasisPoints
+    ?? subscription?.planPrice?.taxRateBasisPoints
+    ?? matchingSubPlanPrice?.taxRateBasisPoints
+    ?? null;
   const subGst = (subscription?.amountMinor && subTaxRate) ? splitGst(subscription.amountMinor, subTaxRate) : null;
+  const isOnboardingPending = !subscription && !paidPlanCode && !platformManagedPlan && !effectiveSubscriptionExpired && !expiredBasicTrial;
 
   return (
     <AppLayout>
@@ -1867,7 +1877,7 @@ function BillingPortalInner() {
               <Col xs={24} sm={12} lg={6}>
                 <Card size="small" style={{ borderRadius: 10, background: "#fafafa", height: "100%", border: "1px solid #f0f0f0" }}>
                   <Statistic
-                    title={<Text type="secondary" style={{ fontSize: 12 }}>{platformManagedPlan ? "Billing Mode" : subGst ? "Total Price (incl. GST)" : "Plan Price (excl. GST)"}</Text>}
+                    title={<Text type="secondary" style={{ fontSize: 12 }}>{platformManagedPlan ? "Billing Mode" : subGst ? "Total Price (incl. GST)" : "Subscription amount"}</Text>}
                     value={platformManagedPlan ? "Offline / Invoice" : (subscription?.amountMinor != null ? formatMoney(subscription.amountMinor, subscription.currency) : "—")}
                     valueStyle={{ fontSize: 18, fontWeight: 700 }}
                   />
@@ -1876,7 +1886,7 @@ function BillingPortalInner() {
                       ? "Platform-managed access"
                       : subGst
                         ? `Taxable ${formatMoney(subGst.base, subscription?.currency)} + GST ${formatMoney(subGst.tax, subscription?.currency)}`
-                        : (subTaxRate ? "—" : "+ applicable GST (not configured)")}
+                        : "Tax breakdown unavailable"}
                   </Text>
                 </Card>
               </Col>
@@ -1920,22 +1930,26 @@ function BillingPortalInner() {
                         ? (platformAccessActive ? "Active" : "Access Expired")
                         : subscription?.paidAccessActive
                           ? "Paid Access Active"
-                          : effectiveSubscriptionExpired || billingAccessLocked
-                            ? "Access Expired"
-                            : pending
-                              ? "Awaiting Payment"
-                              : "Base Plan"
+                          : isOnboardingPending
+                            ? "Setup Required"
+                            : effectiveSubscriptionExpired || billingAccessLocked
+                              ? "Access Expired"
+                              : pending
+                                ? "Awaiting Payment"
+                                : "Base Plan"
                     }
                     valueStyle={{
                       fontSize: 18,
                       fontWeight: 700,
                       color: (platformManagedPlan ? platformAccessActive : subscription?.paidAccessActive)
                         ? "#389e0d"
-                        : effectiveSubscriptionExpired || billingAccessLocked
-                          ? "#cf1322"
-                          : pending
-                            ? "#d48806"
-                            : undefined,
+                        : isOnboardingPending
+                          ? "#1677ff"
+                          : effectiveSubscriptionExpired || billingAccessLocked
+                            ? "#cf1322"
+                            : pending
+                              ? "#d48806"
+                              : undefined,
                     }}
                     prefix={(platformManagedPlan ? platformAccessActive : subscription?.paidAccessActive) ? <CheckCircleOutlined style={{ color: "#389e0d" }} /> : undefined}
                   />
@@ -1944,7 +1958,9 @@ function BillingPortalInner() {
                       ? (platformAccessActive ? `Active through ${formatDate(platformAccessUntil)}` : "Administrator renewal required")
                       : subscription?.currentPeriodEnd
                         ? (effectiveSubscriptionExpired ? `Ended on ${formatDate(subscription.currentPeriodEnd)}` : `Active through ${formatDate(subscription.currentPeriodEnd)}`)
-                        : (billingAccessLocked ? "Administrator renewal required" : "Standard base capabilities")}
+                        : isOnboardingPending
+                          ? "Choose a plan to activate access"
+                          : (billingAccessLocked ? "Administrator renewal required" : "Standard base capabilities")}
                   </Text>
                 </Card>
               </Col>
@@ -1990,7 +2006,7 @@ function BillingPortalInner() {
               column={{ xs: 1, sm: 2, lg: 3 }}
             >
               <Descriptions.Item label="Current paid plan">
-                <strong>{paidPlanCode ? `${paidEntitlementPlan?.name ?? paidPlanCode} (${paidPlanCode})` : effectiveSubscriptionExpired || billingAccessLocked ? "None (Access expired)" : "None (Base plan active)"}</strong>
+                <strong>{paidPlanCode ? `${paidEntitlementPlan?.name ?? paidPlanCode} (${paidPlanCode})` : isOnboardingPending ? "None (No active subscription)" : effectiveSubscriptionExpired || billingAccessLocked ? "None (Access expired)" : "None (Base plan active)"}</strong>
               </Descriptions.Item>
               <Descriptions.Item label="Billing interval">
                 {subscription?.interval === "YEAR"
@@ -1999,32 +2015,34 @@ function BillingPortalInner() {
                     ? (isFiniteLegacyTerm ? "Monthly (Legacy finite 12 cycles)" : "Monthly (Renews until cancelled)")
                     : "Monthly"}
               </Descriptions.Item>
-              <Descriptions.Item label={subGst ? "Total price (incl. GST)" : "Plan price (excl. GST)"}>
+              <Descriptions.Item label={subGst ? "Total price (incl. GST)" : "Subscription amount"}>
                 <Text strong style={{ color: BRAND }}>
                   {subscription?.amountMinor != null
-                    ? `${formatMoney(subscription.amountMinor, subscription.currency)} / ${subscription?.interval === "YEAR" ? "year" : "month"}${subGst ? "" : " + applicable GST"}`
+                    ? `${formatMoney(subscription.amountMinor, subscription.currency)} / ${subscription?.interval === "YEAR" ? "year" : "month"}`
                     : "—"}
                 </Text>
               </Descriptions.Item>
               <Descriptions.Item label="Taxable value (excl. GST)">
-                {subGst ? formatMoney(subGst.base, subscription.currency) : (subscription?.amountMinor != null ? formatMoney(subscription.amountMinor, subscription.currency) : "—")}
+                {subGst ? formatMoney(subGst.base, subscription.currency) : "Unavailable"}
               </Descriptions.Item>
-              <Descriptions.Item label={subTaxRate ? `GST (${subTaxRate / 100}% — included)` : "GST"}>
-                {subGst ? formatMoney(subGst.tax, subscription.currency) : (subTaxRate ? "—" : "+ applicable GST (not configured)")}
+              <Descriptions.Item label={subTaxRate ? `GST (${subTaxRate / 100}%)` : "GST"}>
+                {subGst ? formatMoney(subGst.tax, subscription.currency) : "Unavailable"}
               </Descriptions.Item>
               <Descriptions.Item label="Subscription status">
-                <Space>
-                  <Tag color={effectiveSubscriptionExpired || billingAccessLocked ? "red" : scheduledPlanChangeActive || renewalAlreadyScheduled ? "blue" : statusColor(subscription?.status || "ACTIVE")}>
-                    {effectiveSubscriptionExpired || billingAccessLocked ? "EXPIRED" : scheduledPlanChangeActive ? "UPGRADE_SCHEDULED" : renewalAlreadyScheduled ? "RENEWAL_SCHEDULED" : (subscription?.status || "ACTIVE")}
+                <Space wrap={false} style={{ whiteSpace: "nowrap" }}>
+                  <Tag style={{ whiteSpace: "nowrap" }} color={isOnboardingPending ? "blue" : effectiveSubscriptionExpired || billingAccessLocked ? "red" : scheduledPlanChangeActive || renewalAlreadyScheduled ? "blue" : statusColor(subscription?.status || "ACTIVE")}>
+                    {isOnboardingPending ? "NOT_STARTED" : effectiveSubscriptionExpired || billingAccessLocked ? "EXPIRED" : scheduledPlanChangeActive ? "UPGRADE_SCHEDULED" : renewalAlreadyScheduled ? "RENEWAL_SCHEDULED" : (subscription?.status || "ACTIVE")}
                   </Tag>
-                  <Text type="secondary">
-                    {effectiveSubscriptionExpired || billingAccessLocked ? "Subscription expired" : scheduledPlanChangeActive ? "Active · Upgrade scheduled" : renewalAlreadyScheduled ? "Active · Renewal scheduled" : customerStatus(subscription?.status || "ACTIVE")}
+                  <Text type="secondary" style={{ whiteSpace: "nowrap" }}>
+                    {isOnboardingPending ? "No active plan yet" : effectiveSubscriptionExpired || billingAccessLocked ? "Subscription expired" : scheduledPlanChangeActive ? "Active · Upgrade scheduled" : renewalAlreadyScheduled ? "Active · Renewal scheduled" : customerStatus(subscription?.status || "ACTIVE")}
                   </Text>
                 </Space>
               </Descriptions.Item>
               {subscription?.providerStatus ? (
                 <Descriptions.Item label="Razorpay subscription status">
-                  {customerStatus(subscription.providerStatus.toUpperCase())}
+                  {subscription.cancelAtPeriodEnd && subscription.providerStatus.toLowerCase() === "authenticated"
+                    ? "Cancelled"
+                    : customerStatus(subscription.providerStatus.toUpperCase())}
                 </Descriptions.Item>
               ) : null}
               <Descriptions.Item label="Current billing period">
@@ -2317,6 +2335,7 @@ function BillingPortalInner() {
                           onRequestAnnualInvoice={(targetPlan, targetPrice) =>
                             setAnnualRequestModal({ open: true, plan: targetPlan, price: targetPrice, note: "" })
                           }
+                          isFiniteLegacyTerm={isFiniteLegacyTerm}
                         />
                       </Col>
                     ))}
@@ -2495,7 +2514,7 @@ function BillingPortalInner() {
                     <Descriptions.Item label="Taxable Value (excl. GST)">
                       {formatMoney(splitGst(selectedPayment.amountMinor, selectedPayment.taxRateBasisPoints)?.base, selectedPayment.currency)}
                     </Descriptions.Item>
-                    <Descriptions.Item label={`GST (${selectedPayment.taxRateBasisPoints / 100}% — included)`}>
+                    <Descriptions.Item label={`GST (${selectedPayment.taxRateBasisPoints / 100}%)`}>
                       {formatMoney(splitGst(selectedPayment.amountMinor, selectedPayment.taxRateBasisPoints)?.tax, selectedPayment.currency)}
                     </Descriptions.Item>
                   </>
@@ -2780,6 +2799,10 @@ function BillingPortalInner() {
 }
 
 export default function BillingPortal() {
+  const { user } = useBuyerAuth();
+  if (user && user.buyerPermission && user.buyerPermission !== "PROCUREMENT_ADMIN") {
+    return <Navigate to={BUYER_ROUTES.home} replace />;
+  }
   return (
     <BillingErrorBoundary>
       <BillingPortalInner />

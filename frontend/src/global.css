@@ -1357,6 +1357,10 @@ a {
   font-size: var(--font-body-size) !important;
 }
 
+.ant-select-dropdown {
+  background: #ffffff !important;
+}
+
 .deadline-countdown {
   min-width: 0;
 }

@@ -286,23 +286,24 @@ export default function BuyerVendors() {
             {canManageVendors &&
             canAdminRfqActions &&
             canShowReactivate(record) ? (
-              <Popconfirm
-                title="Reactivate this vendor?"
-                description="Restores the vendor and re-enables portal login when applicable."
-                onConfirm={() => handleReactivate(record)}
-                okText="Reactivate"
-                cancelText="Cancel"
-              >
-                <Button
-                  type="link"
-                  size="small"
-                  icon={<UndoOutlined />}
-                  loading={reactivating}
-                  onClick={(event) => event.stopPropagation()}
+              <span onClick={(event) => event.stopPropagation()}>
+                <Popconfirm
+                  title="Reactivate this vendor?"
+                  description="Restores the vendor and re-enables portal login when applicable."
+                  onConfirm={() => handleReactivate(record)}
+                  okText="Reactivate"
+                  cancelText="Cancel"
                 >
-                  Reactivate
-                </Button>
-              </Popconfirm>
+                  <Button
+                    type="link"
+                    size="small"
+                    icon={<UndoOutlined />}
+                    loading={reactivating}
+                  >
+                    Reactivate
+                  </Button>
+                </Popconfirm>
+              </span>
             ) : null}
             {canManageVendors &&
             canAdminRfqActions &&

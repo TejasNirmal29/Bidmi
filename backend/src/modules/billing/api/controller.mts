@@ -814,9 +814,10 @@ export const billingController = {
       throw new AppError("The current plan price is no longer linked to an approved Razorpay price. Contact support before renewing.", 409);
     }
     const source = await provider.fetchSubscription(current.providerSubscriptionId);
+    const sourceState = source.status.toLowerCase();
+    const providerBoundary = sourceState === "active" ? source.currentPeriodEnd : sourceState === "cancelled" ? source.startAt : null;
     if (source.subscriptionId !== current.providerSubscriptionId || source.planId !== current.providerPlanId ||
-        source.status.toLowerCase() !== "active" || !source.currentPeriodEnd ||
-        Math.floor(source.currentPeriodEnd.getTime() / 1000) !== Math.floor(current.currentPeriodEnd.getTime() / 1000)) {
+        !providerBoundary || Math.floor(providerBoundary.getTime() / 1000) !== Math.floor(current.currentPeriodEnd.getTime() / 1000)) {
       throw new AppError("Razorpay could not confirm the cancelled subscription and its renewal date. Sync Billing and retry.", 409);
     }
     if (source.hasScheduledChanges) {
@@ -955,6 +956,15 @@ export const billingController = {
       ? context.subscription.planCode ?? plans.currentPlanCode
       : plans.currentPlanCode;
     const current = plans.plans.find((plan) => plan.code === currentPlanCode);
+    const hasAuthorizedRenewal = context?.subscription?.id
+      ? Boolean((await pool.query(
+          `SELECT 1 FROM billing_subscription_replacements
+           WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='RENEWAL'
+             AND status='AUTHORIZED'
+           LIMIT 1`,
+          [organizationId, context.subscription.id],
+        )).rowCount)
+      : false;
     const result = planChangePreview({
       currentPlanCode,
       currentInterval: context?.subscription?.interval ?? null,
@@ -970,7 +980,7 @@ export const billingController = {
         storageUsedMb: usage.usage.storageUsedMb,
       },
       priceAvailable: target.prices.some((price) => price.interval === input.interval),
-      subscriptionStatus: context?.subscription?.status ?? null,
+      subscriptionStatus: hasAuthorizedRenewal ? "ACTIVE" : (context?.subscription?.status ?? null),
     });
     HttpResponse.ok(res, result, "Read-only Core plan-change preview");
   },
@@ -984,37 +994,16 @@ export const billingController = {
       const subscription = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
       const current = subscription?.subscription;
       if (!current?.providerSubscriptionId || !current.paidAccessActive || !current.currentPeriodEnd) throw new AppError("An active paid Razorpay subscription is required", 409);
-      if (current.cancelAtPeriodEnd || current.status === "SCHEDULED_CANCELLATION") {
-        throw new AppError("A plan change cannot be requested while cancellation is scheduled. Renew or keep your subscription first.", 409);
-      }
-      const pendingRenewal = await pool.query<{ id: string; replacementProviderSubscriptionId: string | null }>(
-        `SELECT id,"replacementProviderSubscriptionId" FROM billing_subscription_replacements
+      const pendingRenewal = await pool.query<{ id: string; replacementProviderSubscriptionId: string | null; status: string }>(
+        `SELECT id,"replacementProviderSubscriptionId",status FROM billing_subscription_replacements
          WHERE "organizationId"=$1 AND "sourceSubscriptionId"=$2 AND kind='RENEWAL'
            AND status IN ('CREATING','AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')
          LIMIT 1`,
         [organizationId, current.id],
       );
-      if (pendingRenewal.rows[0]) {
-        const renewalRow = pendingRenewal.rows[0];
-        const renewalConfig = readRazorpayConfig(process.env);
-        if (renewalRow.replacementProviderSubscriptionId && renewalConfig.enabled) {
-          const renewalProvider = createConfiguredRazorpayProvider(renewalConfig, process.env);
-          const snap = await renewalProvider.fetchSubscription(renewalRow.replacementProviderSubscriptionId).catch(() => null);
-          if (snap && snap.status.toLowerCase() !== "cancelled") {
-            await new RazorpaySubscriptionOperationService(
-              new PostgresBillingProviderOperationStore(pool), renewalProvider, renewalConfig.mode,
-            ).cancelSubscription({
-              organizationId,
-              subscriptionId: renewalRow.replacementProviderSubscriptionId,
-              atPeriodEnd: false,
-              idempotencyKey: `renewal-superseded-by-plan-change:${renewalRow.id}:${Date.now()}`,
-            }).catch(() => undefined);
-          }
-        }
-        await pool.query(
-          `UPDATE billing_subscription_replacements SET status='CANCELED',"updatedAt"=now() WHERE id=$1 AND "organizationId"=$2`,
-          [renewalRow.id, organizationId],
-        );
+      const hasAuthorizedRenewal = pendingRenewal.rows[0]?.status === "AUTHORIZED";
+      if (!hasAuthorizedRenewal && (current.cancelAtPeriodEnd || current.status === "SCHEDULED_CANCELLATION")) {
+        throw new AppError("A plan change cannot be requested while cancellation is scheduled. Renew or keep your subscription first.", 409);
       }
       const timing = input.timing ?? "cycle_end";
       // Immediate upgrades must use the dedicated quote + one-checkout flow;
@@ -1052,12 +1041,41 @@ export const billingController = {
       const targetPriceId = price.planPriceId;
       const sourcePlan = await pool.query<{ razorpayPlanId: string | null }>(`SELECT pp."razorpayPlanId" FROM organization_subscriptions s JOIN plan_prices pp ON pp.id=s."planPriceId" WHERE s.id=$1 AND s."organizationId"=$2`, [current.id, organizationId]);
       const liveSource = await provider.fetchSubscription(current.providerSubscriptionId);
-      if (liveSource.subscriptionId !== current.providerSubscriptionId || liveSource.status.toLowerCase() !== "active" ||
-          !liveSource.currentPeriodEnd || (sourcePlan.rows[0]?.razorpayPlanId && liveSource.planId !== sourcePlan.rows[0].razorpayPlanId)) {
+      const liveStatus = liveSource.status.toLowerCase();
+      const sourceMatches = liveSource.subscriptionId === current.providerSubscriptionId &&
+        (!sourcePlan.rows[0]?.razorpayPlanId || liveSource.planId === sourcePlan.rows[0].razorpayPlanId);
+      const validSourceStatus =
+        liveStatus === "active" ||
+        liveStatus === "authenticated" ||
+        (hasAuthorizedRenewal && liveStatus === "cancelled");
+      const effectiveAt = liveSource.currentPeriodEnd ?? liveSource.chargeAt ?? liveSource.startAt ?? new Date(current.currentPeriodEnd);
+      if (!sourceMatches || !validSourceStatus || !effectiveAt) {
         throw new AppError("Razorpay could not confirm the active source plan and its renewal date. Sync Billing and retry.", 409);
       }
-      const effectiveAt = liveSource.currentPeriodEnd;
       if (effectiveAt.getTime() <= Date.now()) throw new AppError("A future, provider-confirmed renewal date is required", 409);
+      // Only supersede an existing renewal AFTER all source/price/date checks pass.
+      if (pendingRenewal.rows[0]) {
+        const renewalRow = pendingRenewal.rows[0];
+        const renewalConfig = readRazorpayConfig(process.env);
+        if (renewalRow.replacementProviderSubscriptionId && renewalConfig.enabled) {
+          const renewalProvider = createConfiguredRazorpayProvider(renewalConfig, process.env);
+          const snap = await renewalProvider.fetchSubscription(renewalRow.replacementProviderSubscriptionId).catch(() => null);
+          if (snap && snap.status.toLowerCase() !== "cancelled") {
+            await new RazorpaySubscriptionOperationService(
+              new PostgresBillingProviderOperationStore(pool), renewalProvider, renewalConfig.mode,
+            ).cancelSubscription({
+              organizationId,
+              subscriptionId: renewalRow.replacementProviderSubscriptionId,
+              atPeriodEnd: false,
+              idempotencyKey: `renewal-superseded-by-plan-change:${renewalRow.id}:${Date.now()}`,
+            }).catch(() => undefined);
+          }
+        }
+        await pool.query(
+          `UPDATE billing_subscription_replacements SET status='CANCELED',"updatedAt"=now() WHERE id=$1 AND "organizationId"=$2`,
+          [renewalRow.id, organizationId],
+        );
+      }
       // Razorpay rejects in-place plan updates for domestic-card mandates. Use
       // a second subscription with start_at bound to the existing period end.
       // The current subscription stays authoritative until the replacement is
@@ -1157,14 +1175,25 @@ export const billingController = {
           throw new AppError("Renewal can only be authorized while the source subscription is scheduled to end", 409);
         }
       } else {
-        const cancel = await new RazorpaySubscriptionOperationService(
-          new PostgresBillingProviderOperationStore(pool), provider, providerConfigNow.mode,
-        ).cancelSubscription({ organizationId, subscriptionId: replacement.sourceProviderSubscriptionId,
-          atPeriodEnd: true, idempotencyKey: `replacement-cancel:${replacement.id}` });
-        if (cancel.snapshot.status.toLowerCase() !== "active" || !cancel.snapshot.currentPeriodEnd ||
-            Math.floor(cancel.snapshot.currentPeriodEnd.getTime() / 1000) !== Math.floor(replacement.effectiveAt.getTime() / 1000)) {
-          await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
-          throw new AppError("Razorpay authorized the new plan but did not confirm cancellation at the existing renewal date. Contact support before retrying.", 502);
+        const sourceLive = await provider.fetchSubscription(replacement.sourceProviderSubscriptionId);
+        const sourceLiveStatus = sourceLive.status.toLowerCase();
+        if (sourceLiveStatus !== "cancelled" && sourceLiveStatus !== "completed") {
+          const cancel = await new RazorpaySubscriptionOperationService(
+            new PostgresBillingProviderOperationStore(pool), provider, providerConfigNow.mode,
+          ).cancelSubscription({
+            organizationId,
+            subscriptionId: replacement.sourceProviderSubscriptionId,
+            atPeriodEnd: sourceLiveStatus === "active",
+            idempotencyKey: `replacement-cancel:${replacement.id}`,
+          });
+          const cancelStatus = cancel.snapshot.status.toLowerCase();
+          const cancelDate = cancel.snapshot.currentPeriodEnd ?? cancel.snapshot.chargeAt ?? cancel.snapshot.startAt;
+          const periodMatches = !cancelDate ||
+            Math.floor(cancelDate.getTime() / 1000) === Math.floor(replacement.effectiveAt.getTime() / 1000);
+          if (!(cancelStatus === "cancelled" || cancelStatus === "completed" || (cancelStatus === "active" && periodMatches))) {
+            await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
+            throw new AppError("Razorpay authorized the new plan but did not confirm cancellation at the existing renewal date. Contact support before retrying.", 502);
+          }
         }
       }
       await pool.query(`UPDATE billing_subscription_replacements SET status='AUTHORIZED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);

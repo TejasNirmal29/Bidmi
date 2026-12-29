@@ -159,12 +159,12 @@ export default function PlatformBilling() {
     subscriptions: [
       { title: "Organization", dataIndex: "organizationName", key: "organizationName" },
       { title: "Plan", key: "plan", render: (_, row) => `${row.planName} (${row.planCode})` },
-      { title: "Local subscription / access", dataIndex: "status", render: (value) => <StatusTag value={value} /> },
-      { title: "Last provider status", dataIndex: "providerStatus", render: (value) => value ? <StatusTag value={value} /> : <Tag>Not verified</Tag> },
-      { title: "Interval", dataIndex: "interval", render: (value) => value ?? "—" },
+      { title: "Local subscription / access", dataIndex: "status", key: "status", render: (value) => <StatusTag value={value} /> },
+      { title: "Last provider status", dataIndex: "providerStatus", key: "providerStatus", render: (value) => value ? <StatusTag value={value} /> : <Tag>Not verified</Tag> },
+      { title: "Interval", dataIndex: "interval", key: "interval", render: (value) => value ?? "—" },
       { title: "Approved amount", key: "amount", render: (_, row) => formatMoney(row.amountMinor, row.currency) },
-      { title: "Period ends", dataIndex: "currentPeriodEnd", render: formatDate },
-      { title: "Latest payment", dataIndex: "latestPaymentStatus", render: (value) => value ? <StatusTag value={value} /> : "—" },
+      { title: "Period ends", dataIndex: "currentPeriodEnd", key: "currentPeriodEnd", render: formatDate },
+      { title: "Latest payment", dataIndex: "latestPaymentStatus", key: "latestPaymentStatus", render: (value) => value ? <StatusTag value={value} /> : "—" },
       { title: "Provider customer", dataIndex: "providerCustomerMapped", render: (value) => value ? "Mapped" : <Tag color="gold">Missing</Tag> },
       { title: "Details", key: "details", render: (_, row) => <Button type="link" onClick={() => setDetailId(row.id)}>View</Button> },
     ],
@@ -496,7 +496,7 @@ export default function PlatformBilling() {
               {tab === "trials" ? <Alert type="info" showIcon message="Trial recovery is restricted to verified organizations with no subscription, payment, legacy procurement subscription, or prior trial. Recovery starts a new 30-day period only when current approved policy and catalog gates pass; it cannot extend an existing trial." /> : null}
               {activeQuery?.isError ? <Alert type="warning" message="Could not load this billing view. Retry after checking the platform connection." /> : null}
               <Table
-                rowKey="id"
+                rowKey={(row, idx) => row.id ?? row.organizationId ?? row.paymentId ?? row.eventId ?? idx}
                 size="small"
                 columns={columns}
                 dataSource={tableItems}

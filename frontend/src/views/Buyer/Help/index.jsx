@@ -288,7 +288,7 @@ const SECTIONS = [
     key: "create",
     title: "Create Bid",
     intro:
-      "Use Create Bid to start a new RFQ. The form is a five-step wizard. Staff and admins can create; viewers cannot.",
+      "Use Create Bid to start a new RFQ. The form is a six-step wizard. Staff and admins can create; viewers cannot.",
     steps: [
       {
         title: "Open Create Bid from Home",

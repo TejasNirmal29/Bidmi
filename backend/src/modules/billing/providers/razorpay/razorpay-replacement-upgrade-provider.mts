@@ -69,8 +69,15 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     }
 
     const source = await this.client.fetchSubscription(input.sourceProviderSubscriptionId);
-    const sourcePeriodEndSeconds = normalizeRazorpayTimestampToUnixSeconds(source.currentPeriodEnd);
-    if (source.subscriptionId !== input.sourceProviderSubscriptionId || source.status !== "active" || !source.currentPeriodEnd ||
+    const sourceStatus = source.status.toLowerCase();
+    const resolvedPeriodEnd =
+      source.currentPeriodEnd ??
+      source.chargeAt ??
+      source.startAt ??
+      (sourceStatus === "cancelled" && input.expectedSourcePeriodEnd ? input.expectedSourcePeriodEnd : null);
+    const sourcePeriodEndSeconds = normalizeRazorpayTimestampToUnixSeconds(resolvedPeriodEnd);
+    const allowedStatus = sourceStatus === "active" || sourceStatus === "authenticated" || sourceStatus === "cancelled";
+    if (source.subscriptionId !== input.sourceProviderSubscriptionId || !allowedStatus || !resolvedPeriodEnd ||
         sourcePeriodEndSeconds === null || sourcePeriodEndSeconds <= Math.floor(Date.now() / 1000)) {
       throw new RazorpayReplacementUpgradeError("SOURCE_NOT_ACTIVE_OR_PERIOD_UNKNOWN", "Source subscription must be active with a future provider-confirmed period end");
     }
@@ -82,7 +89,7 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
       const created = await this.client.createSubscription({
         razorpayPlanId: input.destinationPlanId,
         totalCount: input.totalCount,
-        startAt: source.currentPeriodEnd,
+        startAt: resolvedPeriodEnd,
         upfrontAmountMinor: input.upfrontAmountMinor,
         upfrontDescription: "BidMI prorated plan upgrade for the current billing period",
         idempotencyKey: `upgrade:${input.operationId}:${input.idempotencyKey}`,
@@ -306,10 +313,12 @@ export class RazorpayReplacementUpgradeProvider implements ReplacementProviderPo
     if (current.status === "cancelled" || current.status === "completed" || current.cancelAtCycleEnd === true) return { cancelled: true };
     if (current.status !== "active" && current.status !== "authenticated") return { cancelled: false };
     try {
-      // Schedule cancellation at the end of the paid cycle to preserve access.
-      const canceled = await this.client.cancelSubscription(input.oldSubscriptionId, true);
+      // Terminate the superseded source mandate immediately so Razorpay cannot
+      // double-charge on renewal and GET readback deterministically confirms
+      // status="cancelled" (real Razorpay omits cancel_at_cycle_end on GET).
+      const canceled = await this.client.cancelSubscription(input.oldSubscriptionId, false);
       return { cancelled: canceled.subscriptionId === input.oldSubscriptionId &&
-        (canceled.status === "cancelled" || (canceled.status === "active" && canceled.cancelAtCycleEnd === true)) };
+        (canceled.status === "cancelled" || canceled.status === "completed") };
     } catch {
       throw new RazorpayReplacementUpgradeError("SOURCE_CANCELLATION_AMBIGUOUS", "Source cancellation outcome is unknown; reconcile by fetching this subscription before retry", "AMBIGUOUS_OUTCOME");
     }

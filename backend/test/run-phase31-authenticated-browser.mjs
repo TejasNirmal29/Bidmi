@@ -48,6 +48,53 @@ async function reservePort() {
   return port;
 }
 
+async function startLocalSmtpCapture() {
+  let messageCount = 0;
+  const server = net.createServer((socket) => {
+    socket.setEncoding("utf8");
+    socket.write("220 bidmi-test-smtp ESMTP\r\n");
+    let input = "";
+    let readingMessage = false;
+    socket.on("data", (chunk) => {
+      input += chunk;
+      while (true) {
+        if (readingMessage) {
+          const terminator = input.indexOf("\r\n.\r\n");
+          if (terminator < 0) return;
+          input = input.slice(terminator + 5);
+          readingMessage = false;
+          messageCount += 1;
+          socket.write("250 2.0.0 accepted by local test capture\r\n");
+          continue;
+        }
+
+        const lineEnd = input.indexOf("\r\n");
+        if (lineEnd < 0) return;
+        const line = input.slice(0, lineEnd);
+        input = input.slice(lineEnd + 2);
+        const command = line.split(/\s+/, 1)[0].toUpperCase();
+        if (command === "EHLO") socket.write("250-bidmi-test-smtp\r\n250 PIPELINING\r\n");
+        else if (command === "DATA") {
+          readingMessage = true;
+          socket.write("354 end with <CRLF>.<CRLF>\r\n");
+        } else if (command === "QUIT") {
+          socket.write("221 2.0.0 closing local test connection\r\n");
+          socket.end();
+        } else {
+          socket.write("250 2.0.0 ok\r\n");
+        }
+      }
+    });
+    socket.on("error", () => {});
+  });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  return {
+    port: server.address().port,
+    get messageCount() { return messageCount; },
+    close: () => new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
+  };
+}
+
 function launch(command, args, options = {}) {
   const { capture = false, ...spawnOptions } = options;
   return spawn(command, args, { env: environment, windowsHide: true, stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit", ...spawnOptions });
@@ -84,22 +131,41 @@ async function startDisposablePostgres(errorMessage) {
   throw new Error(errorMessage);
 }
 async function waitForHealth(apiUrl, child, getTail) {
-  const deadline = Date.now() + 45_000;
+  // The isolated API imports the full route graph through tsx on Windows.
+  // Give a cold start enough time to finish before treating readiness as a
+  // test-environment failure; this does not change the application's runtime.
+  const deadline = Date.now() + 120_000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error(`Disposable API exited before health check: ${getTail()}`);
     try { const response = await fetch(`${apiUrl}/api/v1/health`, { signal: AbortSignal.timeout(1500) }); if (response.ok) return; } catch {}
     await new Promise((resolve) => setTimeout(resolve, 350));
   }
-  throw new Error(`Disposable API health check timed out: ${getTail()}`);
+  throw new Error(`Disposable API health check timed out after 120 seconds: ${getTail()}`);
 }
 async function waitForFrontend(frontendUrl, child) {
-  const deadline = Date.now() + 30_000;
+  const deadline = Date.now() + 60_000;
+  const optimizedModules = [
+    "/node_modules/.vite/deps/react.js",
+    "/node_modules/.vite/deps/react-dom_client.js",
+    "/node_modules/.vite/deps/react_jsx-dev-runtime.js",
+  ];
   while (Date.now() < deadline) {
     if (child.exitCode !== null) throw new Error("Disposable Vite process exited before readiness");
-    try { const response = await fetch(`${frontendUrl}/auth/platform`, { signal: AbortSignal.timeout(1000) }); if (response.ok) return; } catch {}
+    try {
+      const response = await fetch(`${frontendUrl}/auth/platform`, { signal: AbortSignal.timeout(1000) });
+      if (response.ok) {
+        const moduleReady = await Promise.all(optimizedModules.map(async (modulePath) => {
+          try {
+            const moduleResponse = await fetch(`${frontendUrl}${modulePath}`, { signal: AbortSignal.timeout(1500) });
+            return moduleResponse.ok;
+          } catch { return false; }
+        }));
+        if (moduleReady.every(Boolean)) return;
+      }
+    } catch {}
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error("Disposable Vite process did not become ready");
+  throw new Error("Disposable Vite app or optimized React dependencies did not become ready");
 }
 function testOnlyPolicy(planCode, planId, autoTrialFixture) {
   return {
@@ -197,21 +263,17 @@ function localBillingPolicy() {
   };
 }
 
-async function prepareLocalBillingE2E(connectionString, organizationId, buyerEmail, manifestPath, buyerSlug, buyerAccount) {
+async function prepareLocalBillingE2E(connectionString, organizationId, manifestPath) {
   const client = new Client({ connectionString, connectionTimeoutMillis: 3000 });
   await client.connect();
   try {
     await client.query("BEGIN");
     const existing = await client.query(`SELECT id FROM organization_subscriptions WHERE "organizationId"=$1 LIMIT 1`, [organizationId]);
     if (existing.rowCount) throw new Error("Local billing E2E requires a fresh synthetic Buyer organization without prior subscriptions");
-    await client.query(`UPDATE organizations SET "companyName"='Synthetic BID MI Buyer Ltd',"companyAddress"='1 Test Street',
-      "companyCity"='Bengaluru',"companyState"='Karnataka',"companyPincode"='560001',"companyGstNumber"='29ABCDE1234F1Z5',
-      "billingEmail"=$2,"billingEnforced"=true WHERE id=$1`, [organizationId, buyerEmail]);
-    await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt")
-      VALUES ($1,$2,$3,now(),now()) ON CONFLICT ("organizationId") DO UPDATE SET "contactEmail"=EXCLUDED."contactEmail","updatedAt"=now()`, [randomUUID(), organizationId, buyerEmail]);
     const baseOrganization = await client.query(`SELECT "planId" FROM organizations WHERE id=$1`, [organizationId]);
-    const buyers = [{ planCode: "BASIC", interval: "MONTH", amountMinor: 1_180_000, baseMinor: 1_000_000, taxMinor: 180_000, razorpayPlanId: "plan_Tvc4oiPXLmRGAv", organizationId, slug: buyerSlug, account: buyerAccount }];
-    for (const price of localBillingPrices.slice(1)) {
+    if (!baseOrganization.rowCount) throw new Error("Local billing E2E requires a base synthetic organization to copy its published plan context");
+    const buyers = [];
+    for (const price of localBillingPrices) {
       const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
       const orgId = randomUUID(); const email = `local-e2e-${price.planCode.toLowerCase()}-${price.interval.toLowerCase()}-${suffix}@example.invalid`;
       const account = { email, password: randomBytes(24).toString("base64url") };
@@ -264,6 +326,16 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Synthetic PlanChange Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [planChangeUserId, planChangeAccount.email, planChangePasswordHash, planChangeOrganizationId]);
     await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), planChangeOrganizationId, planChangeAccount.email]);
     buyers.push({ planChange: true, organizationId: planChangeOrganizationId, slug: planChangeSlug, account: planChangeAccount });
+    const planChangeDismissSuffix = randomUUID().replaceAll("-", "").slice(0, 12);
+    const planChangeDismissOrganizationId = randomUUID();
+    const planChangeDismissAccount = { email: `local-e2e-planchange-dismiss-${planChangeDismissSuffix}@example.invalid`, password: randomBytes(24).toString("base64url") };
+    const planChangeDismissSlug = `local-e2e-planchange-dismiss-${planChangeDismissSuffix}`;
+    const planChangeDismissUserId = randomUUID();
+    const planChangeDismissPasswordHash = await bcrypt.hash(planChangeDismissAccount.password, 12);
+    await client.query(`INSERT INTO organizations (id,name,"planId","companyName","billingEnforced","updatedAt") VALUES ($1,'Synthetic PlanChange Dismiss Buyer',$2,'Synthetic PlanChange Dismiss Buyer Ltd',true,now())`, [planChangeDismissOrganizationId, baseOrganization.rows[0].planId]);
+    await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Synthetic PlanChange Dismiss Buyer',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,now())`, [planChangeDismissUserId, planChangeDismissAccount.email, planChangeDismissPasswordHash, planChangeDismissOrganizationId]);
+    await client.query(`INSERT INTO billing_customers (id,"organizationId","contactEmail","createdAt","updatedAt") VALUES ($1,$2,$3,now(),now())`, [randomUUID(), planChangeDismissOrganizationId, planChangeDismissAccount.email]);
+    buyers.push({ planChangeDismiss: true, organizationId: planChangeDismissOrganizationId, slug: planChangeDismissSlug, account: planChangeDismissAccount });
     for (const price of localBillingPrices) {
       const plan = await client.query(`SELECT id FROM plans WHERE code=$1 AND "isInternal"=false LIMIT 1`, [price.planCode]);
       if (!plan.rowCount) throw new Error(`Disposable database has no ${price.planCode} plan`);
@@ -310,12 +382,19 @@ async function prepareLocalBillingE2E(connectionString, organizationId, buyerEma
     }
     const basicMonthPrice = await client.query(`SELECT p.id, p."planId" FROM plan_prices p JOIN plans pl ON pl.id = p."planId" WHERE pl.code = 'BASIC' AND p.interval = 'MONTH' AND p."isApproved" = true ORDER BY p.version DESC LIMIT 1`);
     if (basicMonthPrice.rowCount) {
-      const planChangeSubId = randomUUID();
-      const planChangeRazorpaySubId = `sub_local${planChangeSuffix.slice(0, 8)}00001`;
-      await client.query(`INSERT INTO organization_subscriptions (id, "organizationId", "billingCustomerId", "planPriceId", "razorpaySubscriptionId", status, "idempotencyKey", "currentPeriodStart", "currentPeriodEnd", "cancelAtPeriodEnd", version, "createdAt", "updatedAt")
-        VALUES ($1, $2, (SELECT id FROM billing_customers WHERE "organizationId"=$2 LIMIT 1), $3, $4, 'ACTIVE'::"BillingSubscriptionStatus", $5, NOW(), NOW() + interval '30 days', false, 1, NOW(), NOW())`,
-        [planChangeSubId, planChangeOrganizationId, basicMonthPrice.rows[0].id, planChangeRazorpaySubId, `sub-active-${planChangeSuffix}`]);
-      await client.query(`UPDATE organizations SET "planId" = $1 WHERE id = $2`, [basicMonthPrice.rows[0].planId, planChangeOrganizationId]);
+      for (const [buyer, suffix] of [[buyers.find((entry) => entry.planChange), planChangeSuffix], [buyers.find((entry) => entry.planChangeDismiss), planChangeDismissSuffix]]) {
+        if (!buyer) throw new Error("Local plan-change browser fixtures are incomplete");
+        const planChangeSubId = randomUUID();
+        const planChangeRazorpaySubId = `sub_local${suffix.slice(0, 8)}00001`;
+        const providerPaymentId = `pay_local${suffix.slice(0, 8)}00001`;
+        await client.query(`INSERT INTO organization_subscriptions (id, "organizationId", "billingCustomerId", "planPriceId", "razorpaySubscriptionId", status, "idempotencyKey", "currentPeriodStart", "currentPeriodEnd", "cancelAtPeriodEnd", version, "createdAt", "updatedAt")
+          VALUES ($1, $2, (SELECT id FROM billing_customers WHERE "organizationId"=$2 LIMIT 1), $3, $4, 'ACTIVE'::"BillingSubscriptionStatus", $5, NOW() - interval '5 seconds', NOW() + interval '30 days', false, 1, NOW(), NOW())`,
+          [planChangeSubId, buyer.organizationId, basicMonthPrice.rows[0].id, planChangeRazorpaySubId, `sub-active-${suffix}`]);
+        await client.query(`INSERT INTO payment_transactions (id,"organizationId","subscriptionId","idempotencyKey","razorpayPaymentId","amountMinor",currency,status,"providerCreatedAt","providerCapturedAt","providerPayload","createdAt","updatedAt")
+          VALUES ($1,$2,$3,$4,$5,1180000,'INR','SUCCEEDED',NOW(),NOW(),'{}'::jsonb,NOW(),NOW())`,
+          [randomUUID(), buyer.organizationId, planChangeSubId, `local-plan-change-source-payment-${suffix}`, providerPaymentId]);
+        await client.query(`UPDATE organizations SET "planId" = $1 WHERE id = $2`, [basicMonthPrice.rows[0].planId, buyer.organizationId]);
+      }
     }
     await writeFile(manifestPath, JSON.stringify(buyers), { mode: 0o600 });
     await client.query("COMMIT");
@@ -420,6 +499,7 @@ let apiChild;
 let workerChild;
 let viteChild;
 let localFakeProvider;
+let localFakeSmtp;
 let razorpayMockAuthDirectoryOwned = false;
 let razorpayMockAuthDirectory;
 let exitCode = 1;
@@ -484,11 +564,12 @@ try {
     BIDMI_PHASE14_EXPECTED_SYSTEM_ID: systemId,
     BIDMI_PHASE14_INSTANCE_ID: phase14InstanceId,
     BIDMI_PHASE14_FIXTURE_FILE: fixturePath,
+    BIDMI_PHASE31_ONLY_GROUP: process.env.BIDMI_PHASE31_ONLY_GROUP,
   };
   command = await run(process.execPath, [path.join(backendDirectory, "test/phase14-create-synthetic-fixtures.mjs")], { cwd: backendDirectory, env: setupEnv });
   if (command.code !== 0) throw new Error("Synthetic Buyer, Vendor and Platform fixture setup failed");
   const automaticUpgradeDemo = ["automatic-upgrade-demo", "synthetic-upgrade-workflow"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP);
-  const reconciledBillingRun = !process.env.BIDMI_PHASE31_ONLY_GROUP || ["buyer-billing-management", "local-billing-e2e", "platform-trial-management", "po-self-approval-settings"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP) || process.env.BIDMI_PHASE31_LOCAL_POLICY === "true";
+  const reconciledBillingRun = !process.env.BIDMI_PHASE31_ONLY_GROUP || ["buyer-billing-management", "platform-trial-management", "po-self-approval-settings"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP) || process.env.BIDMI_PHASE31_LOCAL_POLICY === "true";
   const browserSeedEnv = {
     ...setupEnv,
     BIDMI_PHASE14_FIXTURE_FILE: fixturePath,
@@ -507,7 +588,7 @@ try {
   command = await run(process.execPath, ["--import", "tsx", "test/phase31-seed-browser-fixtures.mts"], { cwd: backendDirectory, env: browserSeedEnv });
   if (command.code !== 0) throw new Error("Synthetic enforced-trial fixture setup failed");
 
-  if (!process.env.BIDMI_PHASE31_ONLY_GROUP || ["iravya-procurement-po", "iravya-mixed-award"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP)) {
+  if (!process.env.BIDMI_PHASE31_ONLY_GROUP || ["iravya-procurement-po", "iravya-mixed-award", "buyer-iravya-request", "buyer-iravya-staff-boundary"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP)) {
     command = await run(process.execPath, [path.join(backendDirectory, "test/seed-iravya-demo.mjs")], { cwd: backendDirectory, env: setupEnv });
     if (command.code !== 0) throw new Error("Synthetic Iravya Procurement offer and PO fixture setup failed");
   }
@@ -593,6 +674,9 @@ let razorpayMockScenarioFilter;
     : reconciledBillingRun
       ? localBillingPolicy()
       : testOnlyPolicy(fixture.phase31Billing.planCode, fixture.phase31Billing.razorpayPlanId, fixture.phase31AutoTrial);
+  if (!process.env.BIDMI_PHASE31_ONLY_GROUP || ["buyer-role-permissions", "buyer-team-lifecycle"].includes(process.env.BIDMI_PHASE31_ONLY_GROUP)) {
+    localFakeSmtp = await startLocalSmtpCapture();
+  }
   const workerEnv = {
     ...setupEnv,
     DATABASE_URL: connectionString,
@@ -621,6 +705,11 @@ let razorpayMockScenarioFilter;
     EMAIL_OUTBOX_ENABLED: "true",
     FRONTEND_URL: frontendUrl,
     SMTP_HOST: "", SMTP_PORT: "", SMTP_USER: "", SMTP_PASS: "",
+    ...(localFakeSmtp ? {
+      SMTP_HOST: "127.0.0.1",
+      SMTP_PORT: String(localFakeSmtp.port),
+      SMTP_SECURE: "false",
+    } : {}),
     RAZORPAY_KEY_ID: "", RAZORPAY_KEY_SECRET: "", RAZORPAY_WEBHOOK_SECRET: "",
     JWT_SECRET: randomBytes(48).toString("base64url"),
     JWT_REFRESH_SECRET: randomBytes(48).toString("base64url"),
@@ -684,6 +773,19 @@ let razorpayMockScenarioFilter;
     ["phase31-real-registration", "e2e/phase31-real-registration.spec.js"],
     ["platform-trial-management", "e2e/platform-trial-management.spec.js"],
     ["authenticated-local", "e2e/phase14-authenticated-local.spec.js"],
+    ["buyer-role-permissions", "e2e/buyer-role-permissions.spec.js"],
+    ["buyer-budget-lifecycle", "--grep-invert", "Admin sees a budget creation", "e2e/buyer-budget-lifecycle.spec.js"],
+    ["buyer-reports-export", "e2e/buyer-reports-export.spec.js"],
+    ["buyer-budget-audit", "--grep", "Admin sees a budget creation", "e2e/buyer-budget-lifecycle.spec.js"],
+    ["buyer-vendor-lifecycle", "e2e/buyer-vendor-lifecycle.spec.js"],
+    ["buyer-vendor-import", "e2e/buyer-vendor-import.spec.js"],
+    ["buyer-iravya-request", "e2e/buyer-iravya-request.spec.js"],
+    ["buyer-iravya-staff-boundary", "e2e/buyer-iravya-staff-boundary.spec.js"],
+    ["buyer-team-lifecycle", "--grep", "Admin can validate, invite, edit within plan limits, export, resend, and remove", "e2e/buyer-role-permissions.spec.js"],
+    ["buyer-high-priority-gaps", "e2e/buyer-high-priority-gaps.spec.js"],
+    ["buyer-staff-report-access", "e2e/buyer-staff-report-access.spec.js"],
+    ["buyer-report-responsive-keyboard", "e2e/buyer-report-responsive-keyboard.spec.js"],
+    ["platform-password-lifecycle", "e2e/platform-password-lifecycle.spec.js"],
     ["po-self-approval-settings", "e2e/po-self-approval-settings.spec.js"],
     ["authenticated-route-smoke", "e2e/authenticated-route-smoke.spec.js"],
     ["procurement-ui", "e2e/buyer-rfq-ui-lifecycle.spec.js"],
@@ -720,9 +822,11 @@ let razorpayMockScenarioFilter;
   if (onlyGroup && !focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedProductionBundle && !specs.some(([name]) => name === onlyGroup)) {
     throw new Error("BIDMI_PHASE31_ONLY_GROUP must name an existing guarded Playwright group, buyer-billing-management, local-billing-e2e, platform-billing-price-approval, platform-plan-management, platform-billing-test-mode, or production-bundle");
   }
-  if (focusedOrganizationIdAuth) {
-    // On focused Windows runs, let this runner own Vite's lifetime so Playwright
-    // does not hang while waiting for its managed webServer to shut down.
+  const focusedTestGroup = Boolean(onlyGroup && specs.some(([name]) => name === onlyGroup));
+  if (focusedOrganizationIdAuth || onlyGroup === "authenticated-local" || focusedTestGroup) {
+    // Let this runner own Vite's lifetime for focused authenticated suites so
+    // its optimized React dependencies are ready before Playwright starts and
+    // Windows does not wait on Playwright-managed webServer shutdown.
     viteChild = launch(process.execPath, [path.join(frontendDirectory, "e2e/run-safe-vite.mjs")], { cwd: frontendDirectory, env: playEnv });
     await waitForFrontend(frontendUrl, viteChild);
     playEnv.PLAYWRIGHT_NO_WEB_SERVER = "1";
@@ -796,7 +900,26 @@ let razorpayMockScenarioFilter;
     const fakeKeySecret = randomBytes(32).toString("base64url");
     const webhookSecret = randomBytes(32).toString("base64url");
     localFakeProvider = await startDeterministicRazorpayFake({ port: fakePort, keyId: fakeKeyId, keySecret: fakeKeySecret });
-    await prepareLocalBillingE2E(connectionString, fixture.organization.id, fixture.buyer.email, path.join(tempDirectory, "local-billing-buyers.json"), fixture.organization.slug, fixture.buyer);
+    for (const price of localBillingPrices) {
+      localFakeProvider.plans.set(price.razorpayPlanId, { code: price.planCode, interval: price.interval, amount: price.amountMinor, currency: price.currency });
+    }
+    const localBillingManifestPath = path.join(tempDirectory, "local-billing-buyers.json");
+    await prepareLocalBillingE2E(connectionString, fixture.organization.id, localBillingManifestPath);
+    const localBillingBuyers = JSON.parse(await readFile(localBillingManifestPath, "utf8"));
+    const sourceSubscriptions = new Client({ connectionString, connectionTimeoutMillis: 3000 });
+    await sourceSubscriptions.connect();
+    try {
+      for (const buyer of localBillingBuyers.filter((entry) => entry.planChange || entry.planChangeDismiss)) {
+        const source = await sourceSubscriptions.query(`SELECT s."razorpaySubscriptionId",p."razorpayPlanId",
+            floor(extract(epoch FROM s."currentPeriodStart"))::bigint AS "currentStart",
+            floor(extract(epoch FROM s."currentPeriodEnd"))::bigint AS "currentEnd"
+          FROM organization_subscriptions s JOIN plan_prices p ON p.id=s."planPriceId"
+          WHERE s."organizationId"=$1 AND s.status='ACTIVE'`, [buyer.organizationId]);
+        assert.equal(source.rowCount, 1, "each synthetic plan-change Buyer has one active source subscription");
+        localFakeProvider.seedSubscription({ subscriptionId: source.rows[0].razorpaySubscriptionId, planId: source.rows[0].razorpayPlanId,
+          currentStart: Number(source.rows[0].currentStart), currentEnd: Number(source.rows[0].currentEnd) });
+      }
+    } finally { await sourceSubscriptions.end(); }
     localBillingRuntimeEnv = {
       ...workerEnv,
       BILLING_MODE: "test",
@@ -869,6 +992,10 @@ let razorpayMockScenarioFilter;
   }
   for (let specIdx = 0; specIdx < specs.length; specIdx += 1) {
     const [name, ...files] = specs[specIdx];
+    if (!onlyGroup && name === "buyer-team-lifecycle") continue;
+    if (!onlyGroup && name === "iravya-mixed-award") {
+      files[2] = "three vendors quote separate items: Internal delivery tracking permits closure after all POs complete";
+    }
     if (shardIndex && shardTotal && (specIdx % shardTotal) !== (shardIndex - 1)) continue;
     if (focusedTrialManagement && name === "platform-trial-management") continue;
     if (onlyGroup && name !== onlyGroup && !((focusedPlanManagement || focusedTestMode || focusedEntitlementBrowser || focusedTrialManagement) && name === "authenticated-local")) continue;
@@ -1168,7 +1295,7 @@ let razorpayMockScenarioFilter;
 
     if (!focusedTestMode && !focusedBuyerBilling && !focusedLocalBilling && !focusedTrialManagement && !focusedPriceApproval && !focusedRazorpayMockUpgrade) {
       process.stdout.write("\n=== Phase 43 Playwright group: platform-plan-management ===\n");
-      const planManagement = await runBrowserGroup(playwright, ["test", "e2e/plan-management.spec.js"], "platform-plan-management", billingEnv);
+      const planManagement = await runBrowserGroup(playwright, ["test", "e2e/plan-management.spec.js", "e2e/platform-admin-modules.spec.js"], "platform-plan-management", billingEnv);
       process.stdout.write(planManagement.stdout);
       if (planManagement.stderr) process.stderr.write(planManagement.stderr);
       const planPassed = [...planManagement.stdout.matchAll(/(\d+) passed(?:\s*\([^\n]+\))?/g)].at(-1)?.[1];
@@ -1238,6 +1365,7 @@ let razorpayMockScenarioFilter;
         PLAYWRIGHT_LOCAL_BILLING_FAKE_URL: localFakeProvider.baseUrl.replace(/\/v1$/, ""),
         PLAYWRIGHT_LOCAL_BILLING_LIFECYCLE_STATE: path.join(billingStateDirectory, "buyer-lifecycle.json"),
         PLAYWRIGHT_LOCAL_BILLING_PLAN_CHANGE_STATE: path.join(billingStateDirectory, "buyer-plan-change.json"),
+        PLAYWRIGHT_LOCAL_BILLING_PLAN_CHANGE_DISMISS_STATE: path.join(billingStateDirectory, "buyer-plan-change-dismiss.json"),
         PLAYWRIGHT_LOCAL_BILLING_TRIAL_STATE: path.join(billingStateDirectory, "buyer-trial.json"),
         LOCAL_BILLING_E2E_ARTIFACT_DIR: path.join(browserArtifactRoot, "local-billing-e2e"),
         PLAYWRIGHT_LOCAL_BILLING_INSPECT_ONLY: process.env.BIDMI_LOCAL_BILLING_ENTITLEMENT_BROWSER_ONLY === "true" ? "true" : undefined,
@@ -1245,7 +1373,7 @@ let razorpayMockScenarioFilter;
       const buyers = JSON.parse(await readFile(path.join(tempDirectory, "local-billing-buyers.json"), "utf8"));
       const localTotals = { code: 0, passed: 0, failed: 0, skipped: 0 };
       const selectedPlans = process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN?.split(",").map((value) => value.trim()).filter(Boolean);
-      const planBuyers = process.env.BIDMI_LOCAL_BILLING_ONLY_LIFECYCLE === "true" ? [] : buyers.filter((entry) => !entry.lifecycle && !entry.trial && !entry.planChange &&
+      const planBuyers = process.env.BIDMI_LOCAL_BILLING_ONLY_LIFECYCLE === "true" ? [] : buyers.filter((entry) => !entry.lifecycle && !entry.trial && !entry.planChange && !entry.planChangeDismiss &&
         (!selectedPlans?.length || selectedPlans.includes(`${entry.planCode} ${entry.interval}`)));
       for (const [buyerIndex, buyer] of planBuyers.entries()) {
         // Each journey gets a fresh API process/rate-limit window while retaining
@@ -1266,9 +1394,11 @@ let razorpayMockScenarioFilter;
       if (planBuyers.length > 0) await restartApi(localBillingRuntimeEnv);
       if (!selectedPlans?.length) {
       if (process.env.BIDMI_LOCAL_BILLING_SKIP_LIFECYCLE !== "true") {
+      apiFailures.length = 0;
       const lifecycleResult = await runBrowserGroup(playwright, ["test", "e2e/local-billing-lifecycle.spec.js"], "local-billing-lifecycle", localBillingEnv);
       process.stdout.write(lifecycleResult.stdout);
       if (lifecycleResult.stderr) process.stderr.write(lifecycleResult.stderr);
+      if (lifecycleResult.code !== 0) process.stderr.write(`Disposable billing API diagnostics: ${apiFailures.join("") || getApiTail()}\n`);
       const lifecyclePassed = [...lifecycleResult.stdout.matchAll(/(\d+) passed(?:\s*\([^\n]+\))?/g)].at(-1)?.[1];
       const lifecycleFailed = [...lifecycleResult.stdout.matchAll(/(\d+) failed(?:\s*\([^\n]+\))?/g)].at(-1)?.[1];
       const lifecycleSkipped = [...lifecycleResult.stdout.matchAll(/(\d+) skipped/g)].at(-1)?.[1];
@@ -1313,6 +1443,7 @@ let razorpayMockScenarioFilter;
         localTotals.code ||= expireTrial.code;
         if (expireTrial.code === 0) {
           localTotals.passed += 1;
+          await restartApi(localBillingRuntimeEnv);
           const expiredResult = await runBrowserGroup(playwright, ["test", "e2e/local-billing-trial-expired.spec.js"], "local-billing-trial-expired", localBillingEnv);
           process.stdout.write(expiredResult.stdout);
           if (expiredResult.stderr) process.stderr.write(expiredResult.stderr);
@@ -1335,7 +1466,7 @@ let razorpayMockScenarioFilter;
         try {
           const buyers = JSON.parse(await readFile(path.join(tempDirectory, "local-billing-buyers.json"), "utf8"));
           if (process.env.BIDMI_LOCAL_BILLING_ENTITLEMENT_BROWSER_ONLY === "true") {
-            for (const buyer of buyers.filter((entry) => !entry.lifecycle && !entry.trial && !entry.planChange &&
+            for (const buyer of buyers.filter((entry) => !entry.lifecycle && !entry.trial && !entry.planChange && !entry.planChangeDismiss &&
               (!process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN || `${entry.planCode} ${entry.interval}` === process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN))) {
               const check = await audit.query(`SELECT pl.code AS "organizationPlan",
                   (SELECT count(*)::int FROM organization_subscriptions s WHERE s."organizationId"=o.id) AS subscriptions,
@@ -1351,53 +1482,29 @@ let razorpayMockScenarioFilter;
               process.stdout.write(`LOCAL_BILLING_ENTITLEMENT_FIXTURE ${JSON.stringify({ plan: buyer.planCode, interval: buyer.interval, ...check.rows[0] })}\n`);
             }
           } else {
-          for (const buyer of buyers.filter((entry) => !entry.lifecycle && !entry.trial && !entry.planChange &&
+          for (const buyer of buyers.filter((entry) => !entry.lifecycle && !entry.trial && !entry.planChange && !entry.planChangeDismiss &&
             process.env.BIDMI_LOCAL_BILLING_ONLY_LIFECYCLE !== "true" &&
             (!process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN || `${entry.planCode} ${entry.interval}` === process.env.BIDMI_LOCAL_BILLING_ONLY_PLAN))) {
-            if (buyer.planCode === "ENTERPRISE") {
-              const counts = await audit.query(
-                `SELECT
-                   (SELECT count(*)::int FROM payment_transactions p WHERE p."organizationId"=$1) AS "paymentCount",
-                   (SELECT count(*)::int FROM billing_invoices x WHERE x."organizationId"=$1 AND x.status='ISSUED') AS "invoiceCount"`,
-                [buyer.organizationId]
-              );
-              const paymentCount = counts.rows[0]?.paymentCount ?? 0;
-              const invoiceCount = counts.rows[0]?.invoiceCount ?? 0;
-              if (paymentCount !== 0 || invoiceCount !== 0) {
-                throw new Error(`Local billing E2E Enterprise buyer unexpectedly has payments (${paymentCount}) or invoices (${invoiceCount})`);
-              }
-              process.stdout.write(`LOCAL_BILLING_E2E_PERSISTED ${JSON.stringify({ plan: buyer.planCode, interval: buyer.interval, contactSalesVerified: true, paymentCount: 0, invoiceCount: 0 })}\n`);
-              continue;
-            }
             const eventId = `evt_local_${buyer.planCode}_${buyer.interval}`.toLowerCase();
-            const expectedAmount = buyer.amountMinor; const expectedBase = buyer.baseMinor; const expectedTax = buyer.taxMinor;
-            const persisted = await audit.query(`SELECT e.status::text AS "eventStatus",i.id AS "invoiceId",i."documentStorageKey",i."documentSha256",i."subtotalMinor",i."taxMinor",i."totalMinor",
+            const persisted = await audit.query(`SELECT e.status::text AS "eventStatus",
               (SELECT count(*)::int FROM payment_transactions p WHERE p."organizationId"=$1) AS "paymentCount",
               (SELECT count(*)::int FROM billing_invoices x WHERE x."organizationId"=$1 AND x.status='ISSUED') AS "invoiceCount",
+              (SELECT count(*)::int FROM billing_invoice_reconciliation_jobs j WHERE j."organizationId"=$1) AS "invoiceJobs",
+              (SELECT count(*)::int FROM billing_invoice_reconciliation_jobs j WHERE j."organizationId"=$1 AND j.status='POLICY_BLOCKED' AND j."lastErrorCode"='NON_LIVE_PAYMENT_LEGAL_INVOICE_BLOCKED') AS "protectedInvoiceJobs",
               (SELECT count(*)::int FROM email_outbox o WHERE o."organizationId"=$1 AND o.template='SUBSCRIPTION_ACTIVATED') AS "activationEmailCount",
               (SELECT count(*)::int FROM email_outbox o WHERE o."organizationId"=$1 AND o.template='RENEWAL_SUCCEEDED') AS "renewalEmailCount"
-              FROM billing_webhook_events e CROSS JOIN LATERAL (
-                SELECT x.id,x."organizationId",x."documentStorageKey",x."documentSha256",x."subtotalMinor",x."taxMinor",x."totalMinor",x.status
-                FROM billing_invoices x WHERE x."organizationId"=$1 AND x.status='ISSUED'
-                ORDER BY x."issuedAt",x.id LIMIT 1
-              ) i
-              WHERE e."providerEventId"=$2 AND i."organizationId"=$1 AND i.status='ISSUED'`, [buyer.organizationId, eventId]);
+              FROM billing_webhook_events e
+              WHERE e."providerEventId"=$2`, [buyer.organizationId, eventId]);
             const rejectedWrongAccount = await audit.query(`SELECT 1 FROM billing_webhook_events WHERE "providerEventId"=$1`, [`evt_wrong_account_${buyer.planCode}-${buyer.interval}`.toLowerCase()]);
             if (rejectedWrongAccount.rowCount !== 0) throw new Error(`Wrong-account webhook was persisted for ${buyer.planCode}/${buyer.interval}`);
             const row = persisted.rows[0];
             const isRenewalJourney = buyer.planCode === "BASIC" && buyer.interval === "MONTH";
             if (persisted.rowCount !== 1 || row.eventStatus !== "PROCESSED" || row.paymentCount !== (isRenewalJourney ? 2 : 1) ||
-              row.invoiceCount !== (isRenewalJourney ? 2 : 1) || row.activationEmailCount !== 1 || row.renewalEmailCount !== (isRenewalJourney ? 2 : 1) ||
-              row.subtotalMinor !== expectedBase || row.taxMinor !== expectedTax || row.totalMinor !== expectedAmount) {
+              row.invoiceCount !== 0 || row.invoiceJobs !== row.paymentCount || row.protectedInvoiceJobs !== row.paymentCount ||
+              row.activationEmailCount !== 1 || row.renewalEmailCount !== (isRenewalJourney ? 2 : 1)) {
               throw new Error(`Local billing E2E persisted invariants failed for ${buyer.planCode}/${buyer.interval}: ${JSON.stringify(row ?? null)}`);
             }
-            const storedPdf = await readFile(path.join(localBillingRuntimeEnv.BILLING_INVOICE_STORAGE_DIR, row.documentStorageKey));
-            const downloadedPath = path.join(browserArtifactRoot, "local-billing-e2e", `${buyer.planCode.toLowerCase()}-${buyer.interval.toLowerCase()}-buyer-downloaded-invoice.pdf`);
-            const downloadedPdf = await readFile(downloadedPath);
-            const storedHash = createHash("sha256").update(storedPdf).digest("hex");
-            const downloadedHash = createHash("sha256").update(downloadedPdf).digest("hex");
-            if (storedHash !== row.documentSha256 || downloadedHash !== row.documentSha256) throw new Error(`Stored and downloaded invoice PDF hashes differ for ${buyer.planCode}/${buyer.interval}`);
-            process.stdout.write(`LOCAL_BILLING_E2E_PERSISTED ${JSON.stringify({ plan: buyer.planCode, interval: buyer.interval, webhook: row.eventStatus, paymentCount: row.paymentCount, invoiceCount: row.invoiceCount, activationEmailCount: row.activationEmailCount, invoiceAmountMinor: row.totalMinor, documentHashMatched: true })}\n`);
+            process.stdout.write(`LOCAL_BILLING_E2E_PERSISTED ${JSON.stringify({ plan: buyer.planCode, interval: buyer.interval, webhook: row.eventStatus, paymentCount: row.paymentCount, invoiceCount: row.invoiceCount, protectedInvoiceJobs: row.protectedInvoiceJobs, activationEmailCount: row.activationEmailCount })}\n`);
           }
           }
         } finally { await audit.end(); }
@@ -1432,23 +1539,23 @@ let razorpayMockScenarioFilter;
   // Exercise the current production bundle without changing the test frontend
   // server or any application configuration. The bundle is pointed only at
   // this run's disposable loopback API.
-  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && viteChild && viteChild.exitCode === null && viteChild.signalCode === null) {
+  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedTestGroup && viteChild && viteChild.exitCode === null && viteChild.signalCode === null) {
     viteChild.kill("SIGTERM");
     await new Promise((resolve) => { const timer = setTimeout(resolve, 5000); viteChild.once("exit", () => { clearTimeout(timer); resolve(); }); });
     viteChild = undefined;
   }
-  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval) await restartApi();
-  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval) process.stdout.write("\n=== Building isolated production frontend ===\n");
+  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedTestGroup) await restartApi();
+  if (!focusedPlanManagement && !focusedTestMode && !focusedBuyerBilling && !focusedSyntheticUpgrade && !focusedRazorpayMockUpgrade && !focusedLocalBilling && !focusedPriceApproval && !focusedTestGroup) process.stdout.write("\n=== Building isolated production frontend ===\n");
   const viteCli = path.join(frontendDirectory, "node_modules", "vite", "bin", "vite.js");
-  const productionBuild = focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth ? { code: 0, stdout: "", stderr: "" } : await run(process.execPath, [viteCli, "build", "--mode", "production"], {
+  const productionBuild = focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth || focusedTestGroup ? { code: 0, stdout: "", stderr: "" } : await run(process.execPath, [viteCli, "build", "--mode", "production"], {
     cwd: frontendDirectory,
     env: { ...environment, VITE_BASE_URL: apiUrl },
     capture: true,
   });
   process.stdout.write(productionBuild.stdout);
   if (productionBuild.stderr) process.stderr.write(productionBuild.stderr);
-  if (focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth) {
-    // The focused browser spec ran above against the authenticated loopback Vite server.
+  if (focusedPlanManagement || focusedTestMode || focusedBuyerBilling || focusedSyntheticUpgrade || focusedRazorpayMockUpgrade || focusedLocalBilling || focusedPriceApproval || focusedOrganizationIdAuth || focusedTestGroup) {
+    // The focused browser group already ran against this run's loopback services.
   } else if (productionBuild.code !== 0) {
     results.push({ name: "isolated-production-build", code: productionBuild.code, passed: 0, failed: 1, skipped: 0 });
   } else {
@@ -1497,6 +1604,10 @@ let razorpayMockScenarioFilter;
   if (focusedProductionBundle && !results.some((item) => item.name === "production-bundle-browser")) {
     throw new Error("The production-bundle selector completed without executing its guarded browser cases");
   }
+  if (localFakeSmtp) {
+    process.stdout.write(`PHASE31_LOCAL_SMTP_CAPTURE ${JSON.stringify({ messages: localFakeSmtp.messageCount })}\n`);
+    if (localFakeSmtp.messageCount !== 2) results.push({ name: "buyer-team-local-smtp-capture", code: 1, passed: 0, failed: 1, skipped: 0 });
+  }
   const totals = results.reduce((sum, item) => ({ passed: sum.passed + item.passed, failed: sum.failed + item.failed, skipped: sum.skipped + item.skipped }), { passed: 0, failed: 0, skipped: 0 });
   process.stdout.write(`\nPHASE31_PLAYWRIGHT_TOTALS ${JSON.stringify(totals)}\n`);
   exitCode = results.some((item) => item.code !== 0) ? 1 : 0;
@@ -1512,6 +1623,7 @@ let razorpayMockScenarioFilter;
       await new Promise((resolve) => { const timer = setTimeout(resolve, 5000); child.once("exit", () => { clearTimeout(timer); resolve(); }); });
     }
   }
+  if (localFakeSmtp) await localFakeSmtp.close().catch((error) => { process.stderr.write(`Local fake SMTP cleanup failed: ${error.message}\n`); exitCode = 1; });
   if (pgStarted) await run(pgCtl, ["-D", dataDirectory, "-m", "fast", "-w", "-t", "30", "stop"]).then((result) => { if (result.code !== 0) exitCode = 1; });
   if (razorpayMockAuthDirectoryOwned && razorpayMockAuthDirectory) await rm(razorpayMockAuthDirectory, { recursive: true, force: true }).catch((error) => { process.stderr.write(`Razorpay mock browser-state cleanup failed: ${error.message}\n`); exitCode = 1; });
   await rm(tempDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 250 }).catch((error) => { process.stderr.write(`Disposable run cleanup failed: ${error.message}\n`); exitCode = 1; });

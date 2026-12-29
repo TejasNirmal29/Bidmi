@@ -2,7 +2,9 @@ import { useCallback, useMemo, useState } from "react";
 import {
   Card,
   DatePicker,
+  Descriptions,
   Flex,
+  Modal,
   Space,
   Tag,
   Tooltip,
@@ -59,6 +61,7 @@ export default function PlatformAuditTrail() {
   const [search, setSearch] = useState("");
   const [action, setAction] = useState("");
   const [dateRange, setDateRange] = useState(null);
+  const [selectedAudit, setSelectedAudit] = useState(null);
 
   const handleDebouncedSearch = useCallback((value) => {
     setSearch(value);
@@ -113,9 +116,12 @@ export default function PlatformAuditTrail() {
         title: "Action",
         dataIndex: "action",
         key: "action",
-        width: 200,
+        width: 220,
         render: (action, record) => (
-          <Tag color={actionTagColor(action)}>
+          <Tag
+            color={actionTagColor(action)}
+            style={{ whiteSpace: "normal", wordBreak: "break-word", maxWidth: "100%", marginInlineEnd: 0 }}
+          >
             {record.actionLabel ?? action ?? "—"}
           </Tag>
         ),
@@ -124,7 +130,8 @@ export default function PlatformAuditTrail() {
         title: "Description",
         dataIndex: "description",
         key: "description",
-        ellipsis: true,
+        width: 280,
+        ellipsis: { showTitle: true },
         render: (value) => value || "—",
       },
       {
@@ -195,12 +202,20 @@ export default function PlatformAuditTrail() {
   );
 
   const handleExportAudit = ({ fromDate, toDate, format }) => {
-    const filtered = rows.filter((r) => {
-      const t = r.createdAt ? new Date(r.createdAt).getTime() : 0;
-      if (fromDate && t < new Date(fromDate).getTime()) return false;
-      if (toDate && t > new Date(toDate).getTime()) return false;
-      return true;
-    });
+    const filtered = rows
+      .map((r) => ({
+        ...r,
+        createdAt: r.createdAt ?? r.occurredAt,
+        actorEmail: r.actorEmail ?? r.actor?.email,
+        actorName: r.actorName ?? r.actor?.name,
+        organizationName: r.organizationName ?? r.organization?.name,
+      }))
+      .filter((r) => {
+        const t = r.createdAt ? new Date(r.createdAt).getTime() : 0;
+        if (fromDate && t < new Date(fromDate).getTime()) return false;
+        if (toDate && t > new Date(toDate).getTime()) return false;
+        return true;
+      });
     if (format === "pdf") {
       const printWin = window.open("", "_blank", "width=960,height=700");
       if (!printWin) return;
@@ -244,9 +259,11 @@ export default function PlatformAuditTrail() {
     exportSectionToCsv("platform-audit-trail", filtered, [
       { title: "When", dataIndex: "createdAt" },
       { title: "Action", dataIndex: "action" },
+      { title: "Description", dataIndex: "description" },
       { title: "Actor", dataIndex: "actorEmail" },
       { title: "Organization", dataIndex: "organizationName" },
       { title: "Entity", dataIndex: "entityType" },
+      { title: "IP", dataIndex: "ipAddress" },
     ]);
   };
 
@@ -279,6 +296,10 @@ export default function PlatformAuditTrail() {
           </Space>
           <ExportPopoverButton
             title="Export audit trail"
+            formats={[
+              { value: "csv", label: "CSV" },
+              { value: "pdf", label: "PDF" },
+            ]}
             onDownload={handleExportAudit}
           />
         </Flex>
@@ -303,7 +324,11 @@ export default function PlatformAuditTrail() {
                 setPage(nextPage);
                 setLimit(nextLimit);
               }}
-              scroll={{ x: 1100 }}
+              scroll={{ x: 1400 }}
+              onRow={(record) => ({
+                onClick: () => setSelectedAudit(record),
+                style: { cursor: "pointer" },
+              })}
               locale={{
                 emptyText: (
                   <EmptyState description="No audit events match these filters" />
@@ -312,6 +337,34 @@ export default function PlatformAuditTrail() {
             />
           )}
         </Card>
+
+        <Modal
+          title="Audit Event Details"
+          open={Boolean(selectedAudit)}
+          onCancel={() => setSelectedAudit(null)}
+          footer={null}
+          width={640}
+        >
+          {selectedAudit ? (
+            <Descriptions size="small" bordered column={1}>
+              <Descriptions.Item label="When">{formatDateTime(selectedAudit.occurredAt ?? selectedAudit.createdAt)}</Descriptions.Item>
+              <Descriptions.Item label="Action">
+                <Tag color={actionTagColor(selectedAudit.action)}>{selectedAudit.actionLabel ?? selectedAudit.action ?? "—"}</Tag>
+              </Descriptions.Item>
+              <Descriptions.Item label="Description">{selectedAudit.description || "—"}</Descriptions.Item>
+              <Descriptions.Item label="Organization">
+                {selectedAudit.organization ? `${selectedAudit.organization.name} (${selectedAudit.organization.id})` : "Platform"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Actor">
+                {selectedAudit.actor ? `${selectedAudit.actor.name || "—"} (${selectedAudit.actor.email || "—"})` : "System"}
+              </Descriptions.Item>
+              <Descriptions.Item label="Entity">
+                {`${selectedAudit.entityType || "—"} ${selectedAudit.entityId ? `· ${selectedAudit.entityId}` : ""}`}
+              </Descriptions.Item>
+              <Descriptions.Item label="IP Address">{selectedAudit.ipAddress || "—"}</Descriptions.Item>
+            </Descriptions>
+          ) : null}
+        </Modal>
       </PageShell>
     </AppLayout>
   );

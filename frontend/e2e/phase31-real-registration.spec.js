@@ -24,11 +24,11 @@ test("disposable registration delivers verification through the outbox, creates 
   const password = "Phase31StrongPass9!";
 
   await page.goto("/auth/buyer-register");
-  await page.getByLabel("Your name").fill("Phase 31 Synthetic Buyer");
-  await page.getByLabel("Work email").fill(email);
-  await page.getByLabel("Organization name").fill("Phase 31 Synthetic Organization");
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("textbox", { name: "Your name" }).fill("Phase 31 Synthetic Buyer");
+  await page.getByRole("textbox", { name: "Work email" }).fill(email);
+  await page.getByRole("textbox", { name: "Organization name" }).fill("Phase 31 Synthetic Organization");
+  await page.getByRole("textbox", { name: "Password", exact: true }).fill(password);
+  await page.getByRole("textbox", { name: "Confirm password" }).fill(password);
   await page.getByRole("button", { name: "Send verification email" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 
@@ -44,7 +44,7 @@ test("disposable registration delivers verification through the outbox, creates 
   await expect(page.getByText("Your BASIC trial is active", { exact: true })).toBeVisible();
   await expect(page.getByText(/30-day trial started after email verification/i)).toBeVisible();
   await page.getByRole("link", { name: "Sign in and open your dashboard" }).click();
-  await page.getByPlaceholder("Email Address").fill(email);
+  await page.getByRole("textbox", { name: "Email Address" }).fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.locator("form").first().locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/buyer\/home/);
@@ -152,7 +152,7 @@ test("disposable registration delivers verification through the outbox, creates 
   await expect(page).toHaveURL(/\/auth\/buyer-login/);
   expect((await page.request.get(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).status()).toBe(401);
   await page.goto("/auth/buyer-login");
-  await page.getByPlaceholder("Email Address").fill(email);
+  await page.getByRole("textbox", { name: "Email Address" }).fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.locator("form").first().locator('button[type="submit"]').click();
   await expect(page).toHaveURL(/\/buyer\/home/);

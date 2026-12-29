@@ -198,9 +198,10 @@ export const platformApi = baseApi.injectEndpoints({
     }),
 
     listOrganizations: builder.query({
-      query: () => ({
+      query: (params) => ({
         url: "/platform/organizations",
         method: "GET",
+        params,
       }),
       transformResponse: unwrapResponse,
       providesTags: (result) => {

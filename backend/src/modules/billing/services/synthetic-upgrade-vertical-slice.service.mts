@@ -223,7 +223,9 @@ export class SyntheticUpgradeVerticalSliceService {
         // The replacement begins at the current paid period boundary and
         // continues recurring on the destination plan. Razorpay supports up
         // to 1,200 monthly or 100 yearly cycles.
-        remainingCycles: source.destinationInterval === "MONTH" ? 12 : 1,
+        remainingCycles: isProviderBackedExecution
+          ? (source.destinationInterval === "MONTH" ? 1200 : 100)
+          : (source.destinationInterval === "MONTH" ? 12 : 1),
         taxTreatment, taxableValueMinor: calc.taxableValueMinor, gstAmountMinor: calc.gstAmountMinor,
         pricingMode: source.sourceTaxPolicy?.pricingMode ?? null,
       };
@@ -320,7 +322,13 @@ export class SyntheticUpgradeVerticalSliceService {
         FROM billing_upgrade_synthetic_quotes q JOIN organization_subscriptions s ON s.id=q."subscriptionId" AND s."organizationId"=q."organizationId"
         JOIN payment_transactions pt ON pt.id=q."sourcePaymentTransactionId" AND pt."organizationId"=q."organizationId"
           AND pt."subscriptionId"=q."subscriptionId" AND pt."razorpayPaymentId"=q."sourcePaymentProviderId"
-          AND pt."amountMinor"=q."sourcePaidMinor" AND pt.currency=q.currency AND pt.status='SUCCEEDED'
+          AND (pt."amountMinor"=q."sourcePaidMinor" OR EXISTS (
+            SELECT 1 FROM billing_upgrade_synthetic_operations op
+            JOIN billing_upgrade_synthetic_quotes uq ON uq.id=op."quoteId" AND uq."organizationId"=op."organizationId"
+            WHERE op."organizationId"=q."organizationId" AND op."subscriptionId"=s.id
+              AND op."paymentId"=pt."razorpayPaymentId" AND op.status IN ('SOURCE_CANCELLED','COMPLETED')
+              AND uq."destinationPlanPriceId"=q."sourcePlanPriceId"
+          )) AND pt.currency=q.currency AND pt.status='SUCCEEDED'
           AND pt."providerCapturedAt"=q."sourceCapturedAt" AND pt."providerPayload"->>'syntheticOnly'='true'
           AND pt."providerPayload"->>'status'='captured' AND pt."providerPayload"->>'subscription_id'=s."razorpaySubscriptionId"
           AND COALESCE(NULLIF(pt."providerPayload"->>'amount_refunded','')::bigint,0)=0

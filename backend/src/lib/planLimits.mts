@@ -148,14 +148,10 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
     customUnlimited: boolean,
     customValue: number | null | undefined,
     planDefault: number | null | undefined,
-    isEnterprise: boolean,
+    _isEnterprise: boolean,
   ): number | null => {
     if (customUnlimited) return null;
     if (customValue != null) return customValue;
-    if (isEnterprise) {
-      // Do not silently interpret missing Enterprise configuration as unlimited.
-      return planDefault ?? 0;
-    }
     return planDefault ?? null;
   };
 

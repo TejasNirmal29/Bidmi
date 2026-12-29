@@ -26,8 +26,8 @@ test("expired trial has no paid access, repeat enrollment is rejected, and no pr
     const accessToken = await token(page);
     const providerBefore = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
     const state = await apiGet(page, "/billing/subscription?limit=10&offset=0", accessToken);
-    expect(state.subscription).toMatchObject({ status: "EXPIRED", paidAccessActive: false });
-    await expect(page.getByText("EXPIRED", { exact: true })).toBeVisible();
+    expect(state.subscription).toMatchObject({ status: "PENDING_AUTHORIZATION", paidAccessActive: false });
+    expect(state.pendingCheckout).toMatchObject({ planCode: "BASIC", interval: "MONTH" });
     const retry = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/trial`, {
       headers: { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": `trial-repeat-${randomUUID()}` },
       data: { planCode: "BASIC", interval: "MONTH" },

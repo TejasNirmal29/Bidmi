@@ -146,6 +146,21 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
     throw new Error("Provider subscription reference could not be attached to the pending Core subscription");
   }
 
+  async cancelRejectedPendingSubscription(input: {
+    organizationId: string;
+    subscriptionId: string;
+    reason: string;
+  }): Promise<void> {
+    await prisma.$executeRaw`
+      UPDATE "organization_subscriptions"
+      SET status='CANCELED', "updatedAt"=CURRENT_TIMESTAMP
+      WHERE "organizationId"=${input.organizationId}
+        AND "id"=${input.subscriptionId}
+        AND status='PENDING_AUTHORIZATION'
+        AND "razorpaySubscriptionId" IS NULL
+    `;
+  }
+
   async createPendingSubscription(input: {
     organizationId: string;
     actorUserId: string;
@@ -252,13 +267,13 @@ export class PrismaBillingRepository implements SubscriptionLifecycleStore, Core
             WHEN p.code='BASIC' THEN 2
             WHEN p.code='BUSINESS' THEN 5
             WHEN o."customEmployeesUnlimited" THEN NULL
-            ELSE COALESCE(o."customMaxEmployees",p."maxEmployees",0)
+            ELSE COALESCE(o."customMaxEmployees",p."maxEmployees")
           END AS "maxEmployees",
           CASE
             WHEN p.code='BASIC' THEN 1
             WHEN p.code='BUSINESS' THEN 2
             WHEN o."customSuperAdminsUnlimited" THEN NULL
-            ELSE COALESCE(o."customMaxSuperAdmins",p."maxSuperAdmins",0)
+            ELSE COALESCE(o."customMaxSuperAdmins",p."maxSuperAdmins")
           END AS "maxSuperAdmins",
           (SELECT COUNT(*)::int FROM "users" u WHERE u."organizationId"=o.id AND u.role='BUYER'
             AND u."isActive"=true AND u."buyerPermission" IS DISTINCT FROM 'PROCUREMENT_ADMIN') AS employees,

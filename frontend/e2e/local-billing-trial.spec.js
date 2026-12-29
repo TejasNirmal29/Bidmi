@@ -13,15 +13,13 @@ async function buyerGet(page, pathname, accessToken) {
   return (await response.json()).data;
 }
 
-test("Buyer enrolls in a persisted 30-day card-free trial and checkout cannot charge during trial", async ({ browser }) => {
+test("Buyer can start a paid checkout during a card-free trial without ending the trial or charging", async ({ browser }) => {
   const statePath = process.env.PLAYWRIGHT_LOCAL_BILLING_TRIAL_STATE;
   test.skip(!statePath || !process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL, "Requires the isolated local trial fixture");
   const context = await browser.newContext({ storageState: statePath });
   const page = await context.newPage();
   const fakeUrl = process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL;
-  const providerRequests = [];
   const providerStateBefore = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
-  page.on("request", (request) => { if (/\/v1\/subscriptions/.test(request.url())) providerRequests.push(request.url()); });
   try {
     await page.goto("/buyer/billing");
     await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
@@ -59,9 +57,13 @@ test("Buyer enrolls in a persisted 30-day card-free trial and checkout cannot ch
       headers: { Authorization: `Bearer ${accessToken}`, "Idempotency-Key": `trial-conversion-${Date.now()}` },
       data: { planCode: "BASIC", interval: "MONTH" },
     });
-    expect(rejectedCheckout.status()).toBe(409);
+    expect(rejectedCheckout.status()).toBe(201);
     const fakeState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
-    expect(fakeState.subscriptions).toHaveLength(providerStateBefore.subscriptions.length);
-    expect(providerRequests).toEqual([]);
+    expect(fakeState.subscriptions).toHaveLength(providerStateBefore.subscriptions.length + 1);
+    expect(fakeState.payments).toHaveLength(providerStateBefore.payments.length);
+    expect(fakeState.mutationCounts.subscriptionCreate).toBe(providerStateBefore.mutationCounts.subscriptionCreate + 1);
+    const pendingCheckout = await buyerGet(page, "/billing/subscription?limit=10&offset=0", accessToken);
+    expect(pendingCheckout.subscription).toMatchObject({ status: "TRIALING", trialActive: true, paidAccessActive: false });
+    expect(pendingCheckout.pendingCheckout).toMatchObject({ planCode: "BASIC", interval: "MONTH" });
   } finally { await context.close(); }
 });

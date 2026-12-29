@@ -632,7 +632,7 @@ export default function Organizations() {
                       dataSource={filteredAnnualRequests}
                       loading={annualRequestsLoading || fulfilling || cancelling}
                       pagination={{ pageSize: 20 }}
-                      scroll={{ x: 900 }}
+                      scroll={{ x: "max-content" }}
                     />
                   </Card>
                 </>

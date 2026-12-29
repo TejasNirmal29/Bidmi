@@ -58,14 +58,17 @@ export function planChangePreview(input: {
   if (changeBlocker) blockers.push(changeBlocker);
   return {
     allowed: blockers.length === 0,
-    requestAvailable: input.priceAvailable && Boolean(input.subscriptionStatus) &&
-      ["ACTIVE", "SCHEDULED_CANCELLATION"].includes(input.subscriptionStatus ?? "") &&
+    requestAvailable: input.priceAvailable &&
+      input.subscriptionStatus === "ACTIVE" &&
       !changeBlocker &&
       !(input.currentPlanCode === input.targetPlanCode && input.currentInterval === input.targetInterval),
     requestBlockers: [
       ...(!input.priceAvailable ? ["an approved current price is unavailable for the target plan and interval"] : []),
-      ...(!input.subscriptionStatus || !["ACTIVE", "SCHEDULED_CANCELLATION"].includes(input.subscriptionStatus)
-        ? ["an active subscription is required to request a plan change"] : []),
+      ...(input.subscriptionStatus === "SCHEDULED_CANCELLATION"
+        ? ["A plan change cannot be requested while cancellation is scheduled. Renew or keep your subscription first."]
+        : !input.subscriptionStatus || input.subscriptionStatus !== "ACTIVE"
+          ? ["an active subscription is required to request a plan change"]
+          : []),
       ...(changeBlocker ? [changeBlocker] : []),
     ],
     current: { planCode: input.currentPlanCode, interval: input.currentInterval },

@@ -53,14 +53,16 @@ test("failed payment stays unpaid, shows a clear status and has no invoice or ac
     expect(plans.checkoutAvailable).toBe(true);
     await page.locator(".ant-radio-button-wrapper").filter({ hasText: "Monthly" }).click();
     const card = page.locator(".ant-card").filter({ hasText: /^Basic/ }).first();
-    await card.getByRole("button", { name: /Review and continue|Continue to checkout/ }).click();
+    await card.getByRole("button", { name: "Activate Basic", exact: true }).click();
     const checkoutPromise = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname.endsWith("/api/v1/billing/checkout"));
     await page.getByRole("button", { name: /Continue to (?:Razorpay )?(?:test )?checkout/ }).click();
     expect((await checkoutPromise).status()).toBe(201);
     const providerState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
     const providerSubscription = providerState.subscriptions.at(-1);
-    expect(providerSubscription?.plan_id).toBe("plan_Tvc4oiPXLmRGAv");
+    expect(providerSubscription?.plan).toMatchObject({ code: "BASIC", interval: "MONTH", amount: 1_180_000, currency: "INR" });
 
+    await page.mouse.move(8, 8);
+    await expect(page.locator(".ant-notification-notice")).toHaveCount(0);
     await page.getByRole("button", { name: "Simulate failed local payment" }).click();
     await expect(page.getByRole("button", { name: "Local payment failed" })).toBeVisible();
     const failedPayment = (await (await page.request.get(`${fakeUrl}/__test__/state`)).json()).payments.at(-1);
@@ -101,7 +103,7 @@ test("failed payment stays unpaid, shows a clear status and has no invoice or ac
   }
 });
 
-test("Buyer plan change: submit review request, admin approval, buyer authorize & complete checkout, and activate upgrade entitlements", async ({ browser }) => {
+test("Buyer authorizes a replacement subscription and the plan change remains scheduled for renewal", async ({ browser }) => {
   test.skip(!process.env.PLAYWRIGHT_LOCAL_BILLING_BUYER_STATES_DIR || !process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL,
     "Requires isolated local fake-provider");
 
@@ -151,67 +153,69 @@ test("Buyer plan change: submit review request, admin approval, buyer authorize 
     await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
 
     const token = await accessToken(page);
+    const currentBilling = await apiGet(page, "/billing/subscription?limit=10&offset=0");
+    expect(currentBilling.subscription, `Plan change fixture must start with paid access: ${JSON.stringify(currentBilling.subscription)}`).toMatchObject({
+      status: "ACTIVE", paidAccessActive: true, planCode: "BASIC", interval: "MONTH",
+    });
 
-    // 1. Submit plan change review request to BUSINESS MONTH via API
+    // Request the provider-confirmed period-end replacement used by the current billing flow.
     const idempotencyKey = `plan-change-${randomUUID()}`;
     const changeRes = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/subscription/change`, {
       headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": idempotencyKey },
       data: { planCode: "BUSINESS", interval: "MONTH" },
     });
-    expect(changeRes.ok(), `Request plan change returned ${changeRes.status()}`).toBeTruthy();
+    expect(changeRes.ok(), `Request plan change returned ${changeRes.status()}: ${(await changeRes.text()).slice(0, 500)}`).toBeTruthy();
     const changeData = (await changeRes.json()).data;
-    const requestId = changeData.id;
+    expect(changeData).toMatchObject({ status: "AWAITING_AUTHORIZATION", replacementRequired: true, planCode: "BUSINESS", interval: "MONTH", kind: "PLAN_CHANGE" });
+    expect(changeData.subscriptionId).toBeTruthy();
+    const beforeAuthorization = await apiGet(page, "/billing/subscription/change/scheduled");
+    expect(beforeAuthorization).toMatchObject({ replacementAuthorizationPending: true, target: { code: "BUSINESS", interval: "MONTH" }, replacementCheckout: { subscriptionId: changeData.subscriptionId } });
+    const stillBasic = await apiGet(page, "/billing/subscription?limit=10&offset=0");
+    expect(stillBasic.subscription).toMatchObject({ planCode: "BASIC", paidAccessActive: true });
 
-    // 2. Buyer sees "Plan Change Request Pending Review" banner
     await page.reload();
-    await expect(page.getByText(/Plan Change Request Pending Review/i)).toBeVisible({ timeout: 10_000 });
-
-    // 3. Administrative approval in test sandbox via simulator endpoint
-    const approveRes = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/simulator/approve-plan-change`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { requestId },
-    });
-    expect(approveRes.ok(), `Approve plan change returned ${approveRes.status()}`).toBeTruthy();
-
-    // 4. Reload page: Buyer now sees Approved banner and Authorize button
-    await page.reload();
-    await expect(page.getByText(/Plan Change Request Approved/i)).toBeVisible({ timeout: 10_000 });
-    const authButton = page.getByRole("button", { name: /Authorize & Complete Upgrade/i });
+    const authButton = page.getByRole("button", { name: "Authorize with Razorpay" });
     await expect(authButton).toBeVisible();
-
-    // 5. Buyer clicks Authorize & Complete Upgrade
     await authButton.click();
-
-    // 6. Fake Razorpay modal button appears
     const fakePayBtn = page.locator("#local-plan-change-payment-button");
     await expect(fakePayBtn).toBeVisible({ timeout: 10_000 });
-
-    // 7. Click payment button to trigger payment authorization & confirmation
+    const verifyResponsePromise = page.waitForResponse((response) => response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/api/v1/billing/subscription/change/replacement/verify"), { timeout: 15_000 });
     await fakePayBtn.click();
+    const verifyResponse = await verifyResponsePromise;
+    const verifyBody = await verifyResponse.json().catch(() => ({}));
+    expect(verifyResponse.status(), `Replacement verification failed: ${verifyBody.message ?? JSON.stringify(verifyBody)}`).toBe(200);
+    await expect(page.getByText("Plan change scheduled", { exact: true })).toBeVisible({ timeout: 10_000 });
 
-    // 8. Buyer sees Plan Upgrade Activated success banner
-    await expect(page.getByText(/Plan Upgrade Activated|Plan Change Completed/i)).toBeVisible({ timeout: 15_000 });
-
-    // 9. Verify updated subscription state
-    const updatedSub = await apiGet(page, "/billing/subscription?limit=10&offset=0");
-    expect(updatedSub.subscription?.planCode).toBe("BUSINESS");
-    expect(updatedSub.subscription?.status).toBe("ACTIVE");
-
-    // 10. Browser refresh after capture maintains active upgraded state without error
+    let scheduled;
+    let current;
+    const deadline = Date.now() + 15_000;
+    while (Date.now() < deadline) {
+      [scheduled, current] = await Promise.all([
+        apiGet(page, "/billing/subscription/change/scheduled"),
+        apiGet(page, "/billing/subscription?limit=10&offset=0"),
+      ]);
+      if (scheduled.hasScheduledChanges === true && scheduled.replacementAuthorizationPending === false) break;
+      await page.waitForTimeout(150);
+    }
+    expect(scheduled).toMatchObject({ hasScheduledChanges: true, replacementAuthorizationPending: false, target: { code: "BUSINESS", interval: "MONTH" } });
+    expect(current.subscription).toMatchObject({ planCode: "BASIC", paidAccessActive: true, cancelAtPeriodEnd: true });
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Plans & billing" })).toBeVisible();
-    const refreshedSub = await apiGet(page, "/billing/subscription?limit=10&offset=0");
-    expect(refreshedSub.subscription?.planCode).toBe("BUSINESS");
+    await expect(page.getByText("Plan change scheduled for renewal", { exact: true })).toBeVisible();
+    const providerState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
+    const replacement = providerState.subscriptions.find((item) => item.id === changeData.subscriptionId);
+    expect(replacement).toMatchObject({ status: "created", plan: { code: "BUSINESS", interval: "MONTH" } });
+    expect(providerState.mutationCounts.cancellation).toBeGreaterThan(0);
   } finally {
     await context.close().catch(() => {});
   }
 });
 
-test("Buyer plan change: dismiss checkout modal retains approved state and permits clean retry", async ({ browser }) => {
+test("Dismissing replacement checkout cancels it and allows a fresh plan-change request", async ({ browser }) => {
   test.skip(!process.env.PLAYWRIGHT_LOCAL_BILLING_BUYER_STATES_DIR || !process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL,
     "Requires isolated local fake-provider");
 
-  const statePath = process.env.PLAYWRIGHT_LOCAL_BILLING_PLAN_CHANGE_STATE || path.join(process.env.PLAYWRIGHT_LOCAL_BILLING_BUYER_STATES_DIR, "buyer-plan-change.json");
+  const statePath = process.env.PLAYWRIGHT_LOCAL_BILLING_PLAN_CHANGE_DISMISS_STATE || path.join(process.env.PLAYWRIGHT_LOCAL_BILLING_BUYER_STATES_DIR, "buyer-plan-change-dismiss.json");
   const context = await browser.newContext({ storageState: statePath });
   const page = await context.newPage();
   const fakeUrl = process.env.PLAYWRIGHT_LOCAL_BILLING_FAKE_URL;
@@ -244,42 +248,47 @@ test("Buyer plan change: dismiss checkout modal retains approved state and permi
 
     const token = await accessToken(page);
 
-    // Submit plan change review request
+    // Start a scheduled replacement and dismiss its provider authorization.
     const idempotencyKey = `dismiss-test-${randomUUID()}`;
     const changeRes = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/subscription/change`, {
       headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": idempotencyKey },
       data: { planCode: "BUSINESS", interval: "MONTH" },
     });
-    if (changeRes.ok()) {
-      const changeData = (await changeRes.json()).data;
-      const requestId = changeData.id;
-
-      // Approve in test sandbox
-      await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/simulator/approve-plan-change`, {
-        headers: { Authorization: `Bearer ${token}` },
-        data: { requestId },
-      });
-    }
+    expect(changeRes.ok(), `Request plan change returned ${changeRes.status()}: ${(await changeRes.text()).slice(0, 500)}`).toBeTruthy();
+    const changeData = (await changeRes.json()).data;
+    expect(changeData).toMatchObject({ status: "AWAITING_AUTHORIZATION", replacementRequired: true, planCode: "BUSINESS", interval: "MONTH", kind: "PLAN_CHANGE" });
 
     await page.reload();
-    const authButton = page.getByRole("button", { name: /Authorize & Complete Upgrade/i });
-    if (await authButton.isVisible({ timeout: 5000 })) {
-      await authButton.click();
+    const authButton = page.getByRole("button", { name: "Authorize with Razorpay" });
+    await expect(authButton).toBeVisible();
+    await authButton.click();
+    const dismissBtn = page.locator("#local-dismiss-payment-button");
+    await expect(dismissBtn).toBeVisible({ timeout: 5_000 });
+    const cancellationResponsePromise = page.waitForResponse((response) => response.request().method() === "POST" &&
+      new URL(response.url()).pathname.endsWith("/api/v1/billing/subscription/change/scheduled/cancel"), { timeout: 15_000 });
+    await dismissBtn.click();
+    const cancellationResponse = await cancellationResponsePromise;
+    const cancellationBody = await cancellationResponse.json().catch(() => ({}));
+    expect(cancellationResponse.status(), `Replacement cancellation failed: ${cancellationBody.message ?? JSON.stringify(cancellationBody)}`).toBe(200);
 
-      // Modal open simulation button appears
-      const dismissBtn = page.locator("#local-dismiss-payment-button");
-      await expect(dismissBtn).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("Authorize the plan change", { exact: true })).toHaveCount(0, { timeout: 15_000 });
+    const afterDismissal = await apiGet(page, "/billing/subscription/change/scheduled");
+    const current = await apiGet(page, "/billing/subscription?limit=10&offset=0");
+    expect(afterDismissal).toMatchObject({ available: true, hasScheduledChanges: false });
+    expect(current.subscription).toMatchObject({ planCode: "BASIC", paidAccessActive: true, cancelAtPeriodEnd: false });
+    const providerState = await (await page.request.get(`${fakeUrl}/__test__/state`)).json();
+    expect(providerState.subscriptions.find((item) => item.id === changeData.subscriptionId)?.testStatus).toBe("cancelled");
 
-      // Click to dismiss
-      await dismissBtn.click();
-
-      // Notification appears
-      await expect(page.getByText(/Payment Dismissed/i)).toBeVisible({ timeout: 5000 });
-
-      // The Authorize button must still be visible and enabled for safe retry
-      await expect(authButton).toBeVisible();
-      await expect(authButton).toBeEnabled();
-    }
+    const retry = await page.request.post(`${process.env.BIDMI_E2E_BACKEND_URL}/api/v1/billing/subscription/change`, {
+      headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": `dismiss-retry-${randomUUID()}` },
+      data: { planCode: "BUSINESS", interval: "MONTH" },
+    });
+    expect(retry.ok(), `Fresh plan-change retry returned ${retry.status()}: ${(await retry.text()).slice(0, 500)}`).toBeTruthy();
+    const retryData = (await retry.json()).data;
+    expect(retryData).toMatchObject({ status: "AWAITING_AUTHORIZATION", replacementRequired: true, planCode: "BUSINESS", interval: "MONTH" });
+    expect(retryData.subscriptionId).not.toBe(changeData.subscriptionId);
+    const pendingRetry = await apiGet(page, "/billing/subscription/change/scheduled");
+    expect(pendingRetry).toMatchObject({ replacementAuthorizationPending: true, target: { code: "BUSINESS", interval: "MONTH" } });
   } finally {
     await context.close().catch(() => {});
   }

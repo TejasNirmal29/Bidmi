@@ -469,12 +469,20 @@ export default function VendorProfilePage({ embedded = false }) {
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
-                      <Form.Item name="website" label="Website">
+                      <Form.Item
+                        name="website"
+                        label="Website"
+                        rules={[{ type: "url", message: "Enter a valid URL (e.g. https://www.example.com)" }]}
+                      >
                         <Input placeholder="https://www.example.com" />
                       </Form.Item>
                     </Col>
                     <Col xs={24} md={12}>
-                      <Form.Item name="corporateEmail" label="Corporate email">
+                      <Form.Item
+                        name="corporateEmail"
+                        label="Corporate email"
+                        rules={[{ type: "email", message: "Enter a valid email address" }]}
+                      >
                         <Input type="email" placeholder="ops@example.com" />
                       </Form.Item>
                     </Col>

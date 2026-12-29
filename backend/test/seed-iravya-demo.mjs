@@ -110,6 +110,7 @@ try {
       vendorOrganizationId: randomUUID(),
       vendorOrganizationSlug: `aster-demo-iravya-vendor-${tag}`,
       buyer: { id: randomUUID(), email: `${devMode ? "dev-tejas-buyer" : "phase14-tejas-buyer"}-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") },
+      buyerStaff: { id: randomUUID(), email: `${devMode ? "dev-tejas-staff" : "phase14-tejas-staff"}-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") },
       approver: { id: randomUUID(), email: `${devMode ? "dev-tejas-approver" : "phase14-tejas-approver"}-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") },
       taxApprover: { id: randomUUID(), email: `${devMode ? "dev-phase51-tax-approver" : "phase51-tax-approver"}-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") },
       vendorUser: { id: randomUUID(), email: `${devMode ? "dev-tejas-vendor" : "phase14-tejas-vendor"}-${tag}@example.invalid`, password: randomBytes(24).toString("base64url") },
@@ -141,12 +142,13 @@ try {
 
     const passwordHashes = await Promise.all([
       demo.buyer.password,
+      demo.buyerStaff.password,
       demo.vendorUser.password,
       demo.approver.password,
       demo.taxApprover.password,
       ...demo.additionalVendors.map((vendor) => vendor.vendorUser.password),
     ].map((password) => bcrypt.hash(password, 12)));
-    const [buyerPasswordHash, primaryVendorPasswordHash, approverPasswordHash, taxApproverPasswordHash, ...additionalVendorPasswordHashes] = passwordHashes;
+    const [buyerPasswordHash, buyerStaffPasswordHash, primaryVendorPasswordHash, approverPasswordHash, taxApproverPasswordHash, ...additionalVendorPasswordHashes] = passwordHashes;
     const now = new Date();
     const requiredBy = new Date(now.getTime() + 21 * 24 * 60 * 60 * 1000);
     // Send UTC-naive strings for PostgreSQL TIMESTAMP columns. node-postgres
@@ -169,6 +171,7 @@ try {
       await client.query(`INSERT INTO organizations (id,name,"planId","companyName","companyContactName","companyPhone","companyCity","companyState","companyPincode","updatedAt") VALUES ($1,$2,$3,$2,$4,$5,$6,$7,$8,$9)`, [demo.organizationId, "Northstar Demo Procurement", businessPlan.rows[0].id, "Demo Buyer Account", "+91 00000 00000", "Test City", "Test State", "000000", nowSql]);
       await client.query(`INSERT INTO organizations (id,name,"planId","companyName","isIravyaVendorTenant","updatedAt") VALUES ($1,$2,$3,$2,true,$4)`, [demo.vendorOrganizationId, "Aster Office Systems", businessPlan.rows[0].id, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Demo Buyer Account',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,$5)`, [demo.buyer.id, demo.buyer.email, buyerPasswordHash, demo.organizationId, nowSql]);
+      await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Demo Buyer Staff',$3,'BUYER'::"UserRole",'PROCUREMENT_STAFF'::"BuyerPermission",$4,$5)`, [demo.buyerStaff.id, demo.buyerStaff.email, buyerStaffPasswordHash, demo.organizationId, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Aster Vendor Test User',$3,'VENDOR'::"UserRole",'PROCUREMENT_STAFF'::"BuyerPermission",$4,$5)`, [demo.vendorUser.id, demo.vendorUser.email, primaryVendorPasswordHash, demo.vendorOrganizationId, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt") VALUES ($1,$2,'Demo PO Approver',$3,'BUYER'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4,$5)`, [demo.approver.id, demo.approver.email, approverPasswordHash, demo.organizationId, nowSql]);
       await client.query(`INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","updatedAt") VALUES ($1,$2,'Synthetic Tax Approval Test User',$3,'PLATFORM_SUPER_ADMIN'::"UserRole",'PROCUREMENT_ADMIN'::"BuyerPermission",$4)`, [demo.taxApprover.id, demo.taxApprover.email, taxApproverPasswordHash, nowSql]);
