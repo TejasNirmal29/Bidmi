@@ -516,7 +516,7 @@ test("Procurement Admin can reject, resubmit, approve, issue and amend an awarde
     expect(pdfBytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
     expect(pdfBytes.length).toBeGreaterThan(1000);
 
-    const supportingFileName = `synthetic-po-annexure-${Date.now()}.pdf`;
+    const supportingFileName = `synthetic-po-supporting-file-${Date.now()}.pdf`;
     await expect(buyerPage.getByText("Drop a supporting file here or click to upload", { exact: true })).toBeVisible();
     const uploadResponsePromise = buyerPage.waitForResponse((response) => {
       const url = new URL(response.url());
@@ -538,15 +538,16 @@ test("Procurement Admin can reject, resubmit, approve, issue and amend an awarde
     expect(addDocumentResponse.status(), JSON.stringify(addedDocumentPayload)).toBe(201);
     const addedDocument = addedDocumentPayload.data?.document ?? addedDocumentPayload.data ?? addedDocumentPayload;
     expect(addedDocument.id).toBeTruthy();
+    expect(addedDocument.documentType).toBe("Other");
     expect(addedDocument.displayName).toBe(supportingFileName);
     await expect(buyerPage.getByText(supportingFileName, { exact: true })).toBeVisible();
 
     const documentRow = buyerPage.getByRole("row").filter({ hasText: supportingFileName });
     const vendorPackSwitch = documentRow.getByRole("switch");
-    await expect(vendorPackSwitch).toBeChecked();
+    await expect(vendorPackSwitch).not.toBeChecked();
     const vendorPoWithDocument = await api(buyerPage, vendorWorkflowToken, "GET", `/bid/purchase-orders/${poId}`);
     expect(vendorPoWithDocument.response.status(), JSON.stringify(vendorPoWithDocument.payload)).toBe(200);
-    expect(JSON.stringify(vendorPoWithDocument.payload)).toContain(supportingFileName);
+    expect(JSON.stringify(vendorPoWithDocument.payload)).not.toContain(supportingFileName);
 
     const togglePackVisibility = async (visible) => {
       if (await vendorPackSwitch.isChecked() === visible) return;
@@ -566,8 +567,8 @@ test("Procurement Admin can reject, resubmit, approve, issue and amend an awarde
       if (visible) expect(JSON.stringify(vendorPo.payload)).toContain(supportingFileName);
       else expect(JSON.stringify(vendorPo.payload)).not.toContain(supportingFileName);
     };
-    await togglePackVisibility(false);
     await togglePackVisibility(true);
+    await togglePackVisibility(false);
 
     const deleteDocumentResponsePromise = buyerPage.waitForResponse(
       (response) => response.request().method() === "DELETE" && new URL(response.url()).pathname.endsWith(`/purchase-orders/${poId}/documents/${addedDocument.id}`),

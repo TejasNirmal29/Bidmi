@@ -148,10 +148,13 @@ export function resolveEffectivePolicy(org: OrgWithPlan): EffectivePolicy {
     customUnlimited: boolean,
     customValue: number | null | undefined,
     planDefault: number | null | undefined,
-    _isEnterprise: boolean,
+    isEnterprisePlan: boolean,
   ): number | null => {
     if (customUnlimited) return null;
     if (customValue != null) return customValue;
+    // Enterprise quotas are unlimited only when an organization explicitly
+    // opts into that override. A missing plan limit must fail closed at zero.
+    if (isEnterprisePlan && planDefault == null) return 0;
     return planDefault ?? null;
   };
 

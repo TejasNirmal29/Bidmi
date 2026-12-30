@@ -61,7 +61,7 @@ async function ensurePhase15PlatformAdmin(manifest, instanceId) {
   if (manifest.platformAdminPhase15) {
     const account = manifest.platformAdminPhase15;
     const existing = await client.query(`
-      SELECT id, role, "organizationId", "passwordHash"
+      SELECT id, role, "organizationId", "passwordHash", "mfaEnabled"
       FROM users WHERE email=$1 LIMIT 1
     `, [account.email]);
     if (existing.rowCount) {
@@ -69,16 +69,29 @@ async function ensurePhase15PlatformAdmin(manifest, instanceId) {
       if (user.role !== "PLATFORM_SUPER_ADMIN" || user.organizationId !== null) {
         throw new Error("Namespaced Phase 15 synthetic Platform account has an unexpected role or tenant; refusing to overwrite it");
       }
-      if (await bcrypt.compare(account.password, user.passwordHash)) return;
+      const passwordMatches = await bcrypt.compare(account.password, user.passwordHash);
+      const resetUntrackedMfa = !account.mfaSecret && user.mfaEnabled;
+      if (passwordMatches && !resetUntrackedMfa) return;
 
       // The test runner owns this disposable, manifest-namespaced account.
-      // Restore its stable test password if an earlier interrupted seed or
-      // test run left a mismatched hash, so browser shards authenticate the
-      // same fixture credentials they read from the manifest.
-      const passwordHash = await bcrypt.hash(account.password, 12);
-      await client.query(`UPDATE users SET "passwordHash"=$2, "updatedAt"=$3 WHERE id=$1`, [user.id, passwordHash, new Date()]);
-      const verified = await client.query(`SELECT "passwordHash" FROM users WHERE id=$1`, [user.id]);
-      if (!verified.rowCount || !(await bcrypt.compare(account.password, verified.rows[0].passwordHash))) {
+      // Restore fixture credentials and clear MFA only when the manifest has
+      // no matching secret. Browser groups may deliberately change both, so
+      // reconcile state before later shard setup uses the manifest credentials.
+      const passwordHash = passwordMatches ? user.passwordHash : await bcrypt.hash(account.password, 12);
+      await client.query(`
+        UPDATE users
+        SET "passwordHash"=$2,
+            "mfaEnabled"=CASE WHEN $3 THEN false ELSE "mfaEnabled" END,
+            "mfaSecretEnc"=CASE WHEN $3 THEN NULL ELSE "mfaSecretEnc" END,
+            "mfaBackupCodesHash"=CASE WHEN $3 THEN NULL ELSE "mfaBackupCodesHash" END,
+            "mfaVerifiedAt"=CASE WHEN $3 THEN NULL ELSE "mfaVerifiedAt" END,
+            "updatedAt"=$4
+        WHERE id=$1
+      `, [user.id, passwordHash, resetUntrackedMfa, new Date()]);
+      const verified = await client.query(`SELECT "passwordHash", "mfaEnabled", "mfaSecretEnc" FROM users WHERE id=$1`, [user.id]);
+      if (!verified.rowCount
+        || !(await bcrypt.compare(account.password, verified.rows[0].passwordHash))
+        || (resetUntrackedMfa && (verified.rows[0].mfaEnabled || verified.rows[0].mfaSecretEnc != null))) {
         throw new Error("Unable to restore the namespaced Phase 15 synthetic Platform account password");
       }
       return;
