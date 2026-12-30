@@ -993,9 +993,6 @@ let razorpayMockScenarioFilter;
   for (let specIdx = 0; specIdx < specs.length; specIdx += 1) {
     const [name, ...files] = specs[specIdx];
     if (!onlyGroup && name === "buyer-team-lifecycle") continue;
-    if (!onlyGroup && name === "iravya-mixed-award") {
-      files[2] = "three vendors quote separate items: Internal delivery tracking permits closure after all POs complete";
-    }
     if (shardIndex && shardTotal && (specIdx % shardTotal) !== (shardIndex - 1)) continue;
     if (focusedTrialManagement && name === "platform-trial-management") continue;
     if (onlyGroup && name !== onlyGroup && !((focusedPlanManagement || focusedTestMode || focusedEntitlementBrowser || focusedTrialManagement) && name === "authenticated-local")) continue;
@@ -1606,7 +1603,12 @@ let razorpayMockScenarioFilter;
   }
   if (localFakeSmtp) {
     process.stdout.write(`PHASE31_LOCAL_SMTP_CAPTURE ${JSON.stringify({ messages: localFakeSmtp.messageCount })}\n`);
-    if (localFakeSmtp.messageCount !== 2) results.push({ name: "buyer-team-local-smtp-capture", code: 1, passed: 0, failed: 1, skipped: 0 });
+    // Shards execute different email-producing groups, so their aggregate
+    // SMTP counts are not comparable. Enforce the two-message contract only
+    // when the dedicated Buyer team invitation flow is the selected group.
+    if (process.env.BIDMI_PHASE31_ONLY_GROUP === "buyer-team-lifecycle" && localFakeSmtp.messageCount !== 2) {
+      results.push({ name: "buyer-team-local-smtp-capture", code: 1, passed: 0, failed: 1, skipped: 0 });
+    }
   }
   const totals = results.reduce((sum, item) => ({ passed: sum.passed + item.passed, failed: sum.failed + item.failed, skipped: sum.skipped + item.skipped }), { passed: 0, failed: 0, skipped: 0 });
   process.stdout.write(`\nPHASE31_PLAYWRIGHT_TOTALS ${JSON.stringify(totals)}\n`);

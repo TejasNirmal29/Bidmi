@@ -58,7 +58,39 @@ async function ensureForeignOperation(manifest, instanceId) {
 }
 
 async function ensurePhase15PlatformAdmin(manifest, instanceId) {
-  if (manifest.platformAdminPhase15) return;
+  if (manifest.platformAdminPhase15) {
+    const account = manifest.platformAdminPhase15;
+    const existing = await client.query(`
+      SELECT id, role, "organizationId", "passwordHash"
+      FROM users WHERE email=$1 LIMIT 1
+    `, [account.email]);
+    if (existing.rowCount) {
+      const user = existing.rows[0];
+      if (user.role !== "PLATFORM_SUPER_ADMIN" || user.organizationId !== null) {
+        throw new Error("Namespaced Phase 15 synthetic Platform account has an unexpected role or tenant; refusing to overwrite it");
+      }
+      if (await bcrypt.compare(account.password, user.passwordHash)) return;
+
+      // The test runner owns this disposable, manifest-namespaced account.
+      // Restore its stable test password if an earlier interrupted seed or
+      // test run left a mismatched hash, so browser shards authenticate the
+      // same fixture credentials they read from the manifest.
+      const passwordHash = await bcrypt.hash(account.password, 12);
+      await client.query(`UPDATE users SET "passwordHash"=$2, "updatedAt"=$3 WHERE id=$1`, [user.id, passwordHash, new Date()]);
+      const verified = await client.query(`SELECT "passwordHash" FROM users WHERE id=$1`, [user.id]);
+      if (!verified.rowCount || !(await bcrypt.compare(account.password, verified.rows[0].passwordHash))) {
+        throw new Error("Unable to restore the namespaced Phase 15 synthetic Platform account password");
+      }
+      return;
+    }
+
+    const passwordHash = await bcrypt.hash(account.password, 12);
+    await client.query(`
+      INSERT INTO users (id,email,name,"passwordHash",role,"buyerPermission","organizationId","updatedAt")
+      VALUES ($1,$2,$3,$4,'PLATFORM_SUPER_ADMIN'::"UserRole",'PROCUREMENT_STAFF'::"BuyerPermission",NULL,$5)
+    `, [randomUUID(), account.email, "Phase 15 Synthetic Platform Admin", passwordHash, new Date()]);
+    return;
+  }
   const account = {
     email: `phase15-platform-${instanceId.slice(-12)}@example.invalid`,
     password: randomBytes(24).toString("base64url"),
