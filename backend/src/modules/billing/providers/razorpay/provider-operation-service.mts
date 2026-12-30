@@ -91,32 +91,69 @@ export class RazorpaySubscriptionOperationService {
   }): Promise<{ operationId: string; snapshot: RazorpaySubscriptionSnapshot; replayed: boolean }> {
     const requestFingerprint = fingerprint({ subscriptionId: input.subscriptionId, atPeriodEnd: input.atPeriodEnd });
     const persistedMode = this.providerMode === "razorpay_test" ? "RAZORPAY_TEST" : this.providerMode === "razorpay_live" ? "RAZORPAY_LIVE" : "DISABLED";
-    const reserved = await this.store.reserve({
+    const reservation = {
       organizationId: input.organizationId,
       product: "BIDMI_CORE",
       operationType: "SUBSCRIPTION_CANCEL",
-      idempotencyKey: input.idempotencyKey,
       providerMode: persistedMode,
       requestFingerprint,
       targetProviderObjectId: input.subscriptionId,
       deduplicateFingerprint: true,
-    });
+    } as const;
+    const retryKey = createHash("sha256").update(input.idempotencyKey).digest("hex").slice(0, 40);
+    let reserved = await this.store.reserve({ ...reservation, idempotencyKey: input.idempotencyKey });
+    let retryAttempt = 0;
+    // A definite 4xx rejection proves Razorpay did not accept the mutation, so
+    // it is safe to create a fresh durable attempt. Ambiguous network outcomes
+    // must be read back first and are never blindly reposted.
+    while (!reserved.created && reserved.operation.state === "FAILED" && retryAttempt < 3) {
+      retryAttempt += 1;
+      reserved = await this.store.reserve({ ...reservation, idempotencyKey: `retry:${retryKey}:${retryAttempt}` });
+    }
     const operation = reserved.operation;
     if (!reserved.created) {
-      if (operation.state !== "SUCCEEDED" || operation.targetProviderObjectId !== input.subscriptionId) {
+      if (operation.targetProviderObjectId !== input.subscriptionId) {
         throw new ProviderOperationReconciliationRequiredError(operation.id);
       }
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
       if (snapshot.subscriptionId !== input.subscriptionId) throw new ProviderOperationReconciliationRequiredError(operation.id);
       if (!this.cancellationConfirmed(snapshot, input.atPeriodEnd) &&
         !(input.atPeriodEnd && snapshot.status.toLowerCase() === "active" && snapshot.currentPeriodEnd != null)) {
-        await this.store.markSucceededMismatch(operation.id, "Provider read-back did not show the requested cancellation state");
+        if (operation.state === "SUCCEEDED") {
+          await this.store.markSucceededMismatch(operation.id, "Provider read-back did not show the requested cancellation state");
+        }
         throw new ProviderOperationReconciliationRequiredError(operation.id);
+      }
+      if (operation.state !== "SUCCEEDED") {
+        if (operation.state !== "AMBIGUOUS" && operation.state !== "RECONCILIATION_REQUIRED") {
+          throw new ProviderOperationReconciliationRequiredError(operation.id);
+        }
+        await this.store.markReconciliation(operation.id, {
+          status: "RECONCILED", note: "Razorpay read-back confirmed subscription cancellation",
+        });
       }
       return { operationId: operation.id, snapshot, replayed: true };
     }
 
     await this.store.markSubmitted(operation.id);
+    let beforeCancellation: RazorpaySubscriptionSnapshot;
+    try {
+      beforeCancellation = await this.provider.fetchSubscription(input.subscriptionId);
+    } catch (error) {
+      // A failed preflight GET proves no cancellation POST was sent. Keep this
+      // as a definite retryable failure rather than an ambiguous mutation.
+      await this.store.markFailed(operation.id, this.errorCategory(error));
+      throw error;
+    }
+    if (beforeCancellation.subscriptionId !== input.subscriptionId) {
+      await this.store.markAmbiguous(operation.id, "PROVIDER_SUBSCRIPTION_ID_MISMATCH");
+      throw new ProviderOperationReconciliationRequiredError(operation.id);
+    }
+    if (this.cancellationConfirmed(beforeCancellation, input.atPeriodEnd)) {
+      await this.store.markSucceeded(operation.id, null, input.subscriptionId);
+      return { operationId: operation.id, snapshot: beforeCancellation, replayed: false };
+    }
+
     try {
       const cancelSnapshot = await this.provider.cancelSubscription(input.subscriptionId, input.atPeriodEnd);
       const snapshot = await this.provider.fetchSubscription(input.subscriptionId);
@@ -249,7 +286,7 @@ export class RazorpaySubscriptionOperationService {
 
   private cancellationConfirmed(snapshot: RazorpaySubscriptionSnapshot, atPeriodEnd: boolean): boolean {
     const status = snapshot.status.toLowerCase();
-    return status === "cancelled";
+    return status === "cancelled" || status === "completed";
   }
 
   private isAmbiguous(error: unknown): boolean {

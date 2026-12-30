@@ -51,6 +51,8 @@ import { mountRazorpayAdapterMockWebhook } from "@/modules/billing/providers/raz
 import { RazorpayAdapterMockUpgradeService } from "@/modules/billing/services/razorpay-adapter-mock-upgrade.service.mts";
 import { createRazorpayAdapterMockUpgradeWorker } from "@/modules/billing/services/razorpay-adapter-mock-upgrade.worker.mts";
 import { createExternalTestRazorpayUpgradeProvider } from "@/modules/billing/services/razorpay-external-test-upgrade.service.mts";
+import { RazorpaySubscriptionOperationService } from "@/modules/billing/providers/razorpay/provider-operation-service.mts";
+import { PostgresBillingProviderOperationStore } from "@/modules/billing/providers/razorpay/provider-operation-store.mts";
 
 const env = process.env.NODE_ENV ?? "development";
 const isRuntimeSecureEnv = env !== "development";
@@ -105,6 +107,74 @@ const billingWebhookWorker = razorpayWebhookRuntime.enabled
           ? (client, event, providerState) => new RazorpayAdapterMockUpgradeService(pool, externalUpgradeProvider, true, undefined, "RAZORPAY_TEST_MODE")
               .handleHistoricalSubscriptionEvent(client, event, providerState)
           : undefined,
+        async ({ event, subscription, payment }) => {
+          const capturedPayment = payment?.status.toLowerCase() === "captured" && payment.subscription_id === subscription.subscriptionId
+            ? payment : undefined;
+          const rows = await pool.query<{
+            id: string; organizationId: string; sourceSubscriptionId: string; sourceProviderSubscriptionId: string;
+            targetPlanPriceId: string; targetProviderPlanId: string; effectiveAt: Date;
+            replacementProviderSubscriptionId: string | null; status: string;
+          }>(`
+            SELECT id,"organizationId","sourceSubscriptionId","sourceProviderSubscriptionId","targetPlanPriceId","targetProviderPlanId","effectiveAt","replacementProviderSubscriptionId",status
+            FROM billing_subscription_replacements
+            WHERE ("replacementProviderSubscriptionId"=$1 AND status IN ('AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED'))
+               OR ("sourceProviderSubscriptionId"=$1 AND status IN ('AUTHORIZED','APPLIED','CANCELED'))
+            ORDER BY "createdAt" DESC LIMIT 10`, [subscription.subscriptionId]);
+          const replacement = rows.rows.find((row) => row.replacementProviderSubscriptionId === subscription.subscriptionId) ??
+            rows.rows.find((row) => row.sourceProviderSubscriptionId === subscription.subscriptionId &&
+              ["AUTHORIZED", "APPLIED", "CANCELED"].includes(row.status) && capturedPayment && event.providerCreatedAt &&
+              event.providerCreatedAt >= row.effectiveAt);
+          if (!replacement) return;
+
+          const isReplacementActivation = replacement.replacementProviderSubscriptionId === subscription.subscriptionId;
+          if (isReplacementActivation) {
+            const startAtMatches = subscription.startAt &&
+              Math.floor(subscription.startAt.getTime() / 1000) === Math.floor(replacement.effectiveAt.getTime() / 1000);
+            if (!startAtMatches || !["authenticated", "active", "completed"].includes(subscription.status.toLowerCase()) ||
+                subscription.planId !== replacement.targetProviderPlanId) return;
+            // An authenticated future mandate is sufficient to terminate its
+            // old renewal source. Its new plan still waits for a captured,
+            // exact-price first payment in the transactional webhook apply.
+            await pool.query(`UPDATE billing_subscription_replacements SET status='AUTHORIZED',"updatedAt"=now()
+              WHERE id=$1 AND status IN ('AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')`, [replacement.id]);
+          } else {
+            if (!capturedPayment || !event.providerCreatedAt) return;
+            // Persist the incident before attempting cleanup so a Razorpay
+            // cancellation outage cannot hide an already verified duplicate
+            // debit when the webhook reaches its retry limit.
+            await pool.query(`INSERT INTO billing_audit_logs (id,"organizationId",action,"entityType","entityId",details,"occurredAt")
+              VALUES (md5('retired-charge:'||$5),$1,'BILLING_RETIRED_SUBSCRIPTION_CHARGED','OrganizationSubscription',$2,$3::jsonb,$4)
+              ON CONFLICT (id) DO NOTHING`, [replacement.organizationId, replacement.sourceSubscriptionId,
+              JSON.stringify({ providerEventId: event.providerEventId, eventType: event.eventType,
+                retiredSubscriptionId: subscription.subscriptionId,
+                activeReplacementSubscriptionId: replacement.replacementProviderSubscriptionId,
+                paymentId: capturedPayment.id, amountMinor: capturedPayment.amount, currency: capturedPayment.currency,
+                refundRequired: true, retiredMandateCancellationPending: true }),
+              event.providerCreatedAt, capturedPayment.id]);
+          }
+
+          const sourceId = isReplacementActivation ? replacement.sourceProviderSubscriptionId : subscription.subscriptionId;
+          if (!sourceId || sourceId === subscription.subscriptionId) return;
+          const operation = new RazorpaySubscriptionOperationService(
+            new PostgresBillingProviderOperationStore(pool),
+            razorpayWebhookRuntime.provider as RazorpayHttpProvider,
+            razorpayWebhookRuntime.providerConfig.mode,
+          );
+          await operation.cancelSubscription({
+            organizationId: replacement.organizationId,
+            subscriptionId: sourceId,
+            atPeriodEnd: false,
+            idempotencyKey: isReplacementActivation
+              ? `replacement-source-cancel:${replacement.id}`
+              : `retired-charge:${replacement.id}:${capturedPayment!.id}`,
+          });
+          if (isReplacementActivation) {
+            await pool.query(`UPDATE organization_subscriptions SET "cancelAtPeriodEnd"=true,version=version+1,"updatedAt"=now()
+              WHERE id=$1 AND "organizationId"=$2 AND "razorpaySubscriptionId"=$3
+                AND status IN ('ACTIVE','SCHEDULED_CANCELLATION','PAST_DUE')`,
+            [replacement.sourceSubscriptionId, replacement.organizationId, replacement.sourceProviderSubscriptionId]);
+          }
+        },
       ),
       {
         onFailure: () => console.error("[billing-webhook-worker] Batch failed; eligible inbox rows will be retried by lease/retry policy."),

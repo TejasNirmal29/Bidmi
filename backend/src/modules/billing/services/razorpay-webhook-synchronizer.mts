@@ -77,7 +77,7 @@ export class PostgresTransactionLifecycleStore implements SubscriptionLifecycleS
 
 export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHandler {
   constructor(
-    private readonly provider: Pick<RazorpayHttpProvider, "fetchSubscription" | "fetchPayment"> & Partial<Pick<RazorpayHttpProvider, "fetchInvoice">>,
+    private readonly provider: Pick<RazorpayHttpProvider, "fetchSubscription" | "fetchPayment"> & Partial<Pick<RazorpayHttpProvider, "fetchInvoice" | "cancelSubscription">>,
     private readonly commercialPolicyForOrganization: (organizationId: string) => CommercialPolicy = () => PENDING_COMMERCIAL_POLICY,
     private readonly invoiceIssuanceEnabled = false,
     private readonly localTestSandbox = false,
@@ -88,6 +88,11 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
       event: DurableBillingWebhookEvent,
       providerState: { subscriptionId: string; status: string; planId: string },
     ) => Promise<boolean>,
+    private readonly enforceReplacementSafety?: (input: {
+      event: DurableBillingWebhookEvent;
+      subscription: RazorpaySubscriptionSnapshot;
+      payment?: RazorpayPayment;
+    }) => Promise<void>,
   ) {}
 
   async prepare(event: DurableBillingWebhookEvent): Promise<PreparedBillingWebhookDecision> {
@@ -159,6 +164,11 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
     // current period was paid.
     if (!targetStatus) return { kind: "quarantine", diagnosticsCode: "UNKNOWN_PROVIDER_SUBSCRIPTION_STATE" };
 
+    // Provider mutations must complete before the webhook is acknowledged.
+    // If a retired mandate cannot be stopped, the durable inbox can retry this
+    // event instead of committing a false success and losing the alert.
+    await this.enforceReplacementSafety?.({ event, subscription, payment });
+
     return {
       kind: "apply",
       apply: async (client) => {
@@ -180,9 +190,24 @@ export class RazorpayBillingWebhookSynchronizer implements BillingWebhookEventHa
           // must never activate it or change the still-ending source plan.
           return;
         }
+        if (!replacement && sourceReplacement && ["AUTHORIZED", "CANCELED"].includes(sourceReplacement.status) &&
+            (targetStatus === "CANCELED" || targetStatus === "EXPIRED") && providerEventAt < sourceReplacement.effectiveAt) {
+          // Razorpay may report the source mandate terminal immediately after
+          // the old mandate is stopped to prevent a duplicate renewal debit.
+          // Keep BidMI's paid access through the original period end; the
+          // scheduled replacement will take over only after its first charge.
+          await client.query(`UPDATE organization_subscriptions SET
+              "providerStatus"=$3,"providerStatusEventAt"=GREATEST(COALESCE("providerStatusEventAt",$4),$4),
+              "cancelAtPeriodEnd"=true,version=version+1,"updatedAt"=now()
+            WHERE "id"=$1 AND "razorpaySubscriptionId"=$2 AND "status" IN ('ACTIVE','SCHEDULED_CANCELLATION','PAST_DUE')
+              AND ("providerStatusEventAt" IS NULL OR "providerStatusEventAt"<=$4)`,
+          [sourceReplacement.sourceSubscriptionId, subscriptionId, subscription.status, providerEventAt]);
+          return;
+        }
         if (!replacement && sourceReplacement?.status === "APPLIED") {
           // Late source cancellation/renewal events belong to the superseded
-          // mandate; they must not overwrite the replacement's active state.
+          // mandate; its verified payment alert and provider cleanup were
+          // durably handled in prepare() before the inbox can mark this event.
           return;
         }
         if (replacement && replacement.status === "AUTHORIZED" && subscriptionId !== replacement.sourceProviderSubscriptionId) {
