@@ -1164,47 +1164,53 @@ export const billingController = {
         !["authenticated", "active"].includes(snapshot.status.toLowerCase())) {
       throw new AppError("Razorpay has not confirmed authorization for the correct plan and renewal date", 409);
     }
-    if (replacement.status !== "AUTHORIZED") {
-      const current = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
-      if (!current?.subscription || current.subscription.id !== replacement.sourceSubscriptionId ||
-          current.subscription.providerSubscriptionId !== replacement.sourceProviderSubscriptionId) {
-        throw new AppError("The source subscription changed before replacement authorization. Contact support.", 409);
-      }
-      if (replacement.kind === "RENEWAL") {
-        if (!current.subscription.cancelAtPeriodEnd || !current.subscription.paidAccessActive) {
-          throw new AppError("Renewal can only be authorized while the source subscription is scheduled to end", 409);
-        }
-      } else {
-        const sourceLive = await provider.fetchSubscription(replacement.sourceProviderSubscriptionId);
-        const sourceLiveStatus = sourceLive.status.toLowerCase();
-        if (sourceLiveStatus !== "cancelled" && sourceLiveStatus !== "completed") {
-          const cancel = await new RazorpaySubscriptionOperationService(
-            new PostgresBillingProviderOperationStore(pool), provider, providerConfigNow.mode,
-          ).cancelSubscription({
-            organizationId,
-            subscriptionId: replacement.sourceProviderSubscriptionId,
-            atPeriodEnd: sourceLiveStatus === "active",
-            idempotencyKey: `replacement-cancel:${replacement.id}`,
-          });
-          const cancelStatus = cancel.snapshot.status.toLowerCase();
-          const cancelDate = cancel.snapshot.currentPeriodEnd ?? cancel.snapshot.chargeAt ?? cancel.snapshot.startAt;
-          const periodMatches = !cancelDate ||
-            Math.floor(cancelDate.getTime() / 1000) === Math.floor(replacement.effectiveAt.getTime() / 1000);
-          if (!(cancelStatus === "cancelled" || cancelStatus === "completed" || (cancelStatus === "active" && periodMatches))) {
-            await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
-            throw new AppError("Razorpay authorized the new plan but did not confirm cancellation at the existing renewal date. Contact support before retrying.", 502);
-          }
-        }
-      }
-      await pool.query(`UPDATE billing_subscription_replacements SET status='AUTHORIZED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
-      if (replacement.kind !== "RENEWAL") {
-        await pool.query(`UPDATE organization_subscriptions SET "cancelAtPeriodEnd"=true,version=version+1,"updatedAt"=now()
-          WHERE id=$1 AND "organizationId"=$2 AND "razorpaySubscriptionId"=$3`, [replacement.sourceSubscriptionId, organizationId, replacement.sourceProviderSubscriptionId]);
-      }
+    const current = await new CustomerBillingService().getSubscription(organizationId, { limit: 1, offset: 0 });
+    if (!current?.subscription || current.subscription.id !== replacement.sourceSubscriptionId ||
+        current.subscription.providerSubscriptionId !== replacement.sourceProviderSubscriptionId) {
+      throw new AppError("The source subscription changed before replacement authorization. Contact support.", 409);
     }
+    if (replacement.kind === "RENEWAL" && !current.subscription.paidAccessActive) {
+      throw new AppError("Renewal can only be authorized while the current paid period is still active", 409);
+    }
+    // Publish the authorized replacement before touching the old mandate so
+    // its cancellation webhook can preserve local paid access even if it is
+    // delivered immediately while this request is still running.
+    await pool.query(`UPDATE billing_subscription_replacements SET status='AUTHORIZED',"updatedAt"=now()
+      WHERE id=$1 AND status IN ('AWAITING_AUTHORIZATION','RECONCILIATION_REQUIRED')`, [replacement.id]);
+    try {
+      const sourceLive = await provider.fetchSubscription(replacement.sourceProviderSubscriptionId);
+      const sourceLiveStatus = sourceLive.status.toLowerCase();
+      if (replacement.kind === "RENEWAL" && !current.subscription.cancelAtPeriodEnd &&
+          sourceLiveStatus !== "cancelled" && sourceLiveStatus !== "completed") {
+        throw new Error("Renewal requires the source subscription to be scheduled to end");
+      }
+      if (sourceLiveStatus !== "cancelled" && sourceLiveStatus !== "completed") {
+        const cancel = await new RazorpaySubscriptionOperationService(
+          new PostgresBillingProviderOperationStore(pool), provider, providerConfigNow.mode,
+        ).cancelSubscription({
+          organizationId,
+          subscriptionId: replacement.sourceProviderSubscriptionId,
+          // Stop the old renewal mandate as soon as Razorpay has authorized
+          // its replacement. BidMI retains paid access through currentPeriodEnd.
+          atPeriodEnd: false,
+          idempotencyKey: `replacement-cancel:${replacement.id}`,
+        });
+        const cancelStatus = cancel.snapshot.status.toLowerCase();
+        if (cancelStatus !== "cancelled" && cancelStatus !== "completed") {
+          throw new Error("Razorpay did not return a terminal source-subscription status");
+        }
+      }
+    } catch {
+      await pool.query(`UPDATE billing_subscription_replacements SET status='RECONCILIATION_REQUIRED',"updatedAt"=now()
+        WHERE id=$1 AND status IN ('AWAITING_AUTHORIZATION','AUTHORIZED','RECONCILIATION_REQUIRED')`, [replacement.id]);
+      throw new AppError("Razorpay authorized the replacement, but cancellation of the old renewal mandate is not confirmed yet. Refresh Billing before retrying.", 502);
+    }
+    await pool.query(`UPDATE billing_subscription_replacements SET status='AUTHORIZED',"updatedAt"=now() WHERE id=$1`, [replacement.id]);
+    await pool.query(`UPDATE organization_subscriptions SET "cancelAtPeriodEnd"=true,version=version+1,"updatedAt"=now()
+      WHERE id=$1 AND "organizationId"=$2 AND "razorpaySubscriptionId"=$3`, [replacement.sourceSubscriptionId, organizationId, replacement.sourceProviderSubscriptionId]);
     HttpResponse.ok(res, { status: "SCHEDULED", effectiveAt: replacement.effectiveAt.toISOString(),
-      replacementSubscriptionId: replacement.replacementProviderSubscriptionId, sourceRemainsActive: true },
-    "Replacement subscription authorized and scheduled for renewal");
+      replacementSubscriptionId: replacement.replacementProviderSubscriptionId, paidAccessUntilPeriodEnd: true },
+    "Replacement subscription authorized; current paid access remains through its period end");
   },
   getScheduledPlanChange: async (req: Request, res: Response) => {
     const actor = (req as AuthRequest).user;
