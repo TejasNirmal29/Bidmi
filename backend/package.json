@@ -119,7 +119,7 @@
       "effect": "3.22.1"
     },
     "nodemon": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "fstream": {
       "rimraf": {
