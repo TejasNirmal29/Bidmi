@@ -210,7 +210,7 @@ test("Platform Audit CSV includes event time and actor details", async ({ browse
     const outputPath = info.outputPath(download.suggestedFilename());
     await download.saveAs(outputPath);
     const csv = await readFile(outputPath, "utf8");
-    expect(csv).toContain("When,Action,Actor,Organization,Entity");
+    expect(csv).toContain("When,Action,Description,Actor,Organization,Entity,IP");
     expect(csv).toContain(catalogEvent.action);
     expect(csv).toContain(catalogEvent.occurredAt);
     expect(csv).toContain(currentEmail);

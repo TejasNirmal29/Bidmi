@@ -425,7 +425,10 @@ test("billing permissions and cross-tenant checkout operation access are enforce
   const staffContext = await browser.newContext({ storageState: staffState });
   const staffPage = await staffContext.newPage();
   await staffPage.goto("/buyer/billing");
-  await expect(staffPage.getByText("Billing history and checkout actions are available to organization administrators.")).toBeVisible();
+  // Billing is admin-only in the buyer UI. Staff are redirected to their own
+  // dashboard before the billing component renders; API checks below verify
+  // the corresponding server-side denial independently.
+  await expect(staffPage).toHaveURL(/\/buyer\/home\/?(?:\?.*)?$/);
   const staffResponse = await apiGet(staffPage, "/billing/subscription");
   expect(staffResponse.status()).toBe(403);
   const platformResponse = await apiGet(staffPage, "/platform/billing/summary");

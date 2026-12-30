@@ -43,11 +43,14 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
       if (subMatch && method === "GET") return send(200, subscriptions.get(subMatch[1]) ?? { error: "not_found" });
       if (subMatch && method === "POST" && subMatch[2] === "cancel") {
         counts.cancel++; const body = await readBody(req); const old = subscriptions.get(subMatch[1]);
-        old.status = "active"; old.cancel_at_cycle_end = Boolean(body.cancel_at_cycle_end); old.has_scheduled_changes = Boolean(body.cancel_at_cycle_end);
+        const cancelAtCycleEnd = body.cancel_at_cycle_end === true;
         if (unconfirmedCancellation.value) {
-          old.cancel_at_cycle_end = false; old.has_scheduled_changes = false;
-          return send(200, { ...old, cancel_at_cycle_end: true });
+          old.status = "active"; old.cancel_at_cycle_end = false; old.has_scheduled_changes = false;
+          return send(200, { ...old, status: "cancelled", cancel_at_cycle_end: false });
         }
+        old.status = cancelAtCycleEnd ? "active" : "cancelled";
+        old.cancel_at_cycle_end = cancelAtCycleEnd; old.has_scheduled_changes = cancelAtCycleEnd;
+        if (!cancelAtCycleEnd) old.charge_at = null;
         if (loseNextCancellationResponse.value) { loseNextCancellationResponse.value = false; res.destroy(); return; }
         return send(200, old);
       }
@@ -331,7 +334,9 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
     assert.ok(recovery.recovered >= 1,JSON.stringify(recovery));
   }
   const completed=await call(`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}`);
-  assert.equal(completed.status,"COMPLETED"); assert.equal(counts.createOrder,0); assert.equal(counts.cancel,1);
+  assert.equal(completed.status,"COMPLETED"); assert.equal(counts.createOrder,0);
+  assert.equal(counts.cancel,rejectUnconfirmedCancellation ? 2 : 1,
+    "an unconfirmed cancellation is retried only when recovery still needs the provider mutation; confirmed readback is not posted twice");
   assert.equal((await service.getLatestOperation({ organizationId:orgId, userId })).operationId,begun.operationId,
     "the current single-Checkout operation can be resumed by the buyer flow");
   await pool.query(`UPDATE organization_subscriptions SET "providerStatus"='active',"providerSnapshotSubscriptionId"=$2,
@@ -361,10 +366,12 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
       await pool.query(`UPDATE billing_upgrade_synthetic_provider_steps SET status='AMBIGUOUS',response=NULL,"confirmedAt"=NULL
         WHERE "operationId"=$1 AND step='SOURCE_CANCELLATION'`,[begun.operationId]);
       const sourceState = subscriptions.get(sourceProviderId);
+      sourceState.status = "active";
       sourceState.cancel_at_cycle_end = false; sourceState.has_scheduled_changes = false;
       const unresolvedLegacy = await service.reconcile({ organizationId:orgId,userId },begun.operationId);
       assert.equal(unresolvedLegacy.status,"RECONCILIATION_REQUIRED","completed legacy operation is downgraded while cancellation remains unverified");
       assert.equal(counts.cancel,1,"reconciliation readback never retries the cancellation POST");
+      sourceState.status = "active";
       sourceState.cancel_at_cycle_end = true; sourceState.has_scheduled_changes = true;
       const recoveredLegacy = await service.reconcile({ organizationId:orgId,userId },begun.operationId);
       assert.equal(recoveredLegacy.status,"COMPLETED",`RECOVERY_JSON=${JSON.stringify(recoveredLegacy)}`);
@@ -478,7 +485,8 @@ test("authenticated HTTP Razorpay-adapter mock replacement upgrade persists and 
     await assert.rejects(durableWebhook.requeueHistoricalSourceCancellation({eventId:requeuedEvent.rows[0].id,actorUserId:userId,reason:"Repeat replay should be rejected"}),BillingWebhookReplayError);
   }
   const replay=await call(authPath,"POST",{razorpay_payment_id:paymentId,razorpay_subscription_id:replacementId,razorpay_signature:authorizationSignature});
-  assert.equal(replay.status,"COMPLETED"); assert.equal(counts.createOrder,0); assert.equal(counts.cancel,1);
+  assert.equal(replay.status,"COMPLETED"); assert.equal(counts.createOrder,0);
+  assert.equal(counts.cancel,rejectUnconfirmedCancellation ? 2 : 1,"replaying a completed upgrade does not duplicate source cancellation");
   assert.equal((await call(`/subscription/upgrade/razorpay/mock/operations/${begun.operationId}`)).status,"COMPLETED");
   const foreignOrgId=randomUUID(),foreignUserId=randomUUID();
   await pool.query(`INSERT INTO organizations(id,name,"planId","updatedAt") VALUES($1,'Foreign Upgrade Tenant',$2,$3)`,
