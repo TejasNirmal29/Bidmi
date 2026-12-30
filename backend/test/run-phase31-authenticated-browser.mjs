@@ -1049,6 +1049,17 @@ let razorpayMockScenarioFilter;
   const authenticatedLocalShard = shardIndex && shardTotal && authenticatedLocalSpecIndex >= 0
     && authenticatedLocalSpecIndex % shardTotal === shardIndex - 1;
   if (shardIndex && shardTotal && !authenticatedLocalShard) {
+    // The Platform password lifecycle group deliberately changes the shared
+    // synthetic admin's password and enrolls MFA. Reconcile the account from
+    // its manifest before this shard's separate guarded MFA flow.
+    const fixtureRepair = await run(process.execPath, [path.join(backendDirectory, "test/phase14-create-synthetic-fixtures.mjs")], {
+      cwd: backendDirectory,
+      env: setupEnv,
+      capture: true,
+    });
+    process.stdout.write(fixtureRepair.stdout);
+    if (fixtureRepair.stderr) process.stderr.write(fixtureRepair.stderr);
+    if (fixtureRepair.code !== 0) throw new Error("Synthetic Platform Admin fixture could not be restored before guarded MFA enrollment");
     // Every shard owns a fresh database. The guarded MFA enrollment cannot be
     // inherited from another shard, so enroll the synthetic Platform Admin
     // through the same authenticated E2E before creating billing state files.

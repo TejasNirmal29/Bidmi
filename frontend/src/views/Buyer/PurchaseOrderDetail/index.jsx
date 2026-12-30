@@ -222,8 +222,11 @@ export default function BuyerPurchaseOrderDetail() {
   useEffect(() => {
     if (!po?.status) return;
     const types = allowedUploadTypes({ actor: "BUYER", status: po.status });
-    setDocType((current) => (types.includes(current) ? current : types[0]));
-  }, [po?.status]);
+    if (!types.includes(docType) && types[0]) {
+      setDocType(types[0]);
+      setSendToVendor(defaultSendToVendor(types[0]));
+    }
+  }, [po?.status, docType]);
 
   const stepIndex = useMemo(() => {
     if (!po || po.status === "CANCELLED" || po.status === "SUPERSEDED")
@@ -413,6 +416,11 @@ export default function BuyerPurchaseOrderDetail() {
             };
       const result = await issuePo({ id, budget }).unwrap();
       setSendOpen(false);
+      const postSendType = allowedUploadTypes({ actor: "BUYER", status: "ISSUED" })[0];
+      if (postSendType) {
+        setDocType(postSendType);
+        setSendToVendor(defaultSendToVendor(postSendType));
+      }
       notify("success", {
         message: "Purchase order sent",
         description: result?.emailSent
@@ -421,7 +429,7 @@ export default function BuyerPurchaseOrderDetail() {
             ? "The vendor can see this PO in the portal. Email notification is queued for delivery."
             : "The vendor can see this PO in the portal. No email notification was queued.",
       });
-      refetch();
+      void refetch();
     } catch (err) {
       if (err?.errorFields) {
         handleFormError(err);
