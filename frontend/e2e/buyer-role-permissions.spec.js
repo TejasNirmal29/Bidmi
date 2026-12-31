@@ -322,11 +322,22 @@ test("Admin can validate, invite, edit within plan limits, export, resend, and r
   const promoteResponse = await promoteResponsePromise;
   expect(promoteResponse.status()).toBe(403);
   await expect(page.getByText("Business plan allows 2 org admins (currently 2). Upgrade to add more.", { exact: true })).toBeVisible();
-  await page.getByRole("combobox", { name: "Role" }).click();
-  await page.locator(".ant-select-item-option:visible").filter({ hasText: /^Procurement Officer$/ }).click();
+  // The rejected promotion must not partially persist the edited name or role.
+  // Reload before the allowed edit so this check does not race the mutation
+  // button's loading state or reuse stale form values after a 403 response.
+  const refreshedTeamPromise = page.waitForResponse((response) =>
+    response.request().method() === "GET" && new URL(response.url()).pathname.endsWith("/api/v1/auth/buyer-team"),
+  );
+  await page.reload();
+  expect((await refreshedTeamPromise).status()).toBe(200);
+  await expect(page.getByPlaceholder("Full name")).toHaveValue(initialName);
+  // Ant Design's readonly combobox input has no text value; assert its visible selected label.
+  await expect(page.getByText("Procurement Officer", { exact: true })).toBeVisible();
+  await page.getByPlaceholder("Full name").fill(editedName);
   const editResponsePromise = page.waitForResponse((response) =>
     response.request().method() === "PATCH" && new URL(response.url()).pathname.endsWith(`/api/v1/auth/buyer-team/${memberId}`),
   );
+  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
   expect((await editResponsePromise).status()).toBe(200);
   await expect(page.getByRole("heading", { name: editedName })).toBeVisible();
